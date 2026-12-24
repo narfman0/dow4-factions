@@ -1,11 +1,13 @@
 """Turn raw Blender portraits (out/portraits/*.png, RGBA) into unit-card pictures (out/cards/<model>.png).
 
-Crops to the creature, brightens, and puts it on a dark hive-fleet gradient. Run with the unitypy-venv python (Pillow).
+Crops to the creature, brightens, and puts it on a dark gradient in the pack's colour. Run with the unitypy-venv python (Pillow).
 """
 import glob, os, sys
 from PIL import Image, ImageEnhance, ImageDraw, ImageFilter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.path.expanduser(sys.argv[1])) if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# background colour: make_cards.py <pack repo> [r,g,b]
+TINT = tuple(int(x) for x in sys.argv[2].split(",")) if len(sys.argv) > 2 else (70, 28, 64)
 SRC = os.path.join(ROOT, "out", "portraits")
 DST = os.path.join(ROOT, "out", "cards")
 os.makedirs(DST, exist_ok=True)
@@ -17,11 +19,11 @@ def background(w, h):
     d = ImageDraw.Draw(bg)
     for y in range(h):
         t = y / (h - 1)
-        d.line([(0, y), (w, y)], fill=(int(70 - 40 * t), int(28 - 14 * t), int(64 - 30 * t)))
+        d.line([(0, y), (w, y)], fill=tuple(int(c * (1 - 0.55 * t)) for c in TINT))
     glow = Image.new("L", (w, h), 0)
     ImageDraw.Draw(glow).ellipse([w * 0.15, h * 0.1, w * 0.85, h * 0.8], fill=90)
     glow = glow.filter(ImageFilter.GaussianBlur(w // 6))
-    bg = Image.composite(Image.new("RGB", (w, h), (150, 70, 120)), bg, glow)
+    bg = Image.composite(Image.new("RGB", (w, h), tuple(min(255, c * 2 + 10) for c in TINT)), bg, glow)
     return bg
 
 

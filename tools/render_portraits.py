@@ -1,4 +1,4 @@
-"""Blender script: unit portraits (3/4 front, idle pose) for every model in data/mapping.json.
+"""Blender script: unit portraits (3/4 front, idle pose) for every model in a pack's pack/mapping.json (or data/mapping.json).
 
 usage: blender -b --python tools/render_portraits.py -- OUT_DIR SIZE ROOT
 Writes OUT_DIR/<model>.png (RGBA, transparent background). Models face glTF +Z (Blender -Y).
@@ -18,7 +18,11 @@ size = int(argv[1])
 root = pathlib.Path(argv[2])
 only = set(argv[3:])
 out_dir.mkdir(parents=True, exist_ok=True)
-mapping = json.loads(re.sub(r'^\s*//.*$', '', (root / 'data' / 'mapping.json').read_text(), flags=re.M))
+# a pack repo keeps its table in pack/ and its converted models in out/glb/
+mpath = root / 'pack' / 'mapping.json'
+if not mpath.exists():
+    mpath = root / 'data' / 'mapping.json'
+mapping = json.loads(re.sub(r'^\s*//.*$', '', mpath.read_text(), flags=re.M))
 
 
 def setup():
@@ -59,7 +63,12 @@ def bbox(objs):
 for name, spec in mapping['models'].items():
     if only and name not in only:
         continue
-    glb = root / 'out' / 'ua' / (spec.get('source', name) + '.glb')
+    glb = root / 'out' / 'glb' / (spec.get('source', name) + '.glb')
+    if not glb.exists():
+        glb = root / 'out' / 'ua' / (spec.get('source', name) + '.glb')
+    if not glb.exists():
+        print('NO MODEL', name)
+        continue
     sc = setup()
     bpy.ops.import_scene.gltf(filepath=str(glb))
     objs = list(sc.objects)

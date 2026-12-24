@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Build a pack's unit pictures from the models YOU converted (tools/pack_convert.sh). Run this yourself; the results
+# stay under <pack repo>/out/ (git-ignored) and are never part of a repository or release.
+#
+#   tools/pack_cards.sh <pack repo> [model ...]
+#
+# Renders <repo>/out/glb/<model>.glb for every model in pack/mapping.json to out/portraits/<model>.png (Blender,
+# transparent), then crops each onto a gradient as out/cards/<model>.png, the picture the plugin shows for the
+# units mapped to that model. The lobby's faction icon is out/cards/faction.png: supply that picture yourself.
+# env: BLENDER  (default: ~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender)
+#      PY       python with Pillow (default: python3)
+#      TINT     background colour r,g,b (default 70,28,64)
+#      SIZE     render size in pixels (default 512)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(realpath "$1"); shift
+BLENDER=${BLENDER:-$HOME/.cache/campaign-shots/blender-5.3.1-linux-x64/blender}
+PY=${PY:-python3}
+mkdir -p "$REPO/out/portraits" "$REPO/out/cards"
+"$BLENDER" -b --python "$ROOT/tools/render_portraits.py" -- "$REPO/out/portraits" "${SIZE:-512}" "$REPO" "$@" 2>&1 \
+  | grep -E "^(PORTRAIT|NO MODEL)" || true
+"$PY" "$ROOT/tools/make_cards.py" "$REPO" ${TINT:+"$TINT"} | wc -l | sed 's/$/ cards written/'
