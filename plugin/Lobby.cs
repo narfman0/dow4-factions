@@ -40,6 +40,7 @@ namespace DoW4Factions
             CurrentGame = __instance;
             Packs.ClearSlots();
             SpawnTest.Reset();
+            Voices.Reset();
             Overlay.ReleaseAll();
             if (__5)
             {

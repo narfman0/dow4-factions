@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using HarmonyLib;
+using KingArt.Audio;
+using UnityEngine;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// Pack voices: unit shouts of a pack's slots play the pack's own speech files instead of the donor's lines.
+    /// The game keeps deciding when a unit shouts (cooldowns, interruptions, range): ShoutDirector.GetNewShoutState
+    /// tells us entity + shout id of each new shout state, and PlayEntityShout for a pack entity plays our clip with
+    /// AudioManager.PlayAudioClip through the shout collection's own audio-source prefab (game mixer, volume, position).
+    ///
+    /// Per pack: audio/index.json { "speech": { voice: { event: [file.ogg, ...] } } } with the files beside it, and
+    /// voices.json { "ids": { "part of a unit id": [voice, ...] }, "default": [voice], "advisor": [voice],
+    /// "buildings": { "voice": name, "events": [event, ...] } }. Events are named as in the list in EventFor.
+    /// Files are decoded per voice on first use with NVorbis on a worker thread (Unity's own OGG loading crashed
+    /// the game natively under Proton).
+    /// </summary>
+    internal static class Voices
+    {
+        struct Pending
+        {
+            public int Entity;
+            public string Shout;
+            public UnityEngine.AddressableAssets.AssetReferenceGameObject Prefab;
+        }
+
+        sealed class Set
+        {
+            public Pack Pack;
+            public string Dir;
+            public readonly Dictionary<string, Dictionary<string, List<string>>> Speech = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.Ordinal);
+            public readonly List<(string part, string[] voices)> ByIdPart = new List<(string, string[])>();
+            public string[] Default, Advisor, Buildings, BuildingEvents;
+            public readonly Dictionary<string, AudioClip> Clips = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
+            public readonly HashSet<string> Requested = new HashSet<string>(StringComparer.Ordinal);
+            public readonly Dictionary<string, string[]> VoiceById = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            public readonly Dictionary<string, int> Last = new Dictionary<string, int>(StringComparer.Ordinal);
+            public int Lines;
+        }
+
+        static readonly Dictionary<string, Set> Sets = new Dictionary<string, Set>(StringComparer.Ordinal);
+        static readonly Dictionary<int, Pending> States = new Dictionary<int, Pending>();
+        static readonly Queue<(Set set, string rel)> Queue = new Queue<(Set, string)>();
+        static readonly HashSet<string> SeenShouts = new HashSet<string>(StringComparer.Ordinal);
+        static readonly System.Random Rng = new System.Random();
+        internal static int Played, Silent, Failed, Loaded;
+        internal static bool On = true;
+        const int PerEvent = 6; // lines kept per voice and event: the clips are decompressed PCM
+
+        public static void Load(Pack p)
+        {
+            var dir = Path.Combine(p.Dir, "audio");
+            var index = Path.Combine(dir, "index.json");
+            if (!File.Exists(index)) return;
+            var opts = new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
+            try
+            {
+                var set = new Set { Pack = p, Dir = dir };
+                using (var doc = JsonDocument.Parse(File.ReadAllText(index), opts))
+                {
+                    if (!doc.RootElement.TryGetProperty("speech", out var sp)) return;
+                    foreach (var u in sp.EnumerateObject())
+                    {
+                        var evs = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                        foreach (var e in u.Value.EnumerateObject())
+                        {
+                            var l = new List<string>();
+                            foreach (var f in e.Value.EnumerateArray()) l.Add(f.GetString());
+                            evs[e.Name] = l;
+                            set.Lines += l.Count;
+                        }
+
+                        set.Speech[u.Name] = evs;
+                    }
+                }
+
+                var vj = Path.Combine(p.Dir, "voices.json");
+                if (File.Exists(vj))
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(vj), opts);
+                    var r = doc.RootElement;
+                    if (r.TryGetProperty("ids", out var ids))
+                        foreach (var e in ids.EnumerateObject()) set.ByIdPart.Add((e.Name.ToLowerInvariant(), Arr(e.Value)));
+                    set.ByIdPart.Sort((a, b) => b.part.Length.CompareTo(a.part.Length));
+                    if (r.TryGetProperty("default", out var d)) set.Default = Arr(d);
+                    if (r.TryGetProperty("advisor", out var a)) set.Advisor = Arr(a);
+                    if (r.TryGetProperty("buildings", out var b))
+                    {
+                        if (b.TryGetProperty("voice", out var bv)) set.Buildings = new[] { bv.GetString() };
+                        if (b.TryGetProperty("events", out var be)) set.BuildingEvents = Arr(be);
+                    }
+                }
+
+                Sets[p.Id] = set;
+                Plugin.Note($"voices {p.Id}: {set.Speech.Count} voice sets, {set.Lines} lines, {set.ByIdPart.Count} unit rules");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"voices {p.Id}: not loaded: {e.Message}");
+            }
+        }
+
+        static string[] Arr(JsonElement v)
+        {
+            if (v.ValueKind == JsonValueKind.String) return new[] { v.GetString() };
+            var l = new List<string>();
+            foreach (var x in v.EnumerateArray()) l.Add(x.GetString());
+            return l.ToArray();
+        }
+
+        public static void Install(Harmony h)
+        {
+            if (Sets.Count == 0 || !On) return;
+            try
+            {
+                var d = typeof(ShoutDirector);
+                h.Patch(AccessTools.Method(d, "GetNewShoutState"), postfix: new HarmonyMethod(typeof(Voices), nameof(NewState)));
+                h.Patch(AccessTools.Method(d, "PlayEntityShout"), prefix: new HarmonyMethod(typeof(Voices), nameof(PlayPre)));
+                h.Patch(AccessTools.Method(d, "PlayNotificationShout"), prefix: new HarmonyMethod(typeof(Voices), nameof(NotePlay)));
+                Plugin.Note("voices: hooked ShoutDirector");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("voices: hook failed: " + e.Message);
+            }
+        }
+
+        public static void Reset()
+        {
+            States.Clear();
+            foreach (var s in Sets.Values) s.VoiceById.Clear();
+        }
+
+        public static void NewState(ShoutDatabase.Result __0, ShoutAudioStateId __result)
+        {
+            try
+            {
+                if (__0 == null || (int)__result < 0 || !Packs.AnySlots) return;
+                States[(int)__result] = new Pending { Entity = __0.EntityId, Shout = __0.ShoutId, Prefab = __0.ShoutItem?.AudioCollection?.AudioSourcePrefab };
+                if (States.Count > 512) States.Clear();
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>PlayEntityShout prefix: entities of a pack with voices play the pack's line (or stay silent while it
+        /// loads) and skip the donor's collection. A state without an audio handle counts as stopped, so the director
+        /// cleans it up.</summary>
+        public static bool PlayPre(ShoutDirector __instance, ShoutAudioStateId __0, Vector3 __1)
+        {
+            try
+            {
+                if (!States.TryGetValue((int)__0, out var st)) return true;
+                States.Remove((int)__0);
+                var es = KingArt.Entities.PuppetFactory.Instance.EntityService;
+                var pack = Packs.ForSlot((int)es.GetBattleSlotId(st.Entity));
+                if (pack == null || !Sets.TryGetValue(pack.Id, out var set)) return true;
+                var id = es.GetEntityIdentifier(st.Entity);
+                var voices = VoicesFor(set, id);
+                if (SeenShouts.Count < 120 && SeenShouts.Add(pack.Id + "|" + (st.Shout ?? "?")))
+                    Plugin.Note($"voices {pack.Id}: shout '{st.Shout}' from {id} -> {(voices == null ? "-" : voices[0])}/{EventFor(st.Shout)[0]}");
+                var clip = voices == null ? null : Pick(set, voices, st.Shout);
+                if (clip != null && st.Prefab != null)
+                {
+                    __instance._audioManager.PlayAudioClip(clip, st.Prefab, new Il2CppSystem.Nullable<Vector3>(__1), "pack_voice", 0f);
+                    Played++;
+                }
+                else Silent++;
+                return false;
+            }
+            catch (Exception e)
+            {
+                if (Failed++ < 5) Plugin.Note("voices: " + e.Message);
+                return true;
+            }
+        }
+
+        /// <summary>Advisor notifications (the donor's narrator) for a local player on a pack with an advisor voice.</summary>
+        public static bool NotePlay(ShoutDirector __instance, ShoutAudioStateId __0)
+        {
+            try
+            {
+                if (!States.TryGetValue((int)__0, out var st)) return true;
+                States.Remove((int)__0);
+                var pack = Packs.Local;
+                if (pack == null || !Sets.TryGetValue(pack.Id, out var set) || set.Advisor == null) return true;
+                var sid = (st.Shout ?? "").ToLowerInvariant();
+                string[] ev = sid.Contains("attack") ? new[] { "under_fire", "damage", "attack" }
+                    : sid.Contains("stratagem") || sid.Contains("ability") ? new[] { "ability", "attack" }
+                    : sid.Contains("complete") || sid.Contains("research") || sid.Contains("upgrade") || sid.Contains("ready") ? new[] { "unit_complete", "selection" }
+                    : sid.Contains("lost") || sid.Contains("destroy") || sid.Contains("dead") ? new[] { "die", "damage" }
+                    : new[] { "selection" };
+                AudioClip clip = null;
+                foreach (var e in ev)
+                {
+                    foreach (var v in set.Advisor)
+                    {
+                        if (!set.Speech.TryGetValue(v, out var evs) || !evs.TryGetValue(e, out var files) || files.Count == 0) continue;
+                        Request(set, v);
+                        set.Clips.TryGetValue(files[Rng.Next(Math.Min(files.Count, PerEvent))], out clip);
+                        if (clip != null) break;
+                    }
+
+                    if (clip != null) break;
+                }
+
+                if (clip != null && st.Prefab != null)
+                {
+                    __instance._audioManager.PlayAudioClip(clip, st.Prefab, new Il2CppSystem.Nullable<Vector3>(), "pack_advisor", 0f);
+                    Played++;
+                }
+                else Silent++;
+                return false;
+            }
+            catch (Exception e)
+            {
+                if (Failed++ < 5) Plugin.Note("voices note: " + e.Message);
+                return true;
+            }
+        }
+
+        static string[] VoicesFor(Set set, string id)
+        {
+            if (id == null) return set.Default;
+            if (id.StartsWith("bdg_", StringComparison.Ordinal)) return set.Buildings;
+            if (set.VoiceById.TryGetValue(id, out var v)) return v;
+            var low = id.ToLowerInvariant();
+            v = set.Default;
+            foreach (var (part, voices) in set.ByIdPart)
+            {
+                if (low.IndexOf(part, StringComparison.Ordinal) < 0) continue;
+                v = voices;
+                break;
+            }
+
+            set.VoiceById[id] = v;
+            return v;
+        }
+
+        /// <summary>DoW4 shout id -> speech event folder (in order of preference).</summary>
+        static string[] EventFor(string shout)
+        {
+            var s = (shout ?? "").ToLowerInvariant();
+            if (s.Contains("select")) return new[] { "selection" };
+            if (s.Contains("attacked") || s.Contains("under_attack") || s.Contains("underattack")) return new[] { "under_fire", "damage", "attack" };
+            if (s.Contains("retreat")) return new[] { "morale", "move" };
+            if (s.Contains("charge") || s.Contains("jump") || s.Contains("leap")) return new[] { "charge", "jump", "attack" };
+            if (s.Contains("melee") || s.Contains("combat")) return new[] { "combat", "attack" };
+            if (s.Contains("attack") || s.Contains("target") || s.Contains("fire") || s.Contains("engage")) return new[] { "attack" };
+            if (s.Contains("move") || s.Contains("order") || s.Contains("go")) return new[] { "move" };
+            if (s.Contains("death") || s.Contains("die") || s.Contains("dead") || s.Contains("kill")) return new[] { "die" };
+            if (s.Contains("damage") || s.Contains("hit") || s.Contains("hurt") || s.Contains("underfire") || s.Contains("under_fire")) return new[] { "under_fire", "damage" };
+            if (s.Contains("capture") || s.Contains("conquer")) return new[] { "strategic_point_capture", "capture" };
+            if (s.Contains("reinforce") || s.Contains("join")) return new[] { "join", "unit_complete" };
+            if (s.Contains("complete") || s.Contains("spawn") || s.Contains("produced") || s.Contains("ready") || s.Contains("recruit")) return new[] { "unit_complete" };
+            if (s.Contains("build") || s.Contains("construct")) return new[] { "buildstructure", "unit_complete" };
+            if (s.Contains("ability") || s.Contains("cry") || s.Contains("unleash") || s.Contains("abi")) return new[] { "ability", "attack" };
+            if (s.Contains("morale") || s.Contains("flee") || s.Contains("broken")) return new[] { "morale" };
+            if (s.Contains("idle") || s.Contains("spot") || s.Contains("enemy")) return new[] { "attack" };
+            return new[] { "selection" };
+        }
+
+        static AudioClip Pick(Set set, string[] voices, string shout)
+        {
+            var events = ReferenceEquals(voices, set.Buildings) && set.BuildingEvents != null && set.BuildingEvents.Length > 0
+                ? new[] { set.BuildingEvents[Rng.Next(set.BuildingEvents.Length)] }
+                : EventFor(shout);
+            foreach (var ev in events)
+            foreach (var v in voices)
+            {
+                if (!set.Speech.TryGetValue(v, out var evs) || !evs.TryGetValue(ev, out var files) || files.Count == 0) continue;
+                Request(set, v);
+                var key = v + "/" + ev;
+                int n = Math.Min(files.Count, PerEvent);
+                int i = Rng.Next(n);
+                if (n > 1 && set.Last.TryGetValue(key, out var l) && l == i) i = (i + 1) % n;
+                set.Last[key] = i;
+                return set.Clips.TryGetValue(files[i], out var c) ? c : null;
+            }
+
+            return null;
+        }
+
+        /// <summary>Queue a voice's lines for decoding.</summary>
+        static void Request(Set set, string voice)
+        {
+            if (!set.Requested.Add(voice) || !set.Speech.TryGetValue(voice, out var evs)) return;
+            foreach (var l in evs.Values)
+                for (int i = 0; i < l.Count && i < PerEvent; i++)
+                    Queue.Enqueue((set, l[i]));
+        }
+
+        // decoding runs on a worker thread (pure managed NVorbis, no Il2Cpp calls); clips are made on the main thread
+        static readonly System.Collections.Concurrent.ConcurrentQueue<(Set set, string rel, float[] pcm, int rate, int ch, string err)> Decoded =
+            new System.Collections.Concurrent.ConcurrentQueue<(Set, string, float[], int, int, string)>();
+        static int _working;
+
+        static void Decode(Set set, string rel)
+        {
+            try
+            {
+                using var vr = new NVorbis.VorbisReader(Path.Combine(set.Dir, rel));
+                int ch = vr.Channels, rate = vr.SampleRate;
+                var all = new List<float>((int)Math.Min(vr.TotalSamples * ch, 4_000_000));
+                var buf = new float[4096 * ch];
+                int n;
+                while ((n = vr.ReadSamples(buf, 0, buf.Length)) > 0)
+                    for (int i = 0; i < n; i++) all.Add(buf[i]);
+                Decoded.Enqueue((set, rel, all.ToArray(), rate, ch, null));
+            }
+            catch (Exception e)
+            {
+                Decoded.Enqueue((set, rel, null, 0, 0, e.Message));
+            }
+        }
+
+        public static void Tick()
+        {
+            if (Sets.Count == 0) return;
+            // the local player's advisor voice is wanted from the first notification on
+            var local = Packs.Local;
+            if (local != null && Sets.TryGetValue(local.Id, out var ls) && ls.Advisor != null)
+                foreach (var v in ls.Advisor) Request(ls, v);
+
+            int made = 0;
+            while (made < 4 && Decoded.TryDequeue(out var d))
+            {
+                System.Threading.Interlocked.Decrement(ref _working);
+                if (d.pcm == null || d.pcm.Length == 0)
+                {
+                    if (Failed++ < 5) Plugin.Note($"voices: {d.rel}: {d.err ?? "empty"}");
+                    continue;
+                }
+
+                try
+                {
+                    var clip = AudioClip.Create(d.set.Pack.Id + "_" + d.rel, d.pcm.Length / d.ch, d.ch, d.rate, false);
+                    clip.SetData(d.pcm, 0);
+                    clip.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                    d.set.Clips[d.rel] = clip;
+                    Loaded++;
+                    made++;
+                }
+                catch (Exception e)
+                {
+                    if (Failed++ < 5) Plugin.Note($"voices: clip {d.rel}: {e.Message}");
+                }
+            }
+
+            while (_working < 4 && Queue.Count > 0)
+            {
+                var (set, rel) = Queue.Dequeue();
+                if (set.Clips.ContainsKey(rel)) continue;
+                System.Threading.Interlocked.Increment(ref _working);
+                System.Threading.ThreadPool.QueueUserWorkItem(_ => Decode(set, rel));
+            }
+        }
+
+        internal static string Status() => $"voices {Played} played/{Silent} silent/{Loaded} clips";
+    }
+}

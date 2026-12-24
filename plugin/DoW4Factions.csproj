@@ -21,6 +21,13 @@
     <Reference Include="$(RefDir)/core/Il2CppInterop.Common.dll" Private="false" />
     <Reference Include="$(RefDir)/interop/*.dll" Private="false" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- managed Ogg Vorbis decoder for pack voices (MIT); NVorbis.dll ships next to the plugin -->
+    <PackageReference Include="NVorbis" Version="0.10.5" GeneratePathProperty="true" />
+  </ItemGroup>
+  <Target Name="CopyNVorbis" AfterTargets="Build">
+    <Copy SourceFiles="$(PkgNVorbis)/lib/netstandard2.0/NVorbis.dll" DestinationFolder="$(OutDir)" />
+  </Target>
   <Target Name="ValidateRefDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(RefDir)' == ''">
     <Error Text="Set -p:RefDir=... to a folder holding the game's BepInEx core/ and interop/ folders." />
   </Target>

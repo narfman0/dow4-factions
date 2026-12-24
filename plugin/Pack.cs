@@ -148,6 +148,7 @@ namespace DoW4Factions
                     p.Map.Load();
                     Units.Load(p);
                     Names.Load(p);
+                    Voices.Load(p);
                     All.Add(p);
                     Plugin.Note($"pack {p.Id} \"{p.Name}\": faction value {p.Value} on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Heroes.Count} commanders, " +
                                 $"{p.Map.Models.Count} models, {p.Specs.Count} unit specs, {p.Names.Count} texts");
