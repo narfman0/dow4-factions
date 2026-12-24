@@ -5,9 +5,11 @@ extra entry in the lobby's faction list that plays on a stock faction's rules.
 
 Status: early. Proven in the game (Patch 2): seven packs on Space Marine, Ork and Adeptus Mechanicus rules load
 their twinned data and play AI skirmish matches started from the lobby, six of them in one match. What a pack
-changes today is its lobby entry, commanders and the names of units and buildings; own models, unit cards and
-voices are supported by the plugin but need files you build yourself (see Art). Not done: own HUD skin, own
-faction resource, Necron donor (untested).
+changes today: its lobby entry, commanders, the names of units and buildings, unit numbers (squad size, health,
+speed, damage, cost) and, for packs on Ork rules, the colour of the in-game HUD. Own models, unit pictures and
+voices are supported by the plugin but need files you build yourself (see Art); without them a pack looks and
+sounds like its donor. Not done or not confirmed: stratagem and ability names on screen, HUD colour on Space
+Marine and Adeptus Mechanicus rules, own faction resource, Necron donor.
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 
 ## How a pack works
@@ -16,11 +18,13 @@ A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
 
 | file | what it holds |
 |---|---|
-| `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (lobby faction value, 8-30, unique), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card), optional `subfaction` |
-| `units.json` | own units: `id`, `donor` unit, multipliers `squad`, `hp`, `speed`, `damage`, `cost`, `time`; `buildings` multipliers |
-| `names.json` | `names`: text key -> text; `words`: replacements applied to donor texts the pack has no text for |
-| `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when |
-| `models/`, `cards/` | built locally by the tools from art you own; never part of this repository |
+| `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (lobby faction value, 8-30, unique), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card), optional `subfaction`, optional `hud` (donor HUD sprite name parts, the hue band to replace and the hue it becomes) |
+| `units.json` | own units: `id`, `donor` unit, multipliers `squad`, `hp`, `speed`, `damage`, `cost`, `time`; `stats`: the same multipliers for every donor unit whose id starts with a prefix; `buildings` multipliers |
+| `names.json` | `names`: text key -> text; `prefixes`: id prefix -> name for every `_name` key starting with it; `words`: replacements applied to donor texts the pack has no text for |
+| `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; models that are not built are skipped |
+| `voices.json` | which voice set (a folder of `audio/speech/`) answers for which units |
+| `sources.json` | for the art tools only: which of your source files each model is built from |
+| `models/`, `cards/`, `audio/` | built locally by the tools from art you own; never part of this repository |
 
 When a battle starts, every unit, building, build option, upgrade, research, stratagem and ability of the
 donor faction gets a twin with the pack's identifiers (`unit_spm_...` -> `unit_<id>_...`). A pack slot
@@ -39,8 +43,19 @@ tools/build.sh          # needs a .NET 9 SDK and the game's BepInEx core/interop
 ## Art
 
 This repository holds code and data tables only. Models, pictures and audio are not included and are not
-distributed with releases. The conversion tools (`tools/ua_convert.py`, `convert_whm.sh`, `glb2tyrm.py`,
-`make_cards.py`) work on files you already have; what you build with them stays on your machine.
+distributed with releases. The tools work on files you already have; what you build with them stays in each
+pack's `out/` folder on your machine (git-ignored) and `tools/package.sh` refuses to pack it.
+
+```bash
+DRY=1 tools/pack_all.sh     # check that every model job finds its source files; builds nothing
+tools/pack_all.sh           # models, voices and unit pictures for every sibling pack repo (hours)
+```
+
+Per pack the same three steps are `tools/pack_convert.sh <pack repo>` (models, from `pack/sources.json`),
+`tools/pack_audio.py <pack repo>` (voices, from `pack/voices.json`) and `tools/pack_cards.sh <pack repo>`
+(unit pictures from the converted models). `tools/draft_art.py` drafts a pack's `mapping.json` from a survey
+of your source files. The tables in the pack repos are drafts made from file and clip names: look at every
+converted model and adjust.
 
 Unofficial fan project. Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV
 is by KING Art Games. See `CREDITS.md`.
