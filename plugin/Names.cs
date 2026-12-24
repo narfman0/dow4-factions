@@ -29,6 +29,12 @@ namespace DoW4Factions
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
                 foreach (var e in doc.RootElement.GetProperty("names").EnumerateObject()) p.Names[e.Name] = e.Value.GetString();
+                if (doc.RootElement.TryGetProperty("prefixes", out var pre))
+                {
+                    foreach (var e in pre.EnumerateObject()) p.NamePrefixes.Add((e.Name, e.Value.GetString()));
+                    p.NamePrefixes.Sort((a, b) => b.prefix.Length.CompareTo(a.prefix.Length));
+                }
+
                 if (doc.RootElement.TryGetProperty("words", out var words))
                     foreach (var w in words.EnumerateArray())
                         if (w.GetArrayLength() == 2) p.Words.Add((w[0].GetString(), w[1].GetString()));
@@ -89,6 +95,19 @@ namespace DoW4Factions
                    k.Contains("abi_" + w) || k.Contains("upg_" + w) || k.Contains("res_" + w) || k.Contains("buff_" + w) || k.Contains("unit_" + w) || k.Contains("bdg_" + w);
         }
 
+        static bool ByPrefix(Pack p, string key, out string name)
+        {
+            foreach (var (prefix, n) in p.NamePrefixes)
+            {
+                if (!key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                name = n;
+                return true;
+            }
+
+            name = null;
+            return false;
+        }
+
         static string Reword(Pack p, string s)
         {
             foreach (var (f, t) in p.Words) s = s.Replace(f, t);
@@ -114,6 +133,12 @@ namespace DoW4Factions
                     if (own.Names.TryGetValue(key, out var v))
                     {
                         __result = v;
+                        Replaced++;
+                    }
+                    else if (key.EndsWith("_name", StringComparison.Ordinal) && ByPrefix(own, key, out var pv))
+                    {
+                        own.Names[key] = pv;
+                        __result = pv;
                         Replaced++;
                     }
                     else if (__result != null && own.Words.Count > 0)

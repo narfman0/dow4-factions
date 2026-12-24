@@ -38,6 +38,9 @@ namespace DoW4Factions
         public readonly List<Units.Spec> Specs = new List<Units.Spec>();
         public float BuildingHp = 1f, BuildingCost = 1f, BuildingTime = 1f;
         public readonly Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>names.json "prefixes": identifier prefix (unit_&lt;id&gt;_intercessor, bdg_&lt;id&gt;_hq) -> display name for
+        /// every twin whose id starts with it and has no text of its own; the longest prefix wins.</summary>
+        public readonly List<(string prefix, string name)> NamePrefixes = new List<(string, string)>();
         /// <summary>Word replacements for donor faction texts the pack has no own text for (names.json "words").</summary>
         public readonly List<(string from, string to)> Words = new List<(string, string)>();
         /// <summary>Donor id -> this pack's twin id (filled when the pack is first used in a battle).</summary>
