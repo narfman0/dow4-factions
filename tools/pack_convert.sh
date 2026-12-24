@@ -39,6 +39,11 @@ while IFS=$'\t' read -r name whm tc opts; do
   tcf="$TC_ROOT/$tc"
   [ -f "$tcf" ] || tcf=$(ls "$UA_SRC"/*/*/[Dd]ata/art/team_colours/"$tc" 2>/dev/null | head -1)
   [ -f "$tcf" ] || { echo "MISSING team colour for $name: $tc"; bad=$((bad + 1)); continue; }
+  # DRY=1: check every job's inputs and print what would run, convert nothing
+  if [ "${DRY:-0}" = 1 ]; then
+    [ -f "${whm%.whm}.whe" ] || echo "  note $name: no .whe beside the model (no animation events)"
+    echo "would $name <- ${whm##*/} | ${tcf##*/} | ${extra[*]:0:2} $([ ${#extra[@]} -gt 2 ] && echo "+$(( ${#extra[@]} - 2 )) more")"; ok=$((ok + 1)); continue
+  fi
   if "$ROOT/tools/convert_whm.sh" "$whm" "$REPO/out/glb/$name.glb" "$tcf" "${extra[@]}" > "$REPO/out/glb/$name.log" 2>&1 \
      && grep -q UA_CONVERT_OK "$REPO/out/glb/$name.log"; then
     echo "ok   $name $(grep UA_CONVERT_OK "$REPO/out/glb/$name.log" | awk '{print $3" bones "$4" tris "$5" clips"}')"; ok=$((ok + 1))
@@ -46,5 +51,6 @@ while IFS=$'\t' read -r name whm tc opts; do
     echo "FAIL $name (see out/glb/$name.log)"; bad=$((bad + 1))
   fi
 done < "$REPO/pack/art.tsv"
+if [ "${DRY:-0}" = 1 ]; then echo "dry run: $ok jobs ready, $bad with missing inputs"; exit 0; fi
 echo "converted $ok, failed $bad"
 "$PY" "$ROOT/tools/pack_models.py" "$REPO" "$@"
