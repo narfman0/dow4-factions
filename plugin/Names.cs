@@ -38,6 +38,7 @@ namespace DoW4Factions
                 if (doc.RootElement.TryGetProperty("words", out var words))
                     foreach (var w in words.EnumerateArray())
                         if (w.GetArrayLength() == 2) p.Words.Add((w[0].GetString(), w[1].GetString()));
+                p.Words.Sort((a, b) => b.from.Length.CompareTo(a.from.Length));
             }
             catch (Exception e)
             {
@@ -108,10 +109,33 @@ namespace DoW4Factions
             return false;
         }
 
+        /// <summary>One pass over the text, longest word first at each position: a replacement is never replaced again
+        /// ("Space Marine" -> "Chaos Space Marine" would otherwise hit its own output).</summary>
         static string Reword(Pack p, string s)
         {
-            foreach (var (f, t) in p.Words) s = s.Replace(f, t);
-            return s;
+            if (string.IsNullOrEmpty(s) || p.Words.Count == 0) return s;
+            System.Text.StringBuilder sb = null;
+            int i = 0, copied = 0;
+            while (i < s.Length)
+            {
+                bool hit = false;
+                foreach (var (f, t) in p.Words)
+                {
+                    if (f.Length == 0 || i + f.Length > s.Length || string.CompareOrdinal(s, i, f, 0, f.Length) != 0) continue;
+                    sb ??= new System.Text.StringBuilder(s.Length + 32);
+                    sb.Append(s, copied, i - copied).Append(t);
+                    i += f.Length;
+                    copied = i;
+                    hit = true;
+                    break;
+                }
+
+                if (!hit) i++;
+            }
+
+            if (sb == null) return s;
+            sb.Append(s, copied, s.Length - copied);
+            return sb.ToString();
         }
 
         /// <summary>LocalizeString postfix. __state = the key as it was asked (the prefix may have redirected it to the donor's).</summary>

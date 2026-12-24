@@ -37,6 +37,8 @@ namespace DoW4Factions
             _pack = pack;
         }
 
+        public int Absent;
+
         public void Load()
         {
             var path = Path.Combine(_pack.Dir, "mapping.json");
@@ -57,6 +59,13 @@ namespace DoW4Factions
                 s.Melee = Arr(v, "melee");
                 s.Fire = Arr(v, "fire");
                 s.Die = Arr(v, "die");
+                // a mapping can name models nobody has built yet: those units keep the donor's look
+                if (!File.Exists(Path.Combine(_pack.Dir, "models", s.File)))
+                {
+                    Absent++;
+                    continue;
+                }
+
                 Models[s.Name] = s;
             }
 

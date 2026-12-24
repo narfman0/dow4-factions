@@ -32,6 +32,8 @@ namespace DoW4Factions
         /// <summary>The donor subfaction (chapter / clan / dynasty) a slot gets when the lobby left it empty
         /// (pack.json "subfaction"; default: the donor's stock one). Space Marine units need one to spawn.</summary>
         public string Subfaction;
+        /// <summary>pack.json "hud": recolour of the donor's in-game HUD for this pack's player (null = donor HUD as it is).</summary>
+        public HudSkin Hud;
         public readonly List<Hero> Heroes = new List<Hero>();
         public readonly Dictionary<string, Hero> HeroById = new Dictionary<string, Hero>(StringComparer.Ordinal);
         public Mapping Map;
@@ -150,6 +152,27 @@ namespace DoW4Factions
                     p.DonorWord = p.DonorInfix.Trim('_');
                     p.Infix = "_" + p.Id + "_";
                     p.Subfaction = r.TryGetProperty("subfaction", out var sf) ? sf.GetString() : DefaultSubfaction(p.Donor);
+                    if (r.TryGetProperty("hud", out var hj))
+                    {
+                        var k = new HudSkin { Root = hj.TryGetProperty("root", out var hr) ? hr.GetString() : HudSkin.DefaultRoot(p.Donor) };
+                        if (hj.TryGetProperty("sprites", out var hs2))
+                        {
+                            var l = new List<string>();
+                            foreach (var x in hs2.EnumerateArray()) l.Add(x.GetString());
+                            k.Sprites = l.ToArray();
+                        }
+
+                        if (hj.TryGetProperty("from", out var hf) && hf.GetArrayLength() == 2)
+                        {
+                            k.FromLo = hf[0].GetSingle();
+                            k.FromHi = hf[1].GetSingle();
+                        }
+
+                        if (hj.TryGetProperty("to", out var ht)) k.To = ht.GetSingle();
+                        if (hj.TryGetProperty("sat", out var hsat)) k.Sat = hsat.GetSingle();
+                        if (hj.TryGetProperty("val", out var hval)) k.Val = hval.GetSingle();
+                        p.Hud = k;
+                    }
                     if (All.Exists(x => x.Id == p.Id || x.Value == p.Value)) throw new Exception("id or value already used by another pack");
                     if (r.TryGetProperty("heroes", out var hs))
                     {

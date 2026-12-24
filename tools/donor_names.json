@@ -1,0 +1,53 @@
+{
+  "_comment": "The game's own display names per donor unit/building stem, read from Census runs (debug/lockeys.tsv). pack_words.py turns them into names.json word pairs so borrowed texts (upgrades, research, hints) name the pack's units. Stems without an entry have not been read from the game yet.",
+  "SpaceMarine": {
+    "unit": {
+      "infiltrat": "Infiltrator",
+      "asintercessor": "Assault Intercessor",
+      "intercessor": "Intercessor",
+      "eliminator": "Eliminator",
+      "invictor": "Invictor Tactical Warsuit",
+      "bladeguard": "Bladeguard Veteran",
+      "eradic": "Eradicator",
+      "terminator": "Terminator",
+      "dreadnoughtrdm": "Redemptor Dreadnought"
+    },
+    "bdg": {
+      "hq": "Chapter Keep",
+      "production1": "Chapel Barracks",
+      "production2": "Armoury",
+      "production3": "Sanctum",
+      "redeployment": "Thunderhawk Relay",
+      "researchcenter": "Strategium",
+      "turretlarge": "Hammerfall Bunker",
+      "turretsmall": "Tarantula Turret",
+      "listeningpost": "Auspex Shrine"
+    }
+  },
+  "Ork": {
+    "unit": {
+      "gretchin": "Gretchin",
+      "shootaboy": "Shoota Boyz",
+      "choppaboy": "Slugga Boyz",
+      "beastboy": "Beast Snagga Boyz",
+      "flashgitz": "Flash Gitz",
+      "gorkanaut": "Gorkanaut",
+      "warbossuniq": "Warboss",
+      "bbosssquiguniq": "Beastboss on Squigosaur",
+      "bbossuniq": "Beastboss"
+    },
+    "bdg": {
+      "hq": "Mega Bossbunka",
+      "production1": "Boyz Fort",
+      "production2": "Beast Snagga Hut",
+      "production3": "Scrap 'Eap",
+      "squighut": "Bomb Squig Pen",
+      "workshop": "Mekboy Workshop",
+      "mekgun": "Mek Gun",
+      "banner": "Waaagh! Banner",
+      "listeningpost": "Listenin' Shack"
+    }
+  },
+  "AdeptusMechanicus": { "unit": {}, "bdg": {} },
+  "Necron": { "unit": {}, "bdg": {} }
+}
