@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BepInEx;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using HarmonyLib;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// Faction packs for Dawn of War IV single-player skirmish.
+    ///
+    /// Each folder under BepInEx/plugins/DoW4Factions/packs/ is a faction (pack.json: id, name, lobby value, donor
+    /// faction, commanders). A pack's player runs on the donor faction's rules through twins of the donor's data with
+    /// the pack's own identifiers, numbers and names; the pack's models (models/*.tyrm, own skeleton and clips) are
+    /// drawn over the hidden donor puppets by mapping.json.
+    /// </summary>
+    [BepInPlugin(Id, "DoW4 Factions", Version)]
+    public sealed class Plugin : BasePlugin
+    {
+        public const string Id = "narfman0.dow4.factions";
+        public const string Version = "0.1.0";
+        internal static ManualLogSource Log;
+        internal static string Dir, DebugDir;
+        internal static bool CensusOn, PhotoMainCam;
+        internal static float PhotoEvery, PhotoFirst;
+        internal static int PhotoMax;
+        static StreamWriter _log;
+
+        static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+
+        static bool Num(string s, out float v) => float.TryParse(s, System.Globalization.NumberStyles.Float, Inv, out v);
+
+        public override void Load()
+        {
+            Log = base.Log;
+            Dir = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+            DebugDir = Path.Combine(Dir, "debug");
+            Directory.CreateDirectory(DebugDir);
+            _log = new StreamWriter(Path.Combine(DebugDir, "factions.log"), false) { AutoFlush = true };
+            var enabled = Config.Bind("General", "Enabled", true, "Load faction packs.").Value;
+            var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
+            var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
+            Hive.Trace = Config.Bind("Test", "HiveTrace", false, "Test: log every twin copy (native crash hunting).").Value;
+            Hive.NoAbilities = Config.Bind("Test", "HiveNoAbilities", false, "Test: no ability twins.").Value;
+            foreach (var k in Split(Config.Bind("Test", "HiveSkip", "", "Test: kinds of data that get no twins (unit, structure, construction, upgrade, research, stratagem, ability).").Value)) Hive.Skip.Add(k);
+            DataDump.Faction = Config.Bind("Test", "DumpFaction", "", "Test: write a stock faction's data with the ids inside to debug/dump_<faction>.txt (SpaceMarine, Ork, Necron, AdeptusMechanicus).").Value;
+            CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
+            PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
+            PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;
+            PhotoMax = Config.Bind("Test", "PhotoMax", 12, "Pictures per launch.").Value;
+            PhotoMainCam = Config.Bind("Test", "PhotoMainCam", false, "Test: gallery photos through the game's camera.").Value;
+            Overlay.Gallery = Config.Bind("Test", "PhotoGallery", false, "Test: photos for a gallery: one per model, 1920x1080, squads framed whole, idle preferred.").Value;
+
+            SpawnTest.Units = Split(Config.Bind("Test", "SpawnUnits", "", "Test: unit ids to spawn (comma-separated).").Value);
+            SpawnTest.Structures = Split(Config.Bind("Test", "SpawnStructures", "", "Test: structure ids to spawn finished (comma-separated), 5 per row.").Value);
+            var spp = Config.Bind("Test", "StructPos", "0;0", "Test: x;y of the first test structure.").Value.Split(';');
+            if (spp.Length == 2)
+            {
+                Num(spp[0], out SpawnTest.StructX);
+                Num(spp[1], out SpawnTest.StructY);
+            }
+
+            foreach (var xy in Config.Bind("Test", "StructPositions", "", "Test: x;y|x;y... positions for the test structures (overrides StructPos grid).").Value
+                         .Split('|', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var a = xy.Split(';');
+                if (a.Length == 2 && Num(a[0], out var px) && Num(a[1], out var py)) SpawnTest.StructPositions.Add((px, py));
+            }
+
+            foreach (var pp in Config.Bind("Test", "UnitPositions", "", "Test: x;y|x;y... per spawned unit (else a grid at SpawnPos).").Value
+                         .Split('|', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var xy = pp.Split(';');
+                if (xy.Length == 2 && Num(xy[0], out var ux) && Num(xy[1], out var uy)) SpawnTest.UnitPositions.Add((ux, uy));
+            }
+
+            SpawnTest.Slot = Config.Bind("Test", "SpawnSlot", 1, "Test: slot that gets them.").Value;
+            SpawnTest.Enemies = Split(Config.Bind("Test", "EnemyUnits", "", "Test: enemy unit ids to spawn next to the test units (comma-separated).").Value);
+            SpawnTest.EnemySlot = Config.Bind("Test", "EnemySlot", 4, "Test: slot of the enemy test units.").Value;
+            SpawnTest.EnemyAt = Config.Bind("Test", "EnemyAt", 20f, "Test: seconds into the battle for the enemy units.").Value;
+            var ep = Config.Bind("Test", "EnemyPos", "0;0", "Test: x;y of the enemy test units.").Value.Split(';');
+            if (ep.Length == 2 && Num(ep[0], out var ex) && Num(ep[1], out var ey))
+            {
+                SpawnTest.EnemyX = ex;
+                SpawnTest.EnemyY = ey;
+            }
+
+            SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;
+            var sp = Config.Bind("Test", "SpawnPos", "0;0", "Test: x;y map position.").Value.Split(';');
+            if (sp.Length == 2)
+            {
+                Num(sp[0], out SpawnTest.X);
+                Num(sp[1], out SpawnTest.Y);
+            }
+
+            Note($"DoW4 Factions {Version}, enabled {enabled}");
+            if (!enabled) return;
+            Names.Init();
+            Cards.Init();
+            Packs.Load(Dir);
+            Note($"packs: {Packs.All.Count}");
+            foreach (var (slot, pack) in Pairs(slots))
+            {
+                var p = Packs.ById(pack);
+                if (p != null) p.TestSlots.Add(slot);
+                else Note($"test slot {slot}: no pack {pack}");
+            }
+
+            foreach (var (slot, pack) in Pairs(lobbySlots)) Lobby.ForceInLobby[slot] = pack;
+            if (Packs.All.Count == 0 && string.IsNullOrEmpty(DataDump.Faction))
+            {
+                Note("no packs: nothing hooked");
+                return;
+            }
+
+            var h = new Harmony(Id);
+            // Per-frame tick: the application update.
+            var upd = Type.GetType("KingArt.GameCore.Internal.ApplicationUpdater.ApplicationUpdateBehaviour, KingArt.GameCore.Internal", false);
+            if (upd != null) Hook(h, upd, "Update", typeof(Hooks), postfix: nameof(Hooks.Update));
+            else Note("no ApplicationUpdateBehaviour: no tick");
+            Hook(h, typeof(KingArt.Dow.Pool.ModelInstance), "OnRetrieveInstance", typeof(Overlay), postfix: nameof(Overlay.ModelReady));
+            HookRefreshId(h);
+            Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
+            Units.Install(h);
+            Hive.Install(h);
+            FactionList.Install(h);
+            Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "OnPropertyChanged", typeof(Cards), prefix: nameof(Cards.OnPropertyChanged));
+            Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "TryLoadSynchronously", typeof(Cards), prefix: nameof(Cards.TryLoad));
+            Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "AsyncLoadImage", typeof(Cards), prefix: nameof(Cards.AsyncLoad));
+            Hook(h, typeof(KingArt.Ui.Public.MVVM.DropdownImageBinding), "AsyncLoadCaptionImage", typeof(Cards), prefix: nameof(Cards.DropCaption));
+            Hook(h, typeof(KingArt.Ui.Public.MVVM.DropdownImageBinding), "AsyncLoadImage", typeof(Cards), prefix: nameof(Cards.DropItem));
+            Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
+            Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
+            Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));
+            Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "OnFactionHeroChanged", typeof(Lobby), prefix: nameof(Lobby.OnFactionHeroChanged));
+        }
+
+        static string[] Split(string s) => s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        static IEnumerable<(int slot, string pack)> Pairs(string s)
+        {
+            foreach (var part in Split(s))
+            {
+                var a = part.Split(':');
+                if (a.Length == 2 && int.TryParse(a[0], out var n)) yield return (n, a[1].Trim());
+            }
+        }
+
+        static void Hook(Harmony h, Type t, string method, Type cls, string prefix = null, string postfix = null)
+        {
+            try
+            {
+                var m = AccessTools.Method(t, method);
+                h.Patch(m, prefix: prefix == null ? null : new HarmonyMethod(cls, prefix),
+                    postfix: postfix == null ? null : new HarmonyMethod(cls, postfix));
+                Note("hooked " + t.Name + "." + method);
+            }
+            catch (Exception e)
+            {
+                Note("could not hook " + t.Name + "." + method + ": " + e.Message);
+            }
+        }
+
+        static void HookRefreshId(Harmony h)
+        {
+            try
+            {
+                var m = AccessTools.Method(typeof(KingArt.Dow.Pool.ModelInstance), "RefreshID",
+                    new[] { typeof(int), typeof(KingArt.BattleLib.Factions.FactionSchemeID), typeof(string) });
+                h.Patch(m, postfix: new HarmonyMethod(typeof(Overlay), nameof(Overlay.ModelReady)));
+                Note("hooked ModelInstance.RefreshID");
+            }
+            catch (Exception e)
+            {
+                Note("could not hook ModelInstance.RefreshID: " + e.Message);
+            }
+        }
+
+        internal static void Note(string line)
+        {
+            try
+            {
+                _log?.WriteLine(DateTime.Now.ToString("HH:mm:ss.fff ") + line);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    internal static class Hooks
+    {
+        static int _errors, _ticks, _lastTicks;
+        static double _ms;
+        static float _nextStatus;
+
+        /// <summary>Per-frame tick (application update).</summary>
+        public static void Update()
+        {
+            if (Lobby.CurrentGame == null) return;
+            if (!Packs.AnySlots)
+            {
+                // no pack in this battle: only the test spawner may still want to run
+                if (SpawnTest.Units.Length + SpawnTest.Structures.Length > 0) SpawnTest.Tick(UnityEngine.Time.deltaTime);
+                return;
+            }
+
+            try
+            {
+                var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                Overlay.Tick(UnityEngine.Time.deltaTime);
+                SpawnTest.Tick(UnityEngine.Time.deltaTime);
+                _ms += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                _ticks++;
+                if (UnityEngine.Time.realtimeSinceStartup > _nextStatus)
+                {
+                    _nextStatus = UnityEngine.Time.realtimeSinceStartup + 20f;
+                    Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count}, dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
+                                $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
+                                $"ai {Units.AiMapped}/{Units.BbMapped} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
+                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}");
+                    _ms = 0;
+                    _lastTicks = _ticks;
+                }
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 20) Plugin.Note("tick failed: " + e);
+            }
+        }
+    }
+}

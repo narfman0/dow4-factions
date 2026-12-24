@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using Assets.Code.UI.com.kingart.dow.ui.Party;
+using KingArt.BattleLib.Config;
+using KingArt.GameLib;
+using KingArt.Ui.Public.MVVM;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// Choosing a pack: its entry in the lobby faction list has the pack's own commanders. When the battle is set up
+    /// the slot becomes its donor faction, the commander its donor twin (then the pack's own unit), and the slot is
+    /// remembered so its units, buildings, texts and pictures are the pack's.
+    /// </summary>
+    internal static class Lobby
+    {
+        internal static Game CurrentGame;
+        /// <summary>Test: slot -> pack id picked automatically in the lobby.</summary>
+        internal static readonly Dictionary<int, string> ForceInLobby = new Dictionary<int, string>();
+        static readonly HashSet<int> SwitchedFaction = new HashSet<int>();
+
+        internal static int LocalSlot
+        {
+            get
+            {
+                try
+                {
+                    return CurrentGame == null ? -1 : (int)CurrentGame.LocalPlayerBattleSlotId;
+                }
+                catch
+                {
+                    return -1;
+                }
+            }
+        }
+
+        /// <summary>Game.SetupBattle prefix: find pack slots, hand them to their donor faction, swap commanders.</summary>
+        public static void SetupBattle(Game __instance, BattleSetup __4, bool __5)
+        {
+            CurrentGame = __instance;
+            Packs.ClearSlots();
+            SpawnTest.Reset();
+            Overlay.ReleaseAll();
+            if (__5)
+            {
+                Plugin.Note("multiplayer battle: packs off");
+                FactionList.Disarm();
+                return;
+            }
+
+            try
+            {
+                var slots = __4?.Slots;
+                if (slots == null) return;
+                foreach (var s in slots)
+                {
+                    if (s == null) continue;
+                    int id = (int)s.BattleSlotId;
+                    var pack = Packs.ForFaction(s.ChosenFaction);
+                    if (pack == null)
+                    {
+                        // test: a donor-faction slot named in the config plays the pack
+                        foreach (var p in Packs.All)
+                            if (p.TestSlots.Contains(id) && s.ChosenFaction == p.Donor) pack = p;
+                    }
+
+                    var heroes = s.ChosenHeroIdentifiers;
+                    if (heroes != null)
+                    {
+                        for (int i = heroes.Count - 1; i >= 0; i--)
+                        {
+                            var hero = Packs.HeroOf(heroes[i], out var owner);
+                            if (hero == null) continue;
+                            // a pack commander left over after switching the slot to another faction: its donor twin
+                            // if that faction can field it, else gone
+                            if (owner == pack || s.ChosenFaction == owner.Donor) heroes[i] = hero.Donor;
+                            else heroes.RemoveAt(i);
+                        }
+                    }
+
+                    if (pack != null)
+                    {
+                        Hive.Prepare(pack);
+                        if (heroes != null && heroes.Count == 0 && pack.Heroes.Count > 0) heroes.Add(pack.Heroes[0].Donor);
+                        if (heroes != null)
+                        {
+                            // pack commanders are units of their own
+                            for (int i = 0; i < heroes.Count; i++)
+                                if (heroes[i] != null && pack.ToTwin.TryGetValue(heroes[i], out var th) && KingArt.Data.UnitData.TryGetData(th, out _))
+                                    heroes[i] = th;
+                        }
+
+                        if (s.ChosenFaction != pack.Donor)
+                        {
+                            Plugin.Note($"slot {id} plays {pack.Name} ({s.ChosenFaction} in the lobby): {pack.Donor} rules underneath");
+                            s.ChosenFaction = pack.Donor;
+                        }
+
+                        // a faction the lobby does not know gets no chapter / dynasty / clan: Space Marine units then
+                        // crash the game when the first one spawns. Give the slot the donor's default.
+                        try
+                        {
+                            // from the pack, not from the game's helper: calling FactionExtensions here killed the game
+                            var sub = pack.Subfaction;
+                            if (!string.IsNullOrEmpty(sub))
+                            {
+                                if (string.IsNullOrEmpty(s.ModelVariantScheme)) s.ModelVariantScheme = sub;
+                                if (string.IsNullOrEmpty(s.SubFactionOverride)) s.SubFactionOverride = sub;
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            Plugin.Note($"slot {id}: default subfaction not set: {e.Message}");
+                        }
+
+                        Packs.Assign(id, pack);
+                    }
+
+                    Plugin.Note($"battle slot {id}: {s.ChosenFaction}, heroes [{(heroes == null ? "" : string.Join(",", ToList(heroes)))}], AI {s.AIType}{(pack != null ? ", PACK " + pack.Id : "")}; {Schemes(s)}");
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("SetupBattle hook failed: " + e);
+            }
+
+            FactionList.Disarm();
+            DataDump.Run();
+        }
+
+        /// <summary>The slot's paint scheme and subfaction choices (a lobby faction the game does not know may leave them unset).</summary>
+        static string Schemes(BattleSetup.Slot s)
+        {
+            try
+            {
+                var defs = s.SubFactionDefinitions;
+                var d = "";
+                if (defs != null)
+                    for (int i = 0; i < defs.Count; i++)
+                        d += (i > 0 ? "," : "") + defs[i]?.Faction + "=" + defs[i]?.SubFactionId;
+                return $"scheme '{s.SetSchemeIdentifier}' variant '{s.ModelVariantScheme}' subfaction '{s.SubFactionOverride}' defs {(defs == null ? "null" : "[" + d + "]")} fallback '{s.NoHeroFallback}'";
+            }
+            catch (Exception e)
+            {
+                return "schemes unreadable: " + e.Message;
+            }
+        }
+
+        static List<string> ToList(Il2CppSystem.Collections.Generic.List<string> l)
+        {
+            var r = new List<string>();
+            for (int i = 0; i < l.Count; i++) r.Add(l[i]);
+            return r;
+        }
+
+        /// <summary>Game.UnloadBattle prefix: forget the battle (menus show donor texts again).</summary>
+        public static void UnloadBattle()
+        {
+            try
+            {
+                Overlay.ReleaseAll();
+            }
+            catch
+            {
+            }
+
+            Packs.ClearSlots();
+            CurrentGame = null;
+            Plugin.Note("battle unloaded");
+        }
+
+        /// <summary>PlayerSlotViewModel.RefreshFactionHeroes postfix: a pack's faction entry lists the pack's commanders.</summary>
+        public static void RefreshFactionHeroes(PlayerSlotViewModel __instance)
+        {
+            try
+            {
+                var entries = __instance?.FactionHeroSetting?.AvailableEntries;
+                if (entries == null || Packs.All.Count == 0) return;
+                // never in multiplayer: the other clients would get a commander id they do not know
+                if (FactionList.Multiplayer()) return;
+                var bsetup = __instance.AssignedSetupSlot?.BattleSetup;
+                if (bsetup == null) return;
+                var pack = Packs.ForFaction(bsetup.ChosenFaction);
+                int sid = (int)bsetup.BattleSlotId;
+                if (pack == null && ForceInLobby.TryGetValue(sid, out var want) && SwitchedFaction.Add(sid))
+                {
+                    var wp = Packs.ById(want);
+                    if (wp != null)
+                    {
+                        // test: pick the pack in the faction list the way a player would
+                        __instance.AssignedSetupSlot.SwitchFaction(wp.Enum);
+                        Plugin.Note($"lobby: slot {sid} switched to faction {wp.Name}");
+                        return;
+                    }
+                }
+
+                if (pack == null)
+                {
+                    // another faction's list: none of ours belong here
+                    for (int i = entries.Count - 1; i >= 0; i--)
+                        if (entries[i]?.Text != null && Packs.HeroOf(entries[i].Text, out _) != null) entries.RemoveAt(i);
+                    return;
+                }
+
+                // the game filled the list for the donor faction: remember the donor icons, then make it the pack's list
+                var donorIcon = new Dictionary<string, string>(StringComparer.Ordinal);
+                string anyIcon = null;
+                bool have = false;
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    var t = entries[i]?.Text;
+                    if (t == null) continue;
+                    if (pack.HeroById.ContainsKey(t)) have = true;
+                    else
+                    {
+                        donorIcon[t] = entries[i].Icon;
+                        anyIcon ??= entries[i].Icon;
+                    }
+                }
+
+                if (!have)
+                {
+                    foreach (var hero in pack.Heroes)
+                    {
+                        string ic = hero.Card != null && Cards.Has(pack, hero.Card) ? pack.CardPrefix + hero.Card
+                            : donorIcon.TryGetValue(hero.Donor, out var di) ? di : anyIcon;
+                        var e = new DropDownImageEntry(hero.Id, ic);
+                        try
+                        {
+                            e.TooltipTitle = hero.Name ?? hero.Id;
+                            e.TooltipContent = hero.Blurb ?? "";
+                        }
+                        catch
+                        {
+                        }
+
+                        entries.Add(e);
+                    }
+                }
+
+                for (int i = entries.Count - 1; i >= 0; i--)
+                {
+                    var t = entries[i]?.Text;
+                    if (t == null || !pack.HeroById.ContainsKey(t)) entries.RemoveAt(i);
+                }
+
+                var chosen = bsetup.ChosenHeroIdentifiers;
+                if (pack.Heroes.Count > 0 && (chosen == null || chosen.Count == 0 || chosen[0] == null || !pack.HeroById.ContainsKey(chosen[0])))
+                    Select(__instance, pack.Heroes[0].Id);
+                else ShowChosen(__instance);
+                if (!have) Plugin.Note($"lobby: {pack.Name} commanders in slot {sid}");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("RefreshFactionHeroes hook failed: " + e);
+            }
+        }
+
+        /// <summary>PlayerSlotViewModel.OnFactionHeroChanged prefix: take over when a pack commander is picked.</summary>
+        public static bool OnFactionHeroChanged(PlayerSlotViewModel __instance, DropDownImageEntry __0)
+        {
+            if (__0 == null || __0.Text == null || Packs.HeroOf(__0.Text, out _) == null) return true;
+            Select(__instance, __0.Text);
+            return false;
+        }
+
+        /// <summary>The game picks the shown commander icon before our entries exist: set it for a pack's choice.</summary>
+        static void ShowChosen(PlayerSlotViewModel vm)
+        {
+            try
+            {
+                var heroes = vm.AssignedSetupSlot?.BattleSetup?.ChosenHeroIdentifiers;
+                var setting = vm.FactionHeroSetting;
+                if (heroes == null || setting == null || heroes.Count == 0) return;
+                var id = heroes[0];
+                if (id == null || Packs.HeroOf(id, out _) == null) return;
+                var entries = setting.AvailableEntries;
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    if (entries[i]?.Text == id)
+                    {
+                        setting.Icon = entries[i].Icon;
+                        break;
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("ShowChosen: " + e.Message);
+            }
+        }
+
+        static void Select(PlayerSlotViewModel vm, string id)
+        {
+            try
+            {
+                var setupSlot = vm.AssignedSetupSlot;
+                if (setupSlot == null) return;
+                setupSlot.ChangeFactionHero(id);
+                var bs = setupSlot.BattleSetup;
+                if (bs != null)
+                {
+                    if (bs.ChosenHeroIdentifiers == null) bs.ChosenHeroIdentifiers = new Il2CppSystem.Collections.Generic.List<string>();
+                    if (!bs.ChosenHeroIdentifiers.Contains(id))
+                    {
+                        bs.ChosenHeroIdentifiers.Clear();
+                        bs.ChosenHeroIdentifiers.Add(id);
+                    }
+                }
+
+                ShowChosen(vm);
+                Plugin.Note($"lobby: slot {(bs == null ? -1 : (int)bs.BattleSlotId)} chose {id}");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("selecting " + id + " failed: " + e);
+            }
+        }
+    }
+}

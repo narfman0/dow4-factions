@@ -1,0 +1,510 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using HarmonyLib;
+using KingArt.BattleLib.Factions;
+using KingArt.Data;
+using U = UnityEngine.Object;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// A pack's faction as data: every unit, structure, construction option, upgrade, research, stratagem and ability
+    /// of the donor faction gets a twin with its own identifier (donor infix -> pack infix, or the units.json id).
+    /// Inside the twins every donor identifier and asset reference that has a twin is rewritten, so a pack's builder
+    /// builds the pack's buildings that produce the pack's units and research the pack's upgrades. Nothing of the donor
+    /// changes. Pack slots are kept on their ids by translating at the few places where the game picks an identifier
+    /// for a slot (starting structures and units, scripted spawns, the skirmish AI). The rules underneath stay the
+    /// donor's (faction value, resource broker).
+    /// </summary>
+    internal static class Hive
+    {
+        internal static bool Ready;
+        internal static bool Trace, NoAbilities;
+        /// <summary>Test: kinds of data that get no twins (unit, structure, construction, upgrade, research, stratagem, ability).</summary>
+        internal static readonly HashSet<string> Skip = new HashSet<string>();
+        static int _traced;
+
+        static void T(string what)
+        {
+            if (Trace && _traced++ < 6000) Plugin.Note("hive trace: " + what);
+        }
+
+        internal static int Units_, Structures, Constructions, Upgrades, Researches, Stratagems, Abilities, Rewritten, SpawnsTranslated, ArgsTranslated;
+
+        /// <summary>The id a slot uses for an id asked in anybody's terms (donor id, or any pack's twin).</summary>
+        internal static string Translate(int slot, string id)
+        {
+            if (id == null || !Ready) return id;
+            bool ours = Packs.ToDonor.TryGetValue(id, out var donor);
+            if (!ours) donor = id;
+            var p = Packs.ForSlot(slot);
+            if (p != null && p.ToTwin.TryGetValue(donor, out var t)) return t;
+            return ours ? donor : id;
+        }
+
+        class Item
+        {
+            public string Kind, Donor, Twin;
+            public U Src, Clone;
+        }
+
+        /// <summary>Game.SetupBattle prefix, once per pack and launch (the twins stay registered).</summary>
+        public static void Prepare(Pack pack)
+        {
+            if (pack.Prepared) return;
+            pack.Prepared = true;
+            var sw = Stopwatch.StartNew();
+            var items = new List<Item>();
+            var twinOf = new Dictionary<IntPtr, U>();
+            int u0 = Units_, s0 = Structures, c0 = Constructions, g0 = Upgrades, r0 = Researches, st0 = Stratagems, a0 = Abilities;
+            try
+            {
+                void Add(string kind, string id, U src)
+                {
+                    if (id == null || src == null || Skip.Contains(kind) || pack.ToTwin.ContainsKey(id) || Packs.ToDonor.ContainsKey(id)) return;
+                    var t = pack.TwinId(id);
+                    if (t == null || t == id) return;
+                    items.Add(new Item { Kind = kind, Donor = id, Twin = t, Src = src });
+                    pack.ToTwin[id] = t;
+                    Packs.ToDonor[t] = id;
+                }
+
+                foreach (var kv in UnitData.DataByName)
+                    if (kv.Value?.SimulationData != null && kv.Value.SimulationData.Faction == pack.Donor)
+                        Add("unit", kv.Key, kv.Value);
+                foreach (var kv in StructureData.DataByName)
+                    if (kv.Value?.SimulationData != null && kv.Value.SimulationData.Faction == pack.Donor)
+                        Add("structure", kv.Key, kv.Value);
+                foreach (var kv in ConstructionOptionData.DataByName)
+                    if (kv.Value?.SimulationData != null && kv.Value.SimulationData.Faction == pack.Donor)
+                        Add("construction", kv.Key, kv.Value);
+                foreach (var kv in UpgradeData.DataByName)
+                    if (kv.Value?.SimulationData != null && kv.Value.SimulationData.Faction == pack.Donor)
+                        Add("upgrade", kv.Key, kv.Value);
+                foreach (var kv in ResearchData.DataByName)
+                    if (kv.Key != null && kv.Key.IndexOf(pack.DonorInfix, StringComparison.Ordinal) >= 0)
+                        Add("research", kv.Key, kv.Value);
+                foreach (var kv in StratagemData.DataByName)
+                    if (kv.Key != null && kv.Key.StartsWith("strat" + pack.DonorInfix, StringComparison.Ordinal))
+                        Add("stratagem", kv.Key, kv.Value);
+                if (!NoAbilities)
+                    foreach (var kv in AbstractAbilityData.DataByName)
+                        if (kv.Key != null && kv.Key.IndexOf(pack.DonorInfix, StringComparison.Ordinal) >= 0 && !kv.Key.StartsWith("tls", StringComparison.Ordinal))
+                            Add("ability", kv.Key, kv.Value);
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"hive {pack.Id}: collecting failed: {e}");
+                return;
+            }
+
+            // 1. copies
+            foreach (var it in items)
+            {
+                try
+                {
+                    if (Trace) Plugin.Note($"hive trace: copy {it.Kind} {it.Donor}");
+                    // Instantiate hands back a plain Object proxy: re-wrap as the real class so the type switches work
+                    it.Clone = (U)Graph.Runtime(U.Instantiate(it.Src));
+                    it.Clone.name = it.Twin;
+                    switch (it.Clone)
+                    {
+                        case UnitData u:
+                            u._identifier = it.Twin;
+                            var spec = pack.SpecForDonor(it.Donor);
+                            if (spec != null) Units.Apply(pack, spec, (UnitData)it.Src, u);
+                            break;
+                        case StructureData s:
+                            s._identifier = it.Twin;
+                            break;
+                        case ConstructionOptionData c:
+                            c._identifier = it.Twin;
+                            break;
+                        case UpgradeData g:
+                            g._identifier = it.Twin;
+                            break;
+                        case ResearchData r:
+                            r._identifier = it.Twin;
+                            break;
+                        case StratagemData st:
+                            st._identifier = it.Twin;
+                            break;
+                        case AbstractAbilityData ab:
+                            ab._identifier = it.Twin;
+                            break;
+                    }
+
+                    twinOf[it.Src.Pointer] = it.Clone;
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"hive {pack.Id}: {it.Kind} {it.Twin} not copied: {e.Message}");
+                    it.Clone = null;
+                }
+            }
+
+            // 2. identifiers and references inside the copies
+            var v = new Graph.Visitor
+            {
+                Text = s => pack.ToTwin.TryGetValue(s, out var t) ? t : s,
+                Asset = a => a != null && twinOf.TryGetValue(a.Pointer, out var c) ? c : a,
+                MaxDepth = 12
+            };
+            int shared = 0;
+            foreach (var it in items)
+            {
+                if (it.Clone == null) continue;
+                try
+                {
+                    if (Trace) Plugin.Note($"hive trace: walk {it.Kind} {it.Twin}");
+                    v.Visited.Clear();
+                    Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)it.Clone, v);
+                    shared += FixUp(pack, it);
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"hive {pack.Id}: {it.Kind} {it.Twin} rewrite failed: {e.Message}");
+                }
+            }
+
+            Rewritten += v.Changed;
+
+            // 3. register
+            foreach (var it in items)
+            {
+                if (it.Clone == null) continue;
+                if (Trace) Plugin.Note($"hive trace: register {it.Kind} {it.Twin}");
+                try
+                {
+                    switch (it.Clone)
+                    {
+                        case UnitData u:
+                            u.Register();
+                            Units_++;
+                            break;
+                        case StructureData s:
+                            s.Register();
+                            Structures++;
+                            break;
+                        case ConstructionOptionData c:
+                            c.Register();
+                            Constructions++;
+                            break;
+                        case UpgradeData g:
+                            g.Register();
+                            Upgrades++;
+                            break;
+                        case ResearchData r:
+                            r.Register();
+                            Researches++;
+                            break;
+                        case StratagemData st:
+                            st.Register();
+                            Stratagems++;
+                            break;
+                        case AbstractAbilityData ab:
+                            ab.Register();
+                            Abilities++;
+                            break;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"hive {pack.Id}: {it.Kind} {it.Twin} not registered: {e.Message}");
+                }
+            }
+
+            // drop the twins that did not make it
+            int dropped = 0;
+            foreach (var it in items)
+            {
+                if (it.Clone != null && Registered(it)) continue;
+                pack.ToTwin.Remove(it.Donor);
+                Packs.ToDonor.Remove(it.Twin);
+                dropped++;
+            }
+
+            Ready = Packs.ToDonor.Count > 0;
+            foreach (var it in items)
+                foreach (var suffix in new[] { "_name", "_description", "_role" })
+                    pack.Alias(it.Donor + suffix, it.Twin + suffix);
+            Names.ForgetFallbacks();
+            Plugin.Note($"hive {pack.Id}: {Units_ - u0} units, {Structures - s0} structures, {Constructions - c0} construction options, {Upgrades - g0} upgrades, " +
+                        $"{Researches - r0} research, {Stratagems - st0} stratagems, {Abilities - a0} abilities, {dropped} dropped; " +
+                        $"{v.Changed} ids/references rewritten, {shared} shared sub-objects, {sw.ElapsedMilliseconds} ms");
+            if (Plugin.CensusOn)
+            {
+                var list = new List<string>();
+                foreach (var it in items)
+                    if (it.Clone != null) list.Add(it.Kind + "\t" + it.Donor + "\t" + it.Twin);
+                list.Sort(StringComparer.Ordinal);
+                try
+                {
+                    System.IO.File.WriteAllLines(System.IO.Path.Combine(Plugin.DebugDir, "twins_" + pack.Id + ".tsv"), list);
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        static bool Registered(Item it)
+        {
+            switch (it.Kind)
+            {
+                case "unit": return UnitData.TryGetData(it.Twin, out _);
+                case "structure": return StructureData.TryGetData(it.Twin, out _);
+                case "construction": return ConstructionOptionData.TryGetData(it.Twin, out _);
+                case "upgrade": return UpgradeData.TryGetData(it.Twin, out _);
+                case "research": return ResearchData.TryGetData(it.Twin, out _);
+                case "stratagem": return StratagemData.TryGetData(it.Twin, out _);
+                case "ability": return AbstractAbilityData.TryGetData(it.Twin, out _);
+            }
+
+            return false;
+        }
+
+        /// <summary>Per-kind touches after the rewrite; returns how many system-data items are still shared with the donor (should be 0).</summary>
+        static int FixUp(Pack pack, Item it)
+        {
+            int shared = 0;
+            switch (it.Clone)
+            {
+                case UnitData u:
+                {
+                    var src = (UnitData)it.Src;
+                    u.SpawnlordTags?.Clear(); // tag spawns pick donor ids; pack slots get translated
+                    shared += Shared(src.UnitySystemData, u.UnitySystemData);
+                    var spec = pack.SpecForDonor(it.Donor);
+                    var card = spec?.Card ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
+                    if (!Cards.Has(pack, card)) card = null;
+                    foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
+                    {
+                        if (card != null) ui.CardIdentifier = ui.CardSquareIdentifier = pack.CardPrefix + card;
+                        ui.LocaKeyNameOverride = ui.LocaKeyDescriptionOverride = ui.LocaKeyRoleOverride = it.Twin;
+                        ui._cachedLocaKeyName = ui._cachedLocaKeyDescription = ui._cachedLocaKeyRole = null;
+                        ui.SubFactionOverrides?.Clear();
+                    }
+
+                    break;
+                }
+                case ConstructionOptionData c:
+                {
+                    var model = pack.Map.NameFor(c.SimulationData?.StructureIdentifier);
+                    if (Cards.Has(pack, model)) c.CardIdentifier = pack.CardPrefix + model;
+                    Units.ScaleConstruction(pack, (ConstructionOptionData)it.Src, c);
+                    break;
+                }
+                case StructureData s:
+                {
+                    var src = (StructureData)it.Src;
+                    s.SpawnlordTags = null;
+                    shared += Shared(src.UnitySystemData, s.UnitySystemData);
+                    Units.ScaleStructure(pack, src, s);
+                    var model = pack.Map.NameFor(it.Twin);
+                    if (!Cards.Has(pack, model)) model = null;
+                    foreach (var ui in Units.Find<UIEntityData>(s.UnitySystemData))
+                    {
+                        if (model != null) ui.CardIdentifier = ui.CardSquareIdentifier = pack.CardPrefix + model;
+                        ui.LocaKeyNameOverride = ui.LocaKeyDescriptionOverride = ui.LocaKeyRoleOverride = it.Twin;
+                        ui._cachedLocaKeyName = ui._cachedLocaKeyDescription = ui._cachedLocaKeyRole = null;
+                        ui.SubFactionOverrides?.Clear();
+                    }
+
+                    break;
+                }
+            }
+
+            return shared;
+        }
+
+        static int Shared(KingArt.ListWrapper.SystemDataList a, KingArt.ListWrapper.SystemDataList b)
+        {
+            if (a == null || b == null) return 0;
+            if (a.Pointer == b.Pointer) return 1000;
+            int n = 0;
+            var pa = new HashSet<IntPtr>();
+            foreach (var x in a._list)
+                if (x != null)
+                    pa.Add(x.Pointer);
+            foreach (var x in b._list)
+                if (x != null && pa.Contains(x.Pointer))
+                    n++;
+            return n;
+        }
+
+        // ---- slot translation at the spawn points ----
+
+        static int _slotPatched, _stratLogged;
+
+        public static void Install(Harmony h)
+        {
+            Pre(h, AccessTools.Method(typeof(KingArt.BattleLib.Control.Actions.AbstractSpawnStructureAction), "SpawnStructure", new[] { typeof(string) }),
+                nameof(SpawnStructure));
+            var su = AccessTools.TypeByName("KingArt.BattleLib.Util.SpawnUtil");
+            if (su != null)
+                foreach (var m in AccessTools.GetDeclaredMethods(su))
+                {
+                    var ps = m.GetParameters();
+                    if (m.Name == "SpawnStructure" && ps.Length > 2 && ps[1].ParameterType == typeof(BattleSlotId) && ps[2].ParameterType == typeof(string))
+                        Pre(h, m, nameof(SpawnUtilStructure));
+                }
+
+            foreach (var t in new[]
+                     {
+                         typeof(KingArt.BattleLib.Control.Actions.SpawnUnitAction), typeof(KingArt.BattleLib.Control.Actions.SpawnUnitByTagAction),
+                         typeof(KingArt.BattleLib.Control.Actions.SpawnUnitInTransitAction), typeof(KingArt.BattleLib.Control.Actions.SpawnUnitWithModelAction)
+                     })
+            {
+                var m = AccessTools.DeclaredMethod(t, "Execute");
+                if (m != null) Pre(h, m, nameof(SpawnUnit));
+            }
+
+            // lookups by identifier for a slot (AI and scripts ask in donor ids)
+            foreach (var t in new[]
+                     {
+                         typeof(KingArt.BattleLib.Construction.ConstructionSystem), typeof(KingArt.BattleLib.Production.ProductionSystem),
+                         typeof(KingArt.BattleLib.Upgrades.UpgradeSystem), typeof(KingArt.BattleLib.Research.ResearchSystem),
+                         typeof(KingArt.BattleLib.Stratagem.StratagemSystem)
+                     })
+            {
+                foreach (var m in AccessTools.GetDeclaredMethods(t))
+                {
+                    if (m.IsAbstract || m.ContainsGenericParameters) continue;
+                    var ps = m.GetParameters();
+                    int slot = -1, strings = 0;
+                    for (int i = 0; i < ps.Length; i++)
+                    {
+                        if (ps[i].ParameterType == typeof(BattleSlotId)) slot = i;
+                        if (ps[i].ParameterType == typeof(string)) strings++;
+                    }
+
+                    if (slot < 0 || strings == 0) continue;
+                    if (m.Name.StartsWith("<", StringComparison.Ordinal) || m.Name.StartsWith("Register", StringComparison.Ordinal)) continue;
+                    Pre(h, m, nameof(SlotArgs), quiet: true);
+                    _slotPatched++;
+                }
+            }
+
+            Pre(h, AccessTools.Method(typeof(KingArt.BattleLib.Stratagem.StratagemSystem), "RegisterStratagem"), nameof(RegisterStratagem));
+            Plugin.Note($"hive: {_slotPatched} slot lookups translated");
+        }
+
+        /// <summary>StratagemSystem.RegisterStratagem prefix (after the slot's whitelist check): pack slots get the twin.</summary>
+        public static void RegisterStratagem(ref string __0, BattleSlotId __1)
+        {
+            var n = Translate((int)__1, __0);
+            if (n != __0 && _stratLogged++ < 12) Plugin.Note($"hive: stratagem {__0} for slot {(int)__1} -> {n}");
+            T($"RegisterStratagem {__0} slot {(int)__1} -> {n}");
+            __0 = n;
+        }
+
+        static void Pre(Harmony h, System.Reflection.MethodBase m, string prefix, bool quiet = false)
+        {
+            if (m == null) return;
+            try
+            {
+                h.Patch(m, prefix: new HarmonyMethod(typeof(Hive), prefix));
+                if (!quiet) Plugin.Note($"hooked {m.DeclaringType?.Name}.{m.Name}");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"could not hook {m.DeclaringType?.Name}.{m.Name}: {e.Message}");
+            }
+        }
+
+        public static void SpawnStructure(KingArt.BattleLib.Control.Actions.AbstractSpawnStructureAction __instance, ref string __0)
+        {
+            if (!Ready || __0 == null) return;
+            try
+            {
+                var n = Translate((int)__instance._battleSlotId, __0);
+                T($"SpawnStructure action {__0} slot {(int)__instance._battleSlotId} -> {n}");
+                if (n != __0)
+                {
+                    __0 = n;
+                    SpawnsTranslated++;
+                    var sa = __instance.TryCast<KingArt.BattleLib.Control.Actions.SpawnStructureAction>();
+                    if (sa != null) sa._identifier = n; // keeps the action (and spawn logs) truthful
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void SpawnUtilStructure(BattleSlotId __1, ref string __2)
+        {
+            if (!Ready || __2 == null) return;
+            var n = Translate((int)__1, __2);
+            T($"SpawnUtil.SpawnStructure {__2} slot {(int)__1} -> {n}");
+            if (n != __2)
+            {
+                __2 = n;
+                SpawnsTranslated++;
+            }
+        }
+
+        public static void SpawnUnit(KingArt.BattleLib.Control.Actions.SpawnUnitAction __instance)
+        {
+            if (!Ready) return;
+            try
+            {
+                var id = __instance.Identifier;
+                if (id == null) return;
+                var n = Translate((int)__instance.BattleSlotId, id);
+                T($"SpawnUnit action {__instance.GetIl2CppType().Name} {id} slot {(int)__instance.BattleSlotId} -> {n}");
+                if (n != id)
+                {
+                    __instance.Identifier = n;
+                    SpawnsTranslated++;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        static readonly Dictionary<System.Reflection.MethodBase, (int slot, int[] strings)> ArgCache = new Dictionary<System.Reflection.MethodBase, (int, int[])>();
+
+        public static void SlotArgs(System.Reflection.MethodBase __originalMethod, object[] __args)
+        {
+            if (!Ready || __args == null) return;
+            try
+            {
+                if (!ArgCache.TryGetValue(__originalMethod, out var a))
+                {
+                    var ps = __originalMethod.GetParameters();
+                    int slot = -1;
+                    var strs = new List<int>();
+                    for (int i = 0; i < ps.Length; i++)
+                    {
+                        if (ps[i].ParameterType == typeof(BattleSlotId)) slot = i;
+                        if (ps[i].ParameterType == typeof(string)) strs.Add(i);
+                    }
+
+                    a = (slot, strs.ToArray());
+                    ArgCache[__originalMethod] = a;
+                }
+
+                if (a.slot < 0 || a.slot >= __args.Length) return;
+                int sl = Convert.ToInt32(__args[a.slot]);
+                foreach (var i in a.strings)
+                {
+                    if (!(__args[i] is string s)) continue;
+                    var n = Translate(sl, s);
+                    if (n != s)
+                    {
+                        T($"{__originalMethod.DeclaringType?.Name}.{__originalMethod.Name} slot {sl}: {s} -> {n}");
+                        __args[i] = n;
+                        ArgsTranslated++;
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+    }
+}

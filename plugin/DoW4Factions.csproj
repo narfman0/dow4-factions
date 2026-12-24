@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build: dotnet build -c Release -p:RefDir=/path/with/{core,interop}  (tools/build.sh does this) -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>DoW4Factions</AssemblyName>
+    <RootNamespace>DoW4Factions</RootNamespace>
+    <Version>0.1.0</Version>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <NoWarn>$(NoWarn);CS0436;MSB3277;MSB3243</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(RefDir)/core/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/0Harmony.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(RefDir)/interop/*.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="ValidateRefDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(RefDir)' == ''">
+    <Error Text="Set -p:RefDir=... to a folder holding the game's BepInEx core/ and interop/ folders." />
+  </Target>
+</Project>

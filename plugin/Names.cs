@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// Texts: each pack's names.json maps game text keys to its own texts. Keys carrying the pack's infix are always
+    /// answered; donor keys only while the local player plays that pack.
+    /// </summary>
+    internal static class Names
+    {
+        static readonly HashSet<string> Logged = new HashSet<string>();
+        static StreamWriter _keys;
+        internal static int Replaced;
+        static readonly string[] Suffixes = { "_name", "_description", "_role", "_title", "_short" };
+
+        public static void Init()
+        {
+            if (Plugin.CensusOn) _keys = new StreamWriter(Path.Combine(Plugin.DebugDir, "lockeys.tsv"), false) { AutoFlush = true };
+        }
+
+        public static void Load(Pack p)
+        {
+            var path = Path.Combine(p.Dir, "names.json");
+            if (!File.Exists(path)) return;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                foreach (var e in doc.RootElement.GetProperty("names").EnumerateObject()) p.Names[e.Name] = e.Value.GetString();
+                if (doc.RootElement.TryGetProperty("words", out var words))
+                    foreach (var w in words.EnumerateArray())
+                        if (w.GetArrayLength() == 2) p.Words.Add((w[0].GetString(), w[1].GetString()));
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"{p.Id}: names.json unreadable: {e.Message}");
+            }
+        }
+
+        static readonly Dictionary<string, string> Fallback = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>LocalizeString prefix: a twin's key without a text of its own asks for its donor original's text.</summary>
+        public static void LocalizeKey(ref string key)
+        {
+            if (key == null || Packs.All.Count == 0) return;
+            try
+            {
+                if (Fallback.TryGetValue(key, out var donor))
+                {
+                    if (donor != null) key = donor;
+                    return;
+                }
+
+                var p = Packs.OfKey(key);
+                if (p == null || p.Names.ContainsKey(key) || key == p.NameKey)
+                {
+                    if (Fallback.Count < 20000) Fallback[key] = null;
+                    return;
+                }
+
+                foreach (var suffix in Suffixes)
+                {
+                    if (!key.EndsWith(suffix, StringComparison.Ordinal)) continue;
+                    var b = key.Substring(0, key.Length - suffix.Length);
+                    if (Packs.ToDonor.TryGetValue(b, out var ob)) donor = ob + suffix;
+                    break;
+                }
+
+                donor ??= key.Replace(p.Infix, p.DonorInfix);
+                Fallback[key] = donor;
+                key = donor;
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>A text key answered later than the fallback was cached (aliases are added when a pack is first prepared).</summary>
+        internal static void ForgetFallbacks() => Fallback.Clear();
+
+        /// <summary>Faction-wide donor texts (resource, stratagems, veterancy, HUD) the pack's player reads about his own faction.</summary>
+        static bool FactionText(Pack p, string key)
+        {
+            var k = key.ToLowerInvariant();
+            var w = p.DonorWord;
+            return k.Contains("strat_" + w) || k.Contains(w + "_stratagem") || k.Contains("vet_" + w) || k.Contains("resource_" + w) ||
+                   k.Contains("abi_" + w) || k.Contains("upg_" + w) || k.Contains("res_" + w) || k.Contains("buff_" + w) || k.Contains("unit_" + w) || k.Contains("bdg_" + w);
+        }
+
+        static string Reword(Pack p, string s)
+        {
+            foreach (var (f, t) in p.Words) s = s.Replace(f, t);
+            return s;
+        }
+
+        /// <summary>LocalizeString postfix. __state = the key as it was asked (the prefix may have redirected it to the donor's).</summary>
+        public static void Localize(string __state, ref string __result)
+        {
+            var key = __state;
+            if (key == null || Packs.All.Count == 0) return;
+            try
+            {
+                var own = Packs.OfKey(key);
+                if (own != null)
+                {
+                    if (key == own.NameKey)
+                    {
+                        __result = own.Name;
+                        return;
+                    }
+
+                    if (own.Names.TryGetValue(key, out var v))
+                    {
+                        __result = v;
+                        Replaced++;
+                    }
+                    else if (__result != null && own.Words.Count > 0)
+                    {
+                        // a twin's text borrowed from the donor: reword it
+                        __result = Reword(own, __result);
+                    }
+
+                    return;
+                }
+
+                var local = Packs.Local;
+                if (local == null) return;
+                if (_keys != null && Logged.Count < 4000 && key.IndexOf(local.DonorWord, StringComparison.OrdinalIgnoreCase) >= 0 && Logged.Add(key))
+                    _keys.WriteLine(key + "\t" + (__result ?? "").Replace("\n", "\\n").Replace("\t", " "));
+                if (local.Names.TryGetValue(key, out var lv))
+                {
+                    __result = lv;
+                    Replaced++;
+                }
+                else if (__result != null && local.Words.Count > 0 && FactionText(local, key))
+                {
+                    __result = Reword(local, __result);
+                    Replaced++;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>Prefix wrapper that remembers the asked key for the postfix.</summary>
+        public static void LocalizePre(ref string key, out string __state)
+        {
+            __state = key;
+            LocalizeKey(ref key);
+        }
+    }
+}
