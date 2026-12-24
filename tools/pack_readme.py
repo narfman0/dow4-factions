@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Write <pack repo>/README.md from its pack.json and names.json.
+
+    pack_readme.py <pack repo> [status line]
+"""
+import json
+import os
+import re
+import sys
+
+DONOR_NAME = {"SpaceMarine": "Space Marines", "Ork": "Orks", "Necron": "Necrons", "AdeptusMechanicus": "Adeptus Mechanicus"}
+
+
+def load_jsonc(path):
+    return json.loads(re.sub(r"^\s*//.*$", "", open(path).read(), flags=re.M))
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    repo = os.path.abspath(os.path.expanduser(sys.argv[1]))
+    status = sys.argv[2] if len(sys.argv) > 2 else "Names and commanders only so far: units and buildings still look and play like the donor's."
+    pack = load_jsonc(os.path.join(repo, "pack", "pack.json"))
+    names = load_jsonc(os.path.join(repo, "pack", "names.json"))
+    pid, donor = pack["id"], pack["donor"]
+    dn = DONOR_NAME.get(donor, donor)
+    word = {"SpaceMarine": "spm", "Ork": "ork", "Necron": "nec", "AdeptusMechanicus": "adm"}.get(donor, "?")
+    out = [f"# {pack['name']} for Dawn of War IV", ""]
+    out += [f"A faction pack for [DoW4 Factions](https://github.com/narfman0/dow4-factions): **{pack['name']}** as its own entry in the",
+            f"skirmish lobby, playing on the {dn} rules. Single-player skirmish only.", "", f"**Status:** {status}", ""]
+    out += ["## Commanders", "", "| Commander | Rules of | |", "|---|---|---|"]
+    for h in pack.get("heroes", []):
+        out.append(f"| {h.get('name', h['id'])} | `{h['donor']}` | {h.get('blurb', '')} |")
+    units = [(k, v) for k, v in names.get("prefixes", {}).items() if k.startswith("unit_")]
+    bdgs = [(k, v) for k, v in names.get("prefixes", {}).items() if k.startswith("bdg_")]
+    if units:
+        out += ["", "## Units", "", f"| {pack['name']} | {dn} unit it is a twin of |", "|---|---|"]
+        for k, v in units:
+            out.append(f"| {v} | `{k.replace('_' + pid + '_', '_' + word + '_')}*` |")
+    if bdgs:
+        seen = set()
+        out += ["", "## Buildings", "", f"| {pack['name']} | {dn} building it is a twin of |", "|---|---|"]
+        for k, v in bdgs:
+            if v in seen:
+                continue
+            seen.add(v)
+            out.append(f"| {v} | `{k.replace('_' + pid + '_', '_' + word + '_')}*` |")
+    out += ["", "## Install", "",
+            "1. Install the DoW4 Factions plugin (see its README).",
+            f"2. Copy this repository's `pack/` folder to `BepInEx/plugins/DoW4Factions/packs/{pid}/`.",
+            f"3. Pick **{pack['name']}** in the skirmish lobby's faction list.", "",
+            "## What is in this repository", "",
+            "Data tables only: identifiers, donor links, names and numbers (`pack/*.json`), MIT licence. No models,",
+            "pictures or audio are included or distributed. `mapping.json` and `voices.json` describe which model and",
+            "voice set go with which unit; the files themselves are built locally with the DoW4 Factions tools from art",
+            "you already have and stay on your machine.", "",
+            "Unofficial fan project. Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV",
+            "is by KING Art Games.", ""]
+    open(os.path.join(repo, "README.md"), "w").write("\n".join(out))
+    print("wrote", os.path.join(repo, "README.md"), len(out), "lines")
+
+
+if __name__ == "__main__":
+    main()
