@@ -64,6 +64,17 @@ namespace DoW4Factions
                     s.Time = F("time", 1);
                     p.Specs.Add(s);
                 }
+
+                if (doc.RootElement.TryGetProperty("stats", out var stats))
+                {
+                    foreach (var e in stats.EnumerateObject())
+                    {
+                        float G(string k) => e.Value.TryGetProperty(k, out var v) ? v.GetSingle() : 1f;
+                        p.StatRules.Add((e.Name, new Spec { Squad = G("squad"), Hp = G("hp"), Speed = G("speed"), Damage = G("damage"), Cost = G("cost"), Time = G("time") }));
+                    }
+
+                    p.StatRules.Sort((a, b) => b.prefix.Length.CompareTo(a.prefix.Length));
+                }
             }
             catch (Exception e)
             {

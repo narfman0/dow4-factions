@@ -53,7 +53,30 @@ namespace DoW4Factions
         public string NameKey => "faction_" + Id + "_name";
         public string IconKey => "CampaignSpriteAtlas$$Icon_Campaign_" + Value;
 
-        public Units.Spec SpecForDonor(string donor) => Specs.Find(x => x.Donor == donor);
+        /// <summary>units.json "stats": donor id prefix -> multipliers for every donor unit starting with it (longest first).</summary>
+        public readonly List<(string prefix, Units.Spec rule)> StatRules = new List<(string, Units.Spec)>();
+
+        /// <summary>The pack's own numbers for a donor unit: its units.json entry, else the first "stats" rule that fits.</summary>
+        public Units.Spec SpecForDonor(string donor)
+        {
+            var s = Specs.Find(x => x.Donor == donor);
+            if (s != null || donor == null || StatRules.Count == 0) return s;
+            foreach (var (prefix, rule) in StatRules)
+            {
+                if (!donor.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                int i = donor.IndexOf(DonorInfix, StringComparison.Ordinal);
+                if (i < 0) return null;
+                s = new Units.Spec
+                {
+                    Id = donor.Substring(0, i) + Infix + donor.Substring(i + DonorInfix.Length), Donor = donor,
+                    Squad = rule.Squad, Hp = rule.Hp, Speed = rule.Speed, Damage = rule.Damage, Cost = rule.Cost, Time = rule.Time,
+                };
+                Specs.Add(s);
+                return s;
+            }
+
+            return null;
+        }
 
         /// <summary>The pack's id for a donor id: the units.json id, else the donor infix swapped for the pack's.</summary>
         public string TwinId(string donor)
