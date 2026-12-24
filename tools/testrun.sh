@@ -27,13 +27,14 @@ done
 [ "$t" -gt 0 ] && { echo "waited ${t}s for the host"; sleep 8; busy && { echo "host busy again"; exit 3; }; }
 
 $SSH "rm -rf ~/$P; mkdir -p ~/$P/packs ~/$P/debug"
-scp -q "$ROOT/build/DoW4Factions/DoW4Factions.dll" "$DOW4_HOST:$P/"
+scp -q "$ROOT/build/DoW4Factions/DoW4Factions.dll" "$ROOT/build/DoW4Factions/NVorbis.dll" "$DOW4_HOST:$P/"
 for repo in $PACKS; do
   id=$(python3 -c "import json,re,sys;print(json.loads(re.sub(r'^\s*//.*$','',open(sys.argv[1]).read(),flags=re.M))['id'])" "$repo/pack/pack.json")
   $SSH "mkdir -p ~/$P/packs/$id/models ~/$P/packs/$id/cards"
   rsync -a "$repo/pack/" "$DOW4_HOST:$P/packs/$id/"
   [ -d "$repo/out/models" ] && rsync -a "$repo/out/models/" "$DOW4_HOST:$P/packs/$id/models/"
   [ -d "$repo/out/cards" ] && rsync -a "$repo/out/cards/" "$DOW4_HOST:$P/packs/$id/cards/"
+  [ -d "$repo/out/audio" ] && rsync -a "$repo/out/audio/" "$DOW4_HOST:$P/packs/$id/audio/"
   echo "pack $id from $repo"
 done
 CFG=$(mktemp)
