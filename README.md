@@ -3,8 +3,11 @@
 A BepInEx plugin for Dawn of War IV single-player skirmish that loads **faction packs**: each pack is an
 extra entry in the lobby's faction list that plays on a stock faction's rules.
 
-Status: early. Proven in the game so far: a pack on Space Marine rules loads its twinned data and plays
-when the match is started directly. Lobby starts and the other donor factions are being tested.
+Status: early. Proven in the game (Patch 2): seven packs on Space Marine, Ork and Adeptus Mechanicus rules load
+their twinned data and play AI skirmish matches started from the lobby, six of them in one match. What a pack
+changes today is its lobby entry, commanders and the names of units and buildings; own models, unit cards and
+voices are supported by the plugin but need files you build yourself (see Art). Not done: own HUD skin, own
+faction resource, Necron donor (untested).
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 
 ## How a pack works
