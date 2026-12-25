@@ -53,6 +53,7 @@ namespace DoW4Factions
             _tourArrived = _aimAt = 0f;
             _aimFixes = 0;
             _goneNoted = false;
+            _counted = false;
             _hooked0 = Overlay.Hooked;
             // positions the showcase worked out for the last battle's map
             if (_ringUnits) UnitPositions.Clear();
@@ -69,6 +70,12 @@ namespace DoW4Factions
         {
             public string Id, Model, Error;
             public bool Building;
+            /// <summary>A second entry of a unit that is spawned once: a model only its leader or its upgrade
+            /// weapon shows (the unit's first entry carries the model of its rank and file).</summary>
+            public bool Extra;
+            /// <summary>Entities of this identifier the slot has, counted a few seconds after the spawn (-1 = not
+            /// counted).</summary>
+            public int Entities = -1;
             public float X, Y;
             public int Visits;
             /// <summary>The identifiers its puppets carry: a unit twin's model and vehicle ids, a building's own id.</summary>
@@ -79,8 +86,8 @@ namespace DoW4Factions
         /// <summary>Config ShowcaseTour: take the game's camera to the entries that have no picture yet.</summary>
         internal static bool TourOn = true;
         /// <summary>Config ShowcaseNoAI: the slot that plays the showcased pack gets no skirmish AI (it walks the
-        /// spawned units off to capture points and fights). Off by default: not yet tried in the game.</summary>
-        internal static bool NoAI;
+        /// spawned units off to capture points and fights). On by default; see Lobby.SetupBattle for what it sets.</summary>
+        internal static bool NoAI = true;
         const float TourStay = 6f;   // seconds the camera waits at an entry for its puppet and overlay to appear
         const float TourMax = 12f;   // longest stay, while an overlay of the entry is there but not ready for its picture
         const int TourVisits = 3;    // visits per entry; every entry gets its first before any gets a second
@@ -287,6 +294,8 @@ namespace DoW4Factions
                 int n = 0;
                 if (e.Model != null) puppets.TryGetValue(e.Model, out n);
                 var why = e.Error != null ? "not spawned: " + e.Error : Overlay.WhyNoPhoto(p, e.Id, e.Model, e.Building, e.X, e.Y, n);
+                if (e.Error == null && e.Building && e.Entities >= 0)
+                    why += e.Entities == 0 ? " [the game had NO entity of it after the spawn]" : " [its entity was there after the spawn]";
                 Plugin.Note($"showcase {p.Id} no picture: {e.Id} ({e.Model ?? "-"}) spawned at {e.X:0},{e.Y:0}, camera visits {e.Visits}: {why}; {Overlay.SeenReport(p, e.Puppets)}");
             }
 
@@ -349,6 +358,43 @@ namespace DoW4Factions
             }
 
             return null;
+        }
+
+        /// <summary>Every pack model a unit twin shows: those of its vehicles and models that it has at least one
+        /// of (a squad lists its leader and its special weapon as further models), the unit's own first.</summary>
+        static List<string> ModelsOfUnit(Pack p, string donor, string twin)
+        {
+            var names = new List<string>();
+            var first = ModelOfUnit(p, donor, twin);
+            if (first != null) names.Add(first);
+            try
+            {
+                if (KingArt.Data.UnitData.TryGetData(twin, out var u) && u != null)
+                {
+                    if (u.Vehicles != null)
+                        for (int i = 0; i < u.Vehicles.Count; i++)
+                        {
+                            var v = u.Vehicles[i];
+                            if (v == null || v.Amount <= 0) continue;
+                            var n = p.Map.ModelNameFor(v.Vehicle?._identifier);
+                            if (n != null && !names.Contains(n)) names.Add(n);
+                        }
+
+                    if (u.Models != null)
+                        for (int i = 0; i < u.Models.Count; i++)
+                        {
+                            var m = u.Models[i];
+                            if (m == null || m.Amount <= 0) continue;
+                            var n = p.Map.ModelNameFor(m.Model?._identifier);
+                            if (n != null && !names.Contains(n)) names.Add(n);
+                        }
+                }
+            }
+            catch
+            {
+            }
+
+            return names;
         }
 
         /// <summary>The identifiers a unit twin's puppets carry: its models' and vehicles' ids.</summary>
@@ -487,6 +533,8 @@ namespace DoW4Factions
             var units = new List<string>();
             var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var notes = new List<string>();
+            // models that only a squad's leader or upgrade weapon shows: the unit that is spawned for each
+            var extras = new List<(string twin, string model)>();
             if (ShowcaseOnly != "buildings")
             {
                 // commanders first
@@ -534,6 +582,51 @@ namespace DoW4Factions
 
                     covered.Add(kv.Key);
                 }
+
+                // A pack model that is no unit's first model is a squad leader (a sergeant, a nob, a superior) or a
+                // weapon only an upgrade gives (a terminator's assault cannon): the squad shows it as its second or
+                // third model, so one unit per first model never spawned some of them and never asked for a picture
+                // of the others. Each such model gets a unit that has it: one that is spawned anyway (the default
+                // squad with its sergeant), else the variant with the leader or the weapon (unit_x_shootaboy_nob,
+                // unit_x_terminator_assaultcannon), and an entry of its own in the roster, so the camera goes back
+                // to that squad until the leader has his picture too.
+                var holders = new SortedDictionary<string, List<(string donor, string twin)>>(StringComparer.Ordinal);
+                foreach (var (donor, twin) in p.TwinUnits)
+                {
+                    if (!twin.StartsWith("unit_", StringComparison.Ordinal) || Skipped(donor) || Skipped(twin)) continue;
+                    foreach (var m in ModelsOfUnit(p, donor, twin))
+                    {
+                        if (covered.Contains(m)) continue;
+                        if (!holders.TryGetValue(m, out var l)) holders[m] = l = new List<(string, string)>();
+                        l.Add((donor, twin));
+                    }
+                }
+
+                var spawnedFor = new List<string>();
+                var alreadyIn = new List<string>();
+                foreach (var kv in holders)
+                {
+                    kv.Value.Sort((a, b) =>
+                    {
+                        // a squad that is spawned anyway first, then as above
+                        int r = (units.Contains(a.twin) ? 0 : 1).CompareTo(units.Contains(b.twin) ? 0 : 1);
+                        if (r == 0) r = Rank(a).CompareTo(Rank(b));
+                        return r != 0 ? r : string.CompareOrdinal(a.donor, b.donor);
+                    });
+                    var pick = kv.Value[0].twin;
+                    if (units.Contains(pick)) alreadyIn.Add($"{kv.Key} in {pick}");
+                    else
+                    {
+                        units.Add(pick);
+                        spawnedFor.Add($"{kv.Key}: {pick}");
+                    }
+
+                    extras.Add((pick, kv.Key));
+                    covered.Add(kv.Key);
+                }
+
+                if (extras.Count > 0)
+                    notes.Add($"{extras.Count} leader and upgrade-weapon models get a roster entry of their own; squads spawned for them [{string.Join(", ", spawnedFor)}]; shown by squads that are spawned anyway [{string.Join(", ", alreadyIn)}]");
             }
 
             var structs = new List<string>();
@@ -621,7 +714,11 @@ namespace DoW4Factions
             {
                 var (x, y) = k < UnitPositions.Count ? UnitPositions[k] : (X + (k % 4) * 9f, Y + (k / 4) * 9f);
                 Packs.ToDonor.TryGetValue(Units[k], out var donorId);
-                Roster.Add(new Entry { Id = Units[k], Model = ModelOfUnit(p, donorId, Units[k]), X = x, Y = y, Puppets = PuppetsOfUnit(Units[k]) });
+                var puppets = PuppetsOfUnit(Units[k]);
+                Roster.Add(new Entry { Id = Units[k], Model = ModelOfUnit(p, donorId, Units[k]), X = x, Y = y, Puppets = puppets });
+                // the same squad once more for each leader or upgrade-weapon model it is there to show
+                foreach (var (twin, model) in extras)
+                    if (twin == Units[k]) Roster.Add(new Entry { Id = Units[k], Model = model, X = x, Y = y, Puppets = puppets, Extra = true });
             }
 
             var unmodelled = new List<string>();
@@ -682,7 +779,55 @@ namespace DoW4Factions
             }
         }
 
-        static bool _census;
+        static bool _census, _counted;
+        /// <summary>Seconds after the spawn at which the showcase asks the game which of the spawned things exist.</summary>
+        const float CountAfter = 3f;
+
+        /// <summary>
+        /// Showcase, a few seconds after the spawn: does the game have an entity for each structure it was asked
+        /// for? A structure can be asked for and never appear: the spawn call returns nothing and throws nothing,
+        /// and a missing puppet alone does not say whether the building is not there or only not drawn (the game
+        /// makes puppets for what its camera sees). The entity service is asked for the entities of each identifier
+        /// and those of the showcase slot are counted; the units are counted the same way and summed up.
+        /// </summary>
+        static void CountEntities()
+        {
+            var p = _showPack;
+            try
+            {
+                var es = KingArt.Entities.PuppetFactory.Instance.EntityService;
+                var missing = new List<string>();
+                int structs = 0, units = 0, unitsThere = 0;
+                foreach (var e in Roster)
+                {
+                    if (e.Extra || e.Error != null) continue;
+                    int n = 0;
+                    var ids = es.GetEntitiesOfIdentifier(e.Id);
+                    if (ids != null)
+                        for (int i = 0; i < ids.Count; i++)
+                            if ((int)es.GetBattleSlotId(ids[i]) == Slot) n++;
+                    e.Entities = n;
+                    if (e.Building)
+                    {
+                        structs++;
+                        if (n == 0) missing.Add($"{e.Id} at {e.X:0},{e.Y:0}");
+                    }
+                    else
+                    {
+                        units++;
+                        if (n > 0) unitsThere++;
+                    }
+                }
+
+                Plugin.Note($"showcase {p.Id}: {CountAfter:0}s after the spawn {structs - missing.Count} of {structs} structures have an entity" +
+                            (missing.Count > 0 ? $"; NO ENTITY (the game made nothing there, or it is gone already) for: {string.Join(", ", missing)}" : "") +
+                            $"; {unitsThere} of {units} units are listed under their unit id");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"showcase {p.Id}: the game's entities could not be counted after the spawn ({e.Message})");
+            }
+        }
 
         public static void Tick(float dt)
         {
@@ -704,6 +849,12 @@ namespace DoW4Factions
                 _nextReport = _t + 20f;
                 Plugin.Note($"showcase {_showPack.Id} at {_t:0}s: {Overlay.ShowcaseReport(_showPack)}");
                 ReportEntries();
+            }
+
+            if (_done && _showPack != null && !_counted && _t >= At + CountAfter)
+            {
+                _counted = true;
+                CountEntities();
             }
 
             if (_done && !_census && _t > At + 25f)
@@ -782,8 +933,8 @@ namespace DoW4Factions
                 catch (Exception e)
                 {
                     Plugin.Note($"spawn {u} failed: {e.Message}");
-                    var entry = Roster.Find(r => !r.Building && r.Id == u);
-                    if (entry != null) entry.Error = e.Message;
+                    foreach (var entry in Roster)
+                        if (!entry.Building && entry.Id == u) entry.Error = e.Message;
                 }
 
                 k++;

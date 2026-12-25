@@ -34,6 +34,47 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>
+        /// Take the AI off a battle slot. Two places hold it, and the second is the one the battle reads:
+        /// 1. BattleSetup.Slot.AIType, which the lobby sets. ServiceGame.SetupClient turns it into an operator list
+        ///    (ServiceGame.CreateOperatorsConfig: an AIOperatorConfig per slot with that AIType; slot 1 with AIType
+        ///    None or LastStand becomes a HumanOperatorConfig) and stores the list in BattleSetup.OperatorsConfig,
+        ///    all of it BEFORE it calls Game.SetupBattle. Changed in this prefix alone it comes too late.
+        /// 2. BattleSetup.OperatorsConfig.Operators[i] (the AIOperatorConfig whose BattleSlotId is the slot).
+        ///    Game.SetupBattle builds the battle from it: Battle..ctor -> BattleParticipantSystem..ctor makes an
+        ///    AIOperator per AIOperatorConfig, and AISystem..ctor makes an AI player only for the operators that
+        ///    BattleParticipantSystem.GetAIs(Campaign) and GetAIs(Skirmish) return, i.e. whose config says Campaign or
+        ///    Skirmish. With AIType None the slot keeps its operator (the game makes the same thing itself for a
+        ///    slot other than 1 that has no AI) and gets no AI player.
+        /// (Read from the game's code with Cpp2IL; the method names are the game's.)
+        /// </summary>
+        static void NoAIFor(BattleSetup setup, BattleSetup.Slot s, int id)
+        {
+            try
+            {
+                var none = KingArt.BattleLib.Config.OperatorConfigs.AIType.None;
+                var was = s.AIType;
+                int changed = 0;
+                var ops = setup.OperatorsConfig?.Operators;
+                if (ops != null)
+                    for (int i = 0; i < ops.Count; i++)
+                    {
+                        var ai = ops[i]?.TryCast<KingArt.BattleLib.Config.OperatorConfigs.AIOperatorConfig>();
+                        if (ai == null || (int)ai.BattleSlotId != id || ai.AIType == none) continue;
+                        ai.AIType = none;
+                        changed++;
+                    }
+
+                s.AIType = none;
+                if (changed > 0) Plugin.Note($"showcase: slot {id} was to be played by the {was} AI; its operator is set to AI type None for this battle (ShowcaseNoAI; ShowcaseNoAI=false keeps the AI)");
+                else if (was != none) Plugin.Note($"showcase: slot {id} has AI type {was} in the lobby's slot but no AI operator in the battle's operator list ({(ops == null ? "no list" : ops.Count + " operators")}): nothing to switch off there (ShowcaseNoAI)");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"showcase: slot {id}: the AI could not be switched off ({e.Message}); the battle goes on with it");
+            }
+        }
+
         /// <summary>Game.SetupBattle prefix: find pack slots, hand them to their donor faction, swap commanders.</summary>
         public static void SetupBattle(Game __instance, BattleSetup __4, bool __5)
         {
@@ -115,14 +156,10 @@ namespace DoW4Factions
                         }
 
                         Packs.Assign(id, pack);
-                        // showcase, on request: no skirmish AI for the slot that is shown, so what is spawned for
-                        // it stays where it is put (the AI takes every unit of its slot and walks it off)
-                        if (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase) &&
-                            s.AIType != KingArt.BattleLib.Config.OperatorConfigs.AIType.None)
-                        {
-                            Plugin.Note($"showcase: slot {id} was to be played by the {s.AIType} AI; switched off for this battle (ShowcaseNoAI)");
-                            s.AIType = KingArt.BattleLib.Config.OperatorConfigs.AIType.None;
-                        }
+                        // showcase: no skirmish AI for the slot that is shown, so what is spawned for it stays where
+                        // it is put (the AI takes every unit of its slot and walks it off, and builds)
+                        if (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase))
+                            NoAIFor(__4, s, id);
                     }
 
                     Plugin.Note($"battle slot {id}: {s.ChosenFaction}, heroes [{(heroes == null ? "" : string.Join(",", ToList(heroes)))}], AI {s.AIType}{(pack != null ? ", PACK " + pack.Id : "")}; {Schemes(s)}");

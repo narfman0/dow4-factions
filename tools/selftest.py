@@ -1062,6 +1062,35 @@ def test_batch4_tools(tmp, survey, repo, root, black_repo):
     check("pack_rebake: a pack with nothing flagged is left alone", "nothing flagged, nothing to do" in out, out)
 
 
+def test_showcase_spots():
+    """tools/showcase.sh: every spawn spot lies in slot 1's own base on the test map (its walled yard, the lane
+    north of it and the square the lane ends in), clear of its headquarters, and the default lists keep units and
+    buildings apart. The numbers are the ones the script's header gives."""
+    import math
+    import re
+    text = open(os.path.join(HERE, "showcase.sh"), encoding="utf-8").read()
+
+    def spots(s):
+        return [tuple(float(v) for v in part.split(";")) for part in s.split("|")]
+
+    b = spots(re.search(r"^BSPOTS='([^']+)'", text, re.M).group(1))
+    us = [spots(m) for m in re.findall(r"^\s+U='([0-9;|.-]+)'", text, re.M)]
+    boxes = [(64, -360, 160, -272), (88, -272, 130, -232), (0, -232, 130, -176)]
+
+    def own(x, y):
+        return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in boxes)
+
+    check("showcase.sh: 25 building spots, 43 unit spots alone and 32 beside the buildings", len(b) == 25 and [len(u) for u in us] == [43, 32], (len(b), [len(u) for u in us]))
+    every = b + [q for u in us for q in u]
+    check("showcase.sh: every spot is in slot 1's own base (none east of x 160, where slot 2's yard begins)",
+          all(own(x, y) for x, y in every), [q for q in every if not own(*q)])
+    check("showcase.sh: no spot within 26 of slot 1's headquarters", all(math.hypot(x - 152.8, y + 349.5) >= 26 for x, y in every))
+    check("showcase.sh: building spots are 24 apart", min(math.dist(p, q) for i, p in enumerate(b) for q in b[i + 1:]) >= 24)
+    check("showcase.sh: beside the buildings, units stand 16 from every building spot and 12 apart",
+          min(math.dist(p, q) for p in us[1] for q in b) >= 16 and min(math.dist(p, q) for i, p in enumerate(us[1]) for q in us[1][i + 1:]) >= 12)
+    check("showcase.sh: the shown slot's AI is off unless NOAI=0", 'ARGS+=(ShowcaseNoAI=false)' in text and '"${NOAI:-1}" = 0' in text)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1077,6 +1106,7 @@ def main():
         test_models(tmp, repo, glb, convert_out)
         root = test_audio(tmp, repo)
         test_check(tmp, repo, root)
+        test_showcase_spots()
         black_repo = test_glb_black(tmp)
         test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_bake_blender(tmp)
