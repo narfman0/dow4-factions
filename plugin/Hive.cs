@@ -382,7 +382,11 @@ namespace DoW4Factions
                 if (m != null) Pre(h, m, nameof(SpawnUnit));
             }
 
-            // lookups by identifier for a slot (AI and scripts ask in donor ids)
+            // Lookups by identifier for a slot (the AI and scripts ask in donor ids). Each gets a typed prefix
+            // (BattleSlotId __i, ref string __j): HarmonyX writes `object[] __args` back for by-ref parameters only, so
+            // the prefix these methods had until batch 7 (SlotArgs, __args[i] = twin) never changed what the game
+            // looked up. [Test] SlotLookups picks which of them translate: construction (default) = the three
+            // ConstructionSystem lookups the AI's building agents use; all; off. The others count what they are asked.
             foreach (var t in new[]
                      {
                          typeof(KingArt.BattleLib.Construction.ConstructionSystem), typeof(KingArt.BattleLib.Production.ProductionSystem),
@@ -394,22 +398,55 @@ namespace DoW4Factions
                 {
                     if (m.IsAbstract || m.ContainsGenericParameters) continue;
                     var ps = m.GetParameters();
-                    int slot = -1, strings = 0;
+                    int slot = -1;
+                    var strs = new List<int>();
                     for (int i = 0; i < ps.Length; i++)
                     {
                         if (ps[i].ParameterType == typeof(BattleSlotId)) slot = i;
-                        if (ps[i].ParameterType == typeof(string)) strings++;
+                        if (ps[i].ParameterType == typeof(string)) strs.Add(i);
                     }
 
-                    if (slot < 0 || strings == 0) continue;
+                    if (slot < 0 || strs.Count == 0) continue;
                     if (m.Name.StartsWith("<", StringComparison.Ordinal) || m.Name.StartsWith("Register", StringComparison.Ordinal)) continue;
-                    Pre(h, m, nameof(SlotArgs), quiet: true);
+                    bool construction = t == typeof(KingArt.BattleLib.Construction.ConstructionSystem) && ConstructionLookups.Contains(m.Name);
+                    var look = new Look
+                    {
+                        Name = t.Name.Replace("System", "") + "." + m.Name,
+                        Construction = construction,
+                        Active = Lookups == "all" || (Lookups == "construction" && construction)
+                    };
+                    bool hooked = true;
+                    foreach (var j in strs)
+                    {
+                        var pre = typeof(Hive).GetMethod("L" + slot + j, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                        if (pre == null)
+                        {
+                            Plugin.Note($"hive: no prefix for {t.Name}.{m.Name} (slot at {slot}, id at {j}): looked up as asked");
+                            hooked = false;
+                            continue;
+                        }
+
+                        try
+                        {
+                            h.Patch(m, prefix: new HarmonyMethod(pre));
+                        }
+                        catch (Exception e)
+                        {
+                            Plugin.Note($"could not hook {t.Name}.{m.Name}: {e.Message}");
+                            hooked = false;
+                        }
+                    }
+
+                    if (!hooked) continue;
+                    Looks[m] = look;
+                    LooksBySignature[Signature(m)] = look;
                     _slotPatched++;
+                    if (look.Active) _slotActive++;
                 }
             }
 
             Pre(h, AccessTools.Method(typeof(KingArt.BattleLib.Stratagem.StratagemSystem), "RegisterStratagem"), nameof(RegisterStratagem));
-            Plugin.Note($"hive: {_slotPatched} slot lookups translated");
+            Plugin.Note($"hive: {_slotPatched} slot lookups hooked, {_slotActive} translate a donor id to the slot's own (SlotLookups={Lookups})");
         }
 
         /// <summary>StratagemSystem.RegisterStratagem prefix (after the slot's whitelist check): pack slots get the twin.</summary>
@@ -487,45 +524,129 @@ namespace DoW4Factions
             }
         }
 
-        static readonly Dictionary<System.Reflection.MethodBase, (int slot, int[] strings)> ArgCache = new Dictionary<System.Reflection.MethodBase, (int, int[])>();
+        // ---- lookups by identifier for a slot ----
 
-        public static void SlotArgs(System.Reflection.MethodBase __originalMethod, object[] __args)
+        /// <summary>[Test] SlotLookups: construction | all | off.</summary>
+        internal static string Lookups = "construction";
+
+        static readonly HashSet<string> ConstructionLookups = new HashSet<string>
+            { "GetConstructionOptionByIdentifier", "TryGetConstructionOptionByIdentifier", "TryGetConstructionOptionId" };
+
+        sealed class Look
         {
-            if (!Ready || __args == null) return;
+            public string Name;
+            public bool Active, Construction;
+            public int Translated, AsAsked;
+        }
+
+        static readonly Dictionary<System.Reflection.MethodBase, Look> Looks = new Dictionary<System.Reflection.MethodBase, Look>();
+        static readonly Dictionary<string, Look> LooksBySignature = new Dictionary<string, Look>();
+
+        static string Signature(System.Reflection.MethodBase m) => m.DeclaringType?.FullName + "::" + m;
+        /// <summary>(slot, twin id) -> 1: the slot has a construction option for it; -n: asked n times, not there (given up after 5).</summary>
+        static readonly Dictionary<(int, string), int> OptionThere = new Dictionary<(int, string), int>();
+        static int _slotActive, _optionLines;
+        [ThreadStatic] static bool _inLook;
+
+        /// <summary>Game.SetupBattle prefix: a new battle has new option tables.</summary>
+        internal static void ResetLookups()
+        {
+            OptionThere.Clear();
+            _optionLines = 0;
+            foreach (var l in LooksBySignature.Values) l.Translated = l.AsAsked = 0;
+        }
+
+        public static void L01(System.Reflection.MethodBase __originalMethod, BattleSlotId __0, ref string __1) => Lookup(__originalMethod, (int)__0, ref __1);
+        public static void L02(System.Reflection.MethodBase __originalMethod, BattleSlotId __0, ref string __2) => Lookup(__originalMethod, (int)__0, ref __2);
+        public static void L10(System.Reflection.MethodBase __originalMethod, BattleSlotId __1, ref string __0) => Lookup(__originalMethod, (int)__1, ref __0);
+        public static void L12(System.Reflection.MethodBase __originalMethod, BattleSlotId __1, ref string __2) => Lookup(__originalMethod, (int)__1, ref __2);
+        public static void L14(System.Reflection.MethodBase __originalMethod, BattleSlotId __1, ref string __4) => Lookup(__originalMethod, (int)__1, ref __4);
+        public static void L21(System.Reflection.MethodBase __originalMethod, BattleSlotId __2, ref string __1) => Lookup(__originalMethod, (int)__2, ref __1);
+        public static void L41(System.Reflection.MethodBase __originalMethod, BattleSlotId __4, ref string __1) => Lookup(__originalMethod, (int)__4, ref __1);
+        public static void L43(System.Reflection.MethodBase __originalMethod, BattleSlotId __4, ref string __3) => Lookup(__originalMethod, (int)__4, ref __3);
+
+        static void Lookup(System.Reflection.MethodBase m, int slot, ref string id)
+        {
+            if (!Ready || id == null || _inLook) return;
             try
             {
-                if (!ArgCache.TryGetValue(__originalMethod, out var a))
+                var n = Translate(slot, id);
+                if (ReferenceEquals(n, id) || n == id) return;
+                if (!Looks.TryGetValue(m, out var look))
                 {
-                    var ps = __originalMethod.GetParameters();
-                    int slot = -1;
-                    var strs = new List<int>();
-                    for (int i = 0; i < ps.Length; i++)
-                    {
-                        if (ps[i].ParameterType == typeof(BattleSlotId)) slot = i;
-                        if (ps[i].ParameterType == typeof(string)) strs.Add(i);
-                    }
-
-                    a = (slot, strs.ToArray());
-                    ArgCache[__originalMethod] = a;
+                    // Harmony's __originalMethod need not be the object reflection gave Install: find it by signature once
+                    if (m == null || !LooksBySignature.TryGetValue(Signature(m), out look)) return;
+                    Looks[m] = look;
                 }
 
-                if (a.slot < 0 || a.slot >= __args.Length) return;
-                int sl = Convert.ToInt32(__args[a.slot]);
-                foreach (var i in a.strings)
+                if (!look.Active || (look.Construction && !HasOption(slot, n, id)))
                 {
-                    if (!(__args[i] is string s)) continue;
-                    var n = Translate(sl, s);
-                    if (n != s)
-                    {
-                        T($"{__originalMethod.DeclaringType?.Name}.{__originalMethod.Name} slot {sl}: {s} -> {n}");
-                        __args[i] = n;
-                        ArgsTranslated++;
-                    }
+                    look.AsAsked++;
+                    return;
                 }
+
+                T($"{look.Name} slot {slot}: {id} -> {n}");
+                id = n;
+                look.Translated++;
+                ArgsTranslated++;
             }
             catch
             {
             }
+        }
+
+        /// <summary>
+        /// A construction lookup is only turned to the twin when the slot has that option (a slot gets the options of
+        /// its faction; a twin's faction is the donor's, so it should). Asked once per slot and id, through the
+        /// game's own lookup with the prefixes standing aside.
+        /// </summary>
+        static bool HasOption(int slot, string twin, string asked)
+        {
+            OptionThere.TryGetValue((slot, twin), out var known);
+            if (known == 1) return true;
+            if (known <= -5) return false;
+            bool there = false;
+            string what;
+            _inLook = true;
+            try
+            {
+                var cs = KingArt.BattleLib.Battle.ConstructionSystem;
+                if (cs == null) return false; // no battle yet: asked again next time
+                there = cs.TryGetConstructionOptionByIdentifier((BattleSlotId)slot, twin, out var mine) && mine != null;
+                what = there ? $"{mine.Identifier} status {mine.Status}" : "none";
+                if (cs.TryGetConstructionOptionByIdentifier((BattleSlotId)slot, asked, out var donors) && donors != null)
+                    what += $"; asked for {asked}: {donors.Identifier} status {donors.Status}";
+            }
+            catch (Exception e)
+            {
+                if (_optionLines++ < 60) Plugin.Note($"hive: slot {slot} construction option for {twin} could not be asked ({e.GetType().Name}: {e.Message}); looked up as asked");
+                return false;
+            }
+            finally
+            {
+                _inLook = false;
+            }
+
+            OptionThere[(slot, twin)] = there ? 1 : known - 1;
+            if (_optionLines++ < 60)
+                Plugin.Note($"hive: slot {slot} construction option for {twin}: {what}" + (there ? "" : "; looked up as asked"));
+            return there;
+        }
+
+        /// <summary>Census: per lookup, how often a donor id was turned into the slot's own and how often it was left as asked.</summary>
+        internal static string LookupReport()
+        {
+            var a = new List<string>();
+            var b = new List<string>();
+            foreach (var l in LooksBySignature.Values)
+            {
+                if (l.Translated > 0) a.Add($"{l.Name} {l.Translated}");
+                if (l.AsAsked > 0) b.Add($"{l.Name} {l.AsAsked}");
+            }
+
+            a.Sort(StringComparer.Ordinal);
+            b.Sort(StringComparer.Ordinal);
+            return $"hive lookups (SlotLookups={Lookups}): donor id turned into the slot's own [{string.Join(", ", a)}]; donor id on a pack slot left as asked [{string.Join(", ", b)}]";
         }
     }
 }

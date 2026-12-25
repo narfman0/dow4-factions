@@ -9,6 +9,7 @@
 #      DOW4_HOST (default 9900x), KEEP=1 leaves the plugin installed, EXTRA (AutoPlay request fields, JSON object),
 #      WITH_TYRANIDS=1 also installs ../dow4-tyranids (its own plugin) for the run,
 #      WAIT=<seconds> wait this long for another test run on the host to finish (default 1500),
+#      DRY=1 print host, packs and config, then stop before any ssh/scp (nothing is installed, nothing runs),
 #      OVERRIDE=1 also installs each pack's local stand-in models and pictures, <repo>/out/override/{models,cards}
 #              (tools/pack_override.py), into packs/<id>/{models,cards}/override/
 set -euo pipefail
@@ -18,7 +19,19 @@ export DOW4_HOST=${DOW4_HOST:-9900x}
 G=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx
 SSH="ssh -o BatchMode=yes $DOW4_HOST"
 P=$G/plugins/DoW4Factions
-PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do [ -f "$d" ] && dirname "$(dirname "$d")"; done | tr '\n' ' ')}
+# default packs: every sibling repo with a pack/pack.json, but not git worktrees of one (their .git is a file)
+PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do [ -f "$d" ] || continue; r=$(dirname "$(dirname "$d")"); [ -f "$r/.git" ] && continue; echo "$r"; done | tr '\n' ' ')}
+
+# DRY=1: say what the run would do and stop before anything touches the game host (no ssh, no scp, no game)
+if [ "${DRY:-0}" = 1 ]; then
+  echo "DRY=1: nothing is installed and nothing runs"
+  echo "host $DOW4_HOST, scenario $SCEN, $SECS s, out dir $OUT, a screenshot every ${SHOT:-30} s"
+  echo "plugin: $ROOT/build/DoW4Factions/DoW4Factions.dll"
+  echo "packs: $PACKS"
+  echo "AutoPlay request fields (EXTRA): ${EXTRA:-none}"
+  echo "plugin config:"; for kv in "$@"; do echo "  $kv"; done
+  exit 0
+fi
 
 # the host runs one game at a time and other sessions test on it too: wait for it to be free
 busy() { $SSH "ps -eo args | grep -qE '[D]awnOfWar4\.exe'" && return 0; pgrep -f 'tools/autorun.sh' >/dev/null && return 0; return 1; }

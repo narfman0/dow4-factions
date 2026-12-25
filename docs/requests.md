@@ -148,6 +148,25 @@ buildings have a cost multiplier (the build spots keep the donor option's costs)
 the blackboard (the census shows research orders in `last [...]` instead). The Tyranid plugin has faults 1 and 2 as
 well (its own repo).
 
+## Batch 7 (AI, AdeptusMechanicus donor) (branch `eng7`)
+
+Compiled (0 errors) and `tools/selftest.py` green; nothing of it has run in the game. Read from `out/runs/m03-tau`,
+`m03-eld`, `m02-csm`, `m02-dae`, the donor dump of `h02`, the Cpp2IL dump and `0Harmony.dll`. Details and the lines
+that prove each item: [ai-ids.md](ai-ids.md), "Batch 7".
+
+| # | Fault | Cause found (evidence) | Fix and status |
+|---|---|---|---|
+| A | The Tau slot (AdeptusMechanicus donor) stays in `phase 0 Ultra Early Game`, Noosphere 0, one production building, no unit bought | its relay and its production building are never built: both stay ghosts (`_preview` visuals for entities 1286 and 1300 all match). The AI's build request is never confirmed: `ConstructionScheduler.HandleStructureSpawned` compares the request's construction option (`bdg_adm_pylon_s1`, the donor's) with the spawned structure (`bdg_tau_pylon_s1`). The option is the donor's because the hooks on the systems' lookups never translated anything: HarmonyX writes `object[] __args` back for by-ref parameters only | typed prefixes on the 51 lookups, `[Test] SlotLookups=construction` (default; `all`, `off`); the spawn is announced to the scheduler under the other id when nothing was confirmed, `[Test] AiBuildConfirm`. Compiled, not run |
+| B | Fewer unit kinds on the packs that do play (Chaos 4 of 6, Eldar 6 of 8) | fallback mode: no production building tier is ever bought (`3 (0 upgraded)` against `3 (3 upgraded)`), the upgrade agents compare donor ids of the phase with twin ids of the options; `CanStructureProduceUnit` half translated | `[Test] AiUpgrades` (the pack's ids appended to the donor phases' two upgrade lists), `AiProducers`, `AiDesiredCounts`. Compiled, not run |
+| B2 | More power generators than the control | not an id fault: the pack slot held three power nodes, the control one | none |
+| C | The phase copy cannot be built (`a CompositionItem put into a list reads back x0 priority 0`) | not done. Not known from the logs whether the interop `Add` or the interop read of a struct with a text field is the broken half | needs a game run to settle that, then the three struct lists (16-byte items: reference 0x0, int or float 0x8, int 0xC) written and read through the list's array (`il2cpp_gc_wbarrier_set_field` for the text), as `Ai.Requests` now reads the scheduler's. Should be its own run: switching the AI to pack ids changes everything at once |
+| D | No way to see why a slot does not build | | census: `build requests N (Pending a, InProgress b, ...)`, `can produce [...]` per whitelisted unit, `noosphere .. (highest reached H)`, `build sites confirmed ...`, one `structure ... spawned as ...: confirmed a build request` line per building, `hive lookups (...)` counters; `match_summary.py` lists them |
+| E | `tools/testrun.sh` and `tools/showcase.sh` ignored `DRY=1` | | both print what they would do and stop before any ssh; `testrun.sh`'s default pack list skips git worktrees. Checked with `bash -n` only |
+
+Not covered: `OptionalUnitUpgrades` in the fallback (a struct list); `SlotLookups=all` (the other 48 lookups, among
+them the capture of a neutral point) is there to try, not the default; a human-played Tau match (the HUD path does
+not use the scheduler, so fault A should not exist there; no run shows it).
+
 ## Open
 
 | Request | Note |

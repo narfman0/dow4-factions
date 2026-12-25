@@ -251,7 +251,13 @@ def ai_section(spawns, flines, plines, slots, diff, slot, pid):
 
     # ---- the plugin's AI lines
     setup = [l for l in flines if re.search(r" (ai \w+: |ai: |whitelists: )", l) and " slot " not in l.split(": ", 1)[0]]
-    setup += [l for l in flines if re.search(r" ai \w+ slot \d+: (\d+ phases|build spots|planning in|stratagem agents)", l)]
+    setup += [l for l in flines if re.search(r" ai \w+ slot \d+: (\d+ phases|build spots|planning in|stratagem agents|\d+ upgrade ids)", l)]
+    setup += [l for l in flines if re.search(r" hive: \d+ slot lookups ", l)]
+    # batch 7: which construction options a pack slot's lookups reach, what the build scheduler made of each spawned
+    # building, and the lookup counters (the last line holds the totals)
+    options = [l for l in flines if re.search(r" hive: slot \d+ construction option for ", l)]
+    sites = [l for l in flines if re.search(r" ai \w+ slot \d+: structure \S+ entity \d+ spawned as ", l)]
+    lookups = [l for l in flines if " hive lookups (" in l]
     census = collections.defaultdict(list)
     for l in flines:
         m = re.search(r" ai ((?:stock )?\w+) slot (\d+): phase (\S+) ?([^,]*),", l)
@@ -264,6 +270,16 @@ def ai_section(spawns, flines, plines, slots, diff, slot, pid):
         return md
     for l in setup[:40]:
         add(f"- `{l.strip()[:420]}`")
+    if options or sites or lookups:
+        add(f"- construction options asked for a pack slot: {len(options)} lines" + (", first ones:" if options else ""))
+        for l in options[:6]:
+            add(f"  - `{l.strip()[:300]}`")
+        confirmed = sum(1 for l in sites if ": confirmed a build request" in l)
+        add(f"- spawned buildings seen by a pack slot's build scheduler: {len(sites)} lines, {confirmed} confirmed a build request" + (", first ones:" if sites else ""))
+        for l in sites[:8]:
+            add(f"  - `{l.strip()[:300]}`")
+        if lookups:
+            add(f"- `{lookups[-1].strip()[:900]}`")
     for (n, who), rows in sorted(census.items()):
         t0 = rows[0][0]
         steps, last = [], None
@@ -273,7 +289,7 @@ def ai_section(spawns, flines, plines, slots, diff, slot, pid):
                 last = idx
         add(f"- slot {n} ({who}): {len(rows)} census lines; phases: " + "; ".join(steps))
         line = rows[-1][3].strip()
-        add(f"  - last: `{line[:1500]}`")
+        add(f"  - last: `{line[:3200]}`")
     return md
 
 

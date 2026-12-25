@@ -44,6 +44,8 @@ Two ways to make the sides meet:
    `SkirmishAIPlanner.Plan` (a few calls a second per AI) keeps them in place and writes the census.
 4. The translation hooks that exist stay correct under (b): `Hive.Translate` maps any id to the slot's own, so an id
    that already is the slot's passes through. They keep catching the constants that reach a system method.
+   (Batch 7: the 51 hooks on the systems' lookups never did translate; see "Batch 7". The typed ones on
+   `Blackboard` and the unit agents did.)
 
 What (b) costs: the id constants in code need their own small hooks (below), and a copy can go stale if the game's
 data classes gain fields (the copy is made field by field through reflection, so new fields are copied; a new field
@@ -54,6 +56,11 @@ list back through the game's own accessors; `CompositionItem`, `CompositionSet` 
 structs with a text field that the interop layer hands out boxed, so a made-up item is sent through a list first and
 its numbers are checked before any text is read), that pack's AI stays on donor ids with the books filed under both,
 and `factions.log` says so (`the phase data could not be copied (...)`). `[Test] AiPhases=false` forces that for all packs (comparison runs).
+
+**State after the first match runs (`m02-*`, `m03-*`): every pack is in the fallback.** The made-up
+`CompositionItem` comes back from a list as `x0 priority 0`, so no copy is built and (b) has not run in a game yet.
+What the tables below say under "Pack ids (now)" is therefore untested; what the fallback does is the "Donor ids"
+column plus the bridges of batch 7 (below).
 
 ## Audit table
 
@@ -80,7 +87,7 @@ same id space. Offsets are `Blackboard` fields unless said.
 
 | Place | Operands | Donor ids (before) | Pack ids (now) |
 |---|---|---|---|
-| `PurchaseScheduler.SetupTemplate`: one `StructureOption` (construction id, structure id, costs, position) per legal result of a template plot; `ConstructionSystem.GetConstructionOptionByIdentifier(slot, id)` | template: donor | donor ids; the system call is translated | the options of a pack slot are rewritten to twin ids after `SetupTemplate` (also after a load); costs stay the donor option's (a pack's building cost multiplier is not in the AI's estimate) |
+| `PurchaseScheduler.SetupTemplate`: one `StructureOption` (construction id, structure id, costs, position) per legal result of a template plot; `ConstructionSystem.GetConstructionOptionByIdentifier(slot, id)` (also asked by `AbstractBuildingAgent.CollectOptions` for every option, every plan) | template: donor | donor ids; **the system call was NOT translated** until batch 7 (see "Batch 7"): the AI got the donor's construction option, which a pack slot also has | the options of a pack slot are rewritten to twin ids after `SetupTemplate` (also after a load); costs stay the donor option's (a pack's building cost multiplier is not in the AI's estimate) |
 | `ProductionBuildingAgent.WantToBuild`: `phase.DesiredProductionStructures.IndexOf(option.StructureIdentifier)` | both data | OK | OK (both twin) |
 | `FortificationAgent.WantToBuild`: `_excludeList.IndexOf(id)` (list made in the constructor from `bdg_adm_shieldsmall_s1`, `bdg_ork_cover_s1`), `IsNetworkPointProvider`, `OwnsStructure` | constants donor | OK | the twins of the listed ids are added to the list |
 | `NoosphereNetworkAgent.WantToBuild`: `option.StructureIdentifier == "bdg_adm_pylon_s1"` | constant | OK | prefix answers for a twin by its donor id |
@@ -105,7 +112,8 @@ same id space. Offsets are `Blackboard` fields unless said.
 | `TemplateStructureSolver`: `NoosphereNetworkSimulationPlacementRule._forStructureIdentifier = "bdg_adm_pylon_s1"`; `QueryLegalStatus(plot, structure id, slot)` | constant | donor ids asked: OK | prefix asks in the donor id (no caller of `QueryLegalStatus` is named in the dump: the template's stored legal results are what the agents use) |
 | `AbstractBuildingAgent.IsRelay`, `IsSteele` | constants | no caller in the dump | no caller |
 | `UtilityCalculator`, `CombatTaskForceBuilder`, `AttackAssignment`, task forces | entity ids (ints) and unit settings | unit settings missed (above) | OK |
-| `BuildAssignment.OrderNewConstruction`, `ConstructionScheduler.HandleStructureSpawned / HandleConstructionFinished` | `ConstructionOptionId`s and the model's data | no string compare | no string compare |
+| `ConstructionScheduler.HandleStructureSpawned` (builder factions): `GetConstructionOption(slot, request.ConstructionOptionId).Data.StructureIdentifier == message.Identifier` (inlined string equality, ISIL 088-126), then the positions | option from the AI's lookup, message twin | **wrong (corrected in batch 7; batch 6 read this as "no string compare")**: donor option against twin structure, the request is never confirmed, the builders leave the ghost | OK when the option is the twin's (lookup translated, or the build spots rewritten); batch 7 also re-announces the spawn under the other id |
+| `BuildAssignment.OrderNewConstruction`, `Blackboard.UnfinishedConstructionExistsAt`, `ConstructionScheduler.HandleConstructionFinished` | option ids, entity ids, positions | no string compare | no string compare |
 | `SkirmishUnitStatus.GetUnitRating`, `DeployPlanner.TryFindBestPosition` | data of the entity by its id | OK | OK |
 | `GameSituationSetupSimulationData` (base attack, base defence situations), `CompositionTiersSimulationData`, `SkirmishAiSettings`, `AIPurchaseSettings`, `DifficultySettings` | no unit or structure ids (a buff id per difficulty) | n/a | n/a |
 
@@ -113,6 +121,105 @@ Id constants in `AI/` (all of them, by `grep` for `"(bdg|unit|con|upg|res|strat|
 `bdg_adm_pylon_s1` (4 types), `bdg_nec_production1_s1` (3 types, 5 places), `bdg_adm_shieldsmall_s1`, `bdg_ork_cover_s1`,
 `bdg_spm_redeployment_s1`, the four `strat_*`. Setup names (`GamePhaseSetupDefault`, `GameSituationSetupDefault`,
 `SkirmishAI_UnitSettings_default`, `CompositionTiersConfig_default`) are not faction ids.
+
+## Batch 7: what the match runs corrected
+
+### The lookups by identifier for a slot were never translated
+
+`Hive.Install` hooks every method of `ConstructionSystem`, `ProductionSystem`, `UpgradeSystem`, `ResearchSystem` and
+`StratagemSystem` that takes a `BattleSlotId` and a `string` (51 methods). Until batch 7 the prefix was
+`SlotArgs(MethodBase __originalMethod, object[] __args)` and wrote `__args[i] = twin`. HarmonyX 2.10.2 (the game's
+BepInEx) copies `__args` back into the arguments for by-ref parameters only: `HarmonyManipulator
+.EmitAssignRefsFromArgsArray` skips every parameter whose type is not by-ref (read from `0Harmony.dll` with
+Mono.Cecil: `get_IsByRef`, `brfalse` to the loop increment). The counter in the status line (`args 672985` in
+`m03-tau`, 1.6 million in `m03-eld`) counted array writes that changed nothing. A prefix that changes a by-value
+argument needs `ref <type> __N`.
+
+Consequence on a pack slot in the fallback mode: `AbstractBuildingAgent.CollectOptions` and
+`PurchaseScheduler.SetupTemplate` ask `GetConstructionOptionByIdentifier(slot, <donor structure id>)` and get the
+**donor's** construction option. A pack slot has it: `InitializeConstructionOptions` sets up every option of the
+slot's faction, and the pack rides the donor's faction. Its placement effect spawns the donor's structure id, which
+the spawn prefix (`ref string __0`, typed, works) turns into the twin. That is why `spawns.tsv` (AutoPlay reads
+`SpawnStructureAction._identifier` before that prefix) shows `bdg_adm_pylon_s1`, `bdg_spm_production1_s1` for slot 1
+while Player.log says `Trying to spawn Structure with Identifier: bdg_tau_pylon_s1`.
+
+Of the 51 methods the AI itself calls three with ids it holds (named callers in the ISIL):
+`ConstructionSystem.GetConstructionOptionByIdentifier` (donor id in the fallback),
+`ResearchSystem.CanBeResearched` and `IsOtherResearching` (ids of the slot's own research options: twin already).
+The other callers are data conditions and actions (ids from the twin data: twin already), scripts, the campaign AI,
+the recommendation list, and the capture of a neutral point (`InstantUpgradeAction` -> `StartInstantUpgrade` with the
+donor faction's `upg_<fac>_listeningpost`, which works today through the spawn prefix).
+
+Now: typed prefixes (`Hive.L<slot index><id index>`), `[Test] SlotLookups`:
+
+| Value | What translates |
+|---|---|
+| `construction` (default) | `GetConstructionOptionByIdentifier`, `TryGetConstructionOptionByIdentifier`, `TryGetConstructionOptionId`, and only for an id whose twin option the slot has (asked once per slot and id through the game's own lookup; `hive: slot N construction option for <twin>: <option> status <s>; asked for <donor>: <option> status <s>`) |
+| `all` | all 51 (untested: changes the capture path above and every script that names a donor id) |
+| `off` | none (the plugin as it was) |
+
+Every hooked lookup counts the donor ids it was asked on a pack slot; the census prints them once a minute:
+`hive lookups (SlotLookups=...): donor id turned into the slot's own [...]; donor id on a pack slot left as asked [...]`.
+The second list is the evidence for what `all` would change.
+
+### Builder factions: the build request that was never confirmed (the Tau slot's phase 0)
+
+Flow in [game-mechanics.md](game-mechanics.md) section 5, "Builder factions". On the Tau slot (AdeptusMechanicus
+donor) in `m03-tau`:
+
+1. the AI's option is the donor's `con_adm_pylon_s1` (above); a builder places it; the structure spawns as
+   `bdg_tau_pylon_s1` (census: `bdg_tau_pylon_s1 slot 1 entity 1286 'bdg_adm_pylon_s1_preview(Clone)'`);
+2. `ConstructionScheduler.HandleStructureSpawned` compares the option's `bdg_adm_pylon_s1` with the message's
+   `bdg_tau_pylon_s1`: no request confirmed;
+3. the blackboard books the ghost as owned (`owns structures {... bdg_tau_production1_s1: 1 ...}`, `production
+   buildings 1` from the first census line on), the agent stops re-requesting, the request is dropped, the builders
+   are taken off. Entities 1286 (relay) and 1300 (production 1) keep their `_preview` visual for all ten minutes; no
+   second relay or production building is ever placed (`spawns.tsv`: one `bdg_adm_pylon_s1`, one
+   `bdg_adm_production1_s1` for slot 1, against 14 relays and three production buildings for stock slot 2). That the request is dropped and the builders
+   are taken off is read from the ISIL (`FlagPendingRequestsUnconfirmed`, `RemoveUnconfirmedRequests`,
+   `GetNextNewConstructionTask`), not traced in a run;
+4. no relay, Noosphere level 0 (`noosphere 0/0/2` in all ten census lines), phase 0 for the whole match: unit
+   whitelist of two, army target 4 met by the four starting squads, nothing to buy. The listening posts
+   and generators the slot does get need no builder.
+
+SpaceMarine and Ork build without builders and file no request, which is why those packs play.
+
+Fixes, either one is enough: the lookup now returns the twin option (`SlotLookups`), so option and structure agree;
+and `Ai.SiteSpawned` (postfix of `HandleStructureSpawned`, `[Test] AiBuildConfirm`) calls the handler a second time
+with the message's identifier swapped to the other id when the first call confirmed nothing for that entity.
+`ConstructionScheduler._requests` is a `List<ConstructionRequest>` (48-byte structs: option id 0x4, placed entity
+0x20, state 0x24: Unconfirmed 0, Pending 1, InProgress 2, Fulfilled 3); the plugin reads the states from the list's
+array, not through the interop wrapper.
+
+A human player on a pack slot does not go through the scheduler: the HUD offers the twin builder's own options
+(`unit_tau_datasmith_standard_default` lists `con_tau_*` in the donor dump of `h02`), the option spawns the twin
+structure, the construct order is by entity. Not seen in a run: no human-played Tau match is among the runs. With
+`SlotLookups=construction` the AI uses the same option, builder and structure as a human would.
+
+### The fallback's bridges (while the phase copy cannot be built)
+
+| Gap (fallback) | Evidence | Batch 7 |
+|---|---|---|
+| Production building tiers are never bought: `BuildingUpgradeAgent.ChooseBestOption` walks `phase.DesiredBuildingUpgrades` (donor ids) and takes the first id `TryFindOption` finds among the slot's options (twin ids, inline compare) | every pack run: `production buildings 3 (0 upgraded)` to the end with `building upgrades wanted [upg_spm_production2_upgrade1, ...]`; the stock slot of the same match `3 (3 upgraded)` (`m03-eld`, `m02-csm`) | `[Test] AiUpgrades`: the pack's ids are appended to `DesiredBuildingUpgrades` and `RequiredUnitUpgrades` of the phases the pack slot's blackboard uses (`ai <pack> slot N: M upgrade ids of the pack appended ...`). These lists are the donor faction's data, shared with stock slots of that faction: a stock slot walks past the appended ids (it has no such option), the donor's entries stay first. `TryFindOption` is not hooked: its `out PurchaseOption<UpgradeOptionId>` is a struct with a text field, which the interop layer hands out boxed |
+| `UnitUpgradeAgent`: `WantToUpgrade(id, unit)` is `IndexOf` in the required list; `ChooseBestOption`, `AllowOption` compare inline | same lists | covered for `RequiredUnitUpgrades` by the same append; `OptionalUnitUpgrades` is a list of `PrioritizedOption<string>` structs and stays donor-only |
+| `Blackboard.CanStructureProduceUnit(structure id, unit id)`: only the unit id was translated; `ProductionBuildingAgent.ComputeUtilityValue` and `GetOptionUrgencyValue` pass the option's structure id (donor) and a posted unit id (twin) | always false: no production building was ever urgent for a planned unit | `[Test] AiProducers`: both ids in the slot's own |
+| `GetDesiredStructureCount`, `TryGetDesiredStructureCount`, `TryGetDesiredFortificationCount`: id turned into the twin, phase table has donor keys | no named caller in the ISIL (the agents read the tables inline, with donor ids: fine) | `[Test] AiDesiredCounts`: asked in the id space of the phase table; no visible effect expected |
+| More power generators than the control (`m02-csm` 6 against 3) | not an id gap: census `resource points 4 req 3 power` for the pack slot against `2 req 1 power` for the stock slot; two generators per captured power node against three | nothing changed |
+
+### What one match shows (batch 7)
+
+`tools/matchrun.sh tau out/runs/m04-tau`:
+
+| Question | Line | Fixed looks like |
+|---|---|---|
+| Do the lookups translate? | `hive: 51 slot lookups hooked, 3 translate a donor id to the slot's own (SlotLookups=construction)`; `hive: slot 1 construction option for bdg_tau_pylon_s1: con_tau_pylon_s1 status Visible; asked for bdg_adm_pylon_s1: con_adm_pylon_s1 status Visible`; `hive lookups (...): donor id turned into the slot's own [Construction.GetConstructionOptionByIdentifier N]` | N > 0; no `none; looked up as asked`; `spawns.tsv` has `bdg_tau_pylon_s1` (not `bdg_adm_`) for slot 1 |
+| Is the build request confirmed? | `ai tau slot 1: structure bdg_tau_pylon_s1 entity E spawned as GhostPreview: confirmed a build request` (`... when announced as bdg_adm_pylon_s1` = only the second mechanism matched); census `build requests N (InProgress a, Fulfilled b)`, `build sites confirmed X as asked + Y under the other id, Z not` | X > 0, Z = 0 |
+| Does the relay get built, does the network level? | census of slot 1: `noosphere L/required/target (highest reached H)`; `owns structures {... bdg_tau_pylon_s1: n ...}`; plugin census `bdg_tau_pylon_s1 ... 'bdg_adm_pylon_s1_idle(Clone)'` or `_buildup` instead of only `_preview` | L climbs like slot 2's; phase index climbs |
+| Are units bought? | census `can produce [unit: option yes/no, allowed yes/no, ...]` per whitelisted unit; `units {...}`; `spawns.tsv` unit rows for slot 1 | whitelist grows with the phase, `option yes` once production 1 stands |
+| Building tiers | `ai tau slot 1: M upgrade ids of the pack appended ...`; census `production buildings N (K upgraded)` | K > 0 late in the match, like slot 2 (the AdeptusMechanicus control had `0 upgraded` and an empty wish list in `m03-tau`, so an SM-donor pack shows this better) |
+
+Comparisons: `... SlotLookups=off` (only the second announcement fixes the request), `... SlotLookups=off
+AiBuildConfirm=false AiUpgrades=false AiProducers=false AiDesiredCounts=false` (the plugin as in `m03-tau`).
 
 ## What still holds donor ids under (b)
 

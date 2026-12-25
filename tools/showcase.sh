@@ -30,6 +30,7 @@
 #                exercised though the shown units no longer walk out to meet them
 #      SHOT      seconds between AutoPlay's own screenshots (default 30)
 #      and everything tools/testrun.sh reads (PACKS, OVERRIDE, DOW4_HOST, KEEP, WAIT, EXTRA)
+#      DRY=1 prints the config and the testrun command, then stops (nothing is installed, nothing runs)
 # The run replaces and then removes the plugin on the game host, like tools/testrun.sh.
 # Positions: clear spots on HiveCity_Manufactorum_Custom_OrkTest_6P inside slot 1's own base only, which is the
 # walled yard x 64..160, y -360..-272 around its headquarters (152.8,-349.5), the lane north of it (x 88..130) and
@@ -68,6 +69,14 @@ ARGS=("LobbySlots=1:$ID" "Showcase=$ID" SpawnAt=6 PhotoFirst=12 PhotoEvery=1.5 P
 if [ "${ENEMIES:-1}" != 0 ] && [ "$ONLY" != buildings ]; then
   E=unit_ork_shootaboy_shoota_default,unit_ork_shootaboy_shoota_default,unit_ork_choppaboy_choppa_default,unit_ork_choppaboy_choppa_default,unit_ork_gretchin_blasta_default,unit_ork_deffdread_bigshoota_default
   ARGS+=("EnemyUnits=$E" EnemySlot=4 "EnemyAt=${ENEMY_AT:-125}" "EnemyPos=176;-328")
+fi
+# DRY=1: say what the run would do and stop (tools/testrun.sh is not started, nothing touches the game host)
+if [ "${DRY:-0}" = 1 ]; then
+  echo "DRY=1: nothing is installed and nothing runs"
+  echo "scenario $MAP, ${SECS:-160} s, out dir $OUT"
+  echo "plugin config [Test]:"; for kv in "${ARGS[@]}" "$@"; do echo "  $kv"; done
+  echo "command: EXTRA=${EXTRA:-'{\"mode\": \"lobby\"}'} SHOT=${SHOT:-30} bash $ROOT/tools/testrun.sh $MAP ${SECS:-160} $OUT ${ARGS[*]} $*"
+  exit 0
 fi
 mkdir -p "$OUT"
 set +e

@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# The match test of tools/matchrun.sh on THIS machine: the sandboxed copy of the game (dow4-mods tools/sandbox.sh,
+# ~/dow4-test/box1), started without a window through a Steam that has no network, at game speed 5 with AutoPlay's
+# "fast" start. About 5-6 minutes from launch to a closed game for a whole match, against about 13 on the player's
+# machine, and it runs while that machine is busy with something else. Low settings at 720p: judge what the AI
+# builds, resources, errors and logs here; judge how things look on the player's machine.
+#
+#   tools/boxmatch.sh <pack id> <out dir> [key=value config lines for [Test]...]
+#
+# The pack is put on the slot whose faction on HiveCity_Manufactorum_Custom_OrkTest_6P is its donor (Ork 1,
+# AdeptusMechanicus 2, SpaceMarine 3): offline the lobby makes its player rows late, a pack picked for another
+# faction's slot keeps that faction's clan and the match crashes while loading. So for SpaceMarine and
+# AdeptusMechanicus packs the stock slot of the same faction (the control of matchrun.sh) is the pack itself;
+# compare with an earlier run's control. Slots 1-3 VeryHard, 4-6 VeryEasy, as in matchrun.sh.
+#
+# env: PACKS    pack repos to install (default: only the repo of <pack id>, found among ../dow4-*/pack/pack.json and
+#               $PACKS_FROM/*/pack/pack.json; fewer packs load faster)
+#      PACKS_FROM  a folder of pack snapshots to look in first (tools/pack_snapshot.py)
+#      SPEED    game speed step (default 5; 1 = normal)      SECS  seconds of game time at most (default 900)
+#      MAXREAL  seconds of real time at most (default 900)   SHOT  seconds between AutoPlay screenshots (default 60)
+#      SLOT     the pack's slot (default by donor, see above)
+#      ALLIES / ENEMIES  AI levels as in matchrun.sh         FOLLOW=0  no Follow camera
+#      DOW4_BOX the sandbox (default ~/dow4-test/box1)       DOW4_MODS  the dow4-mods checkout with tools/boxrun.sh
+#      DRY=1    print what would run, run nothing
+# One sandbox = one run at a time: the script waits while another boxrun/boxmatch is going.
+# NEVER leave a normal (online) Steam running on this machine while tests run on the player's machine: that Steam
+# then answers every launch with a "stream it from <this machine>" prompt and nothing starts. This script starts
+# the isolated Steam itself when no Steam runs, and refuses when a Steam with a network runs.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+[ $# -ge 2 ] || { sed -n '2,28p' "$0"; exit 2; }
+ID=$1; OUT=$2; shift 2
+case "$ID" in *[!a-z0-9]*|'') echo "pack id must be lower-case letters and digits, got '$ID'" >&2; exit 2 ;; esac
+PY=/usr/bin/python3; [ -x "$PY" ] || PY=python3
+BOX=${DOW4_BOX:-$HOME/dow4-test/box1}
+B=$BOX/game/DawnOfWar4/BepInEx
+P=$B/plugins/DoW4Factions
+MODS=${DOW4_MODS:-}
+if [ -z "$MODS" ]; then for m in "$ROOT/../dow4-mods" "$ROOT/../dow4-mods-fast"; do [ -x "$m/tools/boxrun.sh" ] && { MODS=$(cd "$m" && pwd); break; }; done; fi
+[ -n "$MODS" ] || { echo "no dow4-mods checkout with tools/boxrun.sh next to this one (set DOW4_MODS)" >&2; exit 2; }
+MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
+SPEED=${SPEED:-5}; SECS=${SECS:-900}; MAXREAL=${MAXREAL:-900}; SHOT=${SHOT:-60}; ALLIES=${ALLIES:-4}; ENEMIES=${ENEMIES:-0}
+
+packid() { "$PY" -c "import json,re,sys;print(json.loads(re.sub(r'^\s*//.*$','',open(sys.argv[1]).read(),flags=re.M))[sys.argv[2]])" "$1/pack/pack.json" "$2"; }
+if [ -z "${PACKS:-}" ]; then
+  for d in ${PACKS_FROM:+"$PACKS_FROM"/*/pack/pack.json} "$ROOT"/../dow4-*/pack/pack.json; do
+    [ -f "$d" ] || continue; r=$(dirname "$(dirname "$d")")
+    [ -z "${PACKS_FROM:-}" ] || [ "${d#"$PACKS_FROM"}" != "$d" ] || [ ! -f "$r/.git" ] || continue   # no git worktrees
+    [ "$(packid "$r" id)" = "$ID" ] && { PACKS=$r; break; }
+  done
+fi
+[ -n "${PACKS:-}" ] || { echo "no pack repo with id '$ID' found (set PACKS)" >&2; exit 2; }
+MINE=; for r in $PACKS; do [ "$(packid "$r" id)" = "$ID" ] && MINE=$r; done
+[ -n "$MINE" ] || { echo "PACKS has no pack with id '$ID'" >&2; exit 2; }
+DONOR=$(packid "$MINE" donor)
+case "$DONOR" in Ork) DS=1 ;; AdeptusMechanicus) DS=2 ;; SpaceMarine) DS=3 ;; *) DS=1 ;; esac
+SLOT=${SLOT:-$DS}
+
+ARGS=()
+have() { local k=$1 a; shift; for a in "$@"; do [ "${a%%=*}" = "$k" ] && return 0; done; return 1; }
+for kv in "LobbySlots=$SLOT:$ID" Census=true "Follow=$ID" FollowEvery=10; do
+  [ "${FOLLOW:-1}" = 0 ] && case "$kv" in Follow*) continue ;; esac
+  have "${kv%%=*}" "$@" || ARGS+=("$kv")
+done
+for kv in "$@"; do case "$kv" in *=*) ARGS+=("$kv") ;; *) echo "not a key=value: '$kv'" >&2; exit 2 ;; esac; done
+
+REQ=$("$PY" - "$MAP" "$SECS" "$MAXREAL" "$SHOT" "$SPEED" "$ALLIES" "$ENEMIES" "${EXTRA:-}" <<'PYEOF'
+import json, sys
+m, secs, maxreal, shot, speed, allies, enemies, extra = sys.argv[1:9]
+a, e = int(allies), int(enemies)
+r = {"scenario": m, "mode": "lobby", "seconds": float(secs), "maxSeconds": float(maxreal), "shotEvery": float(shot),
+     "fast": True, "untilFinished": True, "difficulty": {"1": a, "2": a, "3": a, "4": e, "5": e, "6": e}}
+if float(speed) != 1:
+    r["speed"] = float(speed)
+r.update(json.loads(extra or "{}"))
+print(json.dumps(r))
+PYEOF
+)
+NAME=fx-$(basename "$OUT")
+
+if [ "${DRY:-0}" = 1 ]; then
+  echo "DRY=1: nothing runs"
+  echo "sandbox $BOX, dow4-mods tools from $MODS, plugin $ROOT/build/DoW4Factions/DoW4Factions.dll"
+  echo "packs: $PACKS"; echo "pack $ID (donor $DONOR) on slot $SLOT"
+  echo "request: $REQ"; echo "config [Test]:"; for kv in "${ARGS[@]}"; do echo "  ${kv%%=*} = ${kv#*=}"; done
+  exit 0
+fi
+[ -d "$B/plugins" ] || { echo "no sandbox at $BOX (dow4-mods tools/sandbox.sh makes it)" >&2; exit 2; }
+[ -f "$ROOT/build/DoW4Factions/DoW4Factions.dll" ] || { echo "build the plugin first (tools/build.sh)" >&2; exit 2; }
+
+# one sandbox, one run
+t=0; while pgrep -f "tools/boxrun\.sh|DoW4Test\.exe" >/dev/null; do sleep 10; t=$((t + 10)); [ $t -gt 3600 ] && { echo "sandbox busy for an hour"; exit 3; }; done
+# Steam: the isolated one, started here if none runs
+S=$(pgrep -u "$USER" -x steam | tail -1 || true)
+if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
+elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then
+  echo "a Steam with a network runs on this machine: close it (it blocks launches on the player's machine), then run again" >&2; exit 3
+fi
+
+# packs stay in the sandbox between runs and are brought up to date (local disk: seconds); others are removed
+rm -rf "$P/debug"; mkdir -p "$P/packs" "$P/debug" "$B/config"
+cp "$ROOT/build/DoW4Factions/DoW4Factions.dll" "$ROOT/build/DoW4Factions/NVorbis.dll" "$P/"
+KEEPIDS=" "
+for repo in $PACKS; do
+  id=$(packid "$repo" id); KEEPIDS="$KEEPIDS$id "; mkdir -p "$P/packs/$id"
+  rsync -aL --delete --exclude /models --exclude /cards --exclude /audio "$repo/pack/" "$P/packs/$id/"
+  for k in models cards audio; do
+    if [ -d "$repo/out/$k" ]; then rsync -aL --delete "$repo/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
+  done
+  echo "pack $id from $repo"
+done
+for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *) rm -rf "$d" ;; esac; done
+{
+  echo "[General]"; echo "Enabled = true"
+  for kv in "${ARGS[@]}"; do case "$kv" in General.*) k=${kv%%=*}; echo "${k#General.} = ${kv#*=}" ;; esac; done
+  echo "[Test]"
+  for kv in "${ARGS[@]}"; do case "$kv" in General.*) ;; *) echo "${kv%%=*} = ${kv#*=}" ;; esac; done
+} > "$B/config/narfman0.dow4.factions.cfg"
+
+mkdir -p "$(dirname "$OUT")"; RUNLOG="${OUT%/}.boxmatch.log"
+set +e
+"$MODS/tools/boxrun.sh" "$NAME" "$REQ" > "$RUNLOG" 2>&1; rc=$?
+set -e
+rm -rf "$OUT"; mkdir -p "$OUT/factions"
+rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; rsync -a "$P/debug/" "$OUT/factions/"; cp "$RUNLOG" "$OUT/matchrun.log"
+printf '%s\n' "$REQ" > "$OUT/request.taken.json"
+echo "run exit $rc: $(grep -E '^(launch|quit) ' "$RUNLOG" | tr '\n' ' ') (log $OUT/matchrun.log)"
+if [ ! -s "$OUT/autoplay.log" ]; then
+  printf '# Match test: pack `%s`\n\n**The game never started** (no autoplay.log; see matchrun.log). Nothing was tested.\n' "$ID" > "$OUT/match.md"
+  echo "the game never started: nothing to summarise"; exit 4
+fi
+grep "speed:" "$OUT/autoplay.log" | sed -n '1p;$p' | cut -c1-120
+"$PY" "$ROOT/tools/match_summary.py" "$OUT" "$ID" || echo "summary failed"
+echo "screenshots: $(ls "$OUT/shots" 2>/dev/null | wc -l) in $OUT/shots; summary in $OUT/match.md"
+exit $rc

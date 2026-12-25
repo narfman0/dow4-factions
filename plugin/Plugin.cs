@@ -52,6 +52,11 @@ namespace DoW4Factions
             Follow.Every = Config.Bind("Test", "FollowEvery", 10f, "Test: seconds between two looks of the Follow camera.").Value;
             Ai.Phases = Config.Bind("Test", "AiPhases", true, "A pack slot's skirmish AI gets its own copy of the donor's build order (phase data, army compositions, build spots) with the pack's ids, so it compares like with like (docs/ai-ids.md). false = the AI plans in the donor's ids and the plugin translates at the hooks (the design before; for comparison runs).").Value;
             Ai.BooksAlways = Config.Bind("Test", "AiBooks", false, "Test: a pack slot's AI books (owned units and structures by id) are filed under the donor ids too, whatever AiPhases says. With AiPhases=false they always are.").Value;
+            Hive.Lookups = Config.Bind("Test", "SlotLookups", "construction", "Which of the game's lookups by identifier for a slot turn a donor id into the pack slot's own id: construction = the construction option lookups (what the skirmish AI's building agents ask), all = every hooked lookup (construction, production, upgrade, research, stratagem systems), off = none (the plugin before batch 7: the hooks were there but never changed an argument).").Value.Trim().ToLowerInvariant();
+            Ai.Confirm = Config.Bind("Test", "AiBuildConfirm", true, "A pack slot's build scheduler is told about a spawned building under the donor's id as well as the pack's (it confirms a build request by comparing the building's id with its construction option's). false = as before batch 7.").Value;
+            Ai.Producers = Config.Bind("Test", "AiProducers", true, "Blackboard.CanStructureProduceUnit on a pack slot: both ids are asked in the slot's own ids. false = only the unit id (before batch 7: a donor building was asked for a pack unit, always no).").Value;
+            Ai.DesiredCounts = Config.Bind("Test", "AiDesiredCounts", true, "The desired structure / fortification counts of a pack slot's phase are asked in the id space of the phase table (donor ids while the AI plans in donor ids). false = always the pack's id (before batch 7: never found in a donor table).").Value;
+            Ai.Upgrades = Config.Bind("Test", "AiUpgrades", true, "While a pack's AI plans in donor ids: the pack's upgrade ids are appended to the building-upgrade and required-unit-upgrade lists of the donor's phases, so the upgrade agents find the pack slot's options. false = as before batch 7 (no production building tier was ever bought).").Value;
             Whitelists.On = Config.Bind("Test", "Whitelists", true, "A pack slot's construction, production, research and upgrade whitelists (the scenario's, stock ids only) get entries for the pack's twins. false = left alone: where a scenario lists upgrades, pack slots then have none (for comparison runs).").Value;
             Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
@@ -262,6 +267,7 @@ namespace DoW4Factions
                         foreach (var p in Packs.All)
                             if (p.Slots.Count > 0) Plugin.Note(Overlay.DrawnReport(p));
                         Voices.Report();
+                        if (Hive.Ready) Plugin.Note(Hive.LookupReport());
                         Resource.Report();
                     }
                 }

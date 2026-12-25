@@ -86,8 +86,9 @@ rc=$?
 set -e
 cp "$RUNLOG" "$OUT/matchrun.log" 2>/dev/null || true
 echo "run exit $rc (log $OUT/matchrun.log)"
-# No autoplay.log: the game never started (seen when the Steam client restarted itself for an update and swallowed
-# the launch). The Player.log that was fetched is then the PREVIOUS run's: summarising it reports another match.
+# No autoplay.log: the game never started (seen when a Steam with a network was open on a second machine that has
+# the game: the player's machine then answers the launch with a "stream it from there" prompt; and while Steam
+# restarts). The Player.log that was fetched is then the PREVIOUS run's: summarising it reports another match.
 if [ ! -s "$OUT/autoplay.log" ]; then
   rm -f "$OUT/Player.log" "$OUT/spawns.tsv" "$OUT/status.json"
   printf '# Match test: pack `%s`\n\n**The game never started** (no autoplay.log; see matchrun.log). Nothing was tested.\n' "$ID" > "$OUT/match.md"

@@ -208,6 +208,36 @@ statistic trackers (achievements).
   not name is allowed (construction logs `Could not find Whitelist entry for ...`). All shipped skirmish maps fill the
   lists with stock ids, so a faction made of copies has no upgrades until its ids are added
   ([ai-ids.md](ai-ids.md), `plugin/Whitelists.cs`). Dump (ISIL), ours; seen in every AI match run before batch 6.
+- **Builder factions (AdeptusMechanicus, Necron).** A building agent of a faction with builder units does not
+  place the building itself. `AbstractBuildingAgent.ExecuteBestPurchase` files a request with the
+  `ConstructionScheduler` (`RequestConstruction(option id, plot, position, rotation, costs)`, state Pending);
+  `GetNextNewConstructionTask` makes a `BuildTask` of every Pending or InProgress request; a `BuildAssignment`
+  walks builders there and calls `OrderNewConstruction` (a `PlaceConstructionSiteAction` for the option, which
+  spawns the ghost, plus an `OrderConstructStructureAction`) or, when `Blackboard.UnfinishedConstructionExistsAt`
+  the spot, `OrderFinishConstruction`. The scheduler keeps a request only while it is confirmed:
+  `HandleStructureSpawned` sets it InProgress (Fulfilled for a finished structure) when the spawned structure's
+  identifier equals the `StructureIdentifier` of the request's construction option and the positions match; every
+  planning round `FlagPendingRequestsUnconfirmed` turns Pending into Unconfirmed, the agents re-request what they
+  still want, and `RemoveUnconfirmedRequests` drops what stays Unconfirmed for `SkirmishAiSettings` ticks. The
+  blackboard counts a building as owned from its spawn message on, ghost or not, so the agent stops asking once the
+  ghost stands. A ghost whose request was not confirmed is therefore abandoned for the rest of the match: the
+  builders are taken off, the books say the building exists, the plot is taken. Factions without builders
+  (SpaceMarine, Ork) place the construction site in `ExecuteBestPurchase` and file no request. Dump (ISIL), ours;
+  the abandoned ghosts are in `out/runs/m01-tau`..`m03-tau` (one relay and one production building, `_preview`
+  visuals to the end).
+- **AdeptusMechanicus phases and the Noosphere.** The AdeptusMechanicus phase classes read the slot's highest
+  network level (`NoosphereNetworkSystem.GetHighestCurrentNoosphereNetworkLevel`) in `IsGameInPhase` and compare it
+  with the phase data's `RequiredNoosphereLevel` (0x50), next to army count and income; the exact rule is not
+  worked out (the stock VeryHard slot of `m03-tau`, level/required/target per census line: phase 0 at 0/0/2 and
+  1/0/2, phase 1 at 3/2/4 and 4/2/4, phase 2 at 4/4/6, phase 3 at 5/6/8 and 7/6/8, phase 5 at 9/9/10; 14 relays
+  placed). The level is the number of thresholds of the accumulator's config
+  (`NoosphereNetworkAccumulatorSimulationData`) that the summed points of the point providers in range reach
+  (`NetworkAccumulator.CalculateAccumulatedPoints`, `UpdateLevel`); relays (`bdg_adm_pylon_s1`) are what the AI
+  builds for it (`NoosphereNetworkAgent`). Nothing in `NoosphereNetwork/` holds an id constant; providers and
+  accumulators are set up from the system data of the spawned structure, found by the structure's own identifier,
+  so copies of the structures should work (not seen in a run: no copy of a relay has been finished in one). A slot
+  whose level stayed 0 stayed in phase 0 for a whole match (`m03-tau` slot 1), with that phase's two-unit whitelist
+  and army target of 4, which the four starting squads meet. Dump (ISIL) and run, ours.
 - **Purchase rate.** After each purchase `PurchaseScheduler._nextPurchaseCooldown` = 10, counted down once per
   `Plan()`, and `AISystem` runs one planner's `Plan()` per tick (`tick % plannerCount`), so one purchase per
   10 x number-of-AIs ticks (2.5 s with 4 AIs, 5 s with 8). Caveat: `GameConfiguration.AIUpdateTickCount` = 4 is
@@ -216,6 +246,8 @@ statistic trackers (achievements).
 - **AI build spots.** ModKit's `AiPlotOptions.cs` builds the AI's build spots from the base template plots'
   `StructureLegalResults` (`IsLegal` per structure id) into `_productionBuildingAgent` / `_fortificationAgent`
   plot options. So plots need legal results for the structures the AI should place there; twin structures are
-  fine because the AI asks in donor ids. ModKit source, read by us.
+  fine because the AI asks in donor ids. ModKit source, read by us. (For this plugin see
+  [ai-ids.md](ai-ids.md), "Batch 7": the AI asking in donor ids gets the donor's construction option unless the
+  lookup is translated.)
 
 Credits: DoW-study (MIT) by NewbornAI.
