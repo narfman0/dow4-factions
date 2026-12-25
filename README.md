@@ -222,6 +222,8 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
   the current game build.
 - [docs/game-mechanics.md](docs/game-mechanics.md): combat math, the 31 skirmish override keys, faction mechanics a
   pack can borrow, faction-value checks outside ModKit's list, skirmish AI facts.
+- [docs/dow-study.md](docs/dow-study.md): what we took from DoW-study, where it went, what is tested, what was not
+  taken and why.
 
 Unofficial fan project. Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV
 is by KING Art Games. See `CREDITS.md`.
