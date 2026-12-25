@@ -55,9 +55,15 @@ namespace DoW4Factions
         /// <summary>The unit and structure twins that registered: (donor id, twin id). Filled with ToTwin.</summary>
         public readonly List<(string donor, string twin)> TwinUnits = new List<(string, string)>();
         public readonly List<(string donor, string twin)> TwinStructures = new List<(string, string)>();
+        public readonly List<string> TwinUpgrades = new List<string>();
         public readonly HashSet<int> Slots = new HashSet<int>();
         public readonly HashSet<int> TestSlots = new HashSet<int>();
         public bool Prepared;
+        /// <summary>How this pack's skirmish AI reads ids (Ai.Undecided / Twin / DonorIds) and its copies of the donor's AI data.</summary>
+        public int AiMode;
+        public readonly Dictionary<IntPtr, KingArt.BattleLib.AI.GamePhaseSimulationData> AiPhaseCopies = new Dictionary<IntPtr, KingArt.BattleLib.AI.GamePhaseSimulationData>();
+        public readonly HashSet<IntPtr> AiPhaseCopyPointers = new HashSet<IntPtr>();
+        public readonly Dictionary<string, string> AiCompositions = new Dictionary<string, string>(StringComparer.Ordinal);
 
         public string CardPrefix => Id + "_card_";
         public string NameKey => "faction_" + Id + "_name";

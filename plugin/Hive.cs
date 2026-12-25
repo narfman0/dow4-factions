@@ -229,6 +229,7 @@ namespace DoW4Factions
                 {
                     if (it.Kind == "unit") pack.TwinUnits.Add((it.Donor, it.Twin));
                     else if (it.Kind == "structure") pack.TwinStructures.Add((it.Donor, it.Twin));
+                    else if (it.Kind == "upgrade") pack.TwinUpgrades.Add(it.Twin);
                     continue;
                 }
 

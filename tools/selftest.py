@@ -1134,7 +1134,9 @@ def test_matchrun(tmp):
     w("autoplay.log", "10:00:00.000 slot 1: difficulty set to VeryHard\n10:00:25.000 phase Running: lobby start\n10:00:40.000 teams: team 1 = slots 1, 2, 3\n"
                       "10:09:53.000 screen: InGame -> IngameSequence at 568 s of play\n10:10:27.000 phase Quitting: the match is over\n")
     w("spawns.tsv", "seconds\tkind\tidentifier\tslot\tx\ty\tentity\n140.0\tstructure\tbdg_tau_hq_s1\t1\t1\t2\t3\n300.0\tstructure\tbdg_tau_pylon_s1\t1\t1\t2\t4\n"
-                    "310.0\tunit\tunit_tau_skivanguard_radium_default\t1\t1\t2\t5\n311.0\tunit\tunit_ork_boy\t4\t1\t2\t6\n")
+                    "310.0\tunit\tunit_tau_skivanguard_radium_default\t1\t1\t2\t5\n311.0\tunit\tunit_ork_boy\t4\t1\t2\t6\n"
+                    "320.0\tstructure\tbdg_adm_listeningpost_s1\t2\t1\t2\t7\n330.0\tstructure\tbdg_adm_listeningpost_s2\t2\t1\t2\t8\n"
+                    "340.0\tstructure\tbdg_adm_production2_s1\t2\t1\t2\t9\n350.0\tstructure\tbdg_adm_listeningpost_s1\t1\t1\t2\t10\n")
     w("Player.log", "<Info>: [SpawnUnitAction] Trying to spawn Unit #5 with Identifier: unit_tau_skivanguard_radium_default\r\n"
                     "<Info>: [SpawnUnitAction] Trying to spawn Unit #7 with Identifier: unit_tau_skivanguard_radium_default\r\n"
                     "<Info>: [SpawnUnitAction] Trying to spawn Unit #6 with Identifier: unit_ork_boy\r\n"
@@ -1146,6 +1148,13 @@ def test_matchrun(tmp):
     w("factions/factions.log",
       "10:00:01.000 voices tau: 16 voice sets, 840 lines, 19 unit rules\n"
       "10:00:20.000 battle slot 1: AdeptusMechanicus, heroes [unit_tau_commander], AI Skirmish, PACK tau; scheme ''\n"
+      "10:00:20.100 battle slot 2: AdeptusMechanicus, heroes [unit_adm_x], AI Skirmish; scheme ''\n"
+      "10:00:20.200 whitelists: slot 1 (tau): the scenario lists 39 constructions, 70 units, 87 research, 425 upgrades; added for the pack's twins: 10 constructions, 17 units, 22 research, 91 upgrades\n"
+      "10:00:20.300 ai tau: 7 phases of the AdeptusMechanicus build order copied with the pack's ids, 12 army compositions registered as copies\n"
+      "10:00:30.000 ai tau slot 1: planning in the pack's ids, difficulty VeryHard\n"
+      "10:00:50.000 ai tau slot 1: phase 0 UltraEarly, army 2 units rating 10 (phase wants 1-4), income req 300/0/570 power 15/0/15 (now/required/target), owns structures {bdg_tau_hq_s1: 1}, units {}, purchases 1, last [Builder: x]\n"
+      "10:03:50.000 ai tau slot 1: phase 2 EarlyMid, army 6 units rating 40 (phase wants 4-7), income req 700/500/900 power 40/30/60 (now/required/target), owns structures {bdg_tau_hq_s1: 1, bdg_tau_listeningpost_s2: 2}, units {}, purchases 30, last [ResourceUpgrade: y]\n"
+      "10:03:51.000 ai stock AdeptusMechanicus slot 2: phase 3 Mid, army 7 units rating 50 (phase wants 5-9), income req 800/600/900 power 50/30/60 (now/required/target), owns structures {bdg_adm_hq_s1: 1}, units {}, purchases 33, last [Research: z]\n"
       "10:00:21.000 donor effects: md_tau_a slot -1 'StatusEffect_Anihilith_Corrupted' type Status status NoosphereBuff skinned-mesh False target 'spline03_JNT' -> removed (donor default)\n"
       "10:00:22.000 hud tau: listing InGameHud\n"
       "10:00:22.100 hud sprite ADM_HUD_FRAME tex atlas|x tint hue 43 sat 0.56 at Parent/Frame; pixels: grey 71%, coloured 14% around hue 45 (four fifths within 30-60), mean sat 0.31\n"
@@ -1168,6 +1177,15 @@ def test_matchrun(tmp):
     check("match_summary.py: units of the pack only, per id, from both logs", "| `unit_tau_skivanguard_radium_default` | 2 | 1 |" in text and "unit_ork_boy" not in text)
     check("match_summary.py: models drawn and never drawn, the blank puppet, the model that moves backwards",
           "drawn at least once: 2 of 3" in text and "**never drawn**: `riptide`" in text and "md_tau_commander_escort" in text and "**1 move backwards**" in text and "tau/kroot" in text)
+    check("match_summary.py: every slot's structures side by side by kind, the stock slot of the donor faction named as the control",
+          "| structure kind | slot 1 AdeptusMechanicus PACK tau VeryHard | slot 2 AdeptusMechanicus |" in text and "| `listeningpost_s2` |  | 1 |" in text and
+          "| `listeningpost_s1` | 1 | 1 |" in text and "control for the pack (same donor faction, stock AI): slot 2" in text, text[:1500])
+    check("match_summary.py: totals per slot (upgrade stages, production buildings), the pack's whitelist warnings counted",
+          "| slot 2 AdeptusMechanicus | 3 | 1 | 1 | 1 (1 kinds) | 0 | 0 | 0 | 0 |" in text and "naming a `_tau_` id: **0**" in text, text[:2500])
+    check("match_summary.py: AI census: setup lines, phases over time per slot, the last line of the pack and of the control",
+          "slot 1 (tau): 2 census lines; phases: 0 UltraEarly at 0 s; 2 EarlyMid at 180 s" in text and "slot 2 (stock AdeptusMechanicus): 1 census lines; phases: 3 Mid at 0 s" in text and
+          "7 phases of the AdeptusMechanicus build order copied" in text and "added for the pack's twins: 10 constructions" in text and "planning in the pack's ids" in text and
+          "last: `10:03:50.000 ai tau slot 1: phase 2 EarlyMid" in text, text[:3500])
     check("match_summary.py: buildings with their first time, follow camera looks", "| `bdg_tau_pylon_s1` | 1 | 1 | 300.0 |" in text and "2 looks (1 at the army, 1 at the base)" in text)
     check("match_summary.py: voice lines per set and shouts without a line", "lines played: **7**" in text and "fire_warrior x5" in text and "shouts without a line: **3**" in text and "silent by voices.json" in text)
     check("match_summary.py: texts by source, name keys without a text, pictures served and missed",

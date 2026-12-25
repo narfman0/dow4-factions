@@ -57,7 +57,9 @@ whether a model travels along its own front (a model that `moves BACKWARDS` want
 the pack on slot 1, played by the AI (slots 1-3 VeryHard, 4-6 VeryEasy, until the match is decided or `SECS`
 seconds of play, default 900), the game's camera kept on the pack's army and base (`Follow=<pack id>`), a
 screenshot every 60 s, `Census=true`. Afterwards `tools/match_summary.py <out dir> <pack id>` prints a summary and
-writes `<out dir>/match.md`: result and length; units the pack's AI produced per unit id; pack models drawn at
+writes `<out dir>/match.md`: result and length; what every slot's AI built, side by side (structures per kind with
+their upgrade stages, production buildings, generators, research centres, units; a stock slot of the pack's donor
+faction is the control) and the plugin's AI lines; units the pack's AI produced per unit id; pack models drawn at
 least once and never; buildings; voice lines per voice set and shouts that got no line (with the reason); texts by
 source and name keys left without one; unit card pictures served and missed; the HUD's sprite names with their
 tints and what their pixels are made of; every `<Error>` class and exception type with a count; `Battle Disposed`
@@ -259,6 +261,15 @@ mapping key matches, keys that match nothing, commander pictures, voice sets and
 It reads a donor dump (`DumpFaction=<donor>`) and a twin list (`Census=true`) from an earlier test run when there
 is one. `tools/selftest.py` runs the art tools' own checks on made-up files.
 
+The skirmish AI of a pack slot plans in the pack's own ids: at battle start the plugin copies the donor's build
+order (the seven phases, the army compositions they name) with every id swapped for the pack's, rewrites the base
+template's build spots for the slot, and adds the pack's ids to the scenario's per-slot whitelists (without that a
+pack slot has no upgrades at all on the shipped maps). `Census=true` writes a line a minute per pack slot and for
+one stock slot of the same donor faction: `ai <pack> slot N: phase ..., army ..., income ..., owns structures {...},
+units {...}, wants ..., purchases N, last [...]`. For comparison runs: `AiPhases=false` (the AI plans in the donor's
+ids, translated at the hooks), `Whitelists=false` (lists left alone), `AiBooks=true`. What was read from the game's
+code for this: [docs/ai-ids.md](docs/ai-ids.md).
+
 A voice set from another race's speech folder is written `race/set` in `voices.json`
 (`"chaos_marines/brass_scorpion"`); an empty list (`"_servitor": []`) makes those units silent.
 
@@ -271,6 +282,8 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
   faction tag type do not. Plus how the game loads data, and the probe plugin in `spikes/native`.
 - [docs/modkit.md](docs/modkit.md): what DoW4 ModKit already covers, feature by feature, and what it did on
   the current game build.
+- [docs/ai-ids.md](docs/ai-ids.md): every place the skirmish AI compares identifiers and which side of a pack slot
+  each value comes from; the per-slot whitelists and what a missing entry means.
 - [docs/game-mechanics.md](docs/game-mechanics.md): combat math, the 31 skirmish override keys, faction mechanics a
   pack can borrow, faction-value checks outside ModKit's list, skirmish AI facts.
 - [docs/dow-study.md](docs/dow-study.md): what we took from DoW-study, where it went, what is tested, what was not

@@ -1,0 +1,755 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using HarmonyLib;
+using KingArt.BattleLib.AI;
+using KingArt.BattleLib.AI.Skirmish;
+using KingArt.BattleLib.AI.Skirmish.Purchase;
+using KingArt.BattleLib.AI.Skirmish.Stratagems;
+using KingArt.BattleLib.Config;
+using KingArt.BattleLib.Data.SkirmishAI;
+using KingArt.BattleLib.Data.SkirmishAI.Compositions;
+using KingArt.BattleLib.Factions;
+using KingArt.BattleLib.Resources;
+using IL = Il2CppSystem.Collections.Generic;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// The skirmish AI of a pack slot thinks in the pack's own ids (docs/ai-ids.md). Everything the AI reads from the
+    /// battle is in twin ids already (its entities, their build, upgrade and research options, the messages); what it
+    /// reads from data is the donor's. So the data is given to it remapped:
+    ///   - the build order: every GamePhase object of a pack slot's blackboard gets a copy of its GamePhaseSimulationData
+    ///     with all ids swapped for the pack's twins, and the army compositions it names get registered twin copies;
+    ///   - the base template's build spots (PurchaseScheduler plot options: construction and structure ids);
+    ///   - the per-unit AI settings (twin keys added to the shared table);
+    ///   - the id constants compiled into the AI (relay, stele, fortification exclude list, stratagem lists).
+    /// A pack whose copies cannot be built or do not read back stays on the donor's ids with the books filed under
+    /// both (the design before this one); [Test] AiPhases=false forces that for every pack.
+    /// </summary>
+    internal static class Ai
+    {
+        internal const int Undecided = 0, Twin = 1, DonorIds = 2;
+        internal static bool Phases = true, BooksAlways;
+        internal static int PhasesSwapped, PlotsMapped, Purchases, Heals;
+
+        const string Relay = "bdg_adm_pylon_s1", Stele = "bdg_nec_production1_s1";
+
+        static readonly ConcurrentQueue<string> Lines = new ConcurrentQueue<string>();
+        static readonly HashSet<IntPtr> SchedulersDone = new HashSet<IntPtr>();
+        static readonly HashSet<IntPtr> PlannersDone = new HashSet<IntPtr>();
+        static readonly HashSet<(IntPtr, int)> SettingsDone = new HashSet<(IntPtr, int)>();
+        static readonly Dictionary<int, long> NextCensus = new Dictionary<int, long>();
+        static readonly Dictionary<int, List<string>> Bought = new Dictionary<int, List<string>>();
+        static readonly Dictionary<int, int> BoughtCount = new Dictionary<int, int>();
+        static readonly Dictionary<int, int> ControlSlot = new Dictionary<int, int>();
+        static int _errors;
+
+        static void Say(string line) => Lines.Enqueue(line);
+
+        static void Fail(string where, Exception e)
+        {
+            if (_errors++ < 30) Say($"ai: {where} failed: {e.GetType().Name}: {e.Message}");
+        }
+
+        /// <summary>Main thread: write what the hooks (simulation thread) queued.</summary>
+        internal static void Drain()
+        {
+            while (Lines.TryDequeue(out var l)) Plugin.Note(l);
+        }
+
+        /// <summary>Does this pack's AI read its books with donor ids (so every entry is filed under the donor id too)?</summary>
+        internal static bool BooksUnderDonorIds(Pack pack) => BooksAlways || !Phases || pack.AiMode == DonorIds;
+
+        /// <summary>Game.SetupBattle prefix: a new battle, new AI objects.</summary>
+        internal static void Reset()
+        {
+            SchedulersDone.Clear();
+            PlannersDone.Clear();
+            NextCensus.Clear();
+            Bought.Clear();
+            BoughtCount.Clear();
+            ControlSlot.Clear();
+            Drain();
+        }
+
+        public static void Install(Harmony h)
+        {
+            Post(h, AccessTools.Method(typeof(Blackboard), "SetupGamePhases"), nameof(PhasesSetUp));
+            Post(h, AccessTools.Method(typeof(PurchaseScheduler), "SetupTemplate"), nameof(TemplateSetUp));
+            Pre(h, AccessTools.Method(typeof(SkirmishAIPlanner), "Plan"), nameof(PlannerPlan));
+            Pre(h, AccessTools.Method(typeof(NoosphereNetworkAgent), "WantToBuild"), nameof(WantRelay));
+            Pre(h, AccessTools.Method(typeof(SteeleAgent), "WantToBuild"), nameof(WantStele));
+            Pre(h, AccessTools.Method(typeof(TemplateStructureSolver), "QueryLegalStatus"), nameof(LegalStatus));
+            if (Plugin.CensusOn) Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "ExecuteBestPurchase"), nameof(Purchase));
+            Plugin.Note($"ai: pack slots plan in {(Phases ? "their own ids (remapped phase data; AiPhases=false = the donor's ids)" : "the donor's ids (AiPhases=false)")}" +
+                        $"{(BooksAlways ? ", books filed under donor ids too (AiBooks)" : "")}");
+        }
+
+        static void Pre(Harmony h, MethodBase m, string name) => Patch(h, m, name, true);
+        static void Post(Harmony h, MethodBase m, string name) => Patch(h, m, name, false);
+
+        static void Patch(Harmony h, MethodBase m, string name, bool prefix)
+        {
+            try
+            {
+                if (m == null) throw new Exception("method not found");
+                var hm = new HarmonyMethod(typeof(Ai), name);
+                if (prefix) h.Patch(m, prefix: hm);
+                else h.Patch(m, postfix: hm);
+                Plugin.Note($"hooked {m.DeclaringType?.Name}.{m.Name} (ai)");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"could not hook {name}: {e.Message}");
+            }
+        }
+
+        // ---- the pack's copies ----
+
+        sealed class Tally
+        {
+            public int Mapped, Kept;
+            public readonly SortedSet<string> Unmapped = new SortedSet<string>(StringComparer.Ordinal);
+        }
+
+        static string Map(Pack pack, string id, Tally t)
+        {
+            if (id == null) return null;
+            if (pack.ToTwin.TryGetValue(id, out var twin))
+            {
+                t.Mapped++;
+                return twin;
+            }
+
+            t.Kept++;
+            if (id.IndexOf(pack.DonorInfix, StringComparison.Ordinal) >= 0) t.Unmapped.Add(id);
+            return id;
+        }
+
+        static readonly Dictionary<Type, PropertyInfo[]> FieldCache = new Dictionary<Type, PropertyInfo[]>();
+
+        /// <summary>Copy every field of a plain simulation data object (interop: a field is a read/write property).</summary>
+        static void CopyFields(object src, object dst, Type t)
+        {
+            if (!FieldCache.TryGetValue(t, out var props))
+            {
+                props = t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                    .Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0).ToArray();
+                FieldCache[t] = props;
+            }
+
+            foreach (var p in props) p.SetValue(dst, p.GetValue(src));
+        }
+
+        static IL.List<string> MapList(Pack pack, IL.List<string> src, Tally t)
+        {
+            if (src == null) return null;
+            var r = new IL.List<string>();
+            for (int i = 0; i < src.Count; i++) r.Add(Map(pack, src[i], t));
+            return r;
+        }
+
+        static IL.Dictionary<string, int> MapCounts(Pack pack, IL.Dictionary<string, int> src, Tally t)
+        {
+            if (src == null) return null;
+            var r = new IL.Dictionary<string, int>();
+            foreach (var kv in src) r[Map(pack, kv.Key, t)] = kv.Value;
+            return r;
+        }
+
+        /// <summary>A registered copy of an army composition with the pack's unit ids; its id (the donor's when it cannot be made).</summary>
+        static string Composition(Pack pack, string id, Tally t)
+        {
+            if (id == null) return null;
+            if (pack.AiCompositions.TryGetValue(id, out var have)) return have;
+            if (!CompositionSimulationData.TryGetEntry(id, out var src) || src == null)
+            {
+                // a name the donor's AI cannot resolve either: left as it is
+                t.Kept++;
+                if (id.Length > 0) t.Unmapped.Add("composition " + id);
+                pack.AiCompositions[id] = id;
+                return id;
+            }
+
+            // the donor's word swapped for the pack's, else the pack's id appended (never Pack.TwinId: that one is for units)
+            int at = id.IndexOf(pack.DonorInfix, StringComparison.Ordinal);
+            var twinId = at < 0 ? id + "_" + pack.Id : id.Substring(0, at) + pack.Infix + id.Substring(at + pack.DonorInfix.Length);
+            if (!CompositionSimulationData.TryGetEntry(twinId, out var made) || made == null)
+            {
+                made = new CompositionSimulationData();
+                CopyFields(src, made, typeof(CompositionSimulationData));
+                try { made.SystemData = src.SystemData; } catch { }
+                var items = new IL.List<CompositionItem>();
+                var want = new List<string>();
+                var from = src.CompositionItems;
+                for (int i = 0; from != null && i < from.Count; i++)
+                {
+                    var it = from[i];
+                    var unit = Map(pack, it.UnitIdentifier, t);
+                    want.Add(unit);
+                    items.Add(new CompositionItem(unit, it.Count, it.Priority));
+                }
+
+                made.CompositionItems = items;
+                made.Register(twinId);
+                // read it back as the AI will: by id, item by item
+                if (!CompositionSimulationData.TryGetEntry(twinId, out var back) || back == null) throw new Exception("composition " + twinId + " is not registered after Register");
+                var got = back.CompositionItems;
+                if (got == null || got.Count != want.Count) throw new Exception($"composition {twinId} reads back {(got == null ? -1 : got.Count)} items, wanted {want.Count}");
+                // the numbers first: if the items did not arrive as they were sent, the text field is not safe to read
+                for (int i = 0; i < want.Count; i++)
+                    if (got[i].Count != from[i].Count || got[i].Priority != from[i].Priority)
+                        throw new Exception($"composition {twinId} item {i} reads back x{got[i].Count} priority {got[i].Priority}, wanted x{from[i].Count} priority {from[i].Priority}");
+                for (int i = 0; i < want.Count; i++)
+                    if (got[i].UnitIdentifier != want[i])
+                        throw new Exception($"composition {twinId} item {i} reads back {got[i].UnitIdentifier}, wanted {want[i]}");
+            }
+
+            pack.AiCompositions[id] = twinId;
+            return twinId;
+        }
+
+        static IL.List<CompositionSet> MapSets(Pack pack, IL.List<CompositionSet> src, Tally t)
+        {
+            if (src == null) return null;
+            var r = new IL.List<CompositionSet>();
+            var want = new List<string>();
+            for (int i = 0; i < src.Count; i++)
+            {
+                var id = Composition(pack, src[i].Identifier, t);
+                want.Add(id);
+                r.Add(new CompositionSet(id, src[i].RandomWeight));
+            }
+
+            for (int i = 0; i < want.Count; i++)
+                if (Math.Abs(r[i].RandomWeight - src[i].RandomWeight) > 0.0001f)
+                    throw new Exception($"composition set {i} reads back weight {r[i].RandomWeight}, wanted {src[i].RandomWeight}");
+            for (int i = 0; i < want.Count; i++)
+                if (r[i].Identifier != want[i])
+                    throw new Exception($"composition set {i} reads back {r[i].Identifier}, wanted {want[i]}");
+            return r;
+        }
+
+        static IL.List<PrioritizedOption<string>> MapOptions(Pack pack, IL.List<PrioritizedOption<string>> src, Tally t)
+        {
+            if (src == null) return null;
+            var r = new IL.List<PrioritizedOption<string>>();
+            var want = new List<string>();
+            for (int i = 0; i < src.Count; i++)
+            {
+                var id = Map(pack, src[i].Option, t);
+                want.Add(id);
+                r.Add(new PrioritizedOption<string>(id, src[i].Priority));
+            }
+
+            for (int i = 0; i < want.Count; i++)
+                if (r[i].Priority != src[i].Priority)
+                    throw new Exception($"optional upgrade {i} reads back priority {r[i].Priority}, wanted {src[i].Priority}");
+            for (int i = 0; i < want.Count; i++)
+                if (r[i].Option != want[i])
+                    throw new Exception($"optional upgrade {i} reads back {r[i].Option}, wanted {want[i]}");
+            return r;
+        }
+
+        static int _canary;
+
+        /// <summary>
+        /// CompositionItem, CompositionSet and PrioritizedOption are structs with a text field; the interop layer hands
+        /// them out as boxed objects. Before any copy is built: put one with known numbers into a list and read the
+        /// numbers back, then the text. Throws when they do not come back (the pack then stays on donor ids).
+        /// </summary>
+        static void Canary()
+        {
+            if (_canary == 1) return;
+            if (_canary == 2) throw new Exception("struct items do not survive a list (checked earlier)");
+            _canary = 2;
+            var l = new IL.List<CompositionItem>();
+            l.Add(new CompositionItem("unit_canary_a", 7, 9));
+            l.Add(new CompositionItem("unit_canary_b", 3, 5));
+            if (l.Count != 2 || l[0].Count != 7 || l[0].Priority != 9 || l[1].Count != 3 || l[1].Priority != 5)
+                throw new Exception($"a CompositionItem put into a list reads back x{l[0].Count} priority {l[0].Priority}");
+            if (l[0].UnitIdentifier != "unit_canary_a" || l[1].UnitIdentifier != "unit_canary_b") throw new Exception("a CompositionItem's text does not read back from a list");
+            var s = new IL.List<CompositionSet>();
+            s.Add(new CompositionSet("comp_canary", 0.625f));
+            if (s.Count != 1 || Math.Abs(s[0].RandomWeight - 0.625f) > 0.0001f) throw new Exception($"a CompositionSet put into a list reads back weight {s[0].RandomWeight}");
+            if (s[0].Identifier != "comp_canary") throw new Exception("a CompositionSet's text does not read back from a list");
+            var o = new IL.List<PrioritizedOption<string>>();
+            o.Add(new PrioritizedOption<string>("upg_canary", 11));
+            if (o.Count != 1 || o[0].Priority != 11) throw new Exception($"a PrioritizedOption put into a list reads back priority {o[0].Priority}");
+            if (o[0].Option != "upg_canary") throw new Exception("a PrioritizedOption's text does not read back from a list");
+            _canary = 1;
+        }
+
+        /// <summary>The pack's copy of one phase of the donor's build order (made once per launch).</summary>
+        static GamePhaseSimulationData PhaseCopy(Pack pack, GamePhaseSimulationData src)
+        {
+            if (pack.AiPhaseCopies.TryGetValue(src.Pointer, out var have)) return have;
+            Canary();
+            var t = new Tally();
+            var c = new GamePhaseSimulationData();
+            CopyFields(src, c, typeof(GamePhaseSimulationData));
+            try { c.SystemData = src.SystemData; } catch { }
+            // the copy answers to the donor phase's name (it is never registered: the phase objects hold it directly)
+            try { c.SetIdentifier(src.Identifier, false); } catch { }
+            c.BuilderUnitIdentifier = Map(pack, src.BuilderUnitIdentifier, t);
+            c.UnitWhitelist = MapList(pack, src.UnitWhitelist, t);
+            c.ReserveUnitWhitelist = MapList(pack, src.ReserveUnitWhitelist, t);
+            c.DesiredProductionStructures = MapList(pack, src.DesiredProductionStructures, t);
+            c.DesiredBuildingUpgrades = MapList(pack, src.DesiredBuildingUpgrades, t);
+            c.DesiredUnitsToResurrect = MapList(pack, src.DesiredUnitsToResurrect, t);
+            c.RequiredUnitUpgrades = MapList(pack, src.RequiredUnitUpgrades, t);
+            c.ProductionStructureToDesiredCount = MapCounts(pack, src.ProductionStructureToDesiredCount, t);
+            c.FortificationToDesiredCount = MapCounts(pack, src.FortificationToDesiredCount, t);
+            c.ArmyCompositions = MapSets(pack, src.ArmyCompositions, t);
+            c.ReserveCompositions = MapSets(pack, src.ReserveCompositions, t);
+            c.OptionalUnitUpgrades = MapOptions(pack, src.OptionalUnitUpgrades, t);
+            // read back what the phase getters hand out
+            if (c.DesiredArmyCount != src.DesiredArmyCount || c.MinimumArmyCount != src.MinimumArmyCount || Count(c.UnitWhitelist) != Count(src.UnitWhitelist) ||
+                Count(c.DesiredProductionStructures) != Count(src.DesiredProductionStructures) || Count(c.DesiredBuildingUpgrades) != Count(src.DesiredBuildingUpgrades) ||
+                c.TargetIncome?.Pointer != src.TargetIncome?.Pointer || c.DifficultySettings?.Pointer != src.DifficultySettings?.Pointer)
+                throw new Exception("phase copy of " + src.Identifier + " does not read back like its source");
+            pack.AiPhaseCopies[src.Pointer] = c;
+            pack.AiPhaseCopyPointers.Add(c.Pointer);
+            Say($"ai {pack.Id}: phase data {src.Identifier}: {t.Mapped} ids now the pack's, {t.Kept} kept" +
+                (t.Unmapped.Count > 0 ? $"; donor ids WITHOUT a twin: {string.Join(", ", t.Unmapped)}" : "") +
+                (Plugin.CensusOn ? $"; army {c.MinimumArmyCount}-{c.DesiredArmyCount}, units [{Join(c.UnitWhitelist)}], structures [{Join(c.DesiredProductionStructures)}], " +
+                                   $"building upgrades [{Join(c.DesiredBuildingUpgrades)}], unit upgrades [{Join(c.RequiredUnitUpgrades)}]" : ""));
+            return c;
+        }
+
+        static int Count(IL.List<string> l) => l == null ? -1 : l.Count;
+
+        static string Join(IL.List<string> l, int max = 40)
+        {
+            if (l == null) return "";
+            var sb = new StringBuilder();
+            for (int i = 0; i < l.Count && i < max; i++) sb.Append(i > 0 ? ", " : "").Append(l[i]);
+            if (l.Count > max) sb.Append(", ...");
+            return sb.ToString();
+        }
+
+        /// <summary>Game.SetupBattle prefix, after the pack's twins exist (main thread): decide how the pack's AI reads ids.</summary>
+        internal static void Prepare(Pack pack)
+        {
+            try
+            {
+                UnitSettings(pack, null);
+                if (!Phases)
+                {
+                    pack.AiMode = DonorIds;
+                    return;
+                }
+
+                if (pack.AiMode != Undecided) return;
+                if (!GamePhaseSetupSimulationData.TryGetEntry("GamePhaseSetupDefault", out var setup) || setup?.GamePhasesPerFaction == null ||
+                    !setup.GamePhasesPerFaction.TryGetValue(pack.Donor, out var byType) || byType == null)
+                {
+                    Plugin.Note($"ai {pack.Id}: no default phase setup for {pack.Donor} to copy now; copies are made when its AI starts");
+                    return;
+                }
+
+                int n = 0;
+                // by key, not by enumeration: the lookup is what the game itself uses on this table
+                for (int i = 0; i < 16; i++)
+                {
+                    if (!byType.TryGetValue((GamePhaseType)i, out var data) || data == null) continue;
+                    PhaseCopy(pack, data);
+                    n++;
+                }
+
+                if (n == 0) throw new Exception("the default phase setup lists no phase for " + pack.Donor);
+
+                pack.AiMode = Twin;
+                Drain();
+                Plugin.Note($"ai {pack.Id}: {n} phases of the {pack.Donor} build order copied with the pack's ids, {pack.AiCompositions.Count} army compositions registered as copies");
+            }
+            catch (Exception e)
+            {
+                pack.AiMode = DonorIds;
+                Drain();
+                Plugin.Note($"ai {pack.Id}: the phase data could not be copied ({e.GetType().Name}: {e.Message}); this pack's AI stays on the donor's ids, books filed under both");
+            }
+        }
+
+        /// <summary>Twin keys in the per-unit AI settings (fight to death, behaviour utility): the AI asks with the entity's id.</summary>
+        static void UnitSettings(Pack pack, UnitSettingsSimulationData us)
+        {
+            try
+            {
+                if (us == null && !UnitSettingsSimulationData.TryGetEntry("SkirmishAI_UnitSettings_default", out us)) return;
+                var d = us?.IdentifierToUnitSettings;
+                if (d == null) return;
+                int added = 0;
+                foreach (var (donor, twin) in pack.TwinUnits)
+                {
+                    if (!d.ContainsKey(donor) || d.ContainsKey(twin)) continue;
+                    d[twin] = d[donor];
+                    added++;
+                }
+
+                if (added > 0) Say($"ai {pack.Id}: unit settings {us.Identifier}: {added} units of the pack share their donor's entry ({d.Count} entries)");
+            }
+            catch (Exception e)
+            {
+                Fail("unit settings of " + pack.Id, e);
+            }
+        }
+
+        static Pack PackOf(Blackboard bb)
+        {
+            if (bb == null || !Hive.Ready) return null;
+            return Packs.ForSlot((int)bb.BattleSlotId);
+        }
+
+        /// <summary>Give every phase object of a pack slot's blackboard the pack's copy of its data. Returns how many it swapped.</summary>
+        static int SwapPhases(Blackboard bb, Pack pack)
+        {
+            if (!Phases || pack.AiMode == DonorIds) return 0;
+            var phases = bb._gamePhases;
+            if (phases == null || phases.Count == 0) return 0;
+            try
+            {
+                var todo = new List<(GamePhase phase, GamePhaseSimulationData copy)>();
+                for (int i = 0; i < phases.Count; i++)
+                {
+                    var gp = phases[i]?.TryCast<GamePhase>();
+                    var cfg = gp?._config;
+                    if (cfg == null || pack.AiPhaseCopyPointers.Contains(cfg.Pointer)) continue;
+                    todo.Add((gp, PhaseCopy(pack, cfg)));
+                }
+
+                foreach (var (phase, copy) in todo) phase._config = copy;
+                pack.AiMode = Twin;
+                PhasesSwapped += todo.Count;
+                return todo.Count;
+            }
+            catch (Exception e)
+            {
+                if (pack.AiMode == Undecided)
+                {
+                    pack.AiMode = DonorIds;
+                    Say($"ai {pack.Id}: slot {(int)bb.BattleSlotId}: the phase data could not be copied ({e.GetType().Name}: {e.Message}); this pack's AI stays on the donor's ids, books filed under both");
+                }
+                else if (_errors++ < 30)
+                    Say($"ai {pack.Id}: slot {(int)bb.BattleSlotId}: ERROR: a phase of this slot could not be given the pack's copy ({e.GetType().Name}: {e.Message}); its AI reads donor ids there");
+
+                return 0;
+            }
+        }
+
+        /// <summary>Blackboard.SetupGamePhases postfix (Initialize and Deserialize): before the books are filled and the first phase starts.</summary>
+        public static void PhasesSetUp(Blackboard __instance)
+        {
+            try
+            {
+                var pack = PackOf(__instance);
+                if (pack == null) return;
+                int n = SwapPhases(__instance, pack);
+                if (n > 0) Say($"ai {pack.Id} slot {(int)__instance.BattleSlotId}: {n} phases read the pack's copy of the build order");
+            }
+            catch (Exception e)
+            {
+                Fail("phase setup", e);
+            }
+        }
+
+        /// <summary>The base template's build spots of a pack slot, in the pack's ids; the fortification agent's exclude list too.</summary>
+        static void FixScheduler(PurchaseScheduler ps, Pack pack)
+        {
+            int slot = (int)ps._blackboard.BattleSlotId;
+            int options = 0, mapped = 0, plots = 0;
+            var seen = new HashSet<IntPtr>();
+            foreach (var agent in new AbstractBuildingAgent[] { ps._productionBuildingAgent, ps._fortificationAgent, ps._steeleAgent, ps._noosphereNetworkAgent })
+            {
+                var list = agent?._plotOptions;
+                if (list == null) continue;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var plot = list[i];
+                    if (plot == null || !seen.Add(plot.Pointer)) continue;
+                    plots++;
+                    var sos = plot.StructureOptions;
+                    for (int j = 0; sos != null && j < sos.Count; j++)
+                    {
+                        var so = sos[j];
+                        if (so == null) continue;
+                        options++;
+                        var s = so.StructureIdentifier;
+                        var c = so.ConstructionIdentifier;
+                        if (s != null && pack.ToTwin.TryGetValue(s, out var ts))
+                        {
+                            so.StructureIdentifier = ts;
+                            mapped++;
+                        }
+
+                        if (c != null && pack.ToTwin.TryGetValue(c, out var tc)) so.ConstructionIdentifier = tc;
+                    }
+                }
+            }
+
+            int excluded = 0;
+            var ex = ps._fortificationAgent?._excludeList;
+            if (ex != null)
+            {
+                int n = ex.Count;
+                for (int i = 0; i < n; i++)
+                {
+                    var id = ex[i];
+                    if (id != null && pack.ToTwin.TryGetValue(id, out var twin) && !ex.Contains(twin))
+                    {
+                        ex.Add(twin);
+                        excluded++;
+                    }
+                }
+            }
+
+            PlotsMapped += mapped;
+            Say($"ai {pack.Id} slot {slot}: build spots: {plots} plots, {options} structure options, {mapped} now name the pack's structures; fortification exclude list +{excluded}");
+        }
+
+        /// <summary>PurchaseScheduler.SetupTemplate postfix (planner constructor, after a load, SetupBaseTemplate).</summary>
+        public static void TemplateSetUp(PurchaseScheduler __instance)
+        {
+            try
+            {
+                var pack = PackOf(__instance?._blackboard);
+                if (pack == null || !Phases || pack.AiMode != Twin) return;
+                FixScheduler(__instance, pack);
+                SchedulersDone.Add(__instance.Pointer);
+            }
+            catch (Exception e)
+            {
+                Fail("build spots", e);
+            }
+        }
+
+        /// <summary>The stratagem agents look their compiled-in ids up in the slot's own table: add the pack's ids.</summary>
+        static void FixStratagems(SkirmishAIPlanner planner, Pack pack, int slot)
+        {
+            var agents = planner._stratagemPlanner?._stratagemAgents;
+            if (agents == null) return;
+            int added = 0;
+            for (int i = 0; i < agents.Count; i++)
+            {
+                var a = agents[i];
+                if (a == null) continue;
+                var list = a.TryCast<BombardmentStratagemAgent>()?._whitelist ?? a.TryCast<DropStratagemAgent>()?._whitelist;
+                if (list == null) continue;
+                int n = list.Count;
+                for (int j = 0; j < n; j++)
+                {
+                    var id = list[j];
+                    if (id != null && pack.ToTwin.TryGetValue(id, out var twin) && !list.Contains(twin))
+                    {
+                        list.Add(twin);
+                        added++;
+                    }
+                }
+            }
+
+            if (added > 0) Say($"ai {pack.Id} slot {slot}: stratagem agents know {added} of the pack's stratagem ids");
+        }
+
+        /// <summary>SkirmishAIPlanner.Plan prefix: make sure this planner's data is the pack's (cheap once done), and the census line.</summary>
+        public static void PlannerPlan(SkirmishAIPlanner __instance)
+        {
+            try
+            {
+                if (!Hive.Ready) return;
+                var bb = __instance._blackboard;
+                if (bb == null) return;
+                int slot = (int)bb.BattleSlotId;
+                var pack = Packs.ForSlot(slot);
+                if (pack != null)
+                {
+                    // phases first: a phase list made again (load) or made before the hook could act
+                    int n = SwapPhases(bb, pack);
+                    if (n > 0)
+                    {
+                        Heals++;
+                        // the unit and upgrade agents re-read the phase lists when this number changes
+                        bb.GamePhaseRevision = bb.GamePhaseRevision + 1;
+                        Say($"ai {pack.Id} slot {slot}: {n} phases switched to the pack's copy at planning time (agents told to re-read)");
+                    }
+
+                    var ps = __instance._purchaseScheduler;
+                    if (Phases && pack.AiMode == Twin && ps != null && SchedulersDone.Add(ps.Pointer)) FixScheduler(ps, pack);
+                    if (PlannersDone.Add(__instance.Pointer))
+                    {
+                        FixStratagems(__instance, pack, slot);
+                        Say($"ai {pack.Id} slot {slot}: planning in {(pack.AiMode == Twin ? "the pack's ids" : "the donor's ids (books under both)")}, difficulty {bb.Difficulty}");
+                        if (Plugin.CensusOn) UpgradesRegistered(pack, slot);
+                    }
+
+                    var us = bb._unitSettings;
+                    if (us != null && SettingsDone.Add((us.Pointer, pack.Value))) UnitSettings(pack, us);
+                }
+
+                if (Plugin.CensusOn) Census(__instance, bb, slot, pack);
+            }
+            catch (Exception e)
+            {
+                Fail("planner hook", e);
+            }
+        }
+
+        /// <summary>Census: how many of the pack's upgrades the slot can buy at all (the scenario's upgrade whitelist decides, Whitelists.cs).</summary>
+        static void UpgradesRegistered(Pack pack, int slot)
+        {
+            try
+            {
+                var us = KingArt.BattleLib.Battle.UpgradeSystem;
+                if (us == null) return;
+                int reg = 0;
+                string missing = null;
+                foreach (var id in pack.TwinUpgrades)
+                {
+                    if (us.TryGetUpgradeOptionId((BattleSlotId)slot, id, out _)) reg++;
+                    else if (missing == null) missing = id;
+                }
+
+                Say($"ai {pack.Id} slot {slot}: {reg} of {pack.TwinUpgrades.Count} upgrades of the pack are registered for the slot" +
+                    (missing != null ? $" (first one missing: {missing}; a slot only gets the upgrades its scenario whitelist names)" : ""));
+            }
+            catch (Exception e)
+            {
+                Fail("upgrade count", e);
+            }
+        }
+
+        // ---- the id constants compiled into the AI ----
+
+        /// <summary>NoosphereNetworkAgent.WantToBuild is `option.StructureIdentifier == "bdg_adm_pylon_s1"`: a twin of the relay counts.</summary>
+        public static bool WantRelay(PurchaseScheduler.StructureOption __0, ref bool __result)
+        {
+            try
+            {
+                var id = __0?.StructureIdentifier;
+                if (id == null || !Hive.Ready || !Packs.ToDonor.TryGetValue(id, out var donor)) return true;
+                __result = donor == Relay;
+                return false;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        /// <summary>SteeleAgent.WantToBuild is `option.StructureIdentifier == "bdg_nec_production1_s1"`.</summary>
+        public static bool WantStele(PurchaseScheduler.StructureOption __0, ref bool __result)
+        {
+            try
+            {
+                var id = __0?.StructureIdentifier;
+                if (id == null || !Hive.Ready || !Packs.ToDonor.TryGetValue(id, out var donor)) return true;
+                __result = donor == Stele;
+                return false;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        /// <summary>TemplateStructureSolver.QueryLegalStatus: its placement rules name donor structures (the relay), so it is asked in donor ids.</summary>
+        public static void LegalStatus(ref string __1)
+        {
+            try
+            {
+                if (__1 != null && Hive.Ready && Packs.ToDonor.TryGetValue(__1, out var donor)) __1 = donor;
+            }
+            catch
+            {
+            }
+        }
+
+        // ---- census ----
+
+        /// <summary>PurchaseScheduler.ExecuteBestPurchase prefix (Census): what the AI of a watched slot orders.</summary>
+        public static void Purchase(PurchaseScheduler __instance, IPurchaseAgent __0)
+        {
+            try
+            {
+                var bb = __instance?._blackboard;
+                if (bb == null || __0 == null) return;
+                int slot = (int)bb.BattleSlotId;
+                if (!Watched(slot, bb)) return;
+                string what;
+                try { what = __0.BestOptionDescription; } catch { what = "?"; }
+                string agent;
+                try { agent = __0.Cast<Il2CppSystem.Object>().GetIl2CppType().Name; } catch { agent = "agent"; }
+                if (!Bought.TryGetValue(slot, out var l)) Bought[slot] = l = new List<string>();
+                l.Add(agent.Replace("Agent", "") + ": " + what);
+                if (l.Count > 12) l.RemoveAt(0);
+                BoughtCount[slot] = (BoughtCount.TryGetValue(slot, out var c) ? c : 0) + 1;
+                Purchases++;
+            }
+            catch (Exception e)
+            {
+                Fail("purchase log", e);
+            }
+        }
+
+        /// <summary>Pack slots, and per donor faction of a pack in this battle the first stock AI slot seen (the control).</summary>
+        static bool Watched(int slot, Blackboard bb)
+        {
+            if (Packs.ForSlot(slot) != null) return true;
+            int f = (int)bb.Faction;
+            bool donor = false;
+            foreach (var p in Packs.All)
+                if (p.Slots.Count > 0 && (int)p.Donor == f) donor = true;
+            if (!donor) return false;
+            if (!ControlSlot.TryGetValue(f, out var c)) ControlSlot[f] = c = slot;
+            return c == slot;
+        }
+
+        static string Counts(IL.Dictionary<string, int> d)
+        {
+            if (d == null) return "";
+            var l = new List<string>();
+            foreach (var kv in d)
+                if (kv.Value != 0) l.Add(kv.Key + ": " + kv.Value);
+            l.Sort(StringComparer.Ordinal);
+            return string.Join(", ", l);
+        }
+
+        static string Try(Func<string> f)
+        {
+            try { return f(); } catch (Exception e) { return "?(" + e.GetType().Name + ")"; }
+        }
+
+        static void Census(SkirmishAIPlanner planner, Blackboard bb, int slot, Pack pack)
+        {
+            if (!Watched(slot, bb)) return;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (NextCensus.TryGetValue(slot, out var next) && now < next) return;
+            // the first line 20 s after the planner's first plan, then one a minute
+            NextCensus[slot] = now + System.Diagnostics.Stopwatch.Frequency * (next == 0 ? 20 : 60);
+            if (next == 0) return;
+            string who = pack != null ? pack.Id : "stock " + bb.Faction;
+            var sb = new StringBuilder();
+            sb.Append($"ai {who} slot {slot}: phase {Try(() => bb._currentGamePhaseIndex + " " + bb._currentGamePhase?.DEBUG_Name)}");
+            sb.Append($", army {Try(() => bb.UnitCount + " units rating " + bb.ArmyRating + " (phase wants " + bb.MinimumArmyCount + "-" + bb.DesiredArmyCount + ")")}");
+            sb.Append($", income req {Try(() => Income(bb, ResourceType.Requisition))} power {Try(() => Income(bb, ResourceType.Power))} (now/required/target)");
+            if (bb.Faction == Faction.AdeptusMechanicus)
+                sb.Append($", noosphere {Try(() => bb.GetNoosphereLevel() + "/" + bb.RequiredNoosphereLevel + "/" + bb.TargetNoosphereLevel)}");
+            sb.Append($", owns structures {{{Try(() => Counts(bb._ownedStructureIdentifiers))}}}");
+            sb.Append($", units {{{Try(() => Counts(bb._ownedUnitIdentifiers))}}}");
+            sb.Append($", production buildings {Try(() => bb.GetOwnedProductionBuildingCount() + " (" + bb.GetOwnUpgradedProductionBuildingCount() + " upgraded)")}");
+            sb.Append($", resource points {Try(() => bb.GetCapturedResourcePointCount(ResourceType.Requisition) + " req " + bb.GetCapturedResourcePointCount(ResourceType.Power) + " power, " + bb.GetUpgradedResourcePointsCount() + " upgraded")}");
+            sb.Append($", wants structures [{Try(() => Join(bb.DesiredProductionStructures))}]");
+            sb.Append($", building upgrades wanted [{Try(() => Join(bb.DesiredBuildingUpgrades))}]");
+            sb.Append($", unit upgrades wanted [{Try(() => Join(bb.UnitUpgradesWhitelist, 12))}] x{Try(() => bb.DesiredUnitUpgradeCount.ToString())}");
+            sb.Append($", unit whitelist [{Try(() => Join(bb.UnitWhitelist))}]");
+            sb.Append($", purchases {(BoughtCount.TryGetValue(slot, out var bc) ? bc : 0)}, last [{(Bought.TryGetValue(slot, out var l) ? string.Join("; ", l) : "")}]");
+            Say(sb.ToString());
+        }
+
+        static string Income(Blackboard bb, ResourceType t) =>
+            $"{bb.GetPreTaxAndUpkeepIncomeAmount(t):0}/{bb.GetRequiredIncomeAmount(t):0}/{bb.GetTargetIncomeAmount(t):0}";
+    }
+}
