@@ -11,6 +11,10 @@ under every root, later roots winning:
     DOWROOT        mod install; every <module>/data folder in it is a root (default: scratch ua/dowroot2)
 Only the voice sets named in voices.json are built unless --all. --list prints which named sets were found and
 which were not, and converts nothing.
+A voice set of another race is written "<race folder>/<set>" in voices.json ("chaos_marines/brass_scorpion",
+"tau/krootox"): it is looked up under sound/speech/races/<race folder>/<set>/, built into
+out/audio/speech/<race folder>__<set>/ and indexed under the name exactly as voices.json writes it, so the plugin
+finds it by that name. --list reports these with the others.
 Output: out/audio/speech/<voice>/<event>/<name>.ogg (mono 24 kHz Vorbis) and out/audio/index.json.
 Needs vgmstream-cli (env VGM) and ffmpeg.
 """
@@ -50,32 +54,67 @@ def wanted(voices):
     return names
 
 
-def find(speech, only):
-    found, seen = {}, set()
-    for root in roots():
-        base = os.path.join(root, "sound", "speech", "races", speech)
-        if not os.path.isdir(base):
-            continue
-        for d, _, files in os.walk(base, followlinks=True):
-            for f in files:
-                if not f.lower().endswith(".fda"):
-                    continue
-                parts = os.path.relpath(os.path.join(d, f), base).lower().split(os.sep)
+def subdir(parent, name):
+    """parent/name, whatever letter case the folder has on disk; None when there is none."""
+    direct = os.path.join(parent, name)
+    if os.path.isdir(direct):
+        return direct
+    try:
+        hit = next((e for e in os.listdir(parent) if e.lower() == name.lower()), None)
+    except OSError:
+        return None
+    return os.path.join(parent, hit) if hit and os.path.isdir(os.path.join(parent, hit)) else None
+
+
+def folder(voice):
+    """Folder under out/audio/speech for a voice set: "race/set" (another race's set) becomes "race__set"."""
+    return voice.lower().replace("/", "__")
+
+
+def scan(base, found, seen, only, voice=None):
+    """Collect the .fda files under base. voice=None: base is a race folder and its sub-folders are the voice sets;
+    otherwise base is that one voice set's own folder."""
+    for d, _, files in os.walk(base, followlinks=True):
+        for f in files:
+            if not f.lower().endswith(".fda"):
+                continue
+            parts = os.path.relpath(os.path.join(d, f), base).lower().split(os.sep)
+            if voice is None:
                 if len(parts) < 2:
                     continue
-                voice = parts[0]
-                seen.add(voice)
-                if only is not None and voice not in only:
-                    continue
-                event = parts[1] if len(parts) >= 3 else os.path.splitext(parts[1])[0]
-                name = re.sub(r"[^a-z0-9_]+", "_", os.path.splitext(parts[-1])[0])
-                found[(voice, event, name)] = os.path.join(d, f)
+                v, parts = parts[0], parts[1:]
+            else:
+                v = voice
+            seen.add(v)
+            if only is not None and v not in only:
+                continue
+            event = parts[0] if len(parts) >= 2 else os.path.splitext(parts[0])[0]
+            name = re.sub(r"[^a-z0-9_]+", "_", os.path.splitext(parts[-1])[0])
+            found[(v, event, name)] = os.path.join(d, f)
+
+
+def find(speech, only, names=()):
+    """(files by (voice, event, name), voice sets seen). names: the sets voices.json names; those written
+    "race/set" are looked up in that other race's folder and keep the name as written."""
+    found, seen = {}, set()
+    cross = sorted(n for n in names if "/" in n)
+    for root in roots():
+        races = os.path.join(root, "sound", "speech", "races")
+        base = os.path.join(races, speech)
+        if os.path.isdir(base):
+            scan(base, found, seen, only)
+        for n in cross:
+            race, _, vset = n.partition("/")
+            rdir = subdir(races, race)
+            vdir = subdir(rdir, vset) if rdir else None
+            if vdir:
+                scan(vdir, found, seen, None, n)
     return found, seen
 
 
 def convert(out, key, src):
     voice, event, name = key
-    dst = os.path.join(out, "speech", voice, event, name + ".ogg")
+    dst = os.path.join(out, "speech", folder(voice), event, name + ".ogg")
     if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
         return key, dst, None
     os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -101,7 +140,7 @@ def main():
     src = load_jsonc(os.path.join(repo, "pack", "sources.json"))
     voices = load_jsonc(os.path.join(repo, "pack", "voices.json"))
     names = wanted(voices)
-    todo, seen = find(src.get("speech", src["race"]), None if a.all else names)
+    todo, seen = find(src.get("speech", src["race"]), None if a.all else names, names)
     missing = sorted(names - seen)
     if a.list:
         print("found:", " ".join(sorted(names & seen)))
@@ -124,7 +163,7 @@ def main():
                 print("fail", key, err)
                 continue
             voice, event, _ = key
-            index.setdefault(voice, {}).setdefault(event, []).append(os.path.relpath(dst, out))
+            index.setdefault(voice, {}).setdefault(event, []).append(os.path.relpath(dst, out).replace(os.sep, "/"))
     for v in index.values():
         for ev in v:
             v[ev].sort()
