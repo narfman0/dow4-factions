@@ -510,8 +510,57 @@ def test_audio(tmp, repo):
     return root
 
 
+# ---------------------------------------------------------------- pack_check
 def test_check(tmp, repo, root):
-    pass
+    runs = os.path.join(tmp, "runs", "r1", "factions")
+    os.makedirs(runs)
+    open(os.path.join(runs, "dump_Ork.txt"), "w").write("\r\n".join([
+        "## unit model ork_boy_shoota x9 model ork_nob_big x1 unit_ork_boyz (UnitData)",
+        "  .SimulationData.Models[0].ModelDataIdentifier = ork_boy_shoota",
+        "  .SimulationData.Models[1].ModelDataIdentifier = ork_nob_big",
+        "## unit vehicle md_ork_trukk x1 unit_ork_trukk (UnitData)",
+        "  .SimulationData.Vehicles[0].VehicleDataIdentifier = md_ork_trukk",
+        "## unit vehicle ork_trukk_wreck x1 unit_ork_trukk_wreck (UnitData)",
+        "  .SimulationData.Vehicles[0].VehicleDataIdentifier = ork_trukk_wreck",
+        "## unit model tls_vehicle_ork_boss x1 unit_ork_boss_tls (UnitData)",
+        "  .SimulationData.Models[0].ModelDataIdentifier = tls_vehicle_ork_boss",
+        "## unit model ork_boy_shoota x9 unit_oth_boyz (UnitData)",
+        "  .SimulationData.Models[0].ModelDataIdentifier = oth_model",
+        "## structure bdg_ork_hq_s1 (StructureData)", ""]))
+    open(os.path.join(runs, "twins_tst.tsv"), "w").write("\r\n".join([
+        "structure\tbdg_ork_hq_s1\tbdg_tst_hq_s1", "structure\tbdg_ork_hut_s1\tbdg_tst_hut_s1",
+        "unit\tunit_ork_boyz\tunit_tst_boyz", "ability\tabi_ork_boyz_yell\tabi_tst_boyz_yell", ""]))
+    json.dump({"models": {"walker": {}, "spare": {}},
+               "units": {"ork_boy*": "walker", "ork_boss*": "walker", "ork_infernus*": "walker", "mod_ork_boy*": "walker",
+                         "bdg_tst_hq*": "walker", "bdg_tst_headquarter*": "walker", "ork_ghost": "nomodel"}},
+              open(os.path.join(repo, "pack", "mapping.json"), "w"))
+    json.dump({"prefixes": {"unit_tst_boyz": "Boyz", "abi_tst_boyz_yell": "Yell", "bdg_tst_rok": "Rok"}},
+              open(os.path.join(repo, "pack", "names.json"), "w"))
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                  {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+
+    def part(tag):
+        body = out.split("\n" + tag, 1)[1] if "\n" + tag in out else ""
+        return [l.strip() for l in body.split("\n\n")[0].splitlines()[1:]]
+
+    check("pack_check: exits 0 and finds the dump and twin list", rc == 0 and "dump_Ork.txt" in out and "twins_tst.tsv" in out, out)
+    check("pack_check: donor models without a key (wreck not dressed by a prefix, md_ taken off, other packs' twins left out)",
+          [l.split()[0] for l in part("1a.")] == ["md_ork_trukk", "ork_nob_big", "ork_trukk_wreck"], part("1a."))
+    check("pack_check: a tls_ puppet is matched without its tls_", not part("1b."), part("1b."))
+    check("pack_check: building twins without a key", part("1c.") == ["bdg_tst_hut_s1"], part("1c."))
+    check("pack_check: keys that match nothing", [l.split()[0] for l in part("2a.")] == ["ork_infernus*", "bdg_tst_headquarter*", "ork_ghost"], part("2a."))
+    check("pack_check: secondary keys apart", [l.split()[0] for l in part("2b.")] == ["mod_ork_boy*"], part("2b."))
+    check("pack_check: key to an undefined model, unused model", part("2c.") == ["ork_ghost -> nomodel"] and part("2d.") == ["spare"], (part("2c."), part("2d.")))
+    check("pack_check: a commander card that is a model is not reported", part("3.") == [], part("3."))
+    pk = json.load(open(os.path.join(repo, "pack", "pack.json")))
+    pk["heroes"][0]["card"] = "saint"
+    json.dump(pk, open(os.path.join(repo, "pack", "pack.json"), "w"))
+    rc, out2 = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                   {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    check("pack_check: a commander card that is no model is", "unit_tst_boss: card 'saint'" in out2, out2)
+    check("pack_check: voice sets not found", part("4.")[:1] == ["tau/krootox"], part("4."))
+    check("pack_check: name prefixes without a twin (ability prefixes count)", part("5.") == ["bdg_tst_rok -> Rok"], part("5."))
+    check("pack_check: summary line", "SUMMARY tst: unit models without key 3" in out, out[-300:])
 
 
 def main():
