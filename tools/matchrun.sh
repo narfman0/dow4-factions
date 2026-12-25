@@ -79,10 +79,21 @@ fi
 
 mkdir -p "$OUT"
 set +e
-EXTRA="$REQ" SHOT=$SHOT bash "$ROOT/tools/testrun.sh" "$MAP" "$SECS" "$OUT" "${ARGS[@]}" > "$OUT/matchrun.log" 2>&1
+# the log is written beside the run folder: the fetch at the end of the run replaces the folder's contents
+RUNLOG="${OUT%/}.matchrun.log"
+EXTRA="$REQ" SHOT=$SHOT bash "$ROOT/tools/testrun.sh" "$MAP" "$SECS" "$OUT" "${ARGS[@]}" > "$RUNLOG" 2>&1
 rc=$?
 set -e
+cp "$RUNLOG" "$OUT/matchrun.log" 2>/dev/null || true
 echo "run exit $rc (log $OUT/matchrun.log)"
+# No autoplay.log: the game never started (seen when the Steam client restarted itself for an update and swallowed
+# the launch). The Player.log that was fetched is then the PREVIOUS run's: summarising it reports another match.
+if [ ! -s "$OUT/autoplay.log" ]; then
+  rm -f "$OUT/Player.log" "$OUT/spawns.tsv" "$OUT/status.json"
+  printf '# Match test: pack `%s`\n\n**The game never started** (no autoplay.log; see matchrun.log). Nothing was tested.\n' "$ID" > "$OUT/match.md"
+  echo "the game never started: nothing to summarise"
+  exit 4
+fi
 "$PY" "$ROOT/tools/match_summary.py" "$OUT" "$ID" || echo "summary failed"
 echo "screenshots: $(ls "$OUT/shots" 2>/dev/null | wc -l) in $OUT/shots; summary in $OUT/match.md"
 exit $rc

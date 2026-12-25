@@ -1198,6 +1198,124 @@ def test_matchrun(tmp):
     check("match_summary.py: a folder without logs is reported, not an error", rc6 == 0 and "Missing: autoplay.log" in bare and not os.path.exists(os.path.join(tmp, "match.md")), bare[:300])
 
 
+def test_resource(tmp, repo, root):
+    """pack.json "resource" (engine batch 8): pack_check's section 7, the match summary's Resource section on the
+    lines plugin/Resource.cs writes, and two things read from the plugin's source: its entity kinds are the tool's,
+    and the command point handlers are hooked on one class only (the game folded the SpaceMarine, AdeptusMechanicus
+    and Necron brokers' handlers into one native function each: two hooks would sit on the same code)."""
+    import pack_check
+    import re
+    good = {"name": "Soul Essence", "blurb": "Taken from the dying.", "donorIncome": False,
+            "income": {"kill": {"model": 0.28, "vehicle": 1.2, "hero": 4}, "loss": {"model": 0.0},
+                       "time": {"perMinute": 0.5, "perStructure": {"hq": 0.2, "<twin stem>": 0.0}}, "damage": {"per1000": 0.1}, "capture": 0.5}}
+    twins = ["bdg_tst_hq_s1", "bdg_tst_hut_s1", "tls_bdg_tst_gun_s1"]
+    check("pack_check.resource_problems: a full block passes (the sketch's '<twin stem>' placeholder is skipped)",
+          pack_check.resource_problems(good, "Ork", twins) == [], pack_check.resource_problems(good, "Ork", twins))
+    check("pack_check.stem_of: the id after bdg_<pack>_, tls_ ignored",
+          pack_check.stem_of("bdg_dke_listeningpost_s2") == "listeningpost_s2" and pack_check.stem_of("tls_bdg_tst_gun_s1") == "gun_s1" and pack_check.stem_of("unit_x") is None)
+    bad = {"name": "", "donorIncome": "no", "colour": 3,
+           "income": {"kill": {"model": -1, "tank": 1, "hero": 50}, "loss": 2, "time": {"perMinute": "x", "perStructure": {"shrine": 0.2, "gun": 0.1}, "perHour": 1},
+                      "damage": {"per100": 1}, "capture": True, "research": 1}}
+    probs = pack_check.resource_problems(bad, "Ork", twins)
+    want = ["name ''", "donorIncome 'no'", "unknown key 'colour'", "income.kill.model: -1", "income.kill.tank: unknown kind", "income.kill.hero: 50 is a lot",
+            "income.loss must be an object", "income.time.perMinute: 'x'", "income.time.perStructure.shrine: no building twin's stem", "income.time.perHour: unknown key",
+            "income.damage.per100: unknown key", "income.capture: True", "income.research: unknown key"]
+    check("pack_check.resource_problems: wrong types, unknown keys and kinds, large amounts, a stem no twin has",
+          all(any(p.startswith(w) for p in probs) for w in want) and len(probs) == len(want), probs)
+    check("pack_check.resource_problems: stems are not checked without a twin list; a Necron donor and an empty rule are said",
+          pack_check.resource_problems({"name": "X", "income": {"time": {"perStructure": {"shrine": 1}}}}, "SpaceMarine", None) == [] and
+          any("Necron has no faction resource" in p for p in pack_check.resource_problems({"name": "X"}, "Necron")) and
+          any("earns nothing" in p for p in pack_check.resource_problems({"name": "X", "donorIncome": False, "income": {"kill": {"model": 0}}}, "Ork")) and
+          any("a lot of command points" in p for p in pack_check.resource_problems({"name": "X", "income": {"capture": 3}}, "SpaceMarine")))
+    pj = os.path.join(repo, "pack", "pack.json")
+    before = open(pj).read()
+    pk = json.loads(before)
+    pk["resource"] = dict(good, income=dict(good["income"], time={"perStructure": {"hq": 0.2, "shrine": 0.1}}))
+    json.dump(pk, open(pj, "w"))
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                  {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    open(pj, "w").write(before)
+    check("pack_check: section 7 lists the pack.json resource problems and the summary counts them",
+          rc == 0 and '7. pack.json "resource" values the plugin refuses, ignores or cannot match: 1' in out and "income.time.perStructure.shrine" in out and
+          "resource problems 1" in out, out[-700:])
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                  {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    check("pack_check: a pack without a resource block says so", rc == 0 and '7. pack.json "resource": none' in out and "resource problems n/a" in out, out[-400:])
+
+    src = open(os.path.join(HERE, "..", "plugin", "Resource.cs"), encoding="utf-8").read()
+    m = re.search(r"Kinds = \{([^}]*)\}", src)
+    check("plugin/Resource.cs: the entity kinds of kill/loss are pack_check's",
+          m is not None and tuple(x.strip().strip('"') for x in m.group(1).split(",")) == pack_check.RESOURCE_KINDS, m.group(1) if m else "no Kinds")
+    shared = re.search(r"SharedHandlers =\s*\{([^}]*)\}", src)
+    check("plugin/Resource.cs: the command point handlers are hooked on the SpaceMarine class alone (one native function for three brokers)",
+          shared is not None and "OnUnitRemoved" in shared.group(1) and "foreach (var m in SharedHandlers) Pre(h, typeof(SpaceMarineResourceBroker)" in src and
+          len(re.findall(r"typeof\((?:AdeptusMechanicus|Necron)ResourceBroker\), (?!\"OnEntityConverted\")", src)) == 0 and
+          src.count('"OnBattleSlotChanged", nameof(') == 2, shared.group(1) if shared else "no SharedHandlers")
+
+    rd = os.path.join(tmp, "resource-run")
+    os.makedirs(os.path.join(rd, "factions"))
+    line = ("resource dke slot 1: Soul Essence, meter {m}/70 (step {st} of 7), +{k} kills ({kn}), +0 losses (0), +{t} time, +0 damage, +{c} capture ({cn}) since the last line, "
+            "donor income calls skipped {sk}; totals: kills {K} ({Kn}), losses 0 (0), time {T}, damage 0, capture {C} ({Cn}), all {A} in {g} grants over {s} s, skipped {S}; "
+            "Waaagh slot, donor income off, income modifier 1, damage the donor counted {d}; buildings counted: hq x1; 30 buildings followed, 14 resource points seen")
+    open(os.path.join(rd, "factions", "factions.log"), "w", encoding="utf-8").write("\n".join([
+        '10:00:01.000 dke: resource "Soul Essence" in the Ork Waaagh slot: kill model 0.28, 0.2 a minute per hq, 0.5 per point captured; donor income off',
+        "10:00:02.000 hooked OrkResourceBroker.Plan (resource)", "10:00:02.100 hooked OrkResourceBroker.OnEntitySpawned (resource)",
+        "10:00:02.200 hooked StatisticSystem.OnEntityRemoved (resource)",
+        "10:00:20.000 battle slot 1: Ork, heroes [unit_dke_archon], AI Skirmish, PACK dke; scheme ''",
+        "10:00:20.100 battle slot 4: Ork, heroes [unit_ork_x], AI Skirmish; scheme ''",
+        "10:00:20.200 resource dke slot 1: Soul Essence (Waaagh slot of the Ork broker): kill model 0.28, 0.2 a minute per hq, 0.5 per point captured; donor income off",
+        "10:01:20.000 " + line.format(m="10.7", st=3, k="0", kn=0, t="0.2", c="0.5", cn=1, sk=900, K="0", Kn=0, T="0.2", C="0.5", Cn=1, A="0.7", g=3, s=60, S=900, d="0"),
+        "10:01:20.100 resource stock slot 4 (Ork): Waaagh, meter 10/70 (step 2 of 7), damage the broker counted 0 (+0 since the last line), meter at the first look 10, 60 s",
+        "10:01:20.200 resource stock slot 2 (SpaceMarine): CommandPoints, meter 0.4/-, damage the broker counted 0 (+0 since the last line), meter at the first look 0, 60 s",
+        "10:03:20.000 " + line.format(m="15.9", st=3, k="4.2", kn=15, t="0.4", c="0.5", cn=1, sk=1800, K="4.2", Kn=15, T="0.6", C="1", Cn=2, A="5.8", g=12, s=180, S=2700, d="5200"),
+        "10:03:20.100 resource stock slot 4 (Ork): Waaagh, meter 16/70 (step 3 of 7), damage the broker counted 9000 (+9000 since the last line), meter at the first look 10, 180 s",
+        "10:03:20.200 resource stock slot 2 (SpaceMarine): CommandPoints, meter 1.2/-, damage the broker counted 4000 (+4000 since the last line), meter at the first look 0, 180 s",
+        "10:03:21.000 resource: grant failed: Exception: made up", ""]))
+    rc, text = run([sys.executable, os.path.join(HERE, "match_summary.py"), rd, "dke", "--no-write"])
+    body = text.split("## Resource", 1)[1].split("\n## ", 1)[0] if "## Resource" in text else ""
+    check("match_summary.py Resource: the rule as loaded and as it started, hooks counted, faults counted",
+          rc == 0 and 'pack.json: `resource "Soul Essence" in the Ork Waaagh slot' in body and "rule in this battle: `dke slot 1: Soul Essence (Waaagh slot of the Ork broker)" in body and
+          "hooks installed for it: 3" in body and "faults (`resource: ... failed`, `could not hook`): **1**" in body, body[:900])
+    check("match_summary.py Resource: totals per source with points a minute, calls skipped, the meter over time",
+          "| kills | 4.2 | 15 | 1.40 |" in body and "| capture | 1 | 2 | 0.33 |" in body and "| **all** | 5.8 | 12 grants | 1.93 |" in body and
+          "donor income calls skipped: **2700**" in body and "meter over time: 0 s 10.7/70 step 3, 120 s 15.9/70 step 3" in body and
+          "Waaagh slot, donor income **off**" in body and "0 s 0/0/0.2/0/0.5, 120 s 4.2/0/0.4/0/0.5" in body, body[:1600])
+    check("match_summary.py Resource: one stock slot of the same resource beside it (the Ork slot, not the SpaceMarine one)",
+          "### slot 4: stock Ork (the control: the donor's own income)" in body and "meter over time: 0 s 10/70 step 2, 120 s 16/70 step 3" in body and
+          "4500 a minute between the first and the last line" in body and "+6.00 in 120 s (+3.00 a minute, spending included)" in body and "stock SpaceMarine" not in body, body[-900:])
+    rc, text = run([sys.executable, os.path.join(HERE, "match_summary.py"), os.path.join(tmp, "match-run"), "tau", "--no-write"])
+    check("match_summary.py Resource: a log without resource lines says so", rc == 0 and "## Resource" in text and "no `resource <pack> slot N:` census line" in text)
+
+    # pack_snapshot.py: a copy of a pack with the block from a tables file, the repo itself untouched
+    import pack_snapshot
+    commented = '{\n  // a comment\n  "id": "tst",\n  "heroes": [ { "id": "a" } ]\n}\n'
+    merged = pack_snapshot.load_jsonc(pack_snapshot.with_block(commented, good))
+    check("pack_snapshot.with_block: the block goes in before the closing brace, comments kept", merged["resource"] == good and merged["id"] == "tst" and
+          "// a comment" in pack_snapshot.with_block(commented, good))
+    tables = os.path.join(tmp, "tables.json")
+    json.dump({"tst": good, "other": {"name": "X"}}, open(tables, "w"))
+    snap = os.path.join(tmp, "snap")
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_snapshot.py"), snap, repo, "--tables", tables, "--donor-income", "true"])
+    copy = os.path.join(snap, os.path.basename(repo), "pack", "pack.json")
+    got = json.load(open(copy)) if os.path.exists(copy) else {}
+    check("pack_snapshot.py: writes the copy with the block (donorIncome as asked), prints PACKS=, leaves the repo's pack.json alone",
+          rc == 0 and got.get("resource", {}).get("name") == "Soul Essence" and got["resource"]["donorIncome"] is True and
+          out.strip().splitlines()[-1].startswith("PACKS='" + snap) and open(pj).read() == before and
+          os.path.exists(os.path.join(snap, os.path.basename(repo), "pack", "mapping.json")), out[-400:])
+    pk2 = json.loads(before)
+    pk2["resource"] = {"name": "Own"}
+    json.dump(pk2, open(pj, "w"))
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_snapshot.py"), snap, repo, "--tables", tables])
+    kept = json.load(open(copy))["resource"]
+    open(pj, "w").write(before)
+    check("pack_snapshot.py: a pack's own resource block is kept", rc == 0 and kept == {"name": "Own"} and "its own resource block kept" in out, out[-300:])
+    shipped = json.load(open(os.path.join(HERE, "resource_tables.json"), encoding="utf-8"))
+    donors = {"dke": "Ork", "dae": "Ork", "tyr": "Ork", "eld": "SpaceMarine", "sob": "SpaceMarine", "inq": "SpaceMarine", "csm": "SpaceMarine", "tau": "AdeptusMechanicus"}
+    check("tools/resource_tables.json: a block for each of the seven packs and the Tyranids, none with a problem",
+          set(shipped) == set(donors) and all(pack_check.resource_problems(shipped[k], donors[k]) == [] for k in shipped),
+          {k: pack_check.resource_problems(shipped[k], donors[k]) for k in shipped if k in donors})
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1215,6 +1333,7 @@ def main():
         test_check(tmp, repo, root)
         test_showcase_spots()
         test_matchrun(tmp)
+        test_resource(tmp, repo, root)
         black_repo = test_glb_black(tmp)
         test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_bake_blender(tmp)

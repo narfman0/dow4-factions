@@ -10,7 +10,9 @@ What it reports: result and length of the match; what EVERY slot's AI built and 
 with upgrade stages, production buildings, generators, research centres, units), and the plugin's AI census lines
 (phase per slot over time); units the pack's slot produced per unit id; pack models drawn at
 least once / never; buildings; voice lines per voice set and shouts without a line; texts answered and unit/building
-name keys left without one; unit card pictures served / missed; HUD sprite names of the local player's HUD; every
+name keys left without one; unit card pictures served / missed; the pack's own resource (what each source of
+its income rule gave, the meter over time, a stock slot of the donor faction beside it); HUD sprite names of the
+local player's HUD; every
 <Error> class and exception type with a count; 'Battle Disposed' before the end; 'failed to find its
 SharedAimBoneWeapon'; donor effects removed and effects playing at the pictures; models that move backwards.
 Works on any run folder (a showcase run too): sections without data say so.
@@ -47,6 +49,89 @@ def listing(items, limit=60):
     items = list(items)
     more = f" ... (+{len(items) - limit})" if len(items) > limit else ""
     return (" ".join(f"`{i}`" for i in items[:limit]) + more) if items else "(none)"
+
+
+def resource_section(flines, pid):
+    """The pack's own resource (plugin/Resource.cs, pack.json "resource"): totals per source and the meter over
+    time from the once-a-minute `resource <pack> slot N: ...` lines, and the meter of one stock slot of the same
+    donor faction (`resource stock slot N (<Faction>): ...`) beside it."""
+    md = ["", "## Resource"]
+    add = md.append
+    num = r"([0-9.?]+)"
+    rule = [l.split(" resource ", 1)[1] for l in flines if re.search(rf" resource {pid} slot \d+: .* slot of the \w+ broker", l)]
+    loaded = [l.split(f" {pid}: ", 1)[1] for l in flines if re.search(rf" {pid}: (resource \"|pack\.json resource)", l)]
+    hooks = [l for l in flines if " hooked " in l and "(resource)" in l]
+    off = [l for l in flines if "not used (Resources = false)" in l]
+    mine, stock = collections.defaultdict(list), collections.defaultdict(list)
+    for l in flines:
+        m = re.search(rf" resource (\w+) slot (\d+): (.*?), meter {num}/(\S+)(?: \(step (\d+) of (\d+)\))?, \+{num} kills \((-?\d+)\), \+{num} losses \((-?\d+)\), "
+                      rf"\+{num} time, \+{num} damage, \+{num} capture \((-?\d+)\) since the last line, donor income calls skipped (-?\d+); totals: (.*)$", l)
+        if m and m.group(1) != "stock":
+            mine[(int(m.group(2)), m.group(1))].append((clock(l), m))
+            continue
+        m = re.search(rf" resource stock slot (\d+) \(([^)]*)\): (\w+), meter {num}/(\S+)(?: \(step (\d+) of (\d+)\))?, damage the broker counted {num} \(\+{num} since the last line\)", l)
+        if m:
+            stock[(int(m.group(1)), m.group(2))].append((clock(l), m))
+    for l in loaded[:4]:
+        add(f"- pack.json: `{l.strip()[:400]}`")
+    for l in rule[:4]:
+        add(f"- rule in this battle: `{l.strip()[:400]}`")
+    if off:
+        add(f"- **Resources = false** in this run: no rule and no name of the pack's own ({len(off)} packs said so); the stock lines below show the donor's own income")
+    add(f"- hooks installed for it: {len(hooks)}" + (" (`" + "`, `".join(sorted({re.search(r'hooked (\S+)', h).group(1) for h in hooks})) + "`)" if hooks else ""))
+    faults = [l for l in flines if re.search(r" resource: .* failed: | resource: could not hook", l)]
+    add(f"- faults (`resource: ... failed`, `could not hook`): **{len(faults)}**" + (f", first: `{faults[0].strip()[:200]}`" if faults else ""))
+
+    def over_time(rows, value):
+        t0 = rows[0][0]
+        return ", ".join(f"{((t - t0) if t is not None and t0 is not None else 0):.0f} s {value(m)}" for t, m in rows[:40])
+
+    donors = set()
+    if not mine:
+        add(f"- no `resource <pack> slot N:` census line (Census off, a plugin before batch 8, no \"resource\" block, or Resources=false)")
+    for (n, who), rows in sorted(mine.items()):
+        last = rows[-1][1]
+        tot = last.group(17)
+        t = re.search(rf"kills {num} \((\d+)\), losses {num} \((\d+)\), time {num}, damage {num}, capture {num} \((\d+)\), all {num} in (\d+) grants over (\d+) s, skipped (\d+); "
+                      rf"(\w+) slot, donor income (\w+), income modifier {num}, damage the donor counted {num}", tot)
+        add("")
+        add(f"### slot {n}: `{who}` {last.group(3)}" + (" (the pack under test)" if who == pid else ""))
+        if t:
+            secs = max(1, int(t.group(11)))
+            donors.add(t.group(13))
+            add(f"- {t.group(13)} slot, donor income **{t.group(14)}**, income modifier {t.group(15)}; {len(rows)} census lines over {secs} s of simulation")
+            add("")
+            rows_t = [("kills", t.group(1), t.group(2)), ("losses", t.group(3), t.group(4)), ("time", t.group(5), ""), ("damage", t.group(6), ""),
+                      ("capture", t.group(7), t.group(8)), ("**all**", t.group(9), f"{t.group(10)} grants")]
+            md.extend(table([(a, b, c, f"{float(b) * 60 / secs:.2f}" if re.fullmatch(r"[0-9.]+", b) else "") for a, b, c in rows_t],
+                            ("source", "points", "events", "points a minute")))
+            add("")
+            add(f"- donor income calls skipped: **{t.group(12)}**; damage the donor's broker counted for the slot: {t.group(16)}")
+        else:
+            add(f"- last line: `{tot[:300]}`")
+        add("- meter over time: " + over_time(rows, lambda m: f"{m.group(4)}/{m.group(5)}" + (f" step {m.group(6)}" if m.group(6) else "")))
+        add("- earned per line (kills / losses / time / damage / capture): " + over_time(rows, lambda m: "/".join((m.group(8), m.group(10), m.group(12), m.group(13), m.group(14)))))
+    control = None
+    for (n, who), rows in sorted(stock.items()):
+        if "pack" not in who and (not donors or rows[0][1].group(3) in donors) and control is None:
+            control = (n, who)
+    for (n, who), rows in sorted(stock.items()):
+        if control is not None and (n, who) != control and "pack" not in who:
+            continue
+        last = rows[-1][1]
+        secs = (rows[-1][0] - rows[0][0]) if rows[-1][0] is not None and rows[0][0] is not None else 0
+        add("")
+        add(f"### slot {n}: stock {who}" + (" (the control: the donor's own income)" if (n, who) == control else ""))
+        add("- meter over time: " + over_time(rows, lambda m: f"{m.group(4)}/{m.group(5)}" + (f" step {m.group(6)}" if m.group(6) else "")))
+        d0, d1 = rows[0][1].group(8), last.group(8)
+        add(f"- damage its broker counted: {d1}" + (f" ({(float(d1) - float(d0)) * 60 / secs:.0f} a minute between the first and the last line)"
+                                                    if secs > 0 and re.fullmatch(r"[0-9.]+", d1) and re.fullmatch(r"[0-9.]+", d0) and len(rows) > 1 else ""))
+        if len(rows) > 1 and secs > 0 and all(re.fullmatch(r"[0-9.]+", r[1].group(4)) for r in (rows[0], rows[-1])):
+            gain = float(rows[-1][1].group(4)) - float(rows[0][1].group(4))
+            add(f"- meter change between the first and the last line: {gain:+.2f} in {secs:.0f} s ({gain * 60 / secs:+.2f} a minute, spending included)")
+    if stock and control is None and not any("pack" in who for _n, who in stock):
+        add("- no stock slot of the donor's resource in this match")
+    return md
 
 
 def pack_models(repo):
@@ -457,6 +542,9 @@ def summary(run, pid, repo):
         m = re.search(r"cards (\d+)/(\d+)/(\d+)/(\d+)", cst[-1])
         if m:
             add(f"- plugin counters at the end: {m.group(1)} replaced on bindings, {m.group(2)} sync, {m.group(3)} async, {m.group(4)} dropdown loads")
+
+    # ---- resource (pack.json "resource", plugin/Resource.cs)
+    md.extend(resource_section(flines, pid))
 
     # ---- hud
     add("")

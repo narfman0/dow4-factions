@@ -56,7 +56,35 @@ namespace DoW4Factions
         const int SeenMax = 1500;
         static GameObject _root;
         static float _next, _t;
-        internal static int Swapped, Recolored, Tinted;
+        internal static int Swapped, Recolored, Tinted, FromFile;
+        static readonly Dictionary<string, HashSet<string>> FileSets = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// The pack's own HUD pictures: packs/&lt;id&gt;/hud/&lt;sprite name&gt;.png, one per sprite of the donor's HUD it
+        /// replaces (the names are the "hud sprite" lines of a Census run), with or without a "hud" block. This is how
+        /// a pack gives the meter its own word (the Ork meter spells WAAAGH! with sprites, docs/resources.md) or
+        /// brings frame art of its own. A sprite used under several names is told apart as
+        /// &lt;Image object name&gt;.&lt;sprite name&gt;.png (the unit bar's frame: UnitBar.Background.png).
+        /// </summary>
+        static HashSet<string> Files(Pack pack)
+        {
+            if (FileSets.TryGetValue(pack.Id, out var set)) return set;
+            set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var dir = Path.Combine(pack.Dir, "hud");
+                if (Directory.Exists(dir))
+                    foreach (var f in Directory.GetFiles(dir, "*.png")) set.Add(Path.GetFileNameWithoutExtension(f));
+                if (set.Count > 0) Plugin.Note($"hud {pack.Id}: {set.Count} pictures of its own in hud/");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"hud {pack.Id}: hud/ not read: {e.Message}");
+            }
+
+            FileSets[pack.Id] = set;
+            return set;
+        }
 
         static bool InBand(HudSkin k, float hueDeg) =>
             k.FromLo <= k.FromHi ? hueDeg > k.FromLo && hueDeg < k.FromHi : hueDeg > k.FromLo || hueDeg < k.FromHi;
@@ -242,7 +270,7 @@ namespace DoW4Factions
             if (_t < _next) return;
             _next = _t + (_t < 120f ? 1f : 4f);
             var pack = Packs.Local;
-            if (pack == null || (pack.Hud == null && !Plugin.CensusOn)) return;
+            if (pack == null || (pack.Hud == null && !Plugin.CensusOn && Files(pack).Count == 0)) return;
             try
             {
                 Scan(pack);
@@ -265,13 +293,14 @@ namespace DoW4Factions
         static void Scan(Pack pack)
         {
             var k = pack.Hud;
+            var files = Files(pack);
             if (_root == null)
             {
                 var hud = GameObject.Find(k?.Root ?? HudSkin.DefaultRoot(pack.Donor));
                 // the whole in-game HUD: some faction-tinted parts (unit bar frame) sit beside the faction's own prefab
                 _root = hud != null && hud.transform.parent != null ? hud.transform.parent.gameObject : hud;
                 if (_root == null) return;
-                Plugin.Note($"hud {pack.Id}: {(k == null ? "listing" : "recolouring")} {_root.name}");
+                Plugin.Note($"hud {pack.Id}: {(k != null ? "recolouring" : files.Count > 0 ? "own pictures on" : "listing")} {_root.name}");
             }
 
             foreach (var ri in _root.GetComponentsInChildren<RawImage>(true))
@@ -304,40 +333,70 @@ namespace DoW4Factions
                     Plugin.Note($"hud sprite {sp.name} tex {(sp.texture == null ? "-" : sp.texture.name)} tint hue {ch * 360f:0} sat {cs:0.00} at {im.transform.parent?.name}/{im.name}{PixelStats(sp)}");
                 }
 
-                if (k == null) continue;
-                // grey sprites coloured by the faction palette: the donor's tint becomes the pack's
-                var shifted = Shift(k, col, 0.85f);
-                if (shifted != col)
+                if (k != null)
                 {
-                    im.color = shifted;
-                    Tinted++;
+                    // grey sprites coloured by the faction palette: the donor's tint becomes the pack's
+                    var shifted = Shift(k, col, 0.85f);
+                    if (shifted != col)
+                    {
+                        im.color = shifted;
+                        Tinted++;
+                    }
                 }
 
                 if (sp == null || OurSprites.Contains(sp.Pointer)) continue;
                 var name = sp.name;
                 if (name.EndsWith("(Clone)", StringComparison.Ordinal)) name = name.Substring(0, name.Length - 7);
-                if (!(Named(k, name) || (sp.texture != null && Named(k, sp.texture.name)))) continue;
-                var mine = Get(pack, k, name, sp);
+                // a picture of the pack's own for this sprite (by image object and sprite name, else by sprite name) wins
+                string file = null;
+                if (files.Count > 0)
+                {
+                    var byImage = im.name + "." + name;
+                    file = files.Contains(byImage) ? byImage : files.Contains(name) ? name : null;
+                    if (file == null)
+                    {
+                        // the Tyranid plugin's name for such a picture: ORK_UnitBar_Background.png
+                        var old = pack.DonorWord.ToUpperInvariant() + "_" + im.name + "_" + name;
+                        if (files.Contains(old)) file = old;
+                    }
+                }
+
+                if (file == null && (k == null || !(Named(k, name) || (sp.texture != null && Named(k, sp.texture.name))))) continue;
+                var mine = Get(pack, k, file ?? name, sp, file != null);
                 if (mine == null) continue;
                 im.sprite = mine;
                 Swapped++;
             }
         }
 
-        static Sprite Get(Pack pack, HudSkin k, string name, Sprite like)
+        static Sprite Get(Pack pack, HudSkin k, string name, Sprite like, bool fromFile)
         {
             var key = pack.Id + "|" + name;
             if (Mine.TryGetValue(key, out var s) && s != null) return s;
             if (Missing.Contains(key)) return null;
             var path = Path.Combine(pack.Dir, "hud", name + ".png");
             Texture2D tex;
-            if (File.Exists(path))
+            if (fromFile || File.Exists(path))
             {
                 tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = pack.Id + "_hud_" + name, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                ImageConversion.LoadImage(tex, File.ReadAllBytes(path), false);
+                if (!ImageConversion.LoadImage(tex, File.ReadAllBytes(path), false))
+                {
+                    Plugin.Note($"hud {pack.Id}: hud/{name}.png is not a picture the game can read");
+                    Missing.Add(key);
+                    return null;
+                }
+
+                FromFile++;
+                if (Plugin.CensusOn) Plugin.Note($"hud {pack.Id}: sprite {like.name} ({like.rect.width:0}x{like.rect.height:0}) replaced by hud/{name}.png ({tex.width}x{tex.height})");
             }
             else
             {
+                if (k == null)
+                {
+                    Missing.Add(key);
+                    return null;
+                }
+
                 tex = Recolor(k, like, name, pack.Id);
                 if (tex == null)
                 {
@@ -361,6 +420,6 @@ namespace DoW4Factions
             return s;
         }
 
-        internal static string Status() => $"hud {Swapped} swapped/{Recolored} recoloured/{Tinted} tinted";
+        internal static string Status() => $"hud {Swapped} swapped/{Recolored} recoloured/{Tinted} tinted/{FromFile} own pictures";
     }
 }
