@@ -1286,6 +1286,35 @@ def test_resource(tmp, repo, root):
     rc, text = run([sys.executable, os.path.join(HERE, "match_summary.py"), os.path.join(tmp, "match-run"), "tau", "--no-write"])
     check("match_summary.py Resource: a log without resource lines says so", rc == 0 and "## Resource" in text and "no `resource <pack> slot N:` census line" in text)
 
+    # pack_snapshot.py: a copy of a pack with the block from a tables file, the repo itself untouched
+    import pack_snapshot
+    commented = '{\n  // a comment\n  "id": "tst",\n  "heroes": [ { "id": "a" } ]\n}\n'
+    merged = pack_snapshot.load_jsonc(pack_snapshot.with_block(commented, good))
+    check("pack_snapshot.with_block: the block goes in before the closing brace, comments kept", merged["resource"] == good and merged["id"] == "tst" and
+          "// a comment" in pack_snapshot.with_block(commented, good))
+    tables = os.path.join(tmp, "tables.json")
+    json.dump({"tst": good, "other": {"name": "X"}}, open(tables, "w"))
+    snap = os.path.join(tmp, "snap")
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_snapshot.py"), snap, repo, "--tables", tables, "--donor-income", "true"])
+    copy = os.path.join(snap, os.path.basename(repo), "pack", "pack.json")
+    got = json.load(open(copy)) if os.path.exists(copy) else {}
+    check("pack_snapshot.py: writes the copy with the block (donorIncome as asked), prints PACKS=, leaves the repo's pack.json alone",
+          rc == 0 and got.get("resource", {}).get("name") == "Soul Essence" and got["resource"]["donorIncome"] is True and
+          out.strip().splitlines()[-1].startswith("PACKS='" + snap) and open(pj).read() == before and
+          os.path.exists(os.path.join(snap, os.path.basename(repo), "pack", "mapping.json")), out[-400:])
+    pk2 = json.loads(before)
+    pk2["resource"] = {"name": "Own"}
+    json.dump(pk2, open(pj, "w"))
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_snapshot.py"), snap, repo, "--tables", tables])
+    kept = json.load(open(copy))["resource"]
+    open(pj, "w").write(before)
+    check("pack_snapshot.py: a pack's own resource block is kept", rc == 0 and kept == {"name": "Own"} and "its own resource block kept" in out, out[-300:])
+    shipped = json.load(open(os.path.join(HERE, "resource_tables.json"), encoding="utf-8"))
+    donors = {"dke": "Ork", "dae": "Ork", "tyr": "Ork", "eld": "SpaceMarine", "sob": "SpaceMarine", "inq": "SpaceMarine", "csm": "SpaceMarine", "tau": "AdeptusMechanicus"}
+    check("tools/resource_tables.json: a block for each of the seven packs and the Tyranids, none with a problem",
+          set(shipped) == set(donors) and all(pack_check.resource_problems(shipped[k], donors[k]) == [] for k in shipped),
+          {k: pack_check.resource_problems(shipped[k], donors[k]) for k in shipped if k in donors})
+
 
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
