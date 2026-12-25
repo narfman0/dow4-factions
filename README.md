@@ -18,10 +18,10 @@ A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
 
 | file | what it holds |
 |---|---|
-| `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (lobby faction value, 8-30, unique), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card), optional `subfaction`, optional `hud` (donor HUD sprite name parts, the hue band to replace and the hue it becomes) |
+| `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (lobby faction value, 8-30, unique), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card), optional `subfaction`, optional `hud` (donor HUD sprite name parts, the hue band to replace and the hue it becomes; `minSat` and `wash` for donor HUDs that are grey, see below), optional `hideEffects` / `keepEffects` (donor status effects, see below) |
 | `units.json` | own units: `id`, `donor` unit, multipliers `squad`, `hp`, `speed`, `damage`, `cost`, `time` and combat keys `armor`, `invuln`, `ap`, `melee`, `tag`, `concealed`, `aoc` (see "Unit numbers" below); `stats`: the same keys for every donor unit whose id starts with a prefix (longest prefix wins, a `units` entry wins over both); `buildings` multipliers |
 | `names.json` | `names`: text key -> text; `prefixes`: id prefix -> name for every `_name` key starting with it; `words`: replacements applied to donor texts the pack has no text for |
-| `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
+| `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. A key may give `"none"` instead of a model: that puppet is hidden and nothing is drawn in its place (`"tau_commander_escort*": "none"`: the two escort models of a commander cloned from a vehicle-with-escort unit, whose puppets are called `md_<unit id without unit_>_escort`). Keys are tried against a clone's own puppet name first, then against the donor model it was cloned from. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
 | `voices.json` | which voice set (a folder of `audio/speech/`) answers for which units |
 | `sources.json` | for the art tools only: which of your source files each model is built from |
 | `models/`, `cards/`, `audio/` | built locally by the tools from art you own; never part of this repository |
@@ -46,9 +46,42 @@ that is shown gets no skirmish AI, so its units stay where they are put (`Showca
 `tools/showcase.sh` keeps the AI). The camera tests its line of sight and names a picture it had to take through
 something (`view blocked`), and the log says which spawned structures the game really made.
 
-Donor status effects that are drawn from the donor's own (hidden) mesh, such as the Ork Waaagh! fire, are taken
-off units that have a pack model (`HideDonorEffects` in the plugin's config, on by default). A pack without
-`cards/faction.png` shows its donor's faction icon in the lobby.
+The photo camera never stands closer than the sphere around the model's own drawn box plus a margin, and a place
+inside another model's or a piece of scenery's box, or under the ground, is refused unless every one of its 39
+views has that fault (then a `view blocked: ... every one of ... camera places is inside something` line says so).
+Each `photo` line also gives the box, the camera's distance and what it is inside of. With `Census=true` a
+`photo effects:` line names the donor effects playing at that moment, and `facing <pack>/<model>: ...` lines say
+whether a model travels along its own front (a model that `moves BACKWARDS` wants `"yaw": 180` more).
+
+`tools/matchrun.sh <pack id> <out dir>` is the whole-match check: one skirmish from the lobby on the test map with
+the pack on slot 1, played by the AI (slots 1-3 VeryHard, 4-6 VeryEasy, until the match is decided or `SECS`
+seconds of play, default 900), the game's camera kept on the pack's army and base (`Follow=<pack id>`), a
+screenshot every 60 s, `Census=true`. Afterwards `tools/match_summary.py <out dir> <pack id>` prints a summary and
+writes `<out dir>/match.md`: result and length; units the pack's AI produced per unit id; pack models drawn at
+least once and never; buildings; voice lines per voice set and shouts that got no line (with the reason); texts by
+source and name keys left without one; unit card pictures served and missed; the HUD's sprite names with their
+tints and what their pixels are made of; every `<Error>` class and exception type with a count; `Battle Disposed`
+before the end; `failed to find its SharedAimBoneWeapon`. `DRY=1` prints the request and the config without
+running anything; `SUMMARY_ONLY=1` reads a finished run again.
+
+Donor status effects that nothing under the donor object draws stay visible when the donor is hidden: effects that
+sample the donor's mesh (the Ork Waaagh! fire), and effects played by one shared effect graph that is handed the
+place of every model's target bone (the AdeptusMechanicus Noosphere buff: a column of cyan glyphs above the chest
+of every model standing in its own network). They are taken off the effect list of units that have a pack model
+(`HideDonorEffects` in the plugin's config, on by default): the mesh samplers, the three Waaagh statuses, per donor
+what is plainly that faction's own look (AdeptusMechanicus: `NoosphereBuff`), and what the pack names in
+`pack.json` `"hideEffects": ["<status or effect name>"]` (a `StatusEffectType` name as the `donor effects:` log
+lines print it after `status`, or the effect's own name in quotes there). `"keepEffects"` takes a donor default
+back out. Every removal is one `donor effects: ... -> removed (<reason>)` line.
+
+A `hud` block recolours the donor's in-game HUD for the pack's player: `"sprites"` (parts of sprite or atlas
+names), `"from": [lo, hi]` (hue band of the donor's colour, degrees; may wrap), `"to"` (the hue it becomes),
+`"sat"` and `"val"` (multipliers), `"minSat"` (how saturated a pixel must be to count, default 0.25), and
+`"wash": {"to": hue, "sat": s, "val": v, "below": 0.2}` for the grey pixels of the named sprites (the Space Marine
+HUD is stone with pale gold trim, the AdeptusMechanicus one steel: there is little colour to shift). Tints on
+shared `Generic_*` sprites inside the band are shifted too. A run with `Census=true` lists every sprite of the local
+player's HUD (`hud sprite <name> tex <atlas> tint hue .. sat .. at ..; pixels: grey ..%, coloured ..% around hue ..`).
+A pack without `cards/faction.png` shows its donor's faction icon in the lobby.
 
 ### Unit numbers (`units.json`)
 
