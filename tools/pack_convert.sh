@@ -80,6 +80,8 @@ while IFS=$'\t' read -r name whm tc opts; do
   tcf="$TC_ROOT/$tc"
   [ -f "$tcf" ] || tcf=$(ls "$UA_SRC"/*/*/[Dd]ata/art/team_colours/"$tc" 2>/dev/null | head -1)
   [ -f "$tcf" ] || { echo "MISSING team colour for $name: $tc"; bad=$((bad + 1)); continue; }
+  # one spelling of the path whichever checkout of the tools runs the build (it is part of the stamp)
+  tcf=$(realpath "$tcf")
   glb="$REPO/out/glb/$name.glb"; stamp="$REPO/out/glb/$name.job"; log="$REPO/out/glb/$name.log"
   # the job as it would run now; the stamp of the last successful conversion must say the same
   # plus the converter's version, so a converter fix that changes its output makes every model stale
@@ -92,7 +94,8 @@ while IFS=$'\t' read -r name whm tc opts; do
   uptodate=0; adopt=0
   if [ "${FORCE:-0}" != 1 ] && [ -f "$glb" ] && [ "$glb" -nt "$whm" ]; then
     if [ -f "$stamp" ]; then
-      was=$(cat "$stamp")
+      # stamps written before the path was made canonical spell it through the tools checkout (<checkout>/../...)
+      was=$(sed -E ':a; s#/[^/\t]+/\.\./#/#; ta' "$stamp")
       # a stamp from before converter versions were recorded was made by version 1
       case "$was" in *$'\t'converter:*) ;; *) was="$was"$'\t'"converter:1" ;; esac
       [ "$was" = "$job" ] && uptodate=1
