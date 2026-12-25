@@ -129,7 +129,7 @@ if [ ! -s "$OUT/autoplay.log" ]; then
   printf '# Match test: pack `%s`\n\n**The game never started** (no autoplay.log; see matchrun.log). Nothing was tested.\n' "$ID" > "$OUT/match.md"
   echo "the game never started: nothing to summarise"; exit 4
 fi
-grep "speed:" "$OUT/autoplay.log" | sed -n '1p;$p' | cut -c1-120
+{ grep "speed:" "$OUT/autoplay.log" || true; } | sed -n '1p;$p' | cut -c1-120   # no such line at SPEED=1
 "$PY" "$ROOT/tools/match_summary.py" "$OUT" "$ID" || echo "summary failed"
 echo "screenshots: $(ls "$OUT/shots" 2>/dev/null | wc -l) in $OUT/shots; summary in $OUT/match.md"
 exit $rc
