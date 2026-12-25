@@ -34,9 +34,14 @@ REPO=$(realpath "$1"); shift
 SCR=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/ua
 TC_ROOT=${TC_ROOT:-$SCR/survey/sga_art/art/team_colours}
 SURVEY=${SURVEY:-$ROOT/../dow4-tyranids/out/ua-survey}
-# numpy and Pillow are not in the system python here: prefer the scratch venv when it exists
+# numpy and Pillow: the system python when it has them (a scratch venv can be pruned mid-build), else the scratch
+# venv, else whatever python3 is on PATH
 VENV_PY=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/unitypy-venv/bin/python
-PY=${PY:-$([ -x "$VENV_PY" ] && echo "$VENV_PY" || echo python3)}
+if [ -z "${PY:-}" ]; then
+  if /usr/bin/python3 -c "import numpy, PIL" 2>/dev/null; then PY=/usr/bin/python3
+  elif [ -x "$VENV_PY" ]; then PY=$VENV_PY
+  else PY=python3; fi
+fi
 UA_SRC=${UA_SRC:-$ROOT/../dow4-tyranids/src/ua/extracted}
 CONVERT=${CONVERT:-$ROOT/tools/convert_whm.sh}
 # CONVERTER_VERSION = "<n>" in tools/ua_convert.py: bumped whenever a change there alters what a conversion writes.
