@@ -34,9 +34,9 @@ namespace DoW4Factions
     {
         internal const int Undecided = 0, Twin = 1, DonorIds = 2;
         internal static bool Phases = true, BooksAlways;
-        /// <summary>[Test] AiBuildConfirm: true = the fix.</summary>
-        internal static bool Confirm = true;
-        internal static int PhasesSwapped, PlotsMapped, Purchases, Heals, SitesSeen, SitesAsAsked, SitesOtherId, SitesUnmatched;
+        /// <summary>[Test] switches of batch 7 (AiBuildConfirm, AiProducers, AiDesiredCounts, AiUpgrades): true = the fix.</summary>
+        internal static bool Confirm = true, Producers = true, DesiredCounts = true, Upgrades = true;
+        internal static int PhasesSwapped, PlotsMapped, Purchases, Heals, SitesSeen, SitesAsAsked, SitesOtherId, SitesUnmatched, UpgradeIds;
 
         const string Relay = "bdg_adm_pylon_s1", Stele = "bdg_nec_production1_s1";
 
@@ -69,7 +69,7 @@ namespace DoW4Factions
         /// <summary>Game.SetupBattle prefix: a new battle, new AI objects.</summary>
         internal static void Reset()
         {
-            SitesSeen = SitesAsAsked = SitesOtherId = SitesUnmatched = 0;
+            SitesSeen = SitesAsAsked = SitesOtherId = SitesUnmatched = UpgradeIds = 0;
             SchedulersDone.Clear();
             PlannersDone.Clear();
             NextCensus.Clear();
@@ -593,6 +593,7 @@ namespace DoW4Factions
                     if (PlannersDone.Add(__instance.Pointer))
                     {
                         FixStratagems(__instance, pack, slot);
+                        if (Upgrades && DonorMode(pack)) BridgeUpgradeLists(bb, pack, slot);
                         Say($"ai {pack.Id} slot {slot}: planning in {(pack.AiMode == Twin ? "the pack's ids" : "the donor's ids (books under both)")}, difficulty {bb.Difficulty}");
                         if (Plugin.CensusOn) UpgradesRegistered(pack, slot);
                     }
@@ -759,6 +760,50 @@ namespace DoW4Factions
             {
                 Fail("build site", e);
             }
+        }
+
+        /// <summary>
+        /// Fallback mode (the pack's AI plans in donor ids). BuildingUpgradeAgent.ChooseBestOption walks the phase's
+        /// DesiredBuildingUpgrades in order and takes the first id that TryFindOption finds among the slot's upgrade
+        /// options (compared with the option's identifier, inline); WantToUpgrade looks an option's id up in the same
+        /// list; UnitUpgradeAgent does the same with RequiredUnitUpgrades. The options of a pack slot carry the pack's
+        /// ids, the lists the donor's, and TryFindOption cannot be hooked (its out parameter is a struct with a text
+        /// field). So the pack's ids are appended to those two lists of the phases this blackboard uses. The lists are
+        /// the donor faction's own data: a stock slot walks past the appended ids (it has no option of that name), the
+        /// donor's entries stay first and in order.
+        /// </summary>
+        static void BridgeUpgradeLists(Blackboard bb, Pack pack, int slot)
+        {
+            var phases = bb._gamePhases;
+            if (phases == null) return;
+            int added = 0, seen = 0;
+            for (int i = 0; i < phases.Count; i++)
+            {
+                var cfg = phases[i]?.TryCast<GamePhase>()?._config;
+                if (cfg == null) continue;
+                seen++;
+                added += AddTwins(cfg.DesiredBuildingUpgrades, pack) + AddTwins(cfg.RequiredUnitUpgrades, pack);
+            }
+
+            UpgradeIds += added;
+            if (added > 0) bb.GamePhaseRevision = bb.GamePhaseRevision + 1;
+            Say($"ai {pack.Id} slot {slot}: {added} upgrade ids of the pack appended to the building-upgrade and required-unit-upgrade lists of {seen} phases " +
+                "(the upgrade agents compare those lists with the slot's options; 0 = already there from an earlier battle)");
+        }
+
+        static int AddTwins(IL.List<string> list, Pack pack)
+        {
+            if (list == null) return 0;
+            int n = list.Count, added = 0;
+            for (int j = 0; j < n; j++)
+            {
+                var id = list[j];
+                if (id == null || !pack.ToTwin.TryGetValue(id, out var twin) || list.Contains(twin)) continue;
+                list.Add(twin);
+                added++;
+            }
+
+            return added;
         }
 
         static string RequestReport(SkirmishAIPlanner planner)

@@ -189,12 +189,18 @@ namespace DoW4Factions
                 "OwnsStructure", "GetDesiredStructureCount", "HasConsideredProductionDependants", "HasPlannedProductionDependants",
                 "TryGetDesiredFortificationCount", "TryGetDesiredStructureCount" };
             var second = new HashSet<string> { "CanStructureProduceUnit", "CanUpgradedBuildingProduceUnit" };
+            // these three read the current phase's tables, which hold donor ids while the pack's AI plans in donor ids
+            var counts = new HashSet<string> { "GetDesiredStructureCount", "TryGetDesiredFortificationCount", "TryGetDesiredStructureCount" };
             foreach (var m in AccessTools.GetDeclaredMethods(bb))
             {
                 if (m.IsStatic) continue;
                 var ps = m.GetParameters();
-                if (first.Contains(m.Name) && ps.Length >= 1 && ps[0].ParameterType == typeof(string)) Patch(h, m, nameof(BlackboardAlias1));
+                if (first.Contains(m.Name) && ps.Length >= 1 && ps[0].ParameterType == typeof(string))
+                    Patch(h, m, Ai.DesiredCounts && counts.Contains(m.Name) ? nameof(BlackboardPhaseId) : nameof(BlackboardAlias1));
                 if (second.Contains(m.Name) && ps.Length >= 2 && ps[1].ParameterType == typeof(string)) Patch(h, m, nameof(BlackboardAlias2));
+                // CanStructureProduceUnit(structure id, unit id) reads the structure's data and compares its production
+                // options' unit ids: both ids in the slot's own ids, or a donor building is asked for a pack unit
+                if (Ai.Producers && m.Name == "CanStructureProduceUnit" && ps.Length >= 2 && ps[0].ParameterType == typeof(string)) Patch(h, m, nameof(BlackboardAlias1));
             }
 
             // The blackboard's own books (owned units and structures by id, upgrade conversions) are filled from the
@@ -1263,6 +1269,24 @@ namespace DoW4Factions
             {
                 if (!Hive.Ready || __0 == null) return;
                 var n = Hive.Translate((int)__instance.BattleSlotId, __0);
+                if (!ReferenceEquals(n, __0)) BbMapped++;
+                __0 = n;
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>An id looked up in the current phase's tables: the pack's id when the phase data is the pack's copy, else the donor's.</summary>
+        public static void BlackboardPhaseId(KingArt.BattleLib.AI.Skirmish.Blackboard __instance, ref string __0)
+        {
+            try
+            {
+                if (!Hive.Ready || __0 == null) return;
+                int slot = (int)__instance.BattleSlotId;
+                var pack = Packs.ForSlot(slot);
+                if (pack == null) return;
+                string n = Ai.DonorMode(pack) ? (Packs.ToDonor.TryGetValue(__0, out var donor) ? donor : __0) : Hive.Translate(slot, __0);
                 if (!ReferenceEquals(n, __0)) BbMapped++;
                 __0 = n;
             }
