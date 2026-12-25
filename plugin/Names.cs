@@ -96,6 +96,22 @@ namespace DoW4Factions
                    k.Contains("abi_" + w) || k.Contains("upg_" + w) || k.Contains("res_" + w) || k.Contains("buff_" + w) || k.Contains("unit_" + w) || k.Contains("bdg_" + w);
         }
 
+        /// <summary>Keys that carry a display name: "&lt;id&gt;_name" (units, buildings, upgrades, research) and
+        /// "tooltip_&lt;id&gt;_title" (abilities: tooltip_abi_spm_..._title, seen in the unit data's ToolTipLocaKeyName).
+        /// id = the part a names.json prefix is matched against.</summary>
+        static bool NamedId(string key, out string id)
+        {
+            id = key;
+            if (key.EndsWith("_name", StringComparison.Ordinal)) return true;
+            if (key.StartsWith("tooltip_", StringComparison.Ordinal) && key.EndsWith("_title", StringComparison.Ordinal))
+            {
+                id = key.Substring(8);
+                return true;
+            }
+
+            return false;
+        }
+
         static bool ByPrefix(Pack p, string key, out string name)
         {
             foreach (var (prefix, n) in p.NamePrefixes)
@@ -159,7 +175,7 @@ namespace DoW4Factions
                         __result = v;
                         Replaced++;
                     }
-                    else if (key.EndsWith("_name", StringComparison.Ordinal) && ByPrefix(own, key, out var pv))
+                    else if (NamedId(key, out var idKey) && ByPrefix(own, idKey, out var pv))
                     {
                         own.Names[key] = pv;
                         __result = pv;
