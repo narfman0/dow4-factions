@@ -15,7 +15,9 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(realpath "$1"); shift
 BLENDER=${BLENDER:-$HOME/.cache/campaign-shots/blender-5.3.1-linux-x64/blender}
-PY=${PY:-python3}
+# numpy and Pillow are not in the system python here: prefer the scratch venv when it exists
+VENV_PY=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/unitypy-venv/bin/python
+PY=${PY:-$([ -x "$VENV_PY" ] && echo "$VENV_PY" || echo python3)}
 mkdir -p "$REPO/out/portraits" "$REPO/out/cards"
 "$BLENDER" -b --python "$ROOT/tools/render_portraits.py" -- "$REPO/out/portraits" "${SIZE:-512}" "$REPO" "$@" 2>&1 \
   | grep -E "^(PORTRAIT|NO MODEL)" || true

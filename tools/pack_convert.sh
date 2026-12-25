@@ -18,7 +18,9 @@ REPO=$(realpath "$1"); shift
 SCR=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/ua
 TC_ROOT=${TC_ROOT:-$SCR/survey/sga_art/art/team_colours}
 SURVEY=${SURVEY:-$ROOT/../dow4-tyranids/out/ua-survey}
-PY=${PY:-python3}
+# numpy and Pillow are not in the system python here: prefer the scratch venv when it exists
+VENV_PY=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/unitypy-venv/bin/python
+PY=${PY:-$([ -x "$VENV_PY" ] && echo "$VENV_PY" || echo python3)}
 UA_SRC=${UA_SRC:-$ROOT/../dow4-tyranids/src/ua/extracted}
 mkdir -p "$REPO/out/glb"
 ok=0; bad=0
