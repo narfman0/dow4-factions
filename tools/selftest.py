@@ -1148,7 +1148,7 @@ def test_matchrun(tmp):
       "10:00:20.000 battle slot 1: AdeptusMechanicus, heroes [unit_tau_commander], AI Skirmish, PACK tau; scheme ''\n"
       "10:00:21.000 donor effects: md_tau_a slot -1 'StatusEffect_Anihilith_Corrupted' type Status status NoosphereBuff skinned-mesh False target 'spline03_JNT' -> removed (donor default)\n"
       "10:00:22.000 hud tau: listing InGameHud\n"
-      "10:00:22.100 hud sprite ADM_HUD_FRAME tex atlas|x tint hue 43 sat 0.56 at Parent/Frame\n"
+      "10:00:22.100 hud sprite ADM_HUD_FRAME tex atlas|x tint hue 43 sat 0.56 at Parent/Frame; pixels: grey 71%, coloured 14% around hue 45 (four fifths within 30-60), mean sat 0.31\n"
       "10:00:22.200 hud sprite Generic_Tile tex atlas tint hue 356 sat 0.80 at Parent/Tile\n"
       "10:00:23.000 overlay: md_tau_commander_escort (slot 1) is mapped to \"none\": donor hidden (4 renderers), nothing drawn in its place\n"
       "10:01:00.000 facing tau/fire_warrior (md_tau_a): moves along its front; mean +0.97 over 40 samples\n"
@@ -1173,7 +1173,7 @@ def test_matchrun(tmp):
     check("match_summary.py: texts by source, name keys without a text, pictures served and missed",
           "donor 1, none 1, pack 1, prefix 1" in text and "`unit_tau_c_name`" in text and "**served 1, missed 1**" in text and "model `crisis_suit` has no picture" in text)
     check("match_summary.py: HUD sprite list with tints (a | in an atlas name does not break the table)",
-          "2 sprite names" in text and "| `ADM_HUD_FRAME` | atlas/x | 43 | 0.56 |" in text and "(356, 0.8): 1" in text)
+          "2 sprite names" in text and "| `ADM_HUD_FRAME` | atlas/x | 43 | 0.56 | Parent/Frame | grey 71%, coloured 14% around hue 45" in text and "(356, 0.8): 1" in text)
     check("match_summary.py: error classes, exception types, aim-bone faults, donor effects by reason",
           "| `ConstructionSystem` | 2 |" in text and "`NullReferenceException` 1" in text and "SharedAimBoneWeapon`: **1**" in text and "removed (donor default): 1 lines" in text)
     rc6, bare = run([sys.executable, os.path.join(HERE, "match_summary.py"), tmp, "tau", "--no-write"])

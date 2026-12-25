@@ -324,7 +324,8 @@ def summary(run, pid, repo):
     for l in flines:
         m = re.search(r" hud sprite (.+?) tex (\S+) tint hue (\d+) sat ([\d.]+) at (.*)$", l)
         if m:
-            sprites.setdefault(m.group(1), (m.group(2), int(m.group(3)), float(m.group(4)), m.group(5)))
+            at, _, pix = m.group(5).partition("; pixels")
+            sprites.setdefault(m.group(1), (m.group(2), int(m.group(3)), float(m.group(4)), at, pix.lstrip(": ")))
     raws = [l.split(" hud raw ", 1)[1] for l in flines if " hud raw " in l]
     if sprites:
         groups = collections.Counter(re.split(r"[_ ]", n)[0] for n in sprites)
@@ -332,7 +333,8 @@ def summary(run, pid, repo):
         tints = collections.Counter((t[1], round(t[2], 2)) for t in sprites.values() if t[2] > 0.25)
         add("- tints with colour (hue, saturation: sprites): " + (", ".join(f"({h}, {s}): {n}" for (h, s), n in tints.most_common(10)) or "none"))
         add("")
-        md.extend(table([(f"`{n}`", t[0], t[1], t[2], t[3][:50]) for n, t in sprites.items()], ("sprite", "atlas", "tint hue", "tint sat", "at")))
+        md.extend(table([(f"`{n}`", re.sub(r"^sactx-\d+-\w+-[^-]+-(.*)-[0-9a-f]{8}$", r"\1", t[0]), t[1], t[2], t[3][:50], t[4]) for n, t in sprites.items()],
+                        ("sprite", "atlas", "tint hue", "tint sat", "at", "its own pixels")))
     else:
         add("- no `hud sprite` line (Census off, or the local player is not on a pack)")
     st2 = [l for l in flines if " status: " in l]

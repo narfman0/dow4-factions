@@ -175,6 +175,15 @@ namespace DoW4Factions
                         if (hj.TryGetProperty("to", out var ht)) k.To = ht.GetSingle();
                         if (hj.TryGetProperty("sat", out var hsat)) k.Sat = hsat.GetSingle();
                         if (hj.TryGetProperty("val", out var hval)) k.Val = hval.GetSingle();
+                        if (hj.TryGetProperty("minSat", out var hms)) k.MinSat = hms.GetSingle();
+                        if (hj.TryGetProperty("wash", out var hw) && hw.ValueKind == JsonValueKind.Object && hw.TryGetProperty("to", out var wt))
+                        {
+                            k.Wash = true;
+                            k.WashTo = wt.GetSingle();
+                            if (hw.TryGetProperty("sat", out var ws)) k.WashSat = ws.GetSingle();
+                            if (hw.TryGetProperty("val", out var wv)) k.WashVal = wv.GetSingle();
+                            if (hw.TryGetProperty("below", out var wb)) k.WashBelow = wb.GetSingle();
+                        }
                         p.Hud = k;
                     }
                     foreach (var (key, into) in new[] { ("hideEffects", p.HideEffects), ("keepEffects", p.KeepEffects) })
