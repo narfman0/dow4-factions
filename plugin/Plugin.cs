@@ -47,6 +47,7 @@ namespace DoW4Factions
             Hive.NoAbilities = Config.Bind("Test", "HiveNoAbilities", false, "Test: no ability twins.").Value;
             foreach (var k in Split(Config.Bind("Test", "HiveSkip", "", "Test: kinds of data that get no twins (unit, structure, construction, upgrade, research, stratagem, ability).").Value)) Hive.Skip.Add(k);
             DataDump.Faction = Config.Bind("Test", "DumpFaction", "", "Test: write a stock faction's data with the ids inside to debug/dump_<faction>.txt (SpaceMarine, Ork, Necron, AdeptusMechanicus).").Value;
+            Units.NoProjectiles = Config.Bind("Test", "StatsNoProjectiles", false, "Test: a pack's damage/ap keys change only the weapons themselves, not their projectiles, explosions and combi weapons (no copies of those).").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
             PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;

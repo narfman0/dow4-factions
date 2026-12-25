@@ -71,11 +71,7 @@ namespace DoW4Factions
                 if (!donor.StartsWith(prefix, StringComparison.Ordinal)) continue;
                 int i = donor.IndexOf(DonorInfix, StringComparison.Ordinal);
                 if (i < 0) return null;
-                s = new Units.Spec
-                {
-                    Id = donor.Substring(0, i) + Infix + donor.Substring(i + DonorInfix.Length), Donor = donor,
-                    Squad = rule.Squad, Hp = rule.Hp, Speed = rule.Speed, Damage = rule.Damage, Cost = rule.Cost, Time = rule.Time,
-                };
+                s = rule.For(donor.Substring(0, i) + Infix + donor.Substring(i + DonorInfix.Length), donor);
                 Specs.Add(s);
                 return s;
             }

@@ -1064,6 +1064,7 @@ namespace DoW4Factions
                 var spec = Packs.ForSlot(slot)?.Map.For(id);
                 Plugin.Note($"census {id} slot {slot} entity {entity} '{go.name}' renderers {rs.Length} size {b.size.x:0.00}x{b.size.y:0.00}x{b.size.z:0.00} " +
                             $"forward {go.transform.forward.ToString("F2")} pack {(Packs.ForSlot(slot)?.Id ?? "-")} model {(spec == null ? "-" : spec.Name)}");
+                Units.CombatCensus(id, entity);
             }
             catch (Exception e)
             {
