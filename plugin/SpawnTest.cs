@@ -50,6 +50,9 @@ namespace DoW4Factions
             _tourAt = -1;
             _tourHold = 0f;
             _tourBroken = _tourOver = _tourHomeSet = false;
+            _tourArrived = _aimAt = 0f;
+            _aimFixes = 0;
+            _goneNoted = false;
             _hooked0 = Overlay.Hooked;
             // positions the showcase worked out for the last battle's map
             if (_ringUnits) UnitPositions.Clear();
@@ -68,17 +71,29 @@ namespace DoW4Factions
             public bool Building;
             public float X, Y;
             public int Visits;
+            /// <summary>The identifiers its puppets carry: a unit twin's model and vehicle ids, a building's own id.</summary>
+            public string[] Puppets = Array.Empty<string>();
         }
 
         internal static readonly List<Entry> Roster = new List<Entry>();
         /// <summary>Config ShowcaseTour: take the game's camera to the entries that have no picture yet.</summary>
         internal static bool TourOn = true;
-        const float TourStay = 5f;   // seconds the camera waits at an entry for its puppet, overlay and idle pose
+        /// <summary>Config ShowcaseNoAI: the slot that plays the showcased pack gets no skirmish AI (it walks the
+        /// spawned units off to capture points and fights). Off by default: not yet tried in the game.</summary>
+        internal static bool NoAI;
+        const float TourStay = 6f;   // seconds the camera waits at an entry for its puppet and overlay to appear
+        const float TourMax = 12f;   // longest stay, while an overlay of the entry is there but not ready for its picture
+        const int TourVisits = 3;    // visits per entry; every entry gets its first before any gets a second
         const float TourBack = 26f;  // the camera's focus point sits above the floor: aim this far short (as AutoPlay does)
         static int _tourAt = -1;
-        static float _tourHold;
-        static bool _tourBroken, _tourOver, _tourHomeSet;
+        static float _tourHold, _tourArrived, _aimX, _aimY, _aimAt, _floor = 5f;
+        static int _aimFixes;
+        static bool _tourBroken, _tourOver, _tourHomeSet, _goneNoted;
         static float _homeX, _homeY;
+
+        // Map coordinates (what spawns, positions in the config and the game camera's LerpToPosition take) against
+        // Unity world coordinates (transforms, the camera): world x = map x, world z = -map y. Measured on the
+        // showcase's own buildings: spawned at map 98,-296, drawn at world x 98.08 z +296.04.
 
         static bool Look(float x, float y)
         {
@@ -90,7 +105,7 @@ namespace DoW4Factions
                 {
                     var rig = cams.GetPosition();
                     _homeX = rig.x;
-                    _homeY = rig.z;
+                    _homeY = -rig.z;
                     _tourHomeSet = true;
                 }
 
@@ -105,44 +120,122 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>Send the game's camera so that a map position is in the middle of the screen: the focus point it
+        /// takes sits above the floor, so it is pulled back along the viewing direction.</summary>
+        static bool AimAt(float mx, float my)
+        {
+            float bx = 0f, by = 0f;
+            var cam = UnityEngine.Camera.main;
+            if (cam != null)
+            {
+                var f = cam.transform.forward;
+                float len = (float)Math.Sqrt(f.x * f.x + f.z * f.z);
+                if (len > 0.01f)
+                {
+                    bx = TourBack * f.x / len;
+                    by = -TourBack * f.z / len; // the camera's forward is a world direction: map y runs against world z
+                }
+            }
+
+            _aimX = mx - bx;
+            _aimY = my - by;
+            return Look(_aimX, _aimY);
+        }
+
+        /// <summary>
+        /// After a camera move: where does the middle of the screen meet the ground, and how far is that from the
+        /// map position the camera was sent to show? More than a few metres off, the camera is moved by the
+        /// difference (at most three times per visit), so the pull-back guess of AimAt does not have to be right.
+        /// </summary>
+        static void Correct(Entry e, float mx, float my, float floor, float now)
+        {
+            _aimAt = now;
+            var cam = UnityEngine.Camera.main;
+            if (cam == null) return;
+            var o = cam.transform.position;
+            var f = cam.transform.forward;
+            if (f.y > -0.05f) return;
+            float t = (floor - o.y) / f.y;
+            float cx = o.x + f.x * t, cy = -(o.z + f.z * t);
+            float dx = mx - cx, dy = my - cy;
+            float off = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (off < 8f)
+            {
+                if (_aimFixes > 0) Plugin.Note($"showcase tour: {e.Id} now {off:0} m from the middle of the screen");
+                _aimFixes = 99;
+                return;
+            }
+
+            _aimFixes++;
+            _aimX += dx;
+            _aimY += dy;
+            Plugin.Note($"showcase tour: {e.Id} is {off:0} m from the middle of the screen (screen middle at map {cx:0},{cy:0}), camera moved by {dx:0},{dy:0} (correction {_aimFixes})");
+            if (!Look(_aimX, _aimY)) _tourBroken = true;
+        }
+
         /// <summary>
         /// Showcase camera tour, asked by the photo code when nothing in view is ready for a picture: the game only
         /// makes puppets (and so overlays) for what its camera sees, and a pack's roster does not fit one screen.
-        /// Moves the game's camera to the next spawned entry whose model has no picture yet (each at most twice,
-        /// TourStay seconds each) and, when none is left, back to where it was. True while the tour is under way.
+        /// Moves the game's camera to a spawned entry whose model has no picture yet: units before buildings, and
+        /// every entry once before any entry a second time (TourVisits each at most). It goes to where an overlay of
+        /// that model stands now when there is one (units walk), else to where the entry was spawned, checks where
+        /// the screen's middle really landed and corrects it, and stays until the picture is taken: TourStay seconds
+        /// when no overlay shows up, up to TourMax while one is there but not ready. When none is left the camera
+        /// goes back to where it was. True while the tour is under way.
         /// </summary>
         internal static bool Tour(float now)
         {
             if (!TourOn || _tourBroken || _tourOver || _showPack == null || !_done || Roster.Count == 0) return false;
-            if (now < _tourHold && _tourAt >= 0 && !Overlay.WasPhotographed(_showPack, Roster[_tourAt].Model)) return true;
+            if (_tourAt >= 0 && !Overlay.WasPhotographed(_showPack, Roster[_tourAt].Model))
+            {
+                var cur = Roster[_tourAt];
+                bool there = Overlay.Find(_showPack, cur.Model, cur.X, cur.Y, out var at, out _);
+                if (there) _floor = at.y;
+                if (now < _tourHold || (there && now < _tourArrived + TourMax))
+                {
+                    if (_aimFixes < 3 && now - _aimAt >= 0.6f)
+                    {
+                        if (there) Correct(cur, at.x, -at.z, at.y, now);
+                        else Correct(cur, cur.X, cur.Y, _floor, now);
+                    }
+
+                    return !_tourBroken;
+                }
+            }
+
+            int pick = -1;
             for (int n = 1; n <= Roster.Count; n++)
             {
                 int i = (Math.Max(_tourAt, -1) + n) % Roster.Count;
                 var e = Roster[i];
-                if (e.Error != null || e.Model == null || e.Visits >= 2 || Overlay.WasPhotographed(_showPack, e.Model)) continue;
-                float bx = 0f, by = 0f;
-                var cam = UnityEngine.Camera.main;
-                if (cam != null)
+                if (e.Error != null || e.Model == null || e.Visits >= TourVisits || Overlay.WasPhotographed(_showPack, e.Model)) continue;
+                if (pick < 0 || e.Visits < Roster[pick].Visits || (e.Visits == Roster[pick].Visits && !e.Building && Roster[pick].Building)) pick = i;
+            }
+
+            if (pick >= 0)
+            {
+                var e = Roster[pick];
+                float mx = e.X, my = e.Y;
+                bool live = Overlay.Find(_showPack, e.Model, e.X, e.Y, out var at, out _);
+                if (live)
                 {
-                    var f = cam.transform.forward;
-                    float len = (float)Math.Sqrt(f.x * f.x + f.z * f.z);
-                    if (len > 0.01f)
-                    {
-                        bx = TourBack * f.x / len;
-                        by = TourBack * f.z / len;
-                    }
+                    mx = at.x;
+                    my = -at.z;
+                    _floor = at.y;
                 }
 
-                if (!Look(e.X - bx, e.Y - by))
+                if (!AimAt(mx, my))
                 {
                     _tourBroken = true;
                     return false;
                 }
 
                 e.Visits++;
-                _tourAt = i;
+                _tourAt = pick;
+                _tourArrived = _aimAt = now;
+                _aimFixes = 0;
                 _tourHold = now + TourStay;
-                Plugin.Note($"showcase tour: camera to {e.Id} ({e.Model}) at {e.X:0},{e.Y:0}, visit {e.Visits}");
+                Plugin.Note($"showcase tour: camera to {e.Id} ({e.Model}) at {mx:0},{my:0}{(live ? " where its overlay stands (spawned at " + e.X.ToString("0") + "," + e.Y.ToString("0") + ")" : "")}, visit {e.Visits}");
                 return true;
             }
 
@@ -159,11 +252,13 @@ namespace DoW4Factions
             if (p == null) return;
             // puppets in the scene for the showcase slot, by the pack model they would be drawn with
             var puppets = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            int ofSlot = 0;
             try
             {
                 foreach (var e in UnityEngine.Object.FindObjectsByType<KingArt.Entities.Components.EntityInfoComponent>(UnityEngine.FindObjectsInactive.Exclude, UnityEngine.FindObjectsSortMode.None))
                 {
                     if (e == null || e.EntityId < 0 || Overlay.SlotOf(e.EntityId) != Slot) continue;
+                    ofSlot++;
                     var m = p.Map.ModelNameFor(e.Identifier);
                     if (m == null) continue;
                     puppets.TryGetValue(m, out var c);
@@ -175,6 +270,15 @@ namespace DoW4Factions
                 Plugin.Note("showcase: counting puppets failed: " + e.Message);
             }
 
+            // nothing at all of the slot: not a matter of the camera. The battle is over or its simulation stopped
+            // (an exception on the simulation thread disposes the battle; Player.log has it as SimulationException).
+            if (ofSlot == 0 && Roster.Count > 0 && !_goneNoted)
+            {
+                _goneNoted = true;
+                Plugin.Note($"showcase {p.Id}: NOTHING of slot {Slot} is in the scene any more, not even its headquarters: the battle has ended or its " +
+                            "simulation stopped (look for 'SimulationException' and 'Battle Disposed' in Player.log). The lines below then say nothing about the camera.");
+            }
+
             int missing = 0;
             foreach (var e in Roster)
             {
@@ -183,7 +287,7 @@ namespace DoW4Factions
                 int n = 0;
                 if (e.Model != null) puppets.TryGetValue(e.Model, out n);
                 var why = e.Error != null ? "not spawned: " + e.Error : Overlay.WhyNoPhoto(p, e.Id, e.Model, e.Building, e.X, e.Y, n);
-                Plugin.Note($"showcase {p.Id} no picture: {e.Id} ({e.Model ?? "-"}) spawned at {e.X:0},{e.Y:0}, camera visits {e.Visits}: {why}");
+                Plugin.Note($"showcase {p.Id} no picture: {e.Id} ({e.Model ?? "-"}) spawned at {e.X:0},{e.Y:0}, camera visits {e.Visits}: {why}; {Overlay.SeenReport(p, e.Puppets)}");
             }
 
             Plugin.Note($"showcase {p.Id}: {Roster.Count - missing} of {Roster.Count} spawned entries have their model's picture");
@@ -241,6 +345,61 @@ namespace DoW4Factions
             return null;
         }
 
+        /// <summary>The identifiers a unit twin's puppets carry: its models' and vehicles' ids.</summary>
+        static string[] PuppetsOfUnit(string twin)
+        {
+            var ids = new List<string>();
+            try
+            {
+                if (KingArt.Data.UnitData.TryGetData(twin, out var u) && u != null)
+                {
+                    if (u.Models != null)
+                        for (int i = 0; i < u.Models.Count; i++)
+                        {
+                            var id = u.Models[i]?.Model?._identifier;
+                            if (!string.IsNullOrEmpty(id) && !ids.Contains(id)) ids.Add(id);
+                        }
+
+                    if (u.Vehicles != null)
+                        for (int i = 0; i < u.Vehicles.Count; i++)
+                        {
+                            var id = u.Vehicles[i]?.Vehicle?._identifier;
+                            if (!string.IsNullOrEmpty(id) && !ids.Contains(id)) ids.Add(id);
+                        }
+                }
+            }
+            catch
+            {
+            }
+
+            return ids.ToArray();
+        }
+
+        /// <summary>
+        /// Can this structure stand as a finished building? Some structure data is only a construction site that
+        /// does something and goes (AdeptusMechanicus' bdg_adm_katadelivery_s1 drops a unit): spawned as a finished
+        /// structure it gets no place in the world ("has no valid SpatialModel"), and the skirmish AI's next look at
+        /// its buildings throws in StructureSystem.GetIdentifier, which ends the battle (SimulationException).
+        /// True when the data cannot be read: only a structure known to lack the phase is left out.
+        /// </summary>
+        static bool HasFinishedPhase(string twin)
+        {
+            try
+            {
+                if (!KingArt.Data.StructureData.TryGetData(twin, out var sd) || sd == null) return true;
+                var phases = sd.SimulationData?.StructureSimPhases;
+                if (phases == null) return true;
+                for (int i = 0; i < phases.Count; i++)
+                    if (phases[i] != null && phases[i].TryCast<KingArt.BattleLib.Data.FinishedStructurePhaseSimulationData>() != null) return true;
+                return false;
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"showcase: phases of {twin} not read ({e.Message}); spawned as it is");
+                return true;
+            }
+        }
+
         /// <summary>Slot 1's headquarters (map x, y), else the point the game camera looks at.</summary>
         static bool StartOfSlot1(out float x, out float y)
         {
@@ -254,7 +413,7 @@ namespace DoW4Factions
                     if (Overlay.SlotOf(e.EntityId) != 1) continue;
                     var pos = e.transform.position;
                     x = pos.x;
-                    y = pos.z;
+                    y = -pos.z; // map y runs against world z
                     return true;
                 }
 
@@ -267,7 +426,7 @@ namespace DoW4Factions
                     {
                         float t = -o.y / d.y;
                         x = o.x + d.x * t;
-                        y = o.z + d.z * t;
+                        y = -(o.z + d.z * t);
                         return true;
                     }
                 }
@@ -377,8 +536,16 @@ namespace DoW4Factions
                 // positions go first to one building of every pack model, then to the other buildings drawn with
                 // those models (upgrade stages), then to the ones that keep the donor's look
                 var all = new List<string>();
+                var unfinished = new List<string>();
                 foreach (var (donor, twin) in p.TwinStructures)
-                    if (!Skipped(donor) && !Skipped(twin)) all.Add(twin);
+                {
+                    if (Skipped(donor) || Skipped(twin)) continue;
+                    if (HasFinishedPhase(twin)) all.Add(twin);
+                    else unfinished.Add(twin);
+                }
+
+                if (unfinished.Count > 0)
+                    notes.Add($"{unfinished.Count} structures left out, their data has no finished-building phase (a construction site that does something and goes; spawned as a building it ends the battle): {string.Join(" ", unfinished)}");
                 all.Sort(StringComparer.Ordinal);
                 var again = new List<string>();
                 var without = new List<string>();
@@ -441,14 +608,14 @@ namespace DoW4Factions
             for (int j = 0; j < Structures.Length; j++)
             {
                 var (x, y) = j < StructPositions.Count ? StructPositions[j] : (StructX + (j % 5) * StructGap, StructY + (j / 5) * StructGap);
-                Roster.Add(new Entry { Id = Structures[j], Building = true, Model = p.Map.ModelNameFor(Structures[j]), X = x, Y = y });
+                Roster.Add(new Entry { Id = Structures[j], Building = true, Model = p.Map.ModelNameFor(Structures[j]), X = x, Y = y, Puppets = new[] { Structures[j] } });
             }
 
             for (int k = 0; k < Units.Length; k++)
             {
                 var (x, y) = k < UnitPositions.Count ? UnitPositions[k] : (X + (k % 4) * 9f, Y + (k / 4) * 9f);
                 Packs.ToDonor.TryGetValue(Units[k], out var donorId);
-                Roster.Add(new Entry { Id = Units[k], Model = ModelOfUnit(p, donorId, Units[k]), X = x, Y = y });
+                Roster.Add(new Entry { Id = Units[k], Model = ModelOfUnit(p, donorId, Units[k]), X = x, Y = y, Puppets = PuppetsOfUnit(Units[k]) });
             }
 
             var unmodelled = new List<string>();
@@ -525,7 +692,7 @@ namespace DoW4Factions
             }
 
             _t += dt;
-            if (_done && _showPack != null && _reports < 6 && _t >= _nextReport)
+            if (_done && _showPack != null && _reports < 8 && _t >= _nextReport)
             {
                 _reports++;
                 _nextReport = _t + 20f;

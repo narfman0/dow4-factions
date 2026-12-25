@@ -115,6 +115,14 @@ namespace DoW4Factions
                         }
 
                         Packs.Assign(id, pack);
+                        // showcase, on request: no skirmish AI for the slot that is shown, so what is spawned for
+                        // it stays where it is put (the AI takes every unit of its slot and walks it off)
+                        if (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase) &&
+                            s.AIType != KingArt.BattleLib.Config.OperatorConfigs.AIType.None)
+                        {
+                            Plugin.Note($"showcase: slot {id} was to be played by the {s.AIType} AI; switched off for this battle (ShowcaseNoAI)");
+                            s.AIType = KingArt.BattleLib.Config.OperatorConfigs.AIType.None;
+                        }
                     }
 
                     Plugin.Note($"battle slot {id}: {s.ChosenFaction}, heroes [{(heroes == null ? "" : string.Join(",", ToList(heroes)))}], AI {s.AIType}{(pack != null ? ", PACK " + pack.Id : "")}; {Schemes(s)}");

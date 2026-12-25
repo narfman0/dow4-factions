@@ -102,6 +102,7 @@ namespace DoW4Factions
             SpawnTest.Showcase = Config.Bind("Test", "Showcase", "", "Test: pack id. For the slot playing that pack: its commanders, one unit per pack model and every building twin are spawned near slot 1's start SpawnAt seconds after the battle's first unit models appear and photographed one by one (debug/photo_NN_<pack>_<model>_<state>.png). Positions: StructPositions / UnitPositions, else rings around slot 1's headquarters.").Value.Trim();
             SpawnTest.ShowcaseOnly = Config.Bind("Test", "ShowcaseOnly", "", "Test: 'units' or 'buildings' to showcase only those.").Value.Trim().ToLowerInvariant();
             SpawnTest.ShowcaseAll = Config.Bind("Test", "ShowcaseAll", false, "Test: showcase every unit twin that has a pack model, not one per model.").Value;
+            SpawnTest.NoAI = Config.Bind("Test", "ShowcaseNoAI", false, "Test: the slot that plays the showcased pack gets no skirmish AI, so the spawned units stay where they are put (the AI walks them off). Not yet tried in the game: off by default.").Value;
             SpawnTest.ShowcaseSkip = Split(Config.Bind("Test", "ShowcaseSkip", "tls,dummy,_base$,_c0,_enemy", "Test: twins whose id contains one of these (or ends with it, when written with a trailing $) are not showcased.").Value);
             if (SpawnTest.ShowcaseOn)
             {
