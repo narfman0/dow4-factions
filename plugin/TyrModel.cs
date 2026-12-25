@@ -33,6 +33,7 @@ namespace DoW4Factions
         public float[] BoneW;    // 4 per vertex
         public Matrix4x4[] Bindposes;
         public List<(int tex, int[] idx)> Subs = new List<(int, int[])>();
+        public (int normal, int mask)[] Maps; // per submesh, texture indices or -1; null = colour pictures only
         public Vector3 BMin, BMax;
         public Dictionary<string, Clip> Clips = new Dictionary<string, Clip>(StringComparer.OrdinalIgnoreCase);
 
@@ -120,6 +121,15 @@ namespace DoW4Factions
                 m.Clips[c.Name] = c;
             }
 
+            // optional last part: normal and mask maps (tools/glb2tyrm.py)
+            var tag = r.ReadBytes(4);
+            if (tag.Length == 4 && Encoding.ASCII.GetString(tag) == "MAPS")
+            {
+                var maps = new (int, int)[(int)r.ReadUInt32()];
+                for (int i = 0; i < maps.Length; i++) maps[i] = (r.ReadInt32(), r.ReadInt32());
+                if (maps.Length == ns) m.Maps = maps;
+            }
+
             return m;
         }
 
@@ -174,10 +184,14 @@ namespace DoW4Factions
             mesh.UploadMeshData(false);
             Mesh = mesh;
 
+            // normal and mask maps hold numbers, not colours: they must not go through the sRGB curve
+            var linear = new HashSet<int>();
+            if (Maps != null)
+                foreach (var (n, k) in Maps) { linear.Add(n); linear.Add(k); }
             var texes = new Texture2D[Textures.Count];
             for (int i = 0; i < Textures.Count; i++)
             {
-                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear.Contains(i));
                 ImageConversion.LoadImage(t, Textures[i].png, false);
                 t.name = "tyr_" + Textures[i].name;
                 t.wrapMode = TextureWrapMode.Repeat;
@@ -189,8 +203,8 @@ namespace DoW4Factions
             Materials = new Material[Subs.Count];
             for (int s = 0; s < Subs.Count; s++)
             {
-                var tex = Subs[s].tex >= 0 && Subs[s].tex < texes.Length ? texes[Subs[s].tex] : null;
-                Materials[s] = Mat.Make(tex);
+                Texture2D Tex(int i) => i >= 0 && i < texes.Length ? texes[i] : null;
+                Materials[s] = Maps == null ? Mat.Make(Tex(Subs[s].tex)) : Mat.Make(Tex(Subs[s].tex), Tex(Maps[s].normal), Tex(Maps[s].mask));
             }
         }
     }
@@ -199,7 +213,8 @@ namespace DoW4Factions
     {
         static Shader _lit;
 
-        public static Material Make(Texture2D baseColor)
+        /// <summary>mask = HDRP's mask map: R metallic, G occlusion, A smoothness.</summary>
+        public static Material Make(Texture2D baseColor, Texture2D normal = null, Texture2D mask = null)
         {
             if (_lit == null) _lit = Shader.Find("HDRP/Lit");
             if (_lit == null) throw new Exception("HDRP/Lit shader not found");
@@ -209,6 +224,25 @@ namespace DoW4Factions
             m.SetFloat("_Metallic", 0f);
             m.SetFloat("_Smoothness", 0.35f);
             m.SetFloat("_SmoothnessRemapMax", 0.35f);
+            // ValidateMaterial below switches on the shader keywords for the maps that are set
+            if (normal != null)
+            {
+                m.SetTexture("_NormalMap", normal);
+                m.SetFloat("_NormalScale", 1f);
+            }
+
+            if (mask != null)
+            {
+                m.SetTexture("_MaskMap", mask);
+                m.SetFloat("_Metallic", 1f);
+                m.SetFloat("_MetallicRemapMin", 0f);
+                m.SetFloat("_MetallicRemapMax", 1f);
+                m.SetFloat("_SmoothnessRemapMin", 0f);
+                m.SetFloat("_SmoothnessRemapMax", 1f);
+                m.SetFloat("_AORemapMin", 0f);
+                m.SetFloat("_AORemapMax", 1f);
+            }
+
             try
             {
                 UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m);

@@ -241,6 +241,21 @@ yourself from a game you own. An optional `<model>.json` beside it holds the `ma
 (`fit`, `height`, `yaw`, `lift`, `moveSpeed`, clip lists); `packs/<id>/cards/override/<model>.png` replaces its
 picture. If the file is broken or has none of the idle or move clips it names, the pack's own model is used.
 `tools/pack_override.py <pack repo> <model> <your.glb>` makes the files. They are never part of a release.
+A GLB material's normal, metallic-roughness and occlusion pictures are used too (`--maxmap 0` leaves them out).
+
+If you own Warhammer 40,000: Battlesector, one command makes stand-ins for every unit of a pack that has a match in it
+(so far 11 Tyranid units; the list is `tools/battlesector.json`):
+
+```bash
+pip install UnityPy numpy Pillow
+tools/pack_battlesector.py ../dow4-tyranids "<Steam>/steamapps/common/Warhammer 40000 Battlesector"
+```
+
+The pack's own models stay the default. The results land in `<pack repo>/out/override/models`; copy them to
+`packs/<id>/models/override/` in the game folder to use them, delete them there to go back. Nothing of that game is in
+this repository or in a release, and what the script makes must not be passed on. That game's licence (`End Users
+Agreement.pdf` in its folder, section 3.4) does not allow copying or reusing its content: read it and decide for
+yourself. `tools/battlesector2glb.py list|show|convert` handles single units.
 
 ## Build
 

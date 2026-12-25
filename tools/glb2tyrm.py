@@ -26,7 +26,12 @@ Format (little endian, whole file gzip-compressed):
   f32[3] boundsMin, f32[3] boundsMax (bind pose, Unity space)
   u32 nClips;  per clip: str name, f32 fps, u32 nFrames, u8 loop,
                then nFrames * nJoints * (f32[3] pos, f32[4] rot, f32[3] scale)
+  only when a material has more than a colour picture (a plugin that does not know this part ignores it):
+  b"MAPS" u32 nSub; per submesh: i32 normal map, i32 mask map (texture indices, -1 = none)
 str = u16 length + utf8.
+
+The normal map is the GLB's normalTexture. The mask map is HDRP's (R metallic, G occlusion, B unused, A smoothness),
+made of metallicRoughnessTexture, occlusionTexture and the material's factors. --maxmap limits their size.
 
 Everything is converted from glTF (right-handed) to Unity (left-handed) by mirroring X:
 position/normal x -> -x, quaternion (x,y,z,w) -> (x,-y,-z,w), matrix M -> S M S with S = diag(-1,1,1,1),
@@ -172,6 +177,8 @@ def main():
     ap.add_argument("--no-clips", action="store_true", help="write no clips")
     ap.add_argument("--fps", type=float, default=30.0)
     ap.add_argument("--maxtex", type=int, default=1024)
+    ap.add_argument("--maxmap", type=int, default=1024, help="largest side of normal and mask maps")
+    ap.add_argument("--no-maps", action="store_true", help="colour pictures only")
     ap.add_argument("--keepall", action="store_true", help="keep joints that move no vertex")
     a = ap.parse_args()
     g = Glb(a.inp)
@@ -264,6 +271,7 @@ def main():
     pos, nrm, uv, jn, wt, subs = [], [], [], [], [], []
     tex_of_mat = {}
     textures = []
+    maps = {}  # colour texture index -> (normal map, mask map) texture indices
     base = 0
     for ni, n in enumerate(nodes):
         if "mesh" not in n:
@@ -303,6 +311,15 @@ def main():
                         b = shrink(b, a.maxtex)
                         textures.append((name, b))
                         ti = len(textures) - 1
+                        if not a.no_maps:
+                            nm, mask = surface_maps(g, j["materials"][mat], a.maxmap)
+                            at_ = []
+                            for m_ in (nm, mask):
+                                if m_ is not None:
+                                    textures.append(m_)
+                                at_.append(len(textures) - 1 if m_ is not None else -1)
+                            if max(at_) >= 0:
+                                maps[ti] = tuple(at_)
                 tex_of_mat[mat] = ti
             pos.append(p); nrm.append(nn); uv.append(t); jn.append(jj); wt.append(ww)
             subs.append((tex_of_mat[mat], idx + base))
@@ -420,13 +437,53 @@ def main():
     f.write(struct.pack("<I", len(clips)))
     for cname, fps, nf, loop, frames in clips:
         wstr(f, cname); f.write(struct.pack("<fIB", fps, nf, loop)); f.write(frames.tobytes())
+    if maps:
+        f.write(b"MAPS"); f.write(struct.pack("<I", len(subs)))
+        for ti, _ in subs:
+            f.write(struct.pack("<ii", *maps.get(ti, (-1, -1))))
     raw = f.getvalue()
     with gzip.open(a.out, "wb", compresslevel=6) as fo:
         fo.write(raw)
     print(json.dumps({"out": a.out, "joints": len(jt), "verts": int(len(P)), "tris": int(sum(len(i) for _, i in subs) // 3),
                       "textures": [(n, len(b)) for n, b in textures], "clips": [(c[0], c[2]) for c in clips],
-                      "missing": missing, "height": round(float(bmax[1] - bmin[1]), 3),
+                      "maps": len(maps), "missing": missing, "height": round(float(bmax[1] - bmin[1]), 3),
                       "bounds": [bmin.round(3).tolist(), bmax.round(3).tolist()], "raw_bytes": len(raw)}))
+
+
+def surface_maps(g, mat, maxsize):
+    """-> (name, png) of the normal map and of the HDRP mask map of a glTF material, None where it has none"""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None, None
+
+    def picture(ref):
+        b, name, _ = g.image_bytes(g.j["textures"][ref["index"]]["source"])
+        im = Image.open(io.BytesIO(b)).convert("RGB")
+        im.thumbnail((maxsize, maxsize))
+        return name, im
+
+    def as_png(im):
+        o = io.BytesIO(); im.save(o, "PNG")
+        return o.getvalue()
+
+    normal = mask = None
+    if "normalTexture" in mat:
+        name, im = picture(mat["normalTexture"])
+        normal = (name, as_png(im))
+    pbr = mat.get("pbrMetallicRoughness", {})
+    mr, ao = pbr.get("metallicRoughnessTexture"), mat.get("occlusionTexture")
+    if mr or ao:
+        name, im = picture(mr or ao)
+        a = np.asarray(im, np.float32)
+        out = np.zeros(a.shape[:2] + (4,), np.float32)
+        out[..., 0] = (a[..., 2] if mr else 255) * pbr.get("metallicFactor", 1.0)
+        out[..., 1] = 255
+        if ao:
+            out[..., 1] = np.asarray(picture(ao)[1].resize(im.size), np.float32)[..., 0]
+        out[..., 3] = 255 - (a[..., 1] if mr else 255) * pbr.get("roughnessFactor", 1.0)
+        mask = (name + "_mask", as_png(Image.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8), "RGBA")))
+    return normal, mask
 
 
 def shrink(png, maxsize):

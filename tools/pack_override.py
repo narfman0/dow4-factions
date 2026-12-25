@@ -3,7 +3,7 @@
 
     pack_override.py <pack repo> <model> <in.glb> [--out DIR] [--height M] [--fit X] [--yaw DEG] [--lift M]
                      [--moveSpeed M/S] [--idle a,b] [--move a] [--melee a,b] [--fire a] [--die a,b]
-                     [--fps 30] [--maxtex 2048]
+                     [--fps 30] [--maxtex 2048] [--maxmap 1024]
 
 <model> is a model name from <repo>/pack/mapping.json. The GLB comes from any converter (another game you own, your
 own sculpt): skinned or rigid, clips as glTF animations, any scale. Writes DIR/<model>.tyrm and, when a setting
@@ -41,6 +41,7 @@ def main():
         ap.add_argument("--" + k, help="comma-separated clip names")
     ap.add_argument("--fps", default="30")
     ap.add_argument("--maxtex", default="2048")
+    ap.add_argument("--maxmap", default="1024", help="largest side of normal and mask maps; 0 = leave them out")
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
     out = a.out or os.path.join(repo, "out", "override", "models")
@@ -62,7 +63,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     dst = os.path.join(out, a.model + ".tyrm")
     r = subprocess.run([sys.executable, os.path.join(HERE, "glb2tyrm.py"), a.glb, dst, "--clips", ",".join(clips),
-                        "--fps", a.fps, "--maxtex", a.maxtex], capture_output=True, text=True)
+                        "--fps", a.fps, "--maxtex", a.maxtex]
+                       + (["--no-maps"] if a.maxmap == "0" else ["--maxmap", a.maxmap]), capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[-3000:])
     info = json.loads(r.stdout.strip().splitlines()[-1])
