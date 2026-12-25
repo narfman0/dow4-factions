@@ -18,7 +18,7 @@ A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
 
 | file | what it holds |
 |---|---|
-| `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (lobby faction value, 8-30, unique), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card), optional `subfaction`, optional `hud` (donor HUD sprite name parts, the hue band to replace and the hue it becomes; `minSat` and `wash` for donor HUDs that are grey, see below), optional `hideEffects` / `keepEffects` (donor status effects, see below) |
+| `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (lobby faction value, 8-30, unique), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card), optional `subfaction`, optional `hud` (donor HUD sprite name parts, the hue band to replace and the hue it becomes; `minSat` and `wash` for donor HUDs that are grey, see below), optional `hideEffects` / `keepEffects` (donor status effects, see below), optional `resource` (the pack's own name and income rule for the donor's faction resource, see "A resource of its own" below) |
 | `units.json` | own units: `id`, `donor` unit, multipliers `squad`, `hp`, `speed`, `damage`, `cost`, `time` and combat keys `armor`, `invuln`, `ap`, `melee`, `tag`, `concealed`, `aoc` (see "Unit numbers" below); `stats`: the same keys for every donor unit whose id starts with a prefix (longest prefix wins, a `units` entry wins over both); `buildings` multipliers |
 | `names.json` | `names`: text key -> text; `prefixes`: id prefix -> name for every `_name` key starting with it; `words`: replacements applied to donor texts the pack has no text for |
 | `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. A key may give `"none"` instead of a model: that puppet is hidden and nothing is drawn in its place (`"tau_commander_escort*": "none"`: the two escort models of a commander cloned from a vehicle-with-escort unit, whose puppets are called `md_<unit id without unit_>_escort`). Keys are tried against a clone's own puppet name first, then against the donor model it was cloned from. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
@@ -177,6 +177,51 @@ Example (a made-up pack `tst` on Ork rules):
   }
 }
 ```
+
+### A resource of its own (`pack.json` `resource`)
+
+A pack plays on its donor's faction resource: Waaagh on an Ork donor (the meter of seven letters, 0 to 70),
+command points on SpaceMarine and AdeptusMechanicus donors (a counter spent on stratagems as it fills; there is no
+meter, and the AdeptusMechanicus Noosphere level is not a resource and stays what the buildings make it). A new
+resource type is not possible (the simulation stalls), so the slot is the donor's; the name and the way it is earned
+can be the pack's:
+
+```json
+"resource": {
+  "name": "Soul Essence",
+  "blurb": "One sentence of the pack's own for the tooltip.",
+  "donorIncome": false,
+  "income": {
+    "kill":  { "model": 0.25, "vehicle": 1.5, "structure": 0.5, "manable": 0.25, "hero": 4.0 },
+    "loss":  { "model": 0.0 },
+    "time":  { "perMinute": 0.0, "perStructure": { "listeningpost": 0.0 } },
+    "damage": { "per1000": 0.0 },
+    "capture": 0.0
+  }
+}
+```
+
+- Every number is an amount of the donor's resource. Command points are counted before the game's own skirmish
+  bonus (+60 %), which it applies to the pack's income too; on an Ork donor the scenario's Waaagh income setting
+  scales the pack's income as it scales an Ork's.
+- `donorIncome: false` switches the donor's own income off for the pack's slots only (damage dealt, reinforcing,
+  veterancy, captured and held points, kills, construction, production, upgrades: every reward its resource broker
+  pays); `true` (the default) keeps it and adds the rule. What the donor's *data* grants stays either way (an Ork
+  banner's twin still raises the meter when built).
+- `kill` / `loss`: per enemy the pack's units kill / per own entity lost, by kind (`manable` = a garrisonable
+  building, `hero` = a downed hero). `time.perStructure`: per minute for every living building whose id, after
+  `bdg_<pack>_`, starts with the stem. `damage.per1000`: per 1000 damage as the donor's own broker counts it.
+  `capture`: per power node or requisition point taken.
+- `name` (and `blurb`) answer the meter's tooltip and replace the donor's word in borrowed texts for the pack's
+  player. The Ork meter's word itself is made of sprites: a pack that wants its own word puts pictures named after
+  them in its `hud/` folder (`packs/<id>/hud/<sprite name>.png`, which works for any HUD sprite, frames included).
+- `tools/pack_check.py <pack repo>` checks the block (section 7). With `Census=true` the log has one line a minute
+  per pack slot (`resource <id> slot N: <name>, meter ..., +x kills (n), ...`) and one per stock slot of those
+  factions; `tools/match_summary.py` puts them side by side. `[Test] Resources=false` runs a match without the
+  feature.
+
+How each donor earns its resource in the game's code, which of it can be switched off per slot, the text keys and
+sprite names, and first tables for the seven packs: [docs/resources.md](docs/resources.md). Not yet run in the game.
 
 ### Your own models over a pack's
 

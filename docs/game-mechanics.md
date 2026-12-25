@@ -114,13 +114,18 @@ Gap in our stat scaling (ours, dump): `damage` only scales `WeaponSharedData.Dam
   (`RequiredPointsPerLevel`) and gives every entity in the network a `NoosphereNetworkBuff`; the AdMech broker
   grants command points per node each resource tick. Names: dump; behaviour: theirs. FM 4. The network code is
   not among the `GetFaction` callers (ours), so it may run for any slot: unproven. The AI's
-  `NoosphereNetworkAgent` does check for AdMech (AI).
+  `NoosphereNetworkAgent` does check for AdMech (AI). Checked since (dump, ours, [resources.md](resources.md)): the
+  "command points per node" part is wrong. The broker's `OnResourceTickExecuted` pays per *conquerable* the slot holds
+  (resource points, `ConquerSystem.ConquerableIdToBattleSlotId`) and is one native function shared with the
+  SpaceMarine and Necron brokers; the Noosphere is not a resource and no broker touches it.
 - **Command points.** Earned from damage (`SpmCommandPointDamageThresholdModel`, `Adm...`, `Nec...`) and actions
   (`CommandPointRewardSources`, `CommandPointsRewardConfig`): reinforcing SM 0.018 / AdMech 0.012 / Necron 0.0006,
   killing a unit SM 0.03 / Necron and AdMech 0.042, plus 0.06 per 1000 damage for Necron/AdMech. `buff_skirmish`
   gives +60 % `CommandPointsGrantMultiplier` in skirmish. Class names: dump; numbers: theirs. GC 2, 4; FM 1.2.
   SM-donor packs earn CP this way already, so Sisters' Faith = renamed CP; a different rate is a
-  `CommandPointsGrantMultiplier` buff, not a broker.
+  `CommandPointsGrantMultiplier` buff, not a broker. Since engine batch 8 a pack can have its own rule instead
+  (pack.json `resource`): every reward source is a method of the broker and can be skipped per slot, and
+  `ResourceSystem.GrantResource` applies the multiplier to any command point grant ([resources.md](resources.md)).
 - **Armour of Contempt** comes with every SM-donor pack: an absorb pool charged by kills (200 x
   `ArmorOfContemptMultiplierPerKill`), shared 50/50 with an attached leader, soaking damage after all multipliers.
   `ModelSimulationData._armourOfContempt`, `VehicleSimulationData._armourOfContempt`,

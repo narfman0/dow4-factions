@@ -127,7 +127,7 @@ namespace DoW4Factions
 
         /// <summary>One pass over the text, longest word first at each position: a replacement is never replaced again
         /// ("Space Marine" -> "Chaos Space Marine" would otherwise hit its own output).</summary>
-        static string Reword(Pack p, string s)
+        internal static string Reword(Pack p, string s)
         {
             if (string.IsNullOrEmpty(s) || p.Words.Count == 0) return s;
             System.Text.StringBuilder sb = null;
@@ -204,11 +204,16 @@ namespace DoW4Factions
 
                 var local = Packs.Local;
                 if (local == null) return;
-                if (_keys != null && Logged.Count < 4000 && key.IndexOf(local.DonorWord, StringComparison.OrdinalIgnoreCase) >= 0 && Logged.Add(key))
+                if (_keys != null && Logged.Count < 4000 && (key.IndexOf(local.DonorWord, StringComparison.OrdinalIgnoreCase) >= 0 || Resource.AboutResource(key)) && Logged.Add(key))
                     _keys.WriteLine(key + "\t" + (__result ?? "").Replace("\n", "\\n").Replace("\t", " "));
                 if (local.Names.TryGetValue(key, out var lv))
                 {
                     __result = lv;
+                    Replaced++;
+                }
+                else if (Resource.Text(local, key, ref __result))
+                {
+                    // the donor's resource under the pack's name (pack.json "resource": meter tooltip, hints)
                     Replaced++;
                 }
                 else if (__result != null && local.Words.Count > 0 && FactionText(local, key))

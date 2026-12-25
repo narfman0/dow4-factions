@@ -19,6 +19,9 @@ Reports, each with a count and the list:
   6. units.json values the plugin refuses or ignores: multipliers that are not positive numbers (or far outside
      0.5-2.0), combat keys out of range or of the wrong type (armor/ap whole points -10..10, invuln 0..1, concealed
      0..200 m, aoc 0..5, melee true/false, tag a DamageModelTag name), unknown keys, unit ids without the pack infix.
+  7. pack.json "resource" (the pack's own income rule for its donor's faction resource, docs/resources.md): wrong
+     types, unknown keys and entity kinds, amounts that are no number >= 0 or suspiciously large, "perStructure"
+     stems that no building twin of the pack starts with, a rule that switches the donor's income off and earns nothing.
 The dump and the twin list are looked up as out/runs/*/factions/dump_<Donor>.txt and twins_<id>.tsv, newest
 first, under --runs, this repository and a sibling dow4-factions checkout; a check whose file is missing says so
 and is skipped. Always exits 0: this is a report, not a gate.
@@ -190,6 +193,120 @@ def section(title, items, note=""):
         print("   ", i)
 
 
+# pack.json "resource" (plugin/Resource.cs): the donor's faction resource under the pack's name and income rule
+RESOURCE_KINDS = ("model", "vehicle", "structure", "manable", "hero")
+RESOURCE_DONORS = {"Ork": "Waaagh", "SpaceMarine": "command points", "AdeptusMechanicus": "command points"}
+
+
+def stem_of(ident):
+    """'bdg_dke_listeningpost_s2' -> 'listeningpost_s2' (a tls_ in front ignored), as plugin/Resource.cs StemOf."""
+    if ident.startswith("tls_"):
+        ident = ident[4:]
+    if not ident.startswith("bdg_"):
+        return None
+    rest = ident[4:].split("_", 1)
+    return rest[1] if len(rest) == 2 and rest[1] else None
+
+
+def resource_problems(block, donor, structures=None):
+    """Problems of a pack.json "resource" block, as the plugin would refuse, ignore or misread them.
+    structures: the pack's building twin ids (None = not known, the stems are then not checked)."""
+    out = []
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0  # noqa: E731
+    if not isinstance(block, dict):
+        return ['"resource" must be an object']
+    if donor not in RESOURCE_DONORS:
+        out.append(f"donor {donor} has no faction resource the plugin rules ({', '.join(RESOURCE_DONORS)}): the block is ignored")
+    waaagh = RESOURCE_DONORS.get(donor) == "Waaagh"
+    big = 10 if waaagh else 2  # one event worth more than this is probably a slip: the Waaagh meter runs 0-70, a stratagem costs a few command points
+
+    def amount(where, v, limit=big):
+        if not num(v):
+            out.append(f"{where}: {v!r} must be a number >= 0 (the plugin reads it as 0)")
+        elif v > limit:
+            out.append(f"{where}: {v!r} is a lot of {RESOURCE_DONORS.get(donor, 'the resource')} at once (allowed, but check it)")
+
+    income = None
+    for k, v in block.items():
+        if k.startswith("_"):
+            continue
+        if k == "name":
+            if not isinstance(v, str) or not v.strip():
+                out.append(f"name {v!r} must be a text")
+        elif k == "blurb":
+            if not isinstance(v, str):
+                out.append(f"blurb {v!r} must be a text")
+        elif k == "donorIncome":
+            if not isinstance(v, bool):
+                out.append(f"donorIncome {v!r} must be true or false (the plugin reads it as true)")
+        elif k == "income":
+            income = v
+        else:
+            out.append(f"unknown key {k!r} (the plugin ignores it)")
+    if "name" not in block:
+        out.append("no name: the meter keeps the donor's word")
+    earns = False
+    if income is not None and not isinstance(income, dict):
+        out.append("income must be an object")
+        income = None
+    for k, v in (income or {}).items():
+        if k.startswith("_"):
+            continue
+        if k in ("kill", "loss"):
+            if not isinstance(v, dict):
+                out.append(f"income.{k} must be an object")
+                continue
+            for kind, n in v.items():
+                if kind not in RESOURCE_KINDS:
+                    out.append(f"income.{k}.{kind}: unknown kind (one of {', '.join(RESOURCE_KINDS)})")
+                else:
+                    amount(f"income.{k}.{kind}", n)
+                    earns |= num(n) and n > 0
+        elif k == "time":
+            if not isinstance(v, dict):
+                out.append("income.time must be an object")
+                continue
+            for tk, tv in v.items():
+                if tk.startswith("_"):
+                    continue
+                if tk == "perMinute":
+                    amount("income.time.perMinute", tv, big * 2)
+                    earns |= num(tv) and tv > 0
+                elif tk == "perStructure":
+                    if not isinstance(tv, dict):
+                        out.append("income.time.perStructure must be an object")
+                        continue
+                    stems = [s for s in (stem_of(t) for t in structures or []) if s]
+                    for stem, n in tv.items():
+                        if stem.startswith("_") or stem.startswith("<"):
+                            continue
+                        amount(f"income.time.perStructure.{stem}", n)
+                        earns |= num(n) and n > 0
+                        if structures is not None and not any(s.startswith(stem.lower()) for s in stems):
+                            out.append(f"income.time.perStructure.{stem}: no building twin's stem starts with it "
+                                       f"(a stem is the id after bdg_<pack>_, e.g. {', '.join(sorted({s.split('_')[0] for s in stems})[:8])})")
+                else:
+                    out.append(f"income.time.{tk}: unknown key")
+        elif k == "damage":
+            if not isinstance(v, dict):
+                out.append("income.damage must be an object ({\"per1000\": n})")
+                continue
+            for dk, dv in v.items():
+                if dk == "per1000":
+                    amount("income.damage.per1000", dv)
+                    earns |= num(dv) and dv > 0
+                elif not dk.startswith("_"):
+                    out.append(f"income.damage.{dk}: unknown key")
+        elif k == "capture":
+            amount("income.capture", v)
+            earns |= num(v) and v > 0
+        else:
+            out.append(f"income.{k}: unknown key (kill, loss, time, damage, capture)")
+    if block.get("donorIncome") is False and not earns:
+        out.append("donorIncome is false and the rule earns nothing: the slot only gets what the donor's data grants (a banner, an ability)")
+    return out
+
+
 def main():
     argv = sys.argv[1:]
     opt = {}
@@ -352,6 +469,16 @@ def main():
     else:
         print("\n6. units.json values: not checked (no units.json)")
         summary["units.json problems"] = "n/a"
+
+    # 7. pack.json resource block
+    if "resource" in pack:
+        probs = resource_problems(pack["resource"], donor, structures if structures else None)
+        section('7. pack.json "resource" values the plugin refuses, ignores or cannot match', probs,
+                "" if structures else "building stems not checked: no twin list and no donor dump")
+        summary["resource problems"] = len(probs)
+    else:
+        print('\n7. pack.json "resource": none (the pack earns and names its donor\'s resource as the donor does)')
+        summary["resource problems"] = "n/a"
 
     print(f"\nSUMMARY {pid}: " + ", ".join(f"{k} {v}" for k, v in summary.items()))
 

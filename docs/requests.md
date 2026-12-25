@@ -171,3 +171,152 @@ Add `Census=true` and put one Ork-donor and one AdeptusMechanicus-donor pack in 
 to refresh the twin lists in the same run. Wanted back, from the run's `factions/` folder:
 `dump_Ork.txt`, `dump_AdeptusMechanicus.txt` (and `twins_<id>.tsv`). `tools/pack_check.py` finds them by itself
 under `out/runs/*/factions/` and then checks the Dark Eldar, Daemons and Tau unit keys, which it cannot today.
+
+## Batch 8 (resource) (branch `eng8`)
+
+A resource of its own for every pack ([parity-plan.md](parity-plan.md) section 2). The audit, the block's meaning,
+the text keys and sprite names: [resources.md](resources.md). **Nothing of this batch has run in the game**; "done"
+means it compiles, its tools are checked on made-up inputs (`tools/selftest.py`) and the game-side logic follows the
+dump. (This section sits after "Open" so that it merges cleanly with batch 7, written at the same time.)
+
+| # | Request | Status | Commit |
+|---|---|---|---|
+| 1 | Audit: every way the Ork, SpaceMarine and AdeptusMechanicus brokers earn their resource, which type, where a per-slot switch can cut it | done, from the dump ([resources.md](resources.md) section 2). Every reward of the three brokers is a method of the broker (`Plan` + message handlers) and can be skipped per slot. Found on the way: the SpaceMarine, AdeptusMechanicus and Necron brokers share one native function per handler (only `Plan` differs), so those hooks sit on one class and decide by slot; `GrantResource` multiplies every command point grant by the slot's `CommandPointsGrantMultiplier` itself; the Noosphere is not a resource; "command points per Noosphere node" is really "per conquerable held" | c82db5d |
+| 2 | `plugin/Resource.cs`: `"resource"` block per pack (`name`, `blurb`, `donorIncome`, `income.kill/loss/time/damage/capture`), donor income off per slot for all three donors, the rule granted in the broker's plan step, a pack without the block unchanged, the scenario's income modifier honoured | done, not run in the game. Differences from the Tyranid plugin's Biomass: `FinalizeTick` is left running (it only adds up damage; the rule's `damage` reads that total), grants go out once a second (time and damage every fourth), `OnBattleSlotChanged` is used for captures. Kill semantics are Biomass's (fatal damage, attacker and victim slots both above 0 and different, `hero` = downed hero, reason `Kill`) | c82db5d |
+| 3 | Names and HUD | texts: done, not run (`tooltip_resource_waaagh_title/_content`, `tooltip_command_point_counter_title/_content`, every key containing `waaagh` / `command_point`, `rec_<donor>_...` hints, and the donor's word in borrowed texts through the pack's `words`). Meter word: the Ork meter's WAAAGH! is sprites, not a text, so a pack supplies pictures `hud/<sprite name>.png` (names in resources.md section 4); `Hud.cs` now replaces any sprite that has such a picture, with or without a `hud` block (before: only sprites the block's name list covered). No art tool for the seven-letter word yet (the Tyranid plugin's `tools/make_hud.py` is the model) | c82db5d |
+| 4 | Evidence: census line a minute per pack slot, `## Resource` in `tools/match_summary.py`, `tools/pack_check.py` checks, selftest | done: also a line per stock Ork / SpaceMarine / AdeptusMechanicus slot (meter and the damage its broker counted: the control, and the first measurement of what a stock slot earns), written with `Resources=false` too; pack_check section 7; 226 selftest checks green | c82db5d |
+| 5 | `[Test] Resources` switch (default true) | done: false = no rule, no name, no income hooks; with `Census=true` the meters are still logged | c82db5d |
+| 6 | Tables for the seven packs and the Tyranids | below and in `tools/resource_tables.json`; the pack repositories were not edited. `tools/pack_snapshot.py <dest>` writes test copies of the packs with the blocks added (for `PACKS=`) | this commit |
+
+### The tables
+
+First guesses, scaled so that a pack earns about what its donor is estimated to earn in a "fighting minute" (10
+enemy models, 1/3 vehicle, 1/4 building, 1/10 hero killed; 8 own models lost; 6000 damage dealt; 1/4 point captured;
+1 headquarters, 3 production buildings, 1 research centre, 1 redeployment building owned): about 3.5 Waaagh a minute,
+about 0.5 command points a minute before the game's +60 %. Where those two targets come from and why they are
+estimates: [resources.md](resources.md) section 6. The stock lines of the first census run replace them.
+
+**Dark Eldar** (`dke`, `dow4-dark-eldar`; Ork / Waaagh). Fighting minute: 10 x 0.25 + 1/3 x 1.5 + 1/4 x 0.5 + 1/10 x 4.0 = 3.5.
+
+```json
+"resource": {
+  "name": "Soul Essence",
+  "blurb": "Torn from the dying: every enemy your raiders kill feeds it.",
+  "donorIncome": false,
+  "income": {
+    "kill": { "model": 0.25, "vehicle": 1.5, "structure": 0.5, "manable": 0.25, "hero": 4.0 }
+  }
+}
+```
+
+**Chaos Daemons** (`dae`, `dow4-daemons`; Ork / Waaagh). Fighting minute: kills 10 x 0.15 + 1/3 x 1.0 + 1/4 x 1.0 + 1/10 x 2.0 = 2.28, losses 8 x 0.15 = 1.2: 3.5.
+
+```json
+"resource": {
+  "name": "Warp Favour",
+  "blurb": "The gods watch the slaughter: every death your host deals or suffers earns their favour.",
+  "donorIncome": false,
+  "income": {
+    "kill": { "model": 0.15, "vehicle": 1.0, "structure": 1.0, "manable": 0.3, "hero": 2.0 },
+    "loss": { "model": 0.15, "vehicle": 1.0, "hero": 2.0 }
+  }
+}
+```
+
+**Eldar** (`eld`, `dow4-eldar`; SpaceMarine / command points). Fighting minute: 0.10 + hq 0.05 + Soul Shrine (`researchcenter`) 0.15 + Webway Gate (`redeployment`) 0.10 = 0.40, kills 10 x 0.005 + 1/10 x 0.1 = 0.06: 0.46.
+
+```json
+"resource": {
+  "name": "Psychic Might",
+  "blurb": "Gathered by the seers over time; Soul Shrines and Webway Gates quicken it.",
+  "donorIncome": false,
+  "income": {
+    "kill": { "model": 0.005, "hero": 0.1 },
+    "time": {
+      "perMinute": 0.1,
+      "perStructure": { "hq": 0.05, "researchcenter": 0.15, "redeployment": 0.1 }
+    }
+  }
+}
+```
+
+**Sisters of Battle** (`sob`, `dow4-sisters`; SpaceMarine / command points). Fighting minute: losses 8 x 0.03 = 0.24, Shrine of the Saint (`redeployment`) 0.10 + Sanctuary (`researchcenter`) 0.08 + chapel (`hq`) 0.05 = 0.23: 0.47.
+
+```json
+"resource": {
+  "name": "Faith",
+  "blurb": "Martyrdom and devotion: it grows with every Sister who falls and every shrine you hold.",
+  "donorIncome": false,
+  "income": {
+    "loss": { "model": 0.03, "vehicle": 0.15, "hero": 0.3 },
+    "time": {
+      "perStructure": { "hq": 0.05, "researchcenter": 0.08, "redeployment": 0.1 }
+    }
+  }
+}
+```
+
+**Inquisition** (`inq`, `dow4-inquisition`; SpaceMarine / command points). Fighting minute: 1/3 x 0.5 + 1/10 x 1.0 + 1/4 x 0.15 + 10 x 0.01 = 0.40, Librarium (`researchcenter`) 0.15: 0.55. "Research finished" is not an income source of the schema; the rate per Librarium stands in for it.
+
+```json
+"resource": {
+  "name": "Sanction",
+  "blurb": "Granted for purges: heroes, vehicles and monsters destroyed, and the Librarium's work.",
+  "donorIncome": false,
+  "income": {
+    "kill": { "model": 0.01, "vehicle": 0.5, "structure": 0.15, "manable": 0.1, "hero": 1.0 },
+    "time": {
+      "perStructure": { "researchcenter": 0.15 }
+    }
+  }
+}
+```
+
+**Chaos Space Marines** (`csm`, `dow4-chaos`; SpaceMarine / command points). Fighting minute: 10 x 0.03 + 1/3 x 0.2 + 1/4 x 0.15 + 1/10 x 0.4 = 0.44, captures 1/4 x 0.4 = 0.10: 0.54.
+
+```json
+"resource": {
+  "name": "Dark Glory",
+  "blurb": "Won by killing and by taking ground in the sight of the gods.",
+  "donorIncome": false,
+  "income": {
+    "kill": { "model": 0.03, "vehicle": 0.2, "structure": 0.15, "manable": 0.05, "hero": 0.4 },
+    "capture": 0.4
+  }
+}
+```
+
+**Tau Empire** (`tau`, `dow4-tau`; AdeptusMechanicus / command points). Fighting minute: 0.10 + 4 Drone Beacons (`pylon`) x 0.06 + hq 0.05 + 3 production buildings x 0.03 = 0.48. Every living pylon counts, connected to the network or not. `donorIncome: false` is as safe here as on a SpaceMarine donor (same broker code); with the AdeptusMechanicus-donor AI fault still open, `true` with these numbers halved is the cautious alternative.
+
+```json
+"resource": {
+  "name": "Unity",
+  "blurb": "The cadre's network: every Drone Beacon and building in it adds to the Greater Good.",
+  "donorIncome": false,
+  "income": {
+    "time": {
+      "perMinute": 0.1,
+      "perStructure": { "hq": 0.05, "pylon": 0.06, "production": 0.03 }
+    }
+  }
+}
+```
+
+**Tyranids (Biomass as it is today)** (`tyr`, `dow4-tyranids`; Ork / Waaagh). Fighting minute: 10 x 0.15 + 1/3 x 1.5 + 1/4 x 2.0 + 1/10 x 3.0 = 2.8.
+
+```json
+"resource": {
+  "name": "Biomass",
+  "donorIncome": false,
+  "income": {
+    "kill": { "model": 0.15, "vehicle": 1.5, "structure": 2.0, "manable": 0.5, "hero": 3.0 }
+  }
+}
+```
+
+### Runs wanted
+
+One AI match per donor kind with the test copies, and one without the feature (the lines are in the batch report):
+the `resource <id> slot 1:` lines should show income from the sources the table names and a rising meter, the
+`resource stock slot N (<donor>)` line the donor's own pace beside it, `donor income calls skipped` above zero, no
+`resource: ... failed` line, and `lockeys.tsv` the tooltip keys the game really asks.
