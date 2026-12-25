@@ -248,7 +248,13 @@ def summary(run, pid, repo):
             played = float(m.group(1))
     if played is None and fin and start is not None and clock(fin[0]) is not None:
         played = clock(fin[0]) - start
-    outcome = re.findall(r'player_match_outcome"\s*:\s*"(\w+)"', player or "")
+    # the game writes this line several times: at the first tick with a placeholder ("loss" at game time 0.06) and
+    # once at the end with the result; the one with the latest game time is the result
+    timed = re.findall(r'"MissionGameTime"\s*:\s*([0-9.]+)\s*,\s*"player_match_outcome"\s*:\s*"(\w+)"', player or "")
+    if timed:
+        outcome = [max(timed, key=lambda t: float(t[0]))[1]] if max(float(t[0]) for t in timed) > 30 else []
+    else:
+        outcome = re.findall(r'player_match_outcome"\s*:\s*"(\w+)"', player or "")[-1:]
     over = bool(fin or res)
     add(f"- match decided: **{'yes' if over else 'NO (the run ended first)'}**" + (f", after {played:.0f} s of play ({played / 60:.1f} min)" if played is not None else ""))
     add(f"- outcome for the local player (slot {slot if slot is not None else '?'}, the pack): **{outcome[0] if outcome else 'not in Player.log'}**" +
@@ -263,7 +269,7 @@ def summary(run, pid, repo):
     if slots:
         add("- slots: " + "; ".join(f"{s[0]} {s[1]}{' PACK ' + s[4] if s[4] else ''} AI {s[3]}{' ' + diff[s[0]] if s[0] in diff else ''}" for s in slots if int(s[0]) > 0))
     disposed = [i for i, l in enumerate(plines) if "-- Battle Disposed --" in l]
-    end = next((i for i, l in enumerate(plines) if "player_match_outcome" in l), None)
+    end = next((i for i in range(len(plines) - 1, -1, -1) if "player_match_outcome" in plines[i]), None)
     if disposed:
         early = end is None or disposed[0] < end
         add(f"- `Battle Disposed`: {len(disposed)} time(s), first at Player.log line {disposed[0] + 1}: **{'BEFORE the match result (the battle died)' if early else 'after the match result (normal)'}**")
