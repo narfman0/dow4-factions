@@ -50,6 +50,9 @@ namespace DoW4Factions
             Units.NoProjectiles = Config.Bind("Test", "StatsNoProjectiles", false, "Test: a pack's damage/ap keys change only the weapons themselves, not their projectiles, explosions and combi weapons (no copies of those).").Value;
             Follow.PackId = Config.Bind("Test", "Follow", "", "Test: pack id. The game's camera follows that pack's army through the match (every fifth look goes to its base), so screenshots show it and its models get drawn.").Value.Trim();
             Follow.Every = Config.Bind("Test", "FollowEvery", 10f, "Test: seconds between two looks of the Follow camera.").Value;
+            Ai.Phases = Config.Bind("Test", "AiPhases", true, "A pack slot's skirmish AI gets its own copy of the donor's build order (phase data, army compositions, build spots) with the pack's ids, so it compares like with like (docs/ai-ids.md). false = the AI plans in the donor's ids and the plugin translates at the hooks (the design before; for comparison runs).").Value;
+            Ai.BooksAlways = Config.Bind("Test", "AiBooks", false, "Test: a pack slot's AI books (owned units and structures by id) are filed under the donor ids too, whatever AiPhases says. With AiPhases=false they always are.").Value;
+            Whitelists.On = Config.Bind("Test", "Whitelists", true, "A pack slot's construction, production, research and upgrade whitelists (the scenario's, stock ids only) get entries for the pack's twins. false = left alone: where a scenario lists upgrades, pack slots then have none (for comparison runs).").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
             PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;
@@ -144,6 +147,7 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Units.Install(h);
             Hive.Install(h);
+            Ai.Install(h);
             Voices.Install(h);
             DonorEffects.Install(h);
             FactionList.Install(h);
@@ -238,6 +242,7 @@ namespace DoW4Factions
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
                 Units.DrainFired();
+                Ai.Drain();
                 _ms += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 _ticks++;
                 if (UnityEngine.Time.realtimeSinceStartup > _nextStatus)
@@ -245,7 +250,7 @@ namespace DoW4Factions
                     _nextStatus = UnityEngine.Time.realtimeSinceStartup + 20f;
                     Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count}, dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
-                                $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
+                                $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} phases {Ai.PhasesSwapped} plots {Ai.PlotsMapped} whitelist {Whitelists.Added} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
                                 $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}");
                     _ms = 0;
                     _lastTicks = _ticks;

@@ -308,7 +308,10 @@ namespace DoW4Factions
         static string BookDonor(KingArt.BattleLib.AI.Skirmish.Blackboard bb, string id)
         {
             if (_inBook || !Hive.Ready || id == null || bb == null) return null;
-            if (Packs.ForSlot((int)bb.BattleSlotId) == null) return null;
+            var pack = Packs.ForSlot((int)bb.BattleSlotId);
+            // only a pack whose AI still plans in donor ids needs the second entry (Ai.cs); for the others it would be a
+            // phantom unit or building in every list the AI makes from its books
+            if (pack == null || !Ai.BooksUnderDonorIds(pack)) return null;
             return Packs.ToDonor.TryGetValue(id, out var donor) && donor != id ? donor : null;
         }
 

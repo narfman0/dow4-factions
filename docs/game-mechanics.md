@@ -180,14 +180,29 @@ statistic trackers (achievements).
   So the stall belongs to Medium's settings (reserves, spending, one attack at a time), not to the SM phase data
   or the map. The match ended on its own after 9.6 min of play: VeryHard against VeryEasy is the recipe for
   AI-vs-AI tests that finish.
-- **Own build orders.** ModKit copies the donor's phase list per AI blackboard with ids remapped
-  (`AiProfiles.cs`: `CopyPhase`, sets `Blackboard._gamePhases`, reruns `SetupGameSituations` /
-  `SetupUnitSettings` / `SetupCompositionTiersConfig` / `SetupGameStateInfos`, then `SetGamePhase`). That is the
-  route to a pack's own army size, unit mix and building order (e.g. Ork-like early targets for SM-donor packs).
-  ModKit source, read by us.
-- **Not covered by our id translation:** research, building and unit upgrades (`ResearchAgent`,
-  `BuildingUpgradeAgent`, `UnitUpgradeAgent`; phase lists hold donor ids), the SM stratagem agents, Necron
-  `ResurrectionAgent` / `SteeleAgent`. Agent list: theirs (AI 1.4); our hooks: `plugin/Units.cs`.
+- **Phase advance.** `Blackboard.SetGamePhase` asks every phase object `IsGameInPhase(blackboard)`; the per-faction
+  classes (`UltraEarlyGamePhaseADM` .. `EndGamePhaseSPM`) answer from numbers only: required and target income
+  (`GetRequiredIncomeProbability`, `GetTargetIncomeProbability` over `Blackboard.GetPreTaxAndUpkeepIncomeAmount`),
+  army count and rating, and for AdeptusMechanicus the Noosphere level
+  (`NoosphereNetworkSystem.GetHighestCurrentNoosphereNetworkLevel`). No identifiers. So an AI that cannot upgrade its
+  listening posts or build generators (income) or pylons (Noosphere) stays in its first phases. Dump (ISIL), ours.
+- **Own build orders.** A phase object (`GamePhase`) holds its `GamePhaseSimulationData` in `_config` and is made per
+  blackboard by `Blackboard.SetupGamePhases` (called by `Initialize` and `Deserialize`); agents cache the phase's
+  lists and re-read them when `Blackboard.GamePhaseRevision` changes. ModKit copies the donor's phase list per AI
+  blackboard with ids remapped (`AiProfiles.cs`); this plugin does the same since batch 6 (`plugin/Ai.cs`: a copy of
+  every phase per pack, registered copies of the army compositions, the template build spots rewritten, twin keys in
+  the unit settings). That is also the route to a pack's own army size, unit mix and building order (e.g. Ork-like
+  early targets for SM-donor packs): change the numbers in the copy. Dump and ModKit source, read by us; in game:
+  pending.
+- **Identifiers in the AI.** Which id space every compare of the skirmish AI gets on a pack slot, what the earlier
+  translation hooks missed (building and unit upgrade wishes, desired structure counts, `CanStructureProduceUnit`,
+  unit settings, stratagem agents) and the id constants compiled into it: [ai-ids.md](ai-ids.md). Still open there:
+  Necron `SteeleAgent` (compares owned entities with `bdg_nec_production1_s1`).
+- **Whitelists.** A slot's `UpgradesWhitelist`, when not empty, is the complete list of upgrades registered for that
+  slot (`UpgradeSystem..ctor`); the construction, research and production lists only set a status, and an id they do
+  not name is allowed (construction logs `Could not find Whitelist entry for ...`). All shipped skirmish maps fill the
+  lists with stock ids, so a faction made of copies has no upgrades until its ids are added
+  ([ai-ids.md](ai-ids.md), `plugin/Whitelists.cs`). Dump (ISIL), ours; seen in every AI match run before batch 6.
 - **Purchase rate.** After each purchase `PurchaseScheduler._nextPurchaseCooldown` = 10, counted down once per
   `Plan()`, and `AISystem` runs one planner's `Plan()` per tick (`tick % plannerCount`), so one purchase per
   10 x number-of-AIs ticks (2.5 s with 4 AIs, 5 s with 8). Caveat: `GameConfiguration.AIUpdateTickCount` = 4 is

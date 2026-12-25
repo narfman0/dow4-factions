@@ -6,7 +6,9 @@
 Reads (whatever is there; a missing file is said, not an error):
   autoplay.log, status.json, spawns.tsv, Player.log        from dow4-mods' AutoPlay
   factions/factions.log, lockeys.tsv, imagekeys.tsv         from this plugin (Census=true)
-What it reports: result and length of the match; units the pack's slot produced per unit id; pack models drawn at
+What it reports: result and length of the match; what EVERY slot's AI built and produced, side by side (structures per kind
+with upgrade stages, production buildings, generators, research centres, units), and the plugin's AI census lines
+(phase per slot over time); units the pack's slot produced per unit id; pack models drawn at
 least once / never; buildings; voice lines per voice set and shouts without a line; texts answered and unit/building
 name keys left without one; unit card pictures served / missed; HUD sprite names of the local player's HUD; every
 <Error> class and exception type with a count; 'Battle Disposed' before the end; 'failed to find its
@@ -71,6 +73,123 @@ def find_repo(root, pid):
         if re.search(r'"id"\s*:\s*"%s"' % re.escape(pid), text):
             return os.path.dirname(os.path.dirname(pj))
     return None
+
+
+def kind_of(ident):
+    """A structure or unit id without its family and faction word: bdg_adm_listeningpost_s2 -> listeningpost_s2."""
+    m = re.match(r"(?:bdg|unit)_[a-z0-9]+_(.+)$", ident)
+    return m.group(1) if m else ident
+
+
+def ai_section(spawns, flines, plines, slots, diff, slot, pid):
+    """What each slot's AI built and produced, side by side (spawns.tsv), and what the plugin's AI census says.
+
+    spawns.tsv names the id the spawn action was created with, so a pack slot's rows carry the donor's ids: the
+    table compares kinds (the id without `bdg_<faction>_`), which are the same for a pack and its donor."""
+    md = ["", "## AI: what every slot built (side by side)"]
+    add = md.append
+    info = {int(s[0]): s for s in slots if int(s[0]) > 0}
+    struct, unit = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    for l in (spawns or "").split("\n")[1:]:
+        c = l.split("\t")
+        if len(c) < 6 or not c[3].lstrip("-").isdigit() or int(c[3]) <= 0:
+            continue
+        (unit if c[1] == "unit" else struct)[int(c[3])][c[2]] += 1
+    ids = sorted(set(struct) | set(unit) | set(info))
+    if not ids or spawns is None:
+        add("- no spawns.tsv rows of player slots: nothing to compare")
+    else:
+        def head(n):
+            s = info.get(n)
+            who = (s[1] + (" PACK " + s[4] if s[4] else "")) if s else "?"
+            return f"slot {n} {who}" + (f" {diff[str(n)]}" if str(n) in diff else "")
+
+        kinds = collections.Counter()
+        for n in ids:
+            for i, c in struct[n].items():
+                kinds[kind_of(i)] += c
+
+        def order(k):
+            m = re.match(r"(.*?)(\d*)_s(\d+)$", k)
+            return (m.group(1), m.group(2), int(m.group(3))) if m else (k, "", 0)
+
+        rows = [[f"`{k}`"] + [sum(c for i, c in struct[n].items() if kind_of(i) == k) or "" for n in ids] for k in sorted(kinds, key=order)]
+        add("Structures per slot from `spawns.tsv` (starting structures included; a kind is the id without `bdg_<faction>_`, `_s2`/`_s3` are upgrade stages):")
+        add("")
+        md.extend(table(rows, ["structure kind"] + [head(n) for n in ids]))
+        add("")
+        tot = []
+        for n in ids:
+            st = struct[n]
+            k = collections.Counter()
+            for i, c in st.items():
+                k[kind_of(i)] += c
+            up = sum(c for kk, c in k.items() if re.search(r"_s[2-9]$", kk))
+            prod = sum(c for kk, c in k.items() if re.match(r"production\d+_s1$", kk))
+            ptypes = len([kk for kk in k if re.match(r"production\d+_s1$", kk)])
+            gen = sum(c for kk, c in k.items() if kk.startswith("powergenerator"))
+            res = sum(c for kk, c in k.items() if kk.startswith("researchcenter"))
+            lp = sum(c for kk, c in k.items() if kk == "listeningpost_s1")
+            tot.append((head(n), sum(st.values()), lp, up, f"{prod} ({ptypes} kinds)", gen, res, sum(unit[n].values()), len(unit[n])))
+        md.extend(table(tot, ("slot", "structures", "listening posts", "upgrade stages (_s2+)", "production buildings", "power generators", "research centres", "units", "unit kinds")))
+        add("")
+        for n in ids:
+            if unit[n]:
+                add(f"- {head(n)} units: " + ", ".join(f"`{kind_of(i)}` x{c}" for i, c in unit[n].most_common()))
+        if slot is not None:
+            same = [n for n in ids if n != slot and n in info and slot in info and info[n][1] == info[slot][1] and not info[n][4]]
+            if same:
+                add(f"- control for the pack (same donor faction, stock AI): slot {', '.join(str(n) for n in same)}")
+            else:
+                add("- no stock slot of the pack's donor faction in this match: compare with the stock allies of the same AI level")
+    # the pack's own ids the game was asked to spawn (Player.log has no slot, but only the pack's slot uses its ids)
+    own = collections.Counter()
+    for l in plines:
+        m = re.search(r"Trying to spawn Structure with Identifier: (\S+)", l)
+        if m and f"_{pid}_" in m.group(1):
+            own[kind_of(m.group(1))] += 1
+    if own:
+        rep = [f"`{k}` x{c}" for k, c in own.most_common() if c >= 6]
+        add(f"- Player.log, structures spawned under `{pid}` ids: {sum(own.values())} of {len(own)} kinds" +
+            (f"; **the same building many times: {', '.join(rep)}** (an AI that cannot see what it owns)" if rep else "; none more than 5 times"))
+    own_units = collections.Counter()
+    for l in plines:
+        m = re.search(r"Trying to spawn Unit #\d+ with Identifier: (\S+)", l)
+        if m and f"_{pid}_" in m.group(1):
+            own_units[kind_of(m.group(1))] += 1
+    if own_units:
+        add(f"- Player.log, units spawned under `{pid}` ids: {sum(own_units.values())} of {len(own_units)} kinds (starting units and the commander included; "
+            "spawns.tsv misses units whose id is translated after its hook): " + ", ".join(f"`{k}` x{c}" for k, c in own_units.most_common()))
+    wl = [l for l in plines if "Could not find Whitelist entry for" in l]
+    wl_own = [l for l in wl if f"_{pid}_" in l]
+    add(f"- `Could not find Whitelist entry` warnings in Player.log: {len(wl)}, naming a `_{pid}_` id: **{len(wl_own)}**")
+
+    # ---- the plugin's AI lines
+    setup = [l for l in flines if re.search(r" (ai \w+: |ai: |whitelists: )", l) and " slot " not in l.split(": ", 1)[0]]
+    setup += [l for l in flines if re.search(r" ai \w+ slot \d+: (\d+ phases|build spots|planning in|stratagem agents)", l)]
+    census = collections.defaultdict(list)
+    for l in flines:
+        m = re.search(r" ai ((?:stock )?\w+) slot (\d+): phase (\S+) ?([^,]*),", l)
+        if m:
+            census[(int(m.group(2)), m.group(1))].append((clock(l), m.group(3), m.group(4).strip(), l))
+    add("")
+    add("### AI census (factions.log, `Census=true`)")
+    if not setup and not census:
+        add("- no `ai ...` lines in factions.log (a plugin before engine batch 6, or Census off)")
+        return md
+    for l in setup[:40]:
+        add(f"- `{l.strip()[:420]}`")
+    for (n, who), rows in sorted(census.items()):
+        t0 = rows[0][0]
+        steps, last = [], None
+        for t, idx, name, _l in rows:
+            if idx != last:
+                steps.append(f"{idx} {name} at {((t - t0) if t is not None and t0 is not None else 0):.0f} s")
+                last = idx
+        add(f"- slot {n} ({who}): {len(rows)} census lines; phases: " + "; ".join(steps))
+        line = rows[-1][3].strip()
+        add(f"  - last: `{line[:1500]}`")
+    return md
 
 
 def summary(run, pid, repo):
@@ -153,6 +272,9 @@ def summary(run, pid, repo):
     sim = [l for l in plines if "SimulationException" in l]
     if sim:
         add(f"- **SimulationException: {len(sim)} line(s)**, first: `{sim[0].strip()[:200]}`")
+
+    # ---- every slot's AI side by side
+    md.extend(ai_section(spawns, flines, plines, slots, diff, slot, pid))
 
     # ---- units
     add("")

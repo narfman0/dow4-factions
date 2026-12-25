@@ -76,10 +76,11 @@ namespace DoW4Factions
         }
 
         /// <summary>Game.SetupBattle prefix: find pack slots, hand them to their donor faction, swap commanders.</summary>
-        public static void SetupBattle(Game __instance, BattleSetup __4, bool __5)
+        public static void SetupBattle(Game __instance, KingArt.BattleLib.Config.ScenarioConfig __1, BattleSetup __4, bool __5)
         {
             CurrentGame = __instance;
             Packs.ClearSlots();
+            Ai.Reset();
             SpawnTest.Reset();
             Voices.Reset();
             Overlay.ReleaseAll();
@@ -156,6 +157,7 @@ namespace DoW4Factions
                         }
 
                         Packs.Assign(id, pack);
+                        Ai.Prepare(pack);
                         // showcase: no skirmish AI for the slot that is shown, so what is spawned for it stays where
                         // it is put (the AI takes every unit of its slot and walks it off, and builds)
                         if (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase))
@@ -169,6 +171,9 @@ namespace DoW4Factions
             {
                 Plugin.Note("SetupBattle hook failed: " + e);
             }
+
+            // the scenario's per-slot whitelists know stock ids only: the pack slots' twins are added (Whitelists.cs)
+            if (Packs.AnySlots) Whitelists.Apply(__1);
 
             FactionList.Disarm();
             DataDump.Run();
