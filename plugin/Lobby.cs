@@ -83,6 +83,7 @@ namespace DoW4Factions
             Ai.Reset();
             SpawnTest.Reset();
             Voices.Reset();
+            Resource.Reset();
             Overlay.ReleaseAll();
             if (__5)
             {
@@ -174,6 +175,8 @@ namespace DoW4Factions
 
             // the scenario's per-slot whitelists know stock ids only: the pack slots' twins are added (Whitelists.cs)
             if (Packs.AnySlots) Whitelists.Apply(__1);
+            // pack slots with a pack.json "resource" block: their income rule starts with the battle (Resource.cs)
+            if (Packs.AnySlots) Resource.Begin();
 
             FactionList.Disarm();
             DataDump.Run();

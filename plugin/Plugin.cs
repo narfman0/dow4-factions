@@ -53,6 +53,7 @@ namespace DoW4Factions
             Ai.Phases = Config.Bind("Test", "AiPhases", true, "A pack slot's skirmish AI gets its own copy of the donor's build order (phase data, army compositions, build spots) with the pack's ids, so it compares like with like (docs/ai-ids.md). false = the AI plans in the donor's ids and the plugin translates at the hooks (the design before; for comparison runs).").Value;
             Ai.BooksAlways = Config.Bind("Test", "AiBooks", false, "Test: a pack slot's AI books (owned units and structures by id) are filed under the donor ids too, whatever AiPhases says. With AiPhases=false they always are.").Value;
             Whitelists.On = Config.Bind("Test", "Whitelists", true, "A pack slot's construction, production, research and upgrade whitelists (the scenario's, stock ids only) get entries for the pack's twins. false = left alone: where a scenario lists upgrades, pack slots then have none (for comparison runs).").Value;
+            Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
             PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;
@@ -148,6 +149,7 @@ namespace DoW4Factions
             Units.Install(h);
             Hive.Install(h);
             Ai.Install(h);
+            Resource.Install(h);
             Voices.Install(h);
             DonorEffects.Install(h);
             FactionList.Install(h);
@@ -251,7 +253,7 @@ namespace DoW4Factions
                     Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count}, dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
                                 $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} phases {Ai.PhasesSwapped} plots {Ai.PlotsMapped} whitelist {Whitelists.Added} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
-                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}");
+                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}");
                     _ms = 0;
                     _lastTicks = _ticks;
                     // census: which pack models have been drawn so far, and the voice counters (every minute)
@@ -260,6 +262,7 @@ namespace DoW4Factions
                         foreach (var p in Packs.All)
                             if (p.Slots.Count > 0) Plugin.Note(Overlay.DrawnReport(p));
                         Voices.Report();
+                        Resource.Report();
                     }
                 }
             }

@@ -34,6 +34,9 @@ namespace DoW4Factions
         public string Subfaction;
         /// <summary>pack.json "hud": recolour of the donor's in-game HUD for this pack's player (null = donor HUD as it is).</summary>
         public HudSkin Hud;
+        /// <summary>pack.json "resource": the pack's own name and income rule for the donor's faction resource
+        /// (Resource.cs; null = the donor's resource as it is).</summary>
+        public ResourceRule Resource;
         /// <summary>pack.json "hideEffects": donor status effects never shown on this pack's models, each a
         /// StatusEffectType name ("NoosphereBuff") or an effect's own name, any case. "keepEffects" takes one back
         /// out of the plugin's per-donor default list (DonorEffects.DonorDefaults).</summary>
@@ -217,6 +220,7 @@ namespace DoW4Factions
                     p.Map.Load();
                     Units.Load(p);
                     Names.Load(p);
+                    DoW4Factions.Resource.Load(p, r);
                     Voices.Load(p);
                     All.Add(p);
                     Plugin.Note($"pack {p.Id} \"{p.Name}\": faction value {p.Value} on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Heroes.Count} commanders, " +
