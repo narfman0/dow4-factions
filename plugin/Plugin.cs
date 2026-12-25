@@ -233,6 +233,7 @@ namespace DoW4Factions
                 SpawnTest.Tick(UnityEngine.Time.deltaTime);
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
+                Units.DrainFired();
                 _ms += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 _ticks++;
                 if (UnityEngine.Time.realtimeSinceStartup > _nextStatus)

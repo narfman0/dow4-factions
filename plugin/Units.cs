@@ -61,14 +61,21 @@ namespace DoW4Factions
         /// <summary>Multipliers and combat keys of one units.json entry or stats rule; bad values are refused with a note.</summary>
         static void ReadStats(Pack p, string where, JsonElement e, Spec s)
         {
-            float F(string k, float d) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetSingle() : d;
+            void Bad(string k, string why) => Plugin.Note($"{p.Id}: units.json {where}: \"{k}\" {why}; ignored");
+            float F(string k, float d)
+            {
+                if (!e.TryGetProperty(k, out var v)) return d;
+                if (v.ValueKind == JsonValueKind.Number && v.GetSingle() > 0f) return v.GetSingle();
+                Bad(k, "must be a positive number (a multiplier)");
+                return d;
+            }
+
             s.Squad = F("squad", 1);
             s.Hp = F("hp", 1);
             s.Speed = F("speed", 1);
             s.Damage = F("damage", 1);
             s.Cost = F("cost", 1);
             s.Time = F("time", 1);
-            void Bad(string k, string why) => Plugin.Note($"{p.Id}: units.json {where}: \"{k}\" {why}; ignored");
             if (e.TryGetProperty("armor", out var a))
             {
                 if (Points(a, out var ai)) s.Armor = ai;
@@ -208,6 +215,59 @@ namespace DoW4Factions
                     Plugin.Note("could not hook tag list: " + e.Message);
                 }
             }
+
+            // Census: which projectiles pack slots really fire (proof that twins use their own copies)
+            if (Plugin.CensusOn)
+            {
+                var ps = AccessTools.TypeByName("Assets.Code.Gameplay.Projectiles.ProjectileSystem");
+                System.Reflection.MethodInfo create = null;
+                if (ps != null)
+                    foreach (var m in AccessTools.GetDeclaredMethods(ps))
+                    {
+                        var pa = m.GetParameters();
+                        if (m.Name == "CreateProjectile" && !m.IsStatic && pa.Length > 3 && pa[2].ParameterType == typeof(string) &&
+                            pa[3].ParameterType == typeof(BattleSlotId) && pa[1].ParameterType != typeof(string))
+                            create = m;
+                    }
+
+                if (create == null) Plugin.Note("census: ProjectileSystem.CreateProjectile not found, projectile fire not logged");
+                else
+                    try
+                    {
+                        h.Patch(create, prefix: new HarmonyMethod(typeof(Units), nameof(FiredPrefix)));
+                        Plugin.Note("census: hooked ProjectileSystem.CreateProjectile (first fire of each projectile by a pack slot is logged)");
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note("census: could not hook ProjectileSystem.CreateProjectile: " + e.Message);
+                    }
+            }
+        }
+
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> Fired = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
+        static readonly System.Collections.Concurrent.ConcurrentQueue<string> FiredLines = new System.Collections.Concurrent.ConcurrentQueue<string>();
+
+        /// <summary>Census: the first time a pack slot fires each projectile id (copy `prj_...` or donor `prjctl_...`).</summary>
+        public static void FiredPrefix(string __2, BattleSlotId __3, string __12)
+        {
+            try
+            {
+                if (__2 == null || !Hive.Ready) return;
+                var pack = Packs.ForSlot((int)__3);
+                if (pack == null) return;
+                if (Fired.TryAdd(pack.Id + " " + __2, 1))
+                    FiredLines.Enqueue($"census fire: slot {(int)__3} ({pack.Id}) fired projectile {__2} from weapon {__12 ?? "?"}" +
+                                       (__2.StartsWith("prj" + pack.Infix, StringComparison.Ordinal) ? " (the twin's own copy)" : " (a donor projectile)"));
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>Main thread: write the census fire lines queued by <see cref="FiredPrefix"/>.</summary>
+        internal static void DrainFired()
+        {
+            while (FiredLines.TryDequeue(out var l)) Plugin.Note(l);
         }
 
         static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix)
@@ -246,7 +306,6 @@ namespace DoW4Factions
             public int K, P;
             public readonly Dictionary<IntPtr, ProjectileData> Projectiles = new Dictionary<IntPtr, ProjectileData>();
             public readonly Dictionary<IntPtr, AdaptiveProjectileData> Adaptive = new Dictionary<IntPtr, AdaptiveProjectileData>();
-            public readonly Dictionary<string, string> Explosions = new Dictionary<string, string>(StringComparer.Ordinal);
             public readonly Dictionary<IntPtr, WeaponSharedData> Combi = new Dictionary<IntPtr, WeaponSharedData>();
             public readonly List<string> Log = new List<string>();
             public bool DamageOn => Math.Abs(Spec.Damage - 1f) >= 0.001f;
@@ -387,7 +446,8 @@ namespace DoW4Factions
             }
 
             Plugin.Note($"unit {spec.Id} from {spec.Donor}: models {before} -> {after}, speed {speed0:0.0} -> {speed1:0.0}, weapons cloned {c.K}");
-            Plugin.Note($"stats {spec.Id} from {spec.Donor}: " + (log.Count == 0 ? "no change" : string.Join("; ", log)));
+            // the stats line waits for the structure twins: their build options carry this unit's price and build time
+            PendingStats[spec.Id] = (spec, log);
             if (spec.Armor != 0 || spec.Invuln.HasValue || spec.Melee.HasValue || spec.Tag != null || spec.Concealed.HasValue || Math.Abs(spec.Aoc - 1f) >= 0.001f)
                 Expect[spec.Id] = $"armor {s._armor} invuln {s._invulnerabilitySave:0.##} melee {s.IsMeleeSpecialist}" +
                                   (spec.Tag != null ? " tag " + spec.Tag : "") + (spec.Concealed.HasValue ? $" concealed {spec.Concealed.Value:0.#}" : "") +
@@ -395,6 +455,172 @@ namespace DoW4Factions
         }
 
         static readonly HashSet<string> Probed = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Twin unit id -> its spec and stats change list, until <see cref="FlushStats"/> writes the line.</summary>
+        static readonly Dictionary<string, (Spec spec, List<string> log)> PendingStats = new Dictionary<string, (Spec, List<string>)>(StringComparer.Ordinal);
+        /// <summary>Twin unit id -> build option notes ("price ...", "build time ...") with how many options got each.</summary>
+        static readonly Dictionary<string, Dictionary<string, int>> OptionNotes = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
+        /// <summary>Build option simulation objects already priced (one object may be listed twice).</summary>
+        static readonly HashSet<IntPtr> Priced = new HashSet<IntPtr>();
+        internal static int OptionsPriced;
+
+        /// <summary>First priced unit build option per twin, read back through the game's getters after registration.</summary>
+        static readonly List<(string twin, string building, UnitBuildOptionSimulationData sim)> ReadBack = new List<(string, string, UnitBuildOptionSimulationData)>();
+
+        /// <summary>Hive.Prepare after registration: what the game's own BuildCost / BuildTime getters (overrides included) give.</summary>
+        internal static void ReadBackPrices()
+        {
+            foreach (var (twin, building, sim) in ReadBack)
+            {
+                try
+                {
+                    Plugin.Note($"price read back {twin} in {building}: {Cost(sim.BuildCost)}, build time {sim.BuildTime:0.##} s");
+                    sim._cachedCombinedBuildCost = null; // the getter caches; let the battle evaluate it itself
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"price read back {twin}: failed: {e.Message}");
+                }
+            }
+
+            ReadBack.Clear();
+        }
+
+        /// <summary>Hive.Prepare after the structure twins: one `stats` line per twin, build option price and time included.</summary>
+        internal static void FlushStats()
+        {
+            foreach (var kv in PendingStats)
+            {
+                var (spec, log) = kv.Value;
+                bool wanted = Math.Abs(spec.Cost - 1f) >= 0.001f || Math.Abs(spec.Time - 1f) >= 0.001f;
+                if (OptionNotes.TryGetValue(kv.Key, out var notes))
+                    foreach (var n in notes)
+                        log.Add(n.Value > 1 ? $"{n.Key} ({n.Value} build options)" : n.Key);
+                else if (wanted) log.Add($"cost x{spec.Cost:0.##} time x{spec.Time:0.##}: no build option of a pack building makes this unit");
+                Plugin.Note($"stats {spec.Id} from {spec.Donor}: " + (log.Count == 0 ? "no change" : string.Join("; ", log)));
+            }
+
+            PendingStats.Clear();
+            OptionNotes.Clear();
+        }
+
+        static void Note(string unit, string what)
+        {
+            if (what == null) return;
+            if (!OptionNotes.TryGetValue(unit, out var d)) OptionNotes[unit] = d = new Dictionary<string, int>(StringComparer.Ordinal);
+            d[what] = d.TryGetValue(what, out var n) ? n + 1 : 1;
+        }
+
+        static string Cost(ResourceCost[] cost)
+        {
+            if (cost == null || cost.Length == 0) return "free";
+            var parts = new List<string>();
+            foreach (var r in cost) parts.Add($"{r.Amount:0.##} {r.TypeOfResource}");
+            return string.Join(" + ", parts);
+        }
+
+        /// <summary>Spec of the pack twin a build option names (its UnitData field is the twin after the Hive rewrite).</summary>
+        static Spec SpecForOption(Pack pack, UnitData unit, string simId, out string twin)
+        {
+            twin = unit != null ? unit._identifier : simId;
+            if (twin == null || !Packs.ToDonor.TryGetValue(twin, out var donor) || !pack.ToTwin.TryGetValue(donor, out var t) || t != twin) return null;
+            var spec = pack.SpecForDonor(donor);
+            if (spec == null || (Math.Abs(spec.Cost - 1f) < 0.001f && Math.Abs(spec.Time - 1f) < 0.001f)) return null;
+            return spec;
+        }
+
+        /// <summary>Purchase price (`_buildCost` + `OVERRIDE_KEY_ResourceCost`, every resource, whole numbers) and build time
+        /// (`_buildTime` + `OVERRIDE_KEY_Duration`) of one unit or reserve build option.</summary>
+        static void Price(Spec spec, string twin, SkirmishOverrideCollection o, ref ResourceCost[] cost, ref float time, ref ResourceCost[] cached)
+        {
+            if (Math.Abs(spec.Cost - 1f) >= 0.001f)
+            {
+                string ov = null;
+                if (o != null && o.TryGetResourceCostsOverride("OVERRIDE_KEY_ResourceCost", out var oc) && oc != null)
+                {
+                    var n = ScaleCost(oc, spec.Cost);
+                    o.SetResourceCostsOverride("OVERRIDE_KEY_ResourceCost", n);
+                    ov = $" (override {Cost(oc)} -> {Cost(n)})";
+                }
+
+                var c0 = cost;
+                cost = ScaleCost(c0, spec.Cost);
+                cached = null;
+                Note(twin, $"price {Cost(c0)} -> {Cost(cost)}{ov}");
+            }
+
+            if (Math.Abs(spec.Time - 1f) >= 0.001f)
+                Note(twin, ScaleF(o, "OVERRIDE_KEY_Duration", "build time", ref time, spec.Time));
+        }
+
+        /// <summary>
+        /// Structure twin: purchase price and build time of every pack unit it builds (units.json `cost` / `time`), in the
+        /// clone's own build option objects (never the donor's). Runs after the Hive rewrite, before registration.
+        /// </summary>
+        internal static void ScaleBuildOptions(Pack pack, StructureData src, StructureData s)
+        {
+            if (s?.UnitySystemData == null) return;
+            var donor = new HashSet<IntPtr>();
+            foreach (var b in Find<UnitBuildOptionData>(src?.UnitySystemData))
+                if (b.SimulationData != null)
+                    donor.Add(b.SimulationData.Pointer);
+            foreach (var b in Find<ReserveBuildOptionData>(src?.UnitySystemData))
+                if (b.SimulationData != null)
+                    donor.Add(b.SimulationData.Pointer);
+            foreach (var b in Find<UnitRestorationOptionData>(src?.UnitySystemData))
+                if (b.SimulationData != null)
+                    donor.Add(b.SimulationData.Pointer);
+
+            foreach (var b in Find<UnitBuildOptionData>(s.UnitySystemData))
+            {
+                var sim = b.SimulationData;
+                if (sim == null) continue;
+                var spec = SpecForOption(pack, b.Unit, sim.UnitIdentifier, out var twin);
+                if (spec == null) continue;
+                if (donor.Contains(sim.Pointer))
+                {
+                    Note(twin, $"build option in {s._identifier} shared with the donor: price and time left");
+                    continue;
+                }
+
+                if (!Priced.Add(sim.Pointer)) continue;
+                ResourceCost[] cost = sim._buildCost, cached = sim._cachedCombinedBuildCost;
+                float time = sim._buildTime;
+                Price(spec, twin, sim._skirmishOverrides, ref cost, ref time, ref cached);
+                sim._buildCost = cost;
+                sim._buildTime = time;
+                sim._cachedCombinedBuildCost = cached;
+                if (!ReadBack.Exists(x => x.twin == twin)) ReadBack.Add((twin, s._identifier, sim));
+                OptionsPriced++;
+            }
+
+            foreach (var b in Find<ReserveBuildOptionData>(s.UnitySystemData))
+            {
+                var sim = b.SimulationData;
+                if (sim == null) continue;
+                var spec = SpecForOption(pack, b.ReserveUnit, sim.UnitIdentifier, out var twin);
+                if (spec == null || donor.Contains(sim.Pointer) || !Priced.Add(sim.Pointer)) continue;
+                ResourceCost[] cost = sim._buildCost, cached = sim._cachedCombinedBuildCost;
+                float time = sim._buildTime;
+                Price(spec, twin, sim._skirmishOverrides, ref cost, ref time, ref cached);
+                sim._buildCost = cost;
+                sim._buildTime = time;
+                sim._cachedCombinedBuildCost = cached;
+                OptionsPriced++;
+            }
+
+            foreach (var b in Find<UnitRestorationOptionData>(s.UnitySystemData))
+            {
+                var sim = b.SimulationData;
+                if (sim == null) continue;
+                var spec = SpecForOption(pack, b.Unit, sim.UnitIdentifier, out var twin);
+                if (spec == null || Math.Abs(spec.Time - 1f) < 0.001f || donor.Contains(sim.Pointer) || !Priced.Add(sim.Pointer)) continue;
+                float t = sim.RestorationTime;
+                Note(twin, ScaleF(null, null, "restoration time", ref t, spec.Time));
+                sim.RestorationTime = t;
+                OptionsPriced++;
+            }
+        }
 
         /// <summary>
         /// Census: for the first puppet of a twin that got combat keys, what the live simulation holds — the unit's damage
@@ -545,62 +771,68 @@ namespace DoW4Factions
                 g.ArmorPenetration = ap;
             }
 
+            // The link to a projectile, adaptive projectile or combi weapon is the object field on the weapon asset
+            // (WeaponSharedData.Projectile / AdaptiveProjectile / AttachedCombiWeaponSharedData). Register() runs
+            // WeaponSharedData.ModifySimulationData, which writes the simulation's ProjectileIdentifier /
+            // AdaptiveProjectileIdentifier / AttachedCombiWeaponSimulationDataIdentifier from those fields' _identifier;
+            // until then a copy's simulation strings are empty. So: swap the object fields, register, then read back.
             var ss = g.SimulationData;
             bool ownSim = ss != null && (ws.SimulationData == null || ss.Pointer != ws.SimulationData.Pointer);
+            ProjectileData p1 = null;
+            AdaptiveProjectileData a1 = null;
+            WeaponSharedData w1 = null;
             if (!NoProjectiles && ownSim)
             {
                 var p0 = g.Projectile;
                 if (p0 != null)
                 {
-                    var p1 = CloneProjectile(c, p0);
-                    if (p1.Pointer != p0.Pointer)
-                    {
-                        g.Projectile = p1;
-                        if (ss.ProjectileIdentifier == p0._identifier)
-                        {
-                            ss.ProjectileIdentifier = p1._identifier;
-                            parts.Add("projectile " + p1._identifier);
-                        }
-                        else parts.Add($"projectile id '{ss.ProjectileIdentifier}' is not {p0._identifier}: left");
-                    }
+                    p1 = CloneProjectile(c, p0);
+                    if (p1.Pointer != p0.Pointer) g.Projectile = p1;
+                    else p1 = null;
                 }
 
                 var a0 = g.AdaptiveProjectile;
                 if (a0 != null)
                 {
-                    var a1 = CloneAdaptive(c, a0);
-                    if (a1.Pointer != a0.Pointer)
-                    {
-                        g.AdaptiveProjectile = a1;
-                        if (ss.AdaptiveProjectileIdentifier == a0._identifier)
-                        {
-                            ss.AdaptiveProjectileIdentifier = a1._identifier;
-                            parts.Add("adaptive projectile " + a1._identifier);
-                        }
-                        else parts.Add($"adaptive projectile id '{ss.AdaptiveProjectileIdentifier}' is not {a0._identifier}: left");
-                    }
+                    a1 = CloneAdaptive(c, a0);
+                    if (a1.Pointer != a0.Pointer) g.AdaptiveProjectile = a1;
+                    else a1 = null;
                 }
 
                 var w0 = g.AttachedCombiWeaponSharedData;
                 if (w0 != null && depth == 0)
                 {
-                    if (!c.Combi.TryGetValue(w0.Pointer, out var w1))
+                    if (!c.Combi.TryGetValue(w0.Pointer, out w1))
                         c.Combi[w0.Pointer] = w1 = CloneShared(c, w0, c.Name("wpc"), 1);
                     g.AttachedCombiWeaponSharedData = w1;
-                    if (ss.AttachedCombiWeaponSimulationDataIdentifier == w0._identifier)
-                    {
-                        ss.AttachedCombiWeaponSimulationDataIdentifier = w1._identifier;
-                        parts.Add("combi " + w1._identifier);
-                    }
-                    else parts.Add($"combi id '{ss.AttachedCombiWeaponSimulationDataIdentifier}' is not {w0._identifier}: left");
                 }
             }
             else if (!ownSim) parts.Add("simulation data shared with the donor: projectiles left");
 
             g.Register();
+            var sr = g.SimulationData;
+            if (p1 != null) parts.Add(Linked("projectile", p1._identifier, sr?.ProjectileIdentifier));
+            if (a1 != null) parts.Add(Linked("adaptive projectile", a1._identifier, sr?.AdaptiveProjectileIdentifier));
+            if (w1 != null) parts.Add(Linked("combi", w1._identifier, sr?.AttachedCombiWeaponSimulationDataIdentifier));
             c.Log.Add($"{name} ({ws._identifier}): " + (parts.Count == 0 ? "no change" : string.Join(", ", parts)));
             return g;
         }
+
+        /// <summary>What a registered weapon's simulation names against the copy it should name.</summary>
+        static string Linked(string what, string copy, string simId)
+        {
+            if (simId == copy)
+            {
+                LinksOk++;
+                return $"{what} {copy} linked";
+            }
+
+            LinksBad++;
+            return $"{what} {copy} NOT linked (simulation names '{simId}')";
+        }
+
+        /// <summary>Weapon -> copy links read back after registration (factions.log `projectile links` line).</summary>
+        internal static int LinksOk, LinksBad;
 
         static ProjectileData CloneProjectile(Ctx c, ProjectileData p)
         {
@@ -632,74 +864,31 @@ namespace DoW4Factions
                 s._armorPenetration = ap;
             }
 
-            var ex = s.ExplosionIdentifier;
-            if (!string.IsNullOrEmpty(ex))
-            {
-                var ex1 = CloneExplosion(c, ex);
-                if (ex1 != ex)
-                {
-                    s.ExplosionIdentifier = ex1;
-                    parts.Add("explosion " + ex1);
-                }
-            }
-
+            // the explosion is not ours to copy: ProjectileData.ModifySimulationData (run by Register) builds a fresh
+            // ExplosionData "aoe_<projectile id>" from this projectile's simulation numbers (CreateExplosionData,
+            // TransferSkirmishOverridesToExplosionData) and names it in ExplosionIdentifier
             q.Register();
-            c.Log.Add($"{q._identifier} ({p._identifier}): " + (parts.Count == 0 ? "no change" : string.Join(", ", parts)));
+            var s2 = q.SimulationData ?? s;
+            var ex = s2.ExplosionIdentifier;
+            if (string.IsNullOrEmpty(ex)) parts.Add("no explosion");
+            else if (ExplosionData.TryGetData(ex, out var e) && e?.SimulationData != null)
+                parts.Add($"explosion {ex} impact {e.SimulationData._impactDamage:0.##} blast {e.SimulationData._blastDamage:0.##} ap {e.SimulationData._armorPenetration}");
+            else parts.Add($"explosion {ex} not registered");
+            var kinds = SystemKinds(q.UnitySystemData);
+            if (kinds != null) parts.Add("system data " + kinds);
+            c.Log.Add($"{q._identifier} ({p._identifier}): " + string.Join(", ", parts));
             return c.Projectiles[p.Pointer] = q;
         }
 
-        static string CloneExplosion(Ctx c, string id)
+        /// <summary>Class names of a system data list (what else a projectile carries that the damage keys may not reach).</summary>
+        static string SystemKinds(SystemDataList list)
         {
-            if (c.Explosions.TryGetValue(id, out var done)) return done;
-            c.Explosions[id] = id;
-            if (!ExplosionData.TryGetData(id, out var e) || e == null)
-            {
-                c.Log.Add($"explosion {id}: not found, left");
-                return id;
-            }
-
-            var q = U.Instantiate(e);
-            var s = q.SimulationData;
-            if (s == null || e.SimulationData == null || s.Pointer == e.SimulationData.Pointer)
-            {
-                c.Log.Add($"explosion {id}: simulation data shared, not scaled");
-                return id;
-            }
-
-            q.name = q._identifier = c.Name("exp");
-            var parts = new List<string>();
-            float mult = c.DamageOn ? c.Spec.Damage : 1f;
-            {
-                var o = s._skirmishOverrides;
-                float i = s._impactDamage, b = s._blastDamage;
-                int ap = s._armorPenetration;
-                Add(parts, ScaleF(o, "OVERRIDE_KEY_ImpactDamage", "impact", ref i, mult));
-                Add(parts, ScaleF(o, "OVERRIDE_KEY_BlastDamage", "blast", ref b, mult));
-                if (c.Spec.Ap != 0) Add(parts, AddI(o, "OVERRIDE_KEY_ArmorPenetration", "ap", ref ap, c.Spec.Ap, 0, 99));
-                s._impactDamage = i;
-                s._blastDamage = b;
-                s._armorPenetration = ap;
-            }
-
-            var a = s.AreaOfEffect;
-            var srcA = e.SimulationData.AreaOfEffect;
-            if (a != null && (srcA == null || a.Pointer != srcA.Pointer))
-            {
-                var o = a._skirmishOverrides;
-                float i = a._impactDamage, b = a._blastDamage;
-                int ap = a._armorPenetration;
-                Add(parts, ScaleF(o, "OVERRIDE_KEY_ImpactDamage", "area impact", ref i, mult));
-                Add(parts, ScaleF(o, "OVERRIDE_KEY_BlastDamage", "area blast", ref b, mult));
-                if (c.Spec.Ap != 0) Add(parts, AddI(o, "OVERRIDE_KEY_ArmorPenetration", "area ap", ref ap, c.Spec.Ap, 0, 99));
-                a._impactDamage = i;
-                a._blastDamage = b;
-                a._armorPenetration = ap;
-            }
-            else if (a != null) parts.Add("area effect shared: left");
-
-            q.Register();
-            c.Log.Add($"{q._identifier} ({id}): " + (parts.Count == 0 ? "no change" : string.Join(", ", parts)));
-            return c.Explosions[id] = q._identifier;
+            if (list == null || list._list == null || list._list.Count == 0) return null;
+            var names = new List<string>();
+            foreach (var item in list._list)
+                if (item != null)
+                    names.Add(item.TryCast<Il2CppSystem.Object>()?.GetIl2CppType().Name ?? "?");
+            return names.Count == 0 ? null : string.Join("/", names);
         }
 
         static AdaptiveProjectileData CloneAdaptive(Ctx c, AdaptiveProjectileData a)
@@ -733,7 +922,36 @@ namespace DoW4Factions
                     }
 
             q.Register();
-            c.Log.Add($"{q._identifier} ({a._identifier}): {n} projectiles swapped");
+            // AdaptiveProjectileData.ModifySimulationData fills the simulation's projectile objects from the fields above
+            int linked = 0, total = 0;
+            try
+            {
+                var mine = new HashSet<IntPtr>();
+                foreach (var kv in c.Projectiles)
+                    if (kv.Value?.SimulationData != null && kv.Value.Pointer != kv.Key)
+                        mine.Add(kv.Value.SimulationData.Pointer);
+                var sim = q.SimulationData;
+                void Count(ProjectileSimulationData ps)
+                {
+                    if (ps == null) return;
+                    total++;
+                    if (mine.Contains(ps.Pointer)) linked++;
+                }
+
+                Count(sim?.DefaultProjectile);
+                if (sim?.ProjectilesByTargetSize != null)
+                    foreach (var kv in sim.ProjectilesByTargetSize)
+                        Count(kv.Value);
+                if (sim?.ProjectilesByTargetTag != null)
+                    foreach (var kv in sim.ProjectilesByTargetTag)
+                        Count(kv.Value);
+            }
+            catch (Exception e)
+            {
+                c.Log.Add($"{q._identifier}: read back failed: {e.Message}");
+            }
+
+            c.Log.Add($"{q._identifier} ({a._identifier}): {n} projectiles swapped, {linked} of {total} in its simulation are copies");
             return c.Adaptive[a.Pointer] = q;
         }
 
