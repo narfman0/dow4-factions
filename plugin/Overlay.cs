@@ -1421,7 +1421,8 @@ namespace DoW4Factions
             // showcase: the tour has to go on when nothing is drawn (a camera sent to an empty place sees no model:
             // returning here left it standing there for the rest of the run)
             bool show = Gallery && SpawnTest.ShowcaseOn;
-            if (Plugin.PhotoEvery <= 0f || (Instances.Count == 0 && !show)) return;
+            // (not before the first model of the battle: PhotoFirst counts from there, as it always did)
+            if (Plugin.PhotoEvery <= 0f || (Instances.Count == 0 && (!show || _nextPhoto < 0f))) return;
             if (_nextPhoto < 0f) _nextPhoto = _now + Plugin.PhotoFirst;
             if (_now < _nextPhoto || _photoN >= Plugin.PhotoMax) return;
             // showcase: a model is photographed as soon as it is ready, not on the next beat of a slow clock
@@ -1490,7 +1491,7 @@ namespace DoW4Factions
                 if (best != null && !settling) SpawnTest.Tour(_now);
             }
 
-            if (Gallery && best == null && _now > _galleryDump)
+            if (Gallery && best == null && Instances.Count > 0 && _now > _galleryDump)
             {
                 _galleryDump = _now + 15f;
                 var seen = new HashSet<string>();
