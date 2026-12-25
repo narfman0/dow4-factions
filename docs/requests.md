@@ -28,6 +28,24 @@ Status is what the code does; "not run" means it compiles and its logic is check
 
 (12 is this file.)
 
+## Batch 3 (branch `engine`)
+
+From a review of DoW-study (MIT, `NewbornAI/DoW-study` `notes/hidden-bonuses.md`, `faction-mechanics.md`) checked
+against our Patch 2 Cpp2IL dump. All in c08933d; selftest additions landed in 7731c7f (swept into another
+session's commit in the same worktree).
+
+| # | Request | Status | Commit |
+|---|---|---|---|
+| 1 | `damage` scaled only `WeaponSharedData.Damage`: also `AreaBlastDamage` (+ `OVERRIDE_KEY_BlastDamage`), `DamagePerSec` (+ `DamageDecreasePerSec`; the dump has no separate per-minute number, `DamagePerMinute` is a flag), the weapon's projectile (`_impactDamage`/`_blastDamage` + `OVERRIDE_KEY_ImpactDamage`/`_BlastDamage`), the explosion it names by `ExplosionIdentifier` (own values and its `AreaOfEffect`), adaptive projectile sets and the combi weapon; shared assets are copied per twin, only when `damage` != 1 or `ap` != 0, and the weapon's simulation ids (`ProjectileIdentifier`, `AdaptiveProjectileIdentifier`, `AttachedCombiWeaponSimulationDataIdentifier`) are pointed at the copies (only when they named the donor asset; otherwise the stats line says so). `StatsNoProjectiles=true` turns the copies off | done, not run in the game | c08933d |
+| 2 | AI rating of twins | done, not run in the game: `_rating`, `OVERRIDE_KEY_Rating` and `RatingForSkirmish` (when >= 0) x squad ratio x sqrt(hp x damage); reasoning in the README | c08933d |
+| 3 | units.json combat keys `armor` (+points, 0-10, `_armor` + `OVERRIDE_KEY_Armor`), `invuln` (`_invulnerabilitySave` + override), `ap` (+points on weapons, projectiles, explosions), `melee` (`IsMeleeSpecialist`), `tag` (`CombatSimulationData.Tag`), `concealed` (`CombatSimulationData.ConcealedRange`), `aoc` (`_armourOfContempt` of models/vehicles + override, `ArmorOfContemptMultiplierPerModelKill`, 0 clears `GainArmorOfContemptPerKill`); absent keys change nothing | done, not run in the game | c08933d |
+| 4 | Proof in one run: a `stats <unit>` line per twin with every changed field old->new (weapons, projectiles, explosions, rating included); with `Census` a `combat <unit>` line per twin with combat keys, read from the live `DamageModel` (tag, size, armour, melee, invulnerable save, Armour of Contempt, visibility stats, concealed/invisible range, max health) and the registered unit data | done, not run in the game | c08933d |
+| 5 | `tools/pack_check.py` section 6 (types, ranges, tag names, unknown keys, ids) and selftest cases | done; every current pack's `units.json` reports 0 problems | c08933d, 7731c7f |
+| 6 | README section "Unit numbers" with the combat math | done | committed with this table |
+
+Found on the way, not changed: unit `cost` scales only requisition upkeep and unit `time` is read but applied
+nowhere; the price and build time of a unit live in its build option data, which the plugin leaves at the donor's.
+
 ## Open
 
 | Request | Note |
