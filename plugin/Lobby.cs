@@ -81,6 +81,7 @@ namespace DoW4Factions
             CurrentGame = __instance;
             Packs.ClearSlots();
             Ai.Reset();
+            Hive.ResetLookups();
             SpawnTest.Reset();
             Voices.Reset();
             Overlay.ReleaseAll();

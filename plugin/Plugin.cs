@@ -52,6 +52,8 @@ namespace DoW4Factions
             Follow.Every = Config.Bind("Test", "FollowEvery", 10f, "Test: seconds between two looks of the Follow camera.").Value;
             Ai.Phases = Config.Bind("Test", "AiPhases", true, "A pack slot's skirmish AI gets its own copy of the donor's build order (phase data, army compositions, build spots) with the pack's ids, so it compares like with like (docs/ai-ids.md). false = the AI plans in the donor's ids and the plugin translates at the hooks (the design before; for comparison runs).").Value;
             Ai.BooksAlways = Config.Bind("Test", "AiBooks", false, "Test: a pack slot's AI books (owned units and structures by id) are filed under the donor ids too, whatever AiPhases says. With AiPhases=false they always are.").Value;
+            Hive.Lookups = Config.Bind("Test", "SlotLookups", "construction", "Which of the game's lookups by identifier for a slot turn a donor id into the pack slot's own id: construction = the construction option lookups (what the skirmish AI's building agents ask), all = every hooked lookup (construction, production, upgrade, research, stratagem systems), off = none (the plugin before batch 7: the hooks were there but never changed an argument).").Value.Trim().ToLowerInvariant();
+            Ai.Confirm = Config.Bind("Test", "AiBuildConfirm", true, "A pack slot's build scheduler is told about a spawned building under the donor's id as well as the pack's (it confirms a build request by comparing the building's id with its construction option's). false = as before batch 7.").Value;
             Whitelists.On = Config.Bind("Test", "Whitelists", true, "A pack slot's construction, production, research and upgrade whitelists (the scenario's, stock ids only) get entries for the pack's twins. false = left alone: where a scenario lists upgrades, pack slots then have none (for comparison runs).").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
@@ -260,6 +262,7 @@ namespace DoW4Factions
                         foreach (var p in Packs.All)
                             if (p.Slots.Count > 0) Plugin.Note(Overlay.DrawnReport(p));
                         Voices.Report();
+                        if (Hive.Ready) Plugin.Note(Hive.LookupReport());
                     }
                 }
             }

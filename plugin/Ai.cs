@@ -34,7 +34,9 @@ namespace DoW4Factions
     {
         internal const int Undecided = 0, Twin = 1, DonorIds = 2;
         internal static bool Phases = true, BooksAlways;
-        internal static int PhasesSwapped, PlotsMapped, Purchases, Heals;
+        /// <summary>[Test] AiBuildConfirm: true = the fix.</summary>
+        internal static bool Confirm = true;
+        internal static int PhasesSwapped, PlotsMapped, Purchases, Heals, SitesSeen, SitesAsAsked, SitesOtherId, SitesUnmatched;
 
         const string Relay = "bdg_adm_pylon_s1", Stele = "bdg_nec_production1_s1";
 
@@ -67,6 +69,7 @@ namespace DoW4Factions
         /// <summary>Game.SetupBattle prefix: a new battle, new AI objects.</summary>
         internal static void Reset()
         {
+            SitesSeen = SitesAsAsked = SitesOtherId = SitesUnmatched = 0;
             SchedulersDone.Clear();
             PlannersDone.Clear();
             NextCensus.Clear();
@@ -85,9 +88,18 @@ namespace DoW4Factions
             Pre(h, AccessTools.Method(typeof(SteeleAgent), "WantToBuild"), nameof(WantStele));
             Pre(h, AccessTools.Method(typeof(TemplateStructureSolver), "QueryLegalStatus"), nameof(LegalStatus));
             if (Plugin.CensusOn) Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "ExecuteBestPurchase"), nameof(Purchase));
+            if (Confirm || Plugin.CensusOn)
+            {
+                Pre(h, AccessTools.Method(typeof(ConstructionScheduler), "HandleStructureSpawned"), nameof(SiteSpawning));
+                Post(h, AccessTools.Method(typeof(ConstructionScheduler), "HandleStructureSpawned"), nameof(SiteSpawned));
+            }
+
             Plugin.Note($"ai: pack slots plan in {(Phases ? "their own ids (remapped phase data; AiPhases=false = the donor's ids)" : "the donor's ids (AiPhases=false)")}" +
                         $"{(BooksAlways ? ", books filed under donor ids too (AiBooks)" : "")}");
         }
+
+        /// <summary>Does this pack's AI hold donor ids in its phase data (the fallback mode)?</summary>
+        internal static bool DonorMode(Pack pack) => !Phases || pack.AiMode != Twin;
 
         static void Pre(Harmony h, MethodBase m, string name) => Patch(h, m, name, true);
         static void Post(Harmony h, MethodBase m, string name) => Patch(h, m, name, false);
@@ -621,6 +633,162 @@ namespace DoW4Factions
             }
         }
 
+        // ---- the build scheduler and the upgrade agents (batch 7) ----
+
+        static readonly string[] RequestStates = { "Unconfirmed", "Pending", "InProgress", "Fulfilled" };
+        [ThreadStatic] static bool _inSite;
+        [ThreadStatic] static int _siteBefore;
+
+        /// <summary>
+        /// ConstructionScheduler._requests (0x18) is a List of 48-byte ConstructionRequest structs (option id 0x4, placed
+        /// structure entity 0x20, state 0x24, removed ticks 0x28): read straight from the list's array, the interop
+        /// layer hands such structs out boxed. Returns per request (option id, entity, state).
+        /// </summary>
+        static List<(int option, int entity, int state)> Requests(ConstructionScheduler s)
+        {
+            var r = new List<(int, int, int)>();
+            if (s == null || s.Pointer == IntPtr.Zero) return r;
+            var list = System.Runtime.InteropServices.Marshal.ReadIntPtr(s.Pointer, 0x18);
+            if (list == IntPtr.Zero) return r;
+            var items = System.Runtime.InteropServices.Marshal.ReadIntPtr(list, 0x10);
+            int n = System.Runtime.InteropServices.Marshal.ReadInt32(list, 0x18);
+            if (items == IntPtr.Zero || n <= 0 || n > 4096) return r;
+            long cap = System.Runtime.InteropServices.Marshal.ReadInt64(items, 0x18);
+            if (n > cap) return r;
+            for (int i = 0; i < n; i++)
+            {
+                int o = 0x20 + i * 48;
+                r.Add((System.Runtime.InteropServices.Marshal.ReadInt32(items, o + 0x4), System.Runtime.InteropServices.Marshal.ReadInt32(items, o + 0x20),
+                    System.Runtime.InteropServices.Marshal.ReadInt32(items, o + 0x24)));
+            }
+
+            return r;
+        }
+
+        static int Placed(ConstructionScheduler s, int entity)
+        {
+            int n = 0;
+            foreach (var q in Requests(s))
+                if (q.entity == entity && q.state >= 2) n++;
+            return n;
+        }
+
+        public static void SiteSpawning(ConstructionScheduler __instance, KingArt.BattleLib.Messages.Public.StructureSpawnedMessage __0)
+        {
+            try
+            {
+                if (_inSite || !Hive.Ready || __0 == null) return;
+                var bb = __instance._blackboard;
+                if (bb == null || (int)__0.BattleSlotId != (int)bb.BattleSlotId || Packs.ForSlot((int)bb.BattleSlotId) == null) return;
+                _siteBefore = Placed(__instance, __0.EntityId);
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>
+        /// ConstructionScheduler.HandleStructureSpawned confirms a build request (Pending -> InProgress, so the builders
+        /// are kept on it) when the spawned structure's identifier equals the StructureIdentifier of the request's
+        /// construction option and the position matches. On a pack slot the structure is the twin; the option is the
+        /// donor's whenever the AI got it by a donor id. So the spawn is announced a second time under the other id.
+        /// </summary>
+        public static void SiteSpawned(ConstructionScheduler __instance, KingArt.BattleLib.Messages.Public.StructureSpawnedMessage __0)
+        {
+            try
+            {
+                if (_inSite || !Hive.Ready || __0 == null) return;
+                var bb = __instance._blackboard;
+                if (bb == null) return;
+                int slot = (int)bb.BattleSlotId;
+                if ((int)__0.BattleSlotId != slot) return;
+                var pack = Packs.ForSlot(slot);
+                if (pack == null) return;
+                var id = __0.Identifier;
+                if (id == null) return;
+                int entity = __0.EntityId;
+                int pending = 0;
+                foreach (var q in Requests(__instance))
+                    if (q.state == 1 || q.state == 0) pending++;
+                string how;
+                if (Placed(__instance, entity) > _siteBefore)
+                {
+                    SitesAsAsked++;
+                    how = "confirmed a build request";
+                }
+                else
+                {
+                    string other = Packs.ToDonor.TryGetValue(id, out var d) ? d : pack.ToTwin.TryGetValue(id, out var t) ? t : null;
+                    if (!Confirm || other == null || other == id)
+                    {
+                        if (pending > 0) SitesUnmatched++;
+                        how = $"no build request confirmed ({pending} waiting)" + (Confirm ? "" : ", AiBuildConfirm=false");
+                    }
+                    else
+                    {
+                        _inSite = true;
+                        try
+                        {
+                            __0.Identifier = other;
+                            __instance.HandleStructureSpawned(__0);
+                        }
+                        finally
+                        {
+                            __0.Identifier = id;
+                            _inSite = false;
+                        }
+
+                        if (Placed(__instance, entity) > _siteBefore)
+                        {
+                            SitesOtherId++;
+                            how = $"confirmed a build request when announced as {other}";
+                        }
+                        else
+                        {
+                            if (pending > 0) SitesUnmatched++;
+                            how = $"no build request confirmed, also not as {other} ({pending} waiting)";
+                        }
+                    }
+                }
+
+                // slots whose AI builds without builders never file a request: nothing to say there
+                if ((pending > 0 || how[0] == 'c') && SitesSeen++ < 40)
+                    Say($"ai {pack.Id} slot {slot}: structure {id} entity {entity} spawned as {__0.Phase}: {how}");
+            }
+            catch (Exception e)
+            {
+                Fail("build site", e);
+            }
+        }
+
+        static string RequestReport(SkirmishAIPlanner planner)
+        {
+            var rs = Requests(planner._constructionScheduler);
+            var c = new int[4];
+            foreach (var q in rs)
+                if (q.state >= 0 && q.state < 4) c[q.state]++;
+            var parts = new List<string>();
+            for (int i = 0; i < 4; i++)
+                if (c[i] > 0) parts.Add(RequestStates[i] + " " + c[i]);
+            return rs.Count + (parts.Count > 0 ? " (" + string.Join(", ", parts) + ")" : "");
+        }
+
+        static string CanProduce(Blackboard bb)
+        {
+            var l = bb.UnitWhitelist;
+            if (l == null) return "";
+            var sb = new StringBuilder();
+            for (int i = 0; i < l.Count && i < 12; i++)
+            {
+                var id = l[i];
+                bool option = bb.FindAnyProductionOption(id, out _, out _);
+                bool allowed = bb.AllowedToProduceUnit(id);
+                sb.Append(i > 0 ? ", " : "").Append(id).Append(option ? ": option yes" : ": option no").Append(allowed ? ", allowed yes" : ", allowed no");
+            }
+
+            return sb.ToString();
+        }
+
         // ---- the id constants compiled into the AI ----
 
         /// <summary>NoosphereNetworkAgent.WantToBuild is `option.StructureIdentifier == "bdg_adm_pylon_s1"`: a twin of the relay counts.</summary>
@@ -736,7 +904,8 @@ namespace DoW4Factions
             sb.Append($", army {Try(() => bb.UnitCount + " units rating " + bb.ArmyRating + " (phase wants " + bb.MinimumArmyCount + "-" + bb.DesiredArmyCount + ")")}");
             sb.Append($", income req {Try(() => Income(bb, ResourceType.Requisition))} power {Try(() => Income(bb, ResourceType.Power))} (now/required/target)");
             if (bb.Faction == Faction.AdeptusMechanicus)
-                sb.Append($", noosphere {Try(() => bb.GetNoosphereLevel() + "/" + bb.RequiredNoosphereLevel + "/" + bb.TargetNoosphereLevel)}");
+                sb.Append($", noosphere {Try(() => bb.GetNoosphereLevel() + "/" + bb.RequiredNoosphereLevel + "/" + bb.TargetNoosphereLevel)}" +
+                          $" (highest reached {Try(() => KingArt.BattleLib.Battle.NoosphereNetworkSystem.GetHighestNoosphereNetworkLevelAchieved((BattleSlotId)slot).ToString())})");
             sb.Append($", owns structures {{{Try(() => Counts(bb._ownedStructureIdentifiers))}}}");
             sb.Append($", units {{{Try(() => Counts(bb._ownedUnitIdentifiers))}}}");
             sb.Append($", production buildings {Try(() => bb.GetOwnedProductionBuildingCount() + " (" + bb.GetOwnUpgradedProductionBuildingCount() + " upgraded)")}");
@@ -745,6 +914,10 @@ namespace DoW4Factions
             sb.Append($", building upgrades wanted [{Try(() => Join(bb.DesiredBuildingUpgrades))}]");
             sb.Append($", unit upgrades wanted [{Try(() => Join(bb.UnitUpgradesWhitelist, 12))}] x{Try(() => bb.DesiredUnitUpgradeCount.ToString())}");
             sb.Append($", unit whitelist [{Try(() => Join(bb.UnitWhitelist))}]");
+            sb.Append($", can produce [{Try(() => CanProduce(bb))}]");
+            sb.Append($", build requests {Try(() => RequestReport(planner))}");
+            if (pack != null)
+                sb.Append($", build sites confirmed {SitesAsAsked} as asked + {SitesOtherId} under the other id, {SitesUnmatched} not");
             sb.Append($", purchases {(BoughtCount.TryGetValue(slot, out var bc) ? bc : 0)}, last [{(Bought.TryGetValue(slot, out var l) ? string.Join("; ", l) : "")}]");
             Say(sb.ToString());
         }
