@@ -3,11 +3,14 @@
 # photos, then remove the plugin again (the game is left as it was).
 #
 #   tools/testrun.sh <scenario id> <seconds> <out dir> [key=value config lines for [Test]...]
+#   (a key written General.<key>=value goes to the [General] section, e.g. General.HideDonorEffects=false)
 # env: PACKS   pack repos to install, space-separated (default: every ../dow4-*/pack/pack.json);
 #              a pack repo holds pack/ (pack.json, mapping.json, units.json, names.json) and out/{models,cards}
 #      DOW4_HOST (default 9900x), KEEP=1 leaves the plugin installed, EXTRA (AutoPlay request fields, JSON object),
 #      WITH_TYRANIDS=1 also installs ../dow4-tyranids (its own plugin) for the run,
-#      WAIT=<seconds> wait this long for another test run on the host to finish (default 1500)
+#      WAIT=<seconds> wait this long for another test run on the host to finish (default 1500),
+#      OVERRIDE=1 also installs each pack's local stand-in models and pictures, <repo>/out/override/{models,cards}
+#              (tools/pack_override.py), into packs/<id>/{models,cards}/override/
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SCEN=$1; SECS=$2; OUT=$(realpath -m "$3"); shift 3
@@ -35,10 +38,20 @@ for repo in $PACKS; do
   [ -d "$repo/out/models" ] && rsync -a "$repo/out/models/" "$DOW4_HOST:$P/packs/$id/models/"
   [ -d "$repo/out/cards" ] && rsync -a "$repo/out/cards/" "$DOW4_HOST:$P/packs/$id/cards/"
   [ -d "$repo/out/audio" ] && rsync -a "$repo/out/audio/" "$DOW4_HOST:$P/packs/$id/audio/"
+  if [ "${OVERRIDE:-0}" = 1 ]; then
+    for k in models cards; do
+      [ -d "$repo/out/override/$k" ] && rsync -a "$repo/out/override/$k/" "$DOW4_HOST:$P/packs/$id/$k/override/"
+    done
+  fi
   echo "pack $id from $repo"
 done
 CFG=$(mktemp)
-{ echo "[General]"; echo "Enabled = true"; echo "[Test]"; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$CFG"
+{
+  echo "[General]"; echo "Enabled = true"
+  for kv in "$@"; do case "$kv" in General.*) k=${kv%%=*}; echo "${k#General.} = ${kv#*=}" ;; esac; done
+  echo "[Test]"
+  for kv in "$@"; do case "$kv" in General.*) ;; *) echo "${kv%%=*} = ${kv#*=}" ;; esac; done
+} > "$CFG"
 scp -q "$CFG" "$DOW4_HOST:$G/config/narfman0.dow4.factions.cfg"; rm -f "$CFG"
 if [ "${WITH_TYRANIDS:-0}" = 1 ]; then ( cd "$ROOT/../dow4-tyranids" && bash tools/install.sh ) || echo "tyranids install failed"; fi
 # wake the screen and keep it awake (Steam waits at ShowInterstitials while the monitor is off)

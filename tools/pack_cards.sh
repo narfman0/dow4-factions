@@ -6,7 +6,8 @@
 #
 # Renders <repo>/out/glb/<model>.glb for every model in pack/mapping.json to out/portraits/<model>.png (Blender,
 # transparent), then crops each onto a gradient as out/cards/<model>.png, the picture the plugin shows for the
-# units mapped to that model. The lobby's faction icon is out/cards/faction.png: supply that picture yourself.
+# units mapped to that model. The lobby's faction icon is out/cards/faction.png: supply that picture yourself, or
+# keep the one tools/pack_icon.py makes here from the first commander's picture (it never replaces an existing one).
 # env: BLENDER  (default: ~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender)
 #      PY       python with Pillow (default: python3)
 #      TINT     background colour r,g,b (default 70,28,64)
@@ -22,3 +23,4 @@ mkdir -p "$REPO/out/portraits" "$REPO/out/cards"
 "$BLENDER" -b --python "$ROOT/tools/render_portraits.py" -- "$REPO/out/portraits" "${SIZE:-512}" "$REPO" "$@" 2>&1 \
   | grep -E "^(PORTRAIT|NO MODEL)" || true
 "$PY" "$ROOT/tools/make_cards.py" "$REPO" ${TINT:+"$TINT"} | wc -l | sed 's/$/ cards written/'
+"$PY" "$ROOT/tools/pack_icon.py" "$REPO" || echo "no faction icon made (the lobby shows the donor's)"

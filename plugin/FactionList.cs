@@ -131,11 +131,18 @@ namespace DoW4Factions
             return false;
         }
 
-        public static bool Icon(Faction __0, ref string __result)
+        public static bool Icon(ref Faction __0, ref string __result)
         {
             var p = Packs.ForFaction(__0);
             if (p == null) return true;
             Asked++;
+            // no cards/faction.png in the pack: the donor's icon rather than a missing picture
+            if (!Cards.Has(p, "faction"))
+            {
+                __0 = p.Donor;
+                return true;
+            }
+
             __result = p.CardPrefix + "faction";
             return false;
         }

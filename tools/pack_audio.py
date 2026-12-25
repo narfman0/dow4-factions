@@ -20,7 +20,9 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 
 SCR = os.path.join(os.environ.get("DOW4_SCRATCH", os.path.expanduser("~/.hermes/cache/scratch")), "ua")
@@ -106,6 +108,13 @@ def main():
         print("not found:", " ".join(missing) or "-")
         print("other sets there:", " ".join(sorted(seen - names)))
         return
+    # the decoders, before anything is touched: without them every clip would fail one by one
+    if not (os.path.isfile(VGM) and os.access(VGM, os.X_OK)) and not shutil.which(VGM):
+        sys.exit(f"pack_audio: the decoder vgmstream-cli is not at {VGM}\n"
+                 "  build it (git clone https://github.com/vgmstream/vgmstream, cmake with every optional codec OFF,\n"
+                 "  target vgmstream_cli) or point the VGM environment variable at your copy. Nothing was converted.")
+    if not shutil.which("ffmpeg"):
+        sys.exit("pack_audio: ffmpeg is not on the PATH. Nothing was converted.")
     out = os.path.join(repo, "out", "audio")
     index, bad = {}, 0
     with cf.ThreadPoolExecutor(a.j) as ex:

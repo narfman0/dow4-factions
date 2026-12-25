@@ -8,8 +8,8 @@ Reads <repo>/pack/sources.json:
       "models": { "<model name>": { "source": "<source model basename>", "donor": ["<donor stem>", ...],
                                     "building": false, "args": "--hide a,b" } } }
 and the survey made by ua_roster.py / ua_probe.py / ua_survey_report.py (probe/<race>__<source>.json for the file
-path, automap/<race>.json for height and clip names). Writes
-    <repo>/pack/mapping.json   models (clips, height) and units (donor puppet ids -> model)
+path, automap/<race>.json for clip names). Writes
+    <repo>/pack/mapping.json   models (clips) and units (donor puppet ids -> model)
     <repo>/pack/art.tsv        one conversion job per model, for tools/pack_convert.sh
 Nothing is converted here and no art is read: these are tables of names. They are DRAFTS: clip choices come from
 clip names alone, and UA models carry every wargear option at once, so look at each converted model and add
@@ -54,16 +54,17 @@ def main():
             notes.append(f"{name}: {base} does not load ({str(p.get('error'))[:60]})")
             continue
         am = automap.get(base, {})
+        # no "height": the plugin then draws the model as tall as the donor it stands on (times "fit", default 1).
+        # The survey's height is the source model's own size in its own units, about twice a DoW4 infantryman.
         m = {"source": name}
-        if am.get("height"):
-            m["height"] = am["height"]
         keys = ("idle",) if spec.get("building") else CLIPS
         for k in keys:
             if am.get(k):
                 m[k] = am[k][:1] if spec.get("building") else am[k][:3]
         if not spec.get("building") and not m.get("move") and not am.get("move"):
             m["_note"] = "no move clip by name (fine for tanks and skimmers)"
-        # hand corrections live in sources.json so a redraft keeps them: "mapping": {"height": 3.1, "idle": [...]}
+        # hand corrections live in sources.json so a redraft keeps them: "mapping": {"fit": 1.15, "idle": [...]}
+        # ("height": metres, sets the size outright instead of fitting the donor)
         m.update(spec.get("mapping", {}))
         models[name] = m
         for stem in spec.get("donor", []):
