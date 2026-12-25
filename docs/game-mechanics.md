@@ -174,6 +174,12 @@ statistic trackers (achievements).
   5 -> 8, Necron 8 -> 7), but the stock SM slot still made only 2 (it built power generators and no listening
   post at all). So the income cut slows every faction, and the SM stall is not explained by power income alone:
   the 2-unit target plus no requisition expansion fit better. Still open.
+  **Second run (dow4-mods `diag/run43`, OrkTest with its income cut, team of slots 1-3 on VeryHard, the other
+  team on VeryEasy):** the stock SM slot on VeryHard took listening posts from 68 s, upgraded them to stage 3,
+  built production 2 and 3, research and drop pods, and made 7 units in 7 min (the VeryHard Ork 13, AdMech 6).
+  So the stall belongs to Medium's settings (reserves, spending, one attack at a time), not to the SM phase data
+  or the map. The match ended on its own after 9.6 min of play: VeryHard against VeryEasy is the recipe for
+  AI-vs-AI tests that finish.
 - **Own build orders.** ModKit copies the donor's phase list per AI blackboard with ids remapped
   (`AiProfiles.cs`: `CopyPhase`, sets `Blackboard._gamePhases`, reruns `SetupGameSituations` /
   `SetupUnitSettings` / `SetupCompositionTiersConfig` / `SetupGameStateInfos`, then `SetGamePhase`). That is the
