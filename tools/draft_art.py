@@ -63,6 +63,8 @@ def main():
                 m[k] = am[k][:1] if spec.get("building") else am[k][:3]
         if not spec.get("building") and not m.get("move") and not am.get("move"):
             m["_note"] = "no move clip by name (fine for tanks and skimmers)"
+        # hand corrections live in sources.json so a redraft keeps them: "mapping": {"height": 3.1, "idle": [...]}
+        m.update(spec.get("mapping", {}))
         models[name] = m
         for stem in spec.get("donor", []):
             if spec.get("building"):
