@@ -26,14 +26,21 @@ namespace DoW4Factions
             if (Plugin.CensusOn) _keys = new StreamWriter(Path.Combine(Plugin.DebugDir, "imagekeys.tsv"), false) { AutoFlush = true };
         }
 
-        internal static bool Has(Pack p, string model) => model != null && File.Exists(Path.Combine(p.Dir, "cards", model + ".png"));
+        /// <summary>cards/override/&lt;model&gt;.png (the player's own picture) wins over cards/&lt;model&gt;.png.</summary>
+        static string PathOf(Pack p, string model)
+        {
+            var own = Path.Combine(p.Dir, "cards", Mapping.OverrideDir, model + ".png");
+            return File.Exists(own) ? own : Path.Combine(p.Dir, "cards", model + ".png");
+        }
+
+        internal static bool Has(Pack p, string model) => model != null && File.Exists(PathOf(p, model));
 
         static Sprite Get(Pack p, string model)
         {
             var id = p.Id + "/" + model;
             if (Sprites.TryGetValue(id, out var s) && s != null) return s;
             if (Missing.Contains(id)) return null;
-            var path = Path.Combine(p.Dir, "cards", model + ".png");
+            var path = PathOf(p, model);
             if (!File.Exists(path))
             {
                 Missing.Add(id);
@@ -71,6 +78,34 @@ namespace DoW4Factions
 
             return m == null ? null : Get(local, m);
         }
+
+        /// <summary>A pack without cards/faction.png shows its donor's faction icon: the key the game would have
+        /// asked for the donor, or null when the key is not a pack's faction icon (or the pack has the picture).</summary>
+        static string DonorIcon(string key)
+        {
+            foreach (var p in Packs.All)
+                if ((key == p.IconKey || key == p.CardPrefix + "faction") && !Has(p, "faction"))
+                    return "CampaignSpriteAtlas$$Icon_Campaign_" + p.Donor;
+            return null;
+        }
+
+        /// <summary>Our picture for a key; when there is none and the key is a pack's missing faction icon, the key
+        /// becomes the donor's so the game loads that instead of nothing.</summary>
+        static Sprite Resolve(ref string key)
+        {
+            var sprite = For(key);
+            if (sprite != null) return sprite;
+            var donor = DonorIcon(key);
+            if (donor != null)
+            {
+                key = donor;
+                IconFallbacks++;
+            }
+
+            return null;
+        }
+
+        internal static int IconFallbacks;
 
         /// <summary>ImageBinding.TryLoadSynchronously prefix: our keys never reach the asset system.</summary>
         public static bool TryLoad(ImageBinding __instance, string __0, ref bool __result)
@@ -122,12 +157,12 @@ namespace DoW4Factions
         }
 
         /// <summary>DropdownImageBinding.AsyncLoadCaptionImage prefix: the closed dropdown's picture (lobby faction / commander).</summary>
-        public static bool DropCaption(DropdownImageBinding __instance, string __0, ref Il2CppSystem.Threading.Tasks.Task __result)
+        public static bool DropCaption(DropdownImageBinding __instance, ref string __0, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (string.IsNullOrEmpty(__0)) return true;
             try
             {
-                var sprite = For(__0);
+                var sprite = Resolve(ref __0);
                 if (sprite == null) return true;
                 var dd = __instance.Dropdown;
                 if (dd != null)
@@ -149,12 +184,12 @@ namespace DoW4Factions
         }
 
         /// <summary>DropdownImageBinding.AsyncLoadImage prefix: a dropdown entry's picture.</summary>
-        public static bool DropItem(string __0, KingArt.Ui.Public.Components.SingleSelectDropdown.OptionData __1, ref Il2CppSystem.Threading.Tasks.Task __result)
+        public static bool DropItem(ref string __0, KingArt.Ui.Public.Components.SingleSelectDropdown.OptionData __1, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (string.IsNullOrEmpty(__0) || __1 == null) return true;
             try
             {
-                var sprite = For(__0);
+                var sprite = Resolve(ref __0);
                 if (sprite == null) return true;
                 __1.image = sprite;
                 __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
@@ -169,14 +204,14 @@ namespace DoW4Factions
         }
 
         /// <summary>ImageBinding.OnPropertyChanged prefix.</summary>
-        public static bool OnPropertyChanged(ImageBinding __instance, string __0)
+        public static bool OnPropertyChanged(ImageBinding __instance, ref string __0)
         {
             var key = __0;
             if (string.IsNullOrEmpty(key)) return true;
             try
             {
                 if (_keys != null && Logged.Count < 3000 && Logged.Add(key)) _keys.WriteLine(key);
-                var sprite = For(key);
+                var sprite = Resolve(ref __0);
                 if (sprite == null) return true;
                 __instance._value = key;
                 __instance._imageDirty = false;

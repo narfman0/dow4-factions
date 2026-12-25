@@ -23,6 +23,8 @@ namespace DoW4Factions
         public string Id;
         public ModelSpec Spec;
         public TyrModel M;
+        /// <summary>Height in metres the model is drawn at: mapping.json "height", else the donor's own height times "fit".</summary>
+        public float Height = 1.5f;
         public Transform Root;
         public GameObject Holder;
         /// <summary>Building under construction: grows out of the ground from this time (-1 = finished).</summary>
@@ -115,7 +117,7 @@ namespace DoW4Factions
         }
         public static int GhostCount => Ghosts.Count;
 
-        static int SlotOf(int entity)
+        internal static int SlotOf(int entity)
         {
             try
             {
@@ -349,9 +351,24 @@ namespace DoW4Factions
                 Donor = go, Ptr = go.Pointer, Info = info, Vpc = vpc, Entity = entity, Slot = slot, Id = id, Spec = spec, M = m, Root = root,
                 Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position,
             };
+            inst.Height = HeightFor(go, spec, id, slot);
+            // donor status effects that sample the hidden donor's mesh (Waaagh! fire and the like): off
+            if (DonorEffects.On)
+            {
+                try
+                {
+                    var mi = go.GetComponent<KingArt.Dow.Pool.ModelInstance>();
+                    if (mi != null && mi.Vfx != null) DonorEffects.FilterOf(mi.Vfx, true);
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note("overlay: donor effect filter: " + e.Message);
+                }
+            }
+
             var holder = new GameObject("fac_overlay_" + spec.Name);
             holder.transform.SetParent(root, false);
-            float s = m.Height > 0.01f ? spec.Height / m.Height : 1f;
+            float s = m.Height > 0.01f ? inst.Height / m.Height : 1f;
             holder.transform.localPosition = new Vector3(0f, spec.Lift, 0f);
             holder.transform.localRotation = Quaternion.Euler(0f, spec.Yaw, 0f);
             holder.transform.localScale = new Vector3(s, s, s);
@@ -409,13 +426,76 @@ namespace DoW4Factions
             return inst;
         }
 
+        const float DefaultHeight = 1.5f;
+        static readonly Dictionary<string, float> DonorHeights = new Dictionary<string, float>(StringComparer.Ordinal);
+        static readonly HashSet<string> HeightLogged = new HashSet<string>();
+
+        /// <summary>The height a model is drawn at over this donor: its mapping.json "height" when given, else the
+        /// donor object's own height (its mesh renderers' combined bounds, measured once per donor identifier) times
+        /// the model's "fit".</summary>
+        static float HeightFor(GameObject go, ModelSpec spec, string id, int slot)
+        {
+            if (spec.Height > 0f) return spec.Height;
+            bool measured = true;
+            if (!DonorHeights.TryGetValue(id, out var donor))
+            {
+                donor = MeasureHeight(go);
+                measured = donor > 0.05f;
+                if (!measured) donor = DefaultHeight;
+                // a building is first seen as a placement preview or a construction site, whose mesh is not the
+                // finished building's: use it for now, remember only the finished one
+                var gn = go.name;
+                bool site = id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview"));
+                if (measured && !site) DonorHeights[id] = donor;
+            }
+
+            float h = donor * (spec.Fit > 0f ? spec.Fit : 1f);
+            if (HeightLogged.Add((Packs.ForSlot(slot)?.Id ?? "-") + "/" + spec.Name + "|" + id))
+                Plugin.Note($"height {Packs.ForSlot(slot)?.Id ?? "-"}/{spec.Name} on {id}: donor {(measured ? donor.ToString("0.00") : "not measurable, default " + donor.ToString("0.00"))}" +
+                            $" x fit {spec.Fit:0.00} = {h:0.00} (model bind height {spec.Model?.Height ?? 0f:0.00}, '{go.name}')");
+            return h;
+        }
+
+        /// <summary>Height of a donor object: its skinned and static mesh renderers' combined world bounds (effects,
+        /// trails and empty renderers left out). 0 when there is nothing to measure.</summary>
+        static float MeasureHeight(GameObject go)
+        {
+            try
+            {
+                var b = new Bounds();
+                bool any = false;
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null) continue;
+                    if (r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null) continue;
+                    // helper meshes the game never draws (InvisibleFloorHeight under buildings)
+                    var rn = r.gameObject.name;
+                    if (rn.IndexOf("Invisible", StringComparison.OrdinalIgnoreCase) >= 0 || rn == "fac_skin") continue;
+                    var rb = r.bounds;
+                    if (rb.size.sqrMagnitude < 1e-6f) continue;
+                    if (!any)
+                    {
+                        b = rb;
+                        any = true;
+                    }
+                    else b.Encapsulate(rb);
+                }
+
+                return any ? b.size.y : 0f;
+            }
+            catch
+            {
+                return 0f;
+            }
+        }
+
         const float GrowSeconds = 35f;
 
         static void Grow(Instance inst)
         {
             float f = inst.BuildFloor == 0.05f ? 0.05f : Mathf.Clamp(inst.BuildFloor + (_now - inst.BuildStart) / GrowSeconds, inst.BuildFloor, 1f);
             if (f >= 1f) inst.BuildStart = -1f;
-            inst.Holder.transform.localPosition = new Vector3(0f, inst.Spec.Lift - inst.Spec.Height * (1f - f), 0f);
+            inst.Holder.transform.localPosition = new Vector3(0f, inst.Spec.Lift - inst.Height * (1f - f), 0f);
         }
 
         static readonly Dictionary<IntPtr, bool> EffectKeep = new Dictionary<IntPtr, bool>();
@@ -590,7 +670,7 @@ namespace DoW4Factions
 
                     if (g.GhostT > 9f)
                     {
-                        g.Holder.transform.position += Vector3.down * (dt * 0.35f * Math.Max(1f, g.Spec.Height));
+                        g.Holder.transform.position += Vector3.down * (dt * 0.35f * Math.Max(1f, g.Height));
                     }
                 }
                 catch
@@ -1008,9 +1088,9 @@ namespace DoW4Factions
         {
             var squad = new List<Instance>();
             foreach (var o in Instances.Values)
-                if (o.Shown && o.Root != null && o.Spec.Name == best.Spec.Name && (o.Root.position - best.Root.position).sqrMagnitude < 144f)
+                if (o.Shown && o.Root != null && o.Spec == best.Spec && (o.Root.position - best.Root.position).sqrMagnitude < 144f)
                     squad.Add(o);
-            var b = new Bounds(best.Root.position, Vector3.one * Math.Max(best.Spec.Height, 1f));
+            var b = new Bounds(best.Root.position, Vector3.one * Math.Max(best.Height, 1f));
             bool any = false;
             foreach (var o in squad) RendererBounds(o, ref b, ref any);
             target = b.center;
@@ -1023,7 +1103,7 @@ namespace DoW4Factions
                 if (!o.Shown || o.Root == null || squad.Contains(o)) continue;
                 var c = o.Root.position;
                 if ((c - target).sqrMagnitude > (dist + 30f) * (dist + 30f)) continue;
-                float h = Math.Max(o.Spec.Height, 0.5f);
+                float h = Math.Max(o.Height, 0.5f);
                 obst.Add((c + Vector3.up * (0.5f * h), 0.6f * h + 0.5f));
             }
 
@@ -1060,6 +1140,32 @@ namespace DoW4Factions
         static Camera _cam;
         static RenderTexture _rt;
 
+        /// <summary>Two packs can both have a model called bld_hq: pictures are counted per pack and model.</summary>
+        static string PhotoKey(Instance inst) => (Packs.ForSlot(inst.Slot)?.Id ?? "-") + "/" + inst.Spec.Name;
+
+        /// <summary>Showcase: which of a pack's models have been drawn and photographed so far.</summary>
+        internal static string ShowcaseReport(Pack p)
+        {
+            var live = new HashSet<string>();
+            foreach (var i in Instances.Values)
+                if (Packs.ForSlot(i.Slot) == p) live.Add(i.Spec.Name);
+            var shot = new List<string>();
+            var waiting = new List<string>();
+            var unseen = new List<string>();
+            foreach (var m in p.Map.Models.Keys)
+            {
+                if (Photographed.ContainsKey(p.Id + "/" + m)) shot.Add(m);
+                else if (live.Contains(m)) waiting.Add(m);
+                else unseen.Add(m);
+            }
+
+            shot.Sort(StringComparer.Ordinal);
+            waiting.Sort(StringComparer.Ordinal);
+            unseen.Sort(StringComparer.Ordinal);
+            return $"photographed {shot.Count} of {p.Map.Models.Count} models [{string.Join(" ", shot)}]; drawn but not photographed [{string.Join(" ", waiting)}]; " +
+                   $"never drawn (not spawned, off screen, or the model failed) [{string.Join(" ", unseen)}]";
+        }
+
         /// <summary>Close-up pictures of overlays for checking (config PhotoEvery seconds, 0 = off).</summary>
         static void Photo()
         {
@@ -1073,10 +1179,12 @@ namespace DoW4Factions
             foreach (var inst in Instances.Values)
             {
                 if (!inst.Shown || inst.Holder == null) continue;
+                // showcase: only the pack that is being shown
+                if (SpawnTest.ShowcaseOn && Packs.ForSlot(inst.Slot)?.Id != SpawnTest.Showcase) continue;
                 // gallery: only models not yet taken, standing still (moving ones are taken in a second round)
-                if (Gallery && Photographed.ContainsKey(inst.Spec.Name)) continue;
+                if (Gallery && Photographed.ContainsKey(PhotoKey(inst))) continue;
                 if (Gallery && inst.State != Anim.Idle && (_galleryPatience < 0f || _now < _galleryPatience)) continue;
-                Photographed.TryGetValue(inst.Spec.Name, out var n);
+                Photographed.TryGetValue(PhotoKey(inst), out var n);
                 if (n < bestN)
                 {
                     bestN = n;
@@ -1091,11 +1199,11 @@ namespace DoW4Factions
                 var seen = new HashSet<string>();
                 var sb = new System.Text.StringBuilder("gallery: waiting; not yet taken:");
                 foreach (var inst in Instances.Values)
-                    if (!Photographed.ContainsKey(inst.Spec.Name) && seen.Add(inst.Spec.Name))
+                    if (!Photographed.ContainsKey(PhotoKey(inst)) && seen.Add(PhotoKey(inst)))
                         sb.Append($" {inst.Spec.Name}(shown {inst.Shown}, holder {inst.Holder != null}, state {inst.State}, at {(inst.Root == null ? "-" : inst.Root.position.ToString("F0"))})");
                 Plugin.Note(sb.ToString());
             }
-            if (best != null) Photographed[best.Spec.Name] = bestN + 1;
+            if (best != null) Photographed[PhotoKey(best)] = bestN + 1;
             if (best == null) return;
             try
             {
@@ -1123,7 +1231,7 @@ namespace DoW4Factions
                 else
                 {
                     target = best.Root.position;
-                    float h = Math.Max(best.Spec.Height, 1f);
+                    float h = Math.Max(best.Height, 1f);
                     var fwd = best.Root.forward;
                     var side = best.Root.right;
                     var dir = (fwd * 0.8f + side * 0.6f).normalized;
@@ -1202,7 +1310,7 @@ namespace DoW4Factions
                 var png = ImageConversion.EncodeToPNG(tex);
                 UnityEngine.Object.Destroy(tex);
                 _photoN++;
-                var file = Path.Combine(Plugin.DebugDir, $"photo_{_photoN:00}_{best.Spec.Name}_{best.State}.png");
+                var file = Path.Combine(Plugin.DebugDir, $"photo_{_photoN:00}_{Packs.ForSlot(best.Slot)?.Id ?? "x"}_{best.Spec.Name}_{best.State}.png");
                 File.WriteAllBytes(file, png);
                 Plugin.Note($"photo {file} ({best.Id}, slot {best.Slot}, state {best.State}, at {target}, {Instances.Count} overlays, {Ghosts.Count} ghosts)");
             }

@@ -219,7 +219,13 @@ namespace DoW4Factions
             int dropped = 0;
             foreach (var it in items)
             {
-                if (it.Clone != null && Registered(it)) continue;
+                if (it.Clone != null && Registered(it))
+                {
+                    if (it.Kind == "unit") pack.TwinUnits.Add((it.Donor, it.Twin));
+                    else if (it.Kind == "structure") pack.TwinStructures.Add((it.Donor, it.Twin));
+                    continue;
+                }
+
                 pack.ToTwin.Remove(it.Donor);
                 Packs.ToDonor.Remove(it.Twin);
                 dropped++;

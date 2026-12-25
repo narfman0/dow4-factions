@@ -40,6 +40,7 @@ namespace DoW4Factions
             Directory.CreateDirectory(DebugDir);
             _log = new StreamWriter(Path.Combine(DebugDir, "factions.log"), false) { AutoFlush = true };
             var enabled = Config.Bind("General", "Enabled", true, "Load faction packs.").Value;
+            DonorEffects.On = Config.Bind("General", "HideDonorEffects", true, "Take the donor's status-effect visuals that are drawn from its hidden mesh (Waaagh! fire and the like) off units that have a pack model.").Value;
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
             var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
             Hive.Trace = Config.Bind("Test", "HiveTrace", false, "Test: log every twin copy (native crash hunting).").Value;
@@ -95,6 +96,18 @@ namespace DoW4Factions
                 Num(sp[1], out SpawnTest.Y);
             }
 
+            SpawnTest.Showcase = Config.Bind("Test", "Showcase", "", "Test: pack id. For the slot playing that pack: its commanders, one unit per pack model and every building twin are spawned near slot 1's start SpawnAt seconds after the battle's first unit models appear and photographed one by one (debug/photo_NN_<pack>_<model>_<state>.png). Positions: StructPositions / UnitPositions, else rings around slot 1's headquarters.").Value.Trim();
+            SpawnTest.ShowcaseOnly = Config.Bind("Test", "ShowcaseOnly", "", "Test: 'units' or 'buildings' to showcase only those.").Value.Trim().ToLowerInvariant();
+            SpawnTest.ShowcaseAll = Config.Bind("Test", "ShowcaseAll", false, "Test: showcase every unit twin that has a pack model, not one per model.").Value;
+            SpawnTest.ShowcaseSkip = Split(Config.Bind("Test", "ShowcaseSkip", "tls,dummy,_base$,_c0,_enemy", "Test: twins whose id contains one of these (or ends with it, when written with a trailing $) are not showcased.").Value);
+            if (SpawnTest.ShowcaseOn)
+            {
+                // a showcase is a gallery run: one picture per model, taken while it stands still
+                Overlay.Gallery = true;
+                if (PhotoEvery <= 0f) PhotoEvery = 2f;
+                if (PhotoMax < 120) PhotoMax = 120;
+            }
+
             Note($"DoW4 Factions {Version}, enabled {enabled}");
             if (!enabled) return;
             Names.Init();
@@ -126,6 +139,7 @@ namespace DoW4Factions
             Units.Install(h);
             Hive.Install(h);
             Voices.Install(h);
+            DonorEffects.Install(h);
             FactionList.Install(h);
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "OnPropertyChanged", typeof(Cards), prefix: nameof(Cards.OnPropertyChanged));
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "TryLoadSynchronously", typeof(Cards), prefix: nameof(Cards.TryLoad));
@@ -204,7 +218,7 @@ namespace DoW4Factions
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run
-                if (SpawnTest.Units.Length + SpawnTest.Structures.Length > 0) SpawnTest.Tick(UnityEngine.Time.deltaTime);
+                if (SpawnTest.Units.Length + SpawnTest.Structures.Length > 0 || SpawnTest.ShowcaseOn) SpawnTest.Tick(UnityEngine.Time.deltaTime);
                 return;
             }
 
@@ -223,7 +237,7 @@ namespace DoW4Factions
                     Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count}, dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
                                 $"ai {Units.AiMapped}/{Units.BbMapped} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
-                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}");
+                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}");
                     _ms = 0;
                     _lastTicks = _ticks;
                 }

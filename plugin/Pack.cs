@@ -47,6 +47,9 @@ namespace DoW4Factions
         public readonly List<(string from, string to)> Words = new List<(string, string)>();
         /// <summary>Donor id -> this pack's twin id (filled when the pack is first used in a battle).</summary>
         public readonly Dictionary<string, string> ToTwin = new Dictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>The unit and structure twins that registered: (donor id, twin id). Filled with ToTwin.</summary>
+        public readonly List<(string donor, string twin)> TwinUnits = new List<(string, string)>();
+        public readonly List<(string donor, string twin)> TwinStructures = new List<(string, string)>();
         public readonly HashSet<int> Slots = new HashSet<int>();
         public readonly HashSet<int> TestSlots = new HashSet<int>();
         public bool Prepared;
@@ -197,7 +200,7 @@ namespace DoW4Factions
                     Voices.Load(p);
                     All.Add(p);
                     Plugin.Note($"pack {p.Id} \"{p.Name}\": faction value {p.Value} on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Heroes.Count} commanders, " +
-                                $"{p.Map.Models.Count} models, {p.Specs.Count} unit specs, {p.Names.Count} texts");
+                                $"{p.Map.Models.Count} models ({p.Map.Overrides} local overrides, {p.Map.Absent} named but not built), {p.Specs.Count} unit specs, {p.Names.Count} texts");
                 }
                 catch (Exception e)
                 {
