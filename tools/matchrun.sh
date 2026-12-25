@@ -16,6 +16,10 @@
 #      SHOT     seconds between AutoPlay's screenshots (default 60)
 #      ALLIES   AI level of slots 1-3, 0 VeryEasy .. 4 VeryHard (default 4);  ENEMIES  level of slots 4-6 (default 0)
 #      FOLLOW=0 no Follow camera (the game's camera stays at slot 1's start)
+#      FAST=1   AutoPlay's fast start (dow4-mods autorun.sh), SPEED=5 the game speed: a match in about half the
+#               time. With FAST=1 the pack sits on its donor faction's slot, not slot 1 (see SLOT below), so the HUD
+#               is not the pack's: for pictures of the HUD use SPEED alone.
+#      SLOT     the pack's slot (default 1; with FAST=1 the donor's: Ork 1, AdeptusMechanicus 2, SpaceMarine 3)
 #      DRY=1    print the AutoPlay request, the plugin config and the commands, run nothing
 #      SUMMARY_ONLY=1  only read <out dir> again and rewrite match.md
 #      and everything tools/testrun.sh reads (PACKS, OVERRIDE, DOW4_HOST, KEEP, WAIT); EXTRA adds AutoPlay request
@@ -37,9 +41,31 @@ PY=/usr/bin/python3; [ -x "$PY" ] || PY=python3
 if [ "${SUMMARY_ONLY:-0}" = 1 ]; then exec "$PY" "$ROOT/tools/match_summary.py" "$OUT" "$ID"; fi
 
 # the tool's own config keys, unless the caller gives the key himself
+# The pack's slot: 1 (the local player's, so the HUD is the pack's). With FAST=1 the lobby's player rows only come
+# once the match starts and the pack is picked too late for a slot of another faction (crash while loading), so
+# there the pack goes on the slot whose faction on this map is its donor (Ork 1, AdeptusMechanicus 2, SpaceMarine 3).
+# SLOT=<n> says otherwise.
+if [ "${FAST:-0}" = 1 ] && [ -z "${SLOT:-}" ]; then
+  DONOR=$("$PY" - "$ID" "$ROOT" ${PACKS:-} <<'PYEOF'
+import glob, json, os, re, sys
+pid, root, repos = sys.argv[1], sys.argv[2], sys.argv[3:]
+if not repos:
+    repos = [os.path.dirname(os.path.dirname(p)) for p in sorted(glob.glob(os.path.join(root, "..", "dow4-*", "pack", "pack.json")))]
+for r in repos:
+    try:
+        d = json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(r, "pack", "pack.json")).read(), flags=re.M))
+    except (OSError, ValueError):
+        continue
+    if d.get("id") == pid:
+        print(d.get("donor", "")); break
+PYEOF
+)
+  case "$DONOR" in AdeptusMechanicus) SLOT=2 ;; SpaceMarine) SLOT=3 ;; *) SLOT=1 ;; esac
+fi
+SLOT=${SLOT:-1}
 ARGS=()
 have() { local k=$1 a; shift; for a in "$@"; do [ "${a%%=*}" = "$k" ] && return 0; done; return 1; }
-for kv in "LobbySlots=1:$ID" Census=true "Follow=$ID" FollowEvery=10; do
+for kv in "LobbySlots=$SLOT:$ID" Census=true "Follow=$ID" FollowEvery=10; do
   [ "${FOLLOW:-1}" = 0 ] && case "$kv" in Follow*) continue ;; esac
   have "${kv%%=*}" "$@" || ARGS+=("$kv")
 done
