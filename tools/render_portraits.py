@@ -23,6 +23,14 @@ mpath = root / 'pack' / 'mapping.json'
 if not mpath.exists():
     mpath = root / 'data' / 'mapping.json'
 mapping = json.loads(re.sub(r'^\s*//.*$', '', mpath.read_text(), flags=re.M))
+# a mapping drafted before a model was taken out of pack/sources.json may still list it: no picture for it
+known = None
+spath = root / 'pack' / 'sources.json'
+if spath.exists():
+    try:
+        known = set(json.loads(re.sub(r'^\s*//.*$', '', spath.read_text(), flags=re.M)).get('models', {}))
+    except ValueError:
+        known = None
 
 
 def setup():
@@ -62,6 +70,9 @@ def bbox(objs):
 
 for name, spec in mapping['models'].items():
     if only and name not in only:
+        continue
+    if known is not None and name not in known:
+        print('NO MODEL', name, '(no longer in pack/sources.json: left out)')
         continue
     glb = root / 'out' / 'glb' / (spec.get('source', name) + '.glb')
     if not glb.exists():

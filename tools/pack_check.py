@@ -13,7 +13,8 @@ Reports, each with a count and the list:
      spm_intercessor_pyreblaster), keys and "cards" entries naming a model that mapping.json does not define,
      models no key uses.
   3. pack.json commanders whose "card" is not a model name (the picture is cards/<model>.png).
-  4. voices.json voice sets that tools/pack_audio.py --list does not find (same folders, same environment).
+  4. voices.json voice sets that tools/pack_audio.py --list does not find (same folders, same environment:
+     SPEECH_ROOTS; when that is not set and sets are missing, it says "speech root not set" instead of listing them).
   5. names.json "prefixes" that match no twin id of the pack (twin list twins_<id>.tsv of a Census run).
   6. units.json values the plugin refuses or ignores: multipliers that are not positive numbers (or far outside
      0.5-2.0), combat keys out of range or of the wrong type (armor/ap whole points -10..10, invuln 0..1, concealed
@@ -308,6 +309,11 @@ def main():
             print(f"\n4. voice sets not found: not checked (no speech folder for {src.get('speech', src['race'])!r} "
                   "under SPEECH_ROOTS / DOWROOT)")
             summary["voice sets not found"] = "n/a"
+        elif names - seen and not os.environ.get("SPEECH_ROOTS", "").strip(":"):
+            # the base game's speech is only found through SPEECH_ROOTS: without it a missing set says nothing
+            print(f"\n4. voice sets not found: not checked, speech root not set ({len(names - seen)} of {len(names)} "
+                  "sets are not in the mod's own folders; set SPEECH_ROOTS=<unpacked speech archives> to check them)")
+            summary["voice sets not found"] = "n/a (speech root not set)"
         else:
             section("4. voice sets not found", sorted(names - seen), f"of {len(names)} named in voices.json")
             summary["voice sets not found"] = len(names - seen)

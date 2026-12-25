@@ -41,8 +41,10 @@ has no picture yet, and says for each one it could not photograph why not, down 
 front as soon as it stands ready; one that will not stand still is taken moving (`..._Move.png`) and once more when
 it does. Each `photo` line of the log ends with the model's `yaw`, the camera's heading off its front and the clip
 it was playing. Structures that are no buildings (a construction site that drops a unit and goes) are left out and
-named. The game's AI plays slot 1 and walks the spawned units off; `ShowcaseNoAI=true` takes it off that slot (not
-yet tried in the game).
+named. Squad leaders and upgrade weapons are pack models of their own and get a squad and a picture each. The slot
+that is shown gets no skirmish AI, so its units stay where they are put (`ShowcaseNoAI`, on by default; `NOAI=0` of
+`tools/showcase.sh` keeps the AI). The camera tests its line of sight and names a picture it had to take through
+something (`view blocked`), and the log says which spawned structures the game really made.
 
 Donor status effects that are drawn from the donor's own (hidden) mesh, such as the Ork Waaagh! fire, are taken
 off units that have a pack model (`HideDonorEffects` in the plugin's config, on by default). A pack without
@@ -176,6 +178,13 @@ commander's picture unless you supplied `out/cards/faction.png`). `tools/draft_a
 `mapping.json` from a survey of your source files. The tables in the pack repos are drafts made from file and clip
 names: look at every converted model and adjust.
 
+`tools/glb_black.py <pack repo>` reads the converted models and lists, per model and material, how much of the
+surface the model shows is black (a bake that wrote nothing there); `tools/pack_rebake.sh <pack repo>...` converts
+again only the models it lists, then their runtime models, the sheets and their cards (`DRY=1` only lists;
+`ALSO="name name"` adds models). The sheets are also written as pages of three model rows
+(`out/sheet-units-01.png`, ...). A model entry of `sources.json` may name its own `"teamcolour"` file in place of
+the pack's.
+
 The model step is incremental: a model converts again only when its source file is newer than the result, its
 job (source, team colour, options, name lists) changed, or the converter itself changed (`CONVERTER_VERSION` in
 `tools/ua_convert.py`; `TYRM_VERSION` in `tools/glb2tyrm.py` does the same for the runtime files). `FORCE=1`
@@ -207,7 +216,8 @@ ignored by git), and reports every name the source model does not have. The olde
 What the converter leaves out or flags by itself: the shadow copy of a mesh (`<mesh>_shadow`) is never exported
 unless `show` names it, and a line starting `UA_CONVERT_WARN` in a model's log says that something asked for did
 not happen: a name that is not in the model, a list that matched nothing, the default look replaced by "every
-mesh" because it kept under a quarter of the triangles, a clip that does not exist, a material that baked black.
+mesh" because it kept under a quarter of the triangles, a clip that does not exist, a material that is black on
+the meshes the model shows (measured as `tools/glb_black.py` does), a material without a picture.
 `pack_convert.sh` prints the number of such warnings per model. `pack_models.py` prints how many clips it wrote
 per model and names the ones it did not find.
 
@@ -230,6 +240,8 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
   the current game build.
 - [docs/game-mechanics.md](docs/game-mechanics.md): combat math, the 31 skirmish override keys, faction mechanics a
   pack can borrow, faction-value checks outside ModKit's list, skirmish AI facts.
+- [docs/dow-study.md](docs/dow-study.md): what we took from DoW-study, where it went, what is tested, what was not
+  taken and why.
 
 Unofficial fan project. Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV
 is by KING Art Games. See `CREDITS.md`.

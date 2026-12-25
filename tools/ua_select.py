@@ -12,12 +12,28 @@ Names are whole strings: spaces and commas are part of the name ("wych cult aren
     ua_select.py stamp <job file>     prints "<sha1 of the content> <1|0>": the second field is 1 when the job
                                       only narrows the clip list by derivation, so a model converted earlier
                                       with every clip still satisfies it (pack_convert.sh uses this)
+    ua_select.py models <pack repo>   prints the model names of pack/sources.json, one per line; exit code 3
+                                      when the repo has no readable sources.json (pack_sheet.sh and
+                                      pack_cards.sh leave out converted files of models that are no longer there)
 """
 import hashlib
 import json
+import os
+import re
 import sys
 
 LIST_KEYS = ("show", "hide", "vis", "clips")
+
+
+def pack_models(repo):
+    """The model names of a pack's sources.json in file order, None when the folder has no readable one."""
+    path = os.path.join(repo, "pack", "sources.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            models = json.loads(re.sub(r"^\s*//.*$", "", f.read(), flags=re.M)).get("models", {})
+    except (OSError, ValueError):
+        return None
+    return list(models) if isinstance(models, dict) else None
 
 
 def split_csv(text):
@@ -185,5 +201,10 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "stamp":
         d, narrow = stamp(sys.argv[2])
         print(d, 1 if narrow else 0)
+    elif len(sys.argv) == 3 and sys.argv[1] == "models":
+        names = pack_models(sys.argv[2])
+        if names is None:
+            sys.exit(3)
+        print("\n".join(names))
     else:
         sys.exit(__doc__)

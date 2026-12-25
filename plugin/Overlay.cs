@@ -25,6 +25,8 @@ namespace DoW4Factions
         public TyrModel M;
         /// <summary>Height in metres the model is drawn at: mapping.json "height", else the donor's own height times "fit".</summary>
         public float Height = 1.5f;
+        /// <summary>The height did not come from the building's own finished object (HeightFor): asked again.</summary>
+        public bool HeightProvisional;
         public Transform Root;
         public GameObject Holder;
         /// <summary>Building under construction: grows out of the ground from this time (-1 = finished).</summary>
@@ -359,7 +361,7 @@ namespace DoW4Factions
                 Donor = go, Ptr = go.Pointer, Info = info, Vpc = vpc, Entity = entity, Slot = slot, Id = id, Spec = spec, M = m, Root = root,
                 Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position, Born = _now,
             };
-            inst.Height = HeightFor(go, spec, id, slot);
+            inst.Height = HeightFor(go, spec, id, slot, out inst.HeightProvisional);
             // donor status effects that sample the hidden donor's mesh (Waaagh! fire and the like): off
             if (DonorEffects.On)
             {
@@ -422,7 +424,8 @@ namespace DoW4Factions
             inst.ScaleSet = new bool[nj];
             Array.Copy(m.Rest, inst.Pose, inst.Pose.Length);
             var gn = go.name;
-            if (id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview")))
+            // (an upgraded tier's "_buildup" object is the building itself: nothing to grow)
+            if (id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_preview") || (gn.Contains("_buildup") && !OnePhaseObject(id))))
             {
                 inst.BuildStart = _now;
                 inst.BuildFloor = gn.Contains("_preview") ? 0.05f : 0.1f;
@@ -439,31 +442,112 @@ namespace DoW4Factions
         static readonly HashSet<string> HeightLogged = new HashSet<string>();
 
         /// <summary>The height a model is drawn at over this donor: its mapping.json "height" when given, else the
-        /// donor object's own height (its mesh renderers' combined bounds, measured once per donor identifier) times
-        /// the model's "fit".</summary>
-        static float HeightFor(GameObject go, ModelSpec spec, string id, int slot)
+        /// donor object's own height (its mesh renderers' combined bounds, measured once per donor identifier on the
+        /// finished building or the unit) times the model's "fit".
+        /// A building's placement preview and construction site are other objects than the finished building
+        /// (bdg_..._preview, bdg_..._buildup against bdg_..._idle), with scaffolding and cranes in their bounds, and
+        /// an upgraded tier has no finished object of its own at all: bdg_spm_production1_s2 is drawn by its
+        /// "_buildup" object for as long as it stands (its data lists that one phase object; measured 16.43 m
+        /// against 11.06 m for tier 1's finished one). Such an object is never measured for good: the height comes
+        /// from the finished object of the building when one has been seen, else from the finished object of the
+        /// tier below it, else from the object itself; `provisional` then says to ask again (Remeasure).</summary>
+        static float HeightFor(GameObject go, ModelSpec spec, string id, int slot, out bool provisional)
         {
+            provisional = false;
             if (spec.Height > 0f) return spec.Height;
-            bool measured = true, site = false;
+            bool measured = true;
+            string from = "";
             if (!DonorHeights.TryGetValue(id, out var donor))
             {
-                donor = MeasureHeight(go);
-                measured = donor > 0.05f;
-                // a building is first seen as a placement preview or a construction site, whose mesh is not the
-                // finished building's: use it for now, remember only the finished one
                 var gn = go.name;
-                site = id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview"));
-                if (measured && !site) DonorHeights[id] = donor;
+                bool site = id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview"));
+                if (!site)
+                {
+                    donor = MeasureHeight(go);
+                    measured = donor > 0.05f;
+                    if (measured) DonorHeights[id] = donor;
+                }
+                else
+                {
+                    provisional = true;
+                    if (LowerTierHeight(id, out donor, out var tier)) from = $" (the finished {tier}: this object is a construction site, preview or upgrade stage)";
+                    else
+                    {
+                        donor = MeasureHeight(go);
+                        measured = donor > 0.05f;
+                        from = " (construction site, preview or upgrade stage measured itself, until a finished object of the building is seen)";
+                    }
+                }
             }
 
             // nothing to measure: the old default, as it is
             float h = measured ? donor * (spec.Fit > 0f ? spec.Fit : 1f) : DefaultHeight;
             var pack = Packs.ForSlot(slot)?.Id ?? "-";
-            if (HeightLogged.Add(pack + "/" + spec.Name + "|" + id + (site ? "|site" : "") + (measured ? "" : "|none")))
+            if (HeightLogged.Add(pack + "/" + spec.Name + "|" + id + "|" + from + (measured ? "" : "|none")))
                 Plugin.Note(measured
-                    ? $"height {pack}/{spec.Name} on {id}: donor {donor:0.00} x fit {spec.Fit:0.00} = {h:0.00}{(site ? " (construction site or preview, until the finished building is seen)" : "")} (model's own height {spec.Model?.Height ?? 0f:0.00}, '{go.name}')"
+                    ? $"height {pack}/{spec.Name} on {id}: donor {donor:0.00} x fit {spec.Fit:0.00} = {h:0.00}{from} (model's own height {spec.Model?.Height ?? 0f:0.00}, '{go.name}')"
                     : $"height {pack}/{spec.Name} on {id}: donor has no mesh bounds to measure, default {h:0.00} ('{go.name}')");
             return h;
+        }
+
+        /// <summary>The finished height of the nearest lower tier of a building (bdg_x_production1_s2 -> ..._s1),
+        /// when one has been measured.</summary>
+        static bool LowerTierHeight(string id, out float height, out string tier)
+        {
+            height = 0f;
+            tier = null;
+            int cut = id.LastIndexOf("_s", StringComparison.Ordinal);
+            if (cut < 0 || cut + 2 >= id.Length || !int.TryParse(id.Substring(cut + 2), out int n)) return false;
+            for (int t = n - 1; t >= 1; t--)
+            {
+                tier = id.Substring(0, cut + 2) + t;
+                if (DonorHeights.TryGetValue(tier, out height)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>A building whose height did not come from its own finished object: asked again (twice a second)
+        /// and drawn at the new size when a better measure is there, i.e. when the finished object of the building or
+        /// of its lower tier has been seen in the meantime (on another puppet: a new phase object is a new puppet
+        /// and gets its own overlay, measured when it is made).</summary>
+        static void Remeasure(Instance inst)
+        {
+            if (!DonorHeights.ContainsKey(inst.Id) && !LowerTierHeight(inst.Id, out _, out _)) return;
+            float h = HeightFor(inst.Donor, inst.Spec, inst.Id, inst.Slot, out bool still);
+            inst.HeightProvisional = still;
+            if (Math.Abs(h - inst.Height) < 0.01f) return;
+            Plugin.Note($"height {Packs.ForSlot(inst.Slot)?.Id ?? "-"}/{inst.Spec.Name} on {inst.Id}: re-measured, {inst.Height:0.00} -> {h:0.00} ('{inst.Donor.name}')");
+            inst.Height = h;
+            float s = inst.M.Height > 0.01f ? h / inst.M.Height : 1f;
+            inst.Holder.transform.localScale = new Vector3(s, s, s);
+            if (inst.BuildStart >= 0f) Grow(inst);
+        }
+
+        static readonly Dictionary<string, bool> SinglePhase = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        /// <summary>Is a building drawn by one object for all its phases? An upgraded tier is (its data lists only
+        /// its "_buildup" object): that object is the standing building, not a construction site to grow out of the
+        /// ground. False when the data cannot be read.</summary>
+        static bool OnePhaseObject(string id)
+        {
+            if (SinglePhase.TryGetValue(id, out var one)) return one;
+            one = false;
+            try
+            {
+                if (KingArt.Data.StructureData.TryGetData(id, out var sd) && sd != null)
+                {
+                    var list = sd.StructurePhases?._list;
+                    one = list != null && list.Count == 1;
+                }
+            }
+            catch
+            {
+                one = false;
+            }
+
+            SinglePhase[id] = one;
+            return one;
         }
 
         /// <summary>Height of a donor object: its skinned and static mesh renderers' combined world bounds (effects,
@@ -882,6 +966,7 @@ namespace DoW4Factions
             {
                 inst.NextScan = _now + 0.5f;
                 HideDonor(inst);
+                if (inst.HeightProvisional) Remeasure(inst);
             }
 
             if (inst.BuildStart >= 0f) Grow(inst);
@@ -1122,23 +1207,112 @@ namespace DoW4Factions
         /// <summary>Share of the picture's height the subject's box should take (the box is a little larger than the
         /// model, so the model itself ends up around 60-70 %).</summary>
         const float PhotoFill = 0.7f;
-        const float PhotoPitch = 25f, PhotoFov = 30f, PhotoAspect = 16f / 9f;
+        const float PhotoFov = 30f, PhotoAspect = 16f / 9f;
         // camera headings around the model, measured from its front: the front three-quarter views first, then the
         // other front views and the sides; from behind only when everything in front is blocked several times over
         static readonly float[] PhotoHeadings = { 35f, -35f, 55f, -55f, 15f, -15f, 80f, -80f, 110f, -110f, 145f, -145f, 180f };
+        // camera pitches (degrees down): the usual one, then higher ones that look over a neighbour. A higher pitch
+        // costs less than leaving the front quarter, so both front quarters are tried at every pitch before a side.
+        static readonly float[] PhotoPitches = { 25f, 40f, 55f };
+        static readonly float[] PitchCost = { 0f, 0.07f, 0.15f };
+
+        /// <summary>Something that can stand between the photo camera and its subject: a world-space box.</summary>
+        struct Block
+        {
+            public Bounds B;
+            public string Name;
+        }
+
+        static readonly List<Block> SceneBlocks = new List<Block>();
+        static float _blocksAt = -1f;
+        static Vector3 _blocksAround;
+
+        /// <summary>
+        /// Scenery and puppets that can hide a photo subject: every drawn mesh renderer within reach of it, by its
+        /// real bounds. Left out: our own overlays (taken from Instances, see Frame), hidden donors, layers the game
+        /// camera does not draw, decals, flat things (floors, markings: under 1 m high) and pieces so large that
+        /// their box says nothing (ground, backdrops: over 80 m). Gathered once per picture.
+        /// </summary>
+        static void GatherBlocks(Vector3 around, float reach)
+        {
+            // the members of one squad are looked at in the same frame, a few metres apart: one gathering for all
+            if (_blocksAt == _now && (_blocksAround - around).sqrMagnitude < 100f) return;
+            _blocksAt = _now;
+            _blocksAround = around;
+            reach += 10f;
+            SceneBlocks.Clear();
+            try
+            {
+                int mask = Camera.main != null ? Camera.main.cullingMask : -1;
+                foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())
+                {
+                    if (r == null) continue;
+                    var b = r.bounds;
+                    if ((b.center - around).sqrMagnitude > reach * reach) continue;
+                    var sz = b.size;
+                    if (sz.y < 1f || sz.x > 80f || sz.z > 80f) continue;
+                    if (!r.enabled || r.forceRenderingOff) continue;
+                    if (r.TryCast<MeshRenderer>() == null && r.TryCast<SkinnedMeshRenderer>() == null) continue;
+                    var go = r.gameObject;
+                    if ((mask & (1 << go.layer)) == 0) continue;
+                    var n = go.name;
+                    if (n == "fac_skin" || n.IndexOf("Invisible", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    var m = r.sharedMaterial;
+                    if (m != null && m.shader != null && m.shader.name.IndexOf("Decal", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    SceneBlocks.Add(new Block { B = b, Name = n });
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("photo: scenery not read for the line of sight (" + e.Message + "); only other models are checked");
+            }
+        }
+
+        /// <summary>Does the segment from a to b pass through the box before it gets within `margin` of b? (slab
+        /// test; the last `margin` metres belong to the subject itself)</summary>
+        internal static bool SegmentHitsBox(Vector3 a, Vector3 b, Vector3 lo, Vector3 hi, float margin)
+        {
+            var d = b - a;
+            float len = d.magnitude;
+            if (len <= margin + 1e-4f) return false;
+            float t0 = 0f, t1 = (len - margin) / len;
+            for (int k = 0; k < 3; k++)
+            {
+                float o = k == 0 ? a.x : k == 1 ? a.y : a.z;
+                float dk = k == 0 ? d.x : k == 1 ? d.y : d.z;
+                float l = k == 0 ? lo.x : k == 1 ? lo.y : lo.z;
+                float h = k == 0 ? hi.x : k == 1 ? hi.y : hi.z;
+                if (Math.Abs(dk) < 1e-6f)
+                {
+                    if (o < l || o > h) return false;
+                    continue;
+                }
+
+                float ta = (l - o) / dk, tb = (h - o) / dk;
+                if (ta > tb) (ta, tb) = (tb, ta);
+                if (ta > t0) t0 = ta;
+                if (tb < t1) t1 = tb;
+                if (t0 > t1) return false;
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// Gallery framing: one model, from the bounds of its own renderers (the pack model as it is posed now; the
-        /// hidden donor does not count), seen from its front three-quarter side with the camera pitched 25 degrees
-        /// down, at the distance where that box takes PhotoFill of the picture's height (or nine tenths of its width,
-        /// for long models). The front is the model's forward as it is drawn: the donor's facing turned by the
-        /// mapping's yaw. A heading with another model in the line of sight is passed over for the next, but a view
-        /// from behind costs as much as two and a half models in the way: in a squad the members further back used
-        /// to be taken from behind, because only there nobody stood between them and the camera.
+        /// hidden donor does not count), seen from its front three-quarter side with the camera pitched down, at the
+        /// distance where that box takes PhotoFill of the picture's height (or nine tenths of its width, for long
+        /// models). The front is the model's forward as it is drawn: the donor's facing turned by the mapping's yaw.
+        /// Every heading is tried at every pitch (25, 40, 55 degrees) and the line of sight is tested: three rays
+        /// from the camera to the subject's middle, upper and lower part, against the real bounds of every other
+        /// pack model and of the scenery and puppets around (GatherBlocks). A view with something in the way is
+        /// passed over for the next: the other front quarter, a higher pitch, then the sides; a view from behind
+        /// costs as much as two and a half things in the way (in a squad the members further back used to be taken
+        /// from behind, because only there nobody stood between them and the camera).
         /// Returns the score of the view chosen (lower is better; under 1 = nothing in the way, from the front or
-        /// side), its heading and the number of models in its line of sight.
+        /// side), its heading and pitch, the number of things in its line of sight and their names.
         /// </summary>
-        static float Frame(Instance best, out Vector3 target, out Vector3 camPos, out float heading, out int blocked)
+        static float Frame(Instance best, out Vector3 target, out Vector3 camPos, out float heading, out float pitch, out int blocked, out string blockedBy)
         {
             float h0 = Math.Max(best.Height, 1f);
             var b = new Bounds(best.Root.position + Vector3.up * (0.5f * h0), Vector3.one * h0);
@@ -1147,15 +1321,30 @@ namespace DoW4Factions
             target = b.center;
             var ext = b.extents;
             float radius = Math.Max(ext.magnitude, 0.5f);
-            // obstacles: every other overlay as a sphere
-            var obst = new List<(Vector3 c, float r)>();
+            float reach = 8f * radius + 30f;
+            // obstacles: every other pack model by its own bounds, then the scenery
+            var obst = new List<Block>();
             foreach (var o in Instances.Values)
             {
                 if (!o.Shown || o.Root == null || ReferenceEquals(o, best)) continue;
                 var c = o.Root.position;
-                if ((c - target).sqrMagnitude > (8f * radius + 30f) * (8f * radius + 30f)) continue;
+                if ((c - target).sqrMagnitude > reach * reach) continue;
                 float h = Math.Max(o.Height, 0.5f);
-                obst.Add((c + Vector3.up * (0.5f * h), 0.6f * h + 0.5f));
+                var ob = new Bounds(c + Vector3.up * (0.5f * h), new Vector3(0.6f * h, h, 0.6f * h));
+                bool oany = false;
+                RendererBounds(o, ref ob, ref oany);
+                obst.Add(new Block { B = ob, Name = o.Spec.Name });
+            }
+
+            GatherBlocks(target, reach);
+            var subject = b;
+            subject.Expand(0.2f);
+            foreach (var sb in SceneBlocks)
+            {
+                // what the subject stands in or on (a platform under it, a shell around it) hides nothing we can avoid
+                if (sb.B.Contains(target) || (sb.B.center - target).sqrMagnitude > reach * reach) continue;
+                if (subject.Contains(sb.B.min) && subject.Contains(sb.B.max)) continue;
+                obst.Add(sb);
             }
 
             // the model's own front: the holder carries the mapping's yaw on top of the donor's facing
@@ -1164,45 +1353,57 @@ namespace DoW4Factions
             if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
             fwd.Normalize();
             float tan = Mathf.Tan(0.5f * PhotoFov * Mathf.Deg2Rad);
-            float cp_ = Mathf.Cos(PhotoPitch * Mathf.Deg2Rad), sp_ = Mathf.Sin(PhotoPitch * Mathf.Deg2Rad);
             float bestScore = float.MaxValue;
             camPos = target + fwd * (4f * radius);
             heading = 0f;
+            pitch = PhotoPitches[0];
             blocked = 0;
-            for (int k = 0; k < PhotoHeadings.Length; k++)
+            blockedBy = "";
+            var aims = new[] { target, target + Vector3.up * (0.6f * ext.y), target - Vector3.up * (0.5f * ext.y) };
+            for (int pi = 0; pi < PhotoPitches.Length; pi++)
             {
-                var hd = Quaternion.AngleAxis(PhotoHeadings[k], Vector3.up) * fwd;
-                var dir = (hd * cp_ + Vector3.up * sp_).normalized; // from the subject to the camera
-                var right = Vector3.Cross(Vector3.up, -dir).normalized;
-                var up = Vector3.Cross(-dir, right);
-                // half sizes of the box as the camera sees it: up the picture, across it, and towards the camera
-                float eh = Mathf.Abs(up.x) * ext.x + Mathf.Abs(up.y) * ext.y + Mathf.Abs(up.z) * ext.z;
-                float ew = Mathf.Abs(right.x) * ext.x + Mathf.Abs(right.y) * ext.y + Mathf.Abs(right.z) * ext.z;
-                float ed = Mathf.Abs(dir.x) * ext.x + Mathf.Abs(dir.y) * ext.y + Mathf.Abs(dir.z) * ext.z;
-                float dist = Math.Max(eh / (PhotoFill * tan), ew / (0.9f * tan * PhotoAspect));
-                dist = Math.Max(dist, ed + 1f);
-                var cp = target + dir * dist;
-                float score = k * 0.02f + (Mathf.Abs(PhotoHeadings[k]) > 90f ? 2.5f : 0f);
-                int hit = 0;
-                foreach (var (c, r) in obst)
+                float cp_ = Mathf.Cos(PhotoPitches[pi] * Mathf.Deg2Rad), sp_ = Mathf.Sin(PhotoPitches[pi] * Mathf.Deg2Rad);
+                for (int k = 0; k < PhotoHeadings.Length; k++)
                 {
-                    // distance from the obstacle centre to the camera->target segment
-                    var seg = target - cp;
-                    float t = Mathf.Clamp01(Vector3.Dot(c - cp, seg) / seg.sqrMagnitude);
-                    float d = (cp + seg * t - c).magnitude;
-                    if (d < r + 0.3f * radius)
+                    float score = k * 0.02f + PitchCost[pi] + (Mathf.Abs(PhotoHeadings[k]) > 90f ? 2.5f : 0f);
+                    if (score >= bestScore) continue; // cannot beat what there is, whatever stands in the way
+                    var hd = Quaternion.AngleAxis(PhotoHeadings[k], Vector3.up) * fwd;
+                    var dir = (hd * cp_ + Vector3.up * sp_).normalized; // from the subject to the camera
+                    var right = Vector3.Cross(Vector3.up, -dir).normalized;
+                    var up = Vector3.Cross(-dir, right);
+                    // half sizes of the box as the camera sees it: up the picture, across it, and towards the camera
+                    float eh = Mathf.Abs(up.x) * ext.x + Mathf.Abs(up.y) * ext.y + Mathf.Abs(up.z) * ext.z;
+                    float ew = Mathf.Abs(right.x) * ext.x + Mathf.Abs(right.y) * ext.y + Mathf.Abs(right.z) * ext.z;
+                    float ed = Mathf.Abs(dir.x) * ext.x + Mathf.Abs(dir.y) * ext.y + Mathf.Abs(dir.z) * ext.z;
+                    float dist = Math.Max(eh / (PhotoFill * tan), ew / (0.9f * tan * PhotoAspect));
+                    dist = Math.Max(dist, ed + 1f);
+                    var cp = target + dir * dist;
+                    int hit = 0;
+                    string names = "";
+                    foreach (var o in obst)
                     {
-                        score += 1f + (r - d) / r;
+                        if (o.B.Contains(cp)) continue; // the camera is inside its box: a shell, not a thing in the way
+                        int rays = 0;
+                        var lo = o.B.min;
+                        var hi = o.B.max;
+                        foreach (var aim in aims)
+                            if (SegmentHitsBox(cp, aim, lo, hi, ed + 0.3f)) rays++;
+                        if (rays == 0) continue;
+                        score += 1f + rays / 3f;
                         hit++;
+                        if (hit <= 3) names += (names.Length > 0 ? ", " : "") + o.Name;
+                        if (score >= bestScore) break;
                     }
-                }
 
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    camPos = cp;
-                    heading = PhotoHeadings[k];
-                    blocked = hit;
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        camPos = cp;
+                        heading = PhotoHeadings[k];
+                        pitch = PhotoPitches[pi];
+                        blocked = hit;
+                        blockedBy = names;
+                    }
                 }
             }
 
@@ -1504,8 +1705,9 @@ namespace DoW4Factions
 
             if (best == null) return;
             // of a squad, the member with the clearest view from the front (the first one found may stand at the back)
-            float heading = 0f;
+            float heading = 0f, pitch = 0f;
             int blocked = 0;
+            string blockedBy = "";
             Vector3 target = default, camPos = default;
             if (Gallery)
             {
@@ -1514,7 +1716,7 @@ namespace DoW4Factions
                 foreach (var c in ready)
                 {
                     if (c.Root == null || PhotoKey(c) != key || (c.State == Anim.Idle) != (best.State == Anim.Idle)) continue;
-                    float sc = Frame(c, out var tg, out var cp, out var hd, out var bl);
+                    float sc = Frame(c, out var tg, out var cp, out var hd, out var pt, out var bl, out var by);
                     if (sc < bestScore)
                     {
                         bestScore = sc;
@@ -1522,11 +1724,18 @@ namespace DoW4Factions
                         target = tg;
                         camPos = cp;
                         heading = hd;
+                        pitch = pt;
                         blocked = bl;
+                        blockedBy = by;
                     }
                 }
 
-                if (bestScore == float.MaxValue) Frame(best, out target, out camPos, out heading, out blocked);
+                if (bestScore == float.MaxValue) Frame(best, out target, out camPos, out heading, out pitch, out blocked, out blockedBy);
+                // every heading at every pitch has something between the camera and the model: said, so the picture
+                // is not taken for a clear one
+                if (blocked > 0)
+                    Plugin.Note($"view blocked: {key} ({best.Id}) at map {best.Root.position.x:0},{-best.Root.position.z:0}: none of {PhotoHeadings.Length * PhotoPitches.Length} views is clear; " +
+                                $"taken {heading:+0;-0;0} degrees off its front, pitched {pitch:0} down, with {blocked} in the line of sight ({blockedBy}{(blocked > 3 ? ", ..." : "")})");
                 if (bestN > 0) Retaken.Add(key);
                 if (best.State == Anim.Idle) IdleShot.Add(key);
                 if (show) _nextPhoto = _now + Math.Min(Plugin.PhotoEvery, ShowcaseGap);
@@ -1640,7 +1849,7 @@ namespace DoW4Factions
                 var file = Path.Combine(Plugin.DebugDir, $"photo_{_photoN:00}_{Packs.ForSlot(best.Slot)?.Id ?? "x"}_{best.Spec.Name}_{best.State}.png");
                 File.WriteAllBytes(file, png);
                 Plugin.Note($"photo {file} ({best.Id}, slot {best.Slot}, state {best.State}, at {target}, {Instances.Count} overlays, {Ghosts.Count} ghosts)" +
-                            (Gallery ? $"; yaw {best.Spec.Yaw:0}, camera {heading:+0;-0;0} degrees off the model's front, {blocked} models in the line of sight, clip {(best.Clip == null ? "NONE (bind pose)" : best.Clip.Name)}" : ""));
+                            (Gallery ? $"; yaw {best.Spec.Yaw:0}, camera {heading:+0;-0;0} degrees off the model's front, pitched {pitch:0} down, {blocked} things in the line of sight{(blocked > 0 ? " (" + blockedBy + ")" : "")}, clip {(best.Clip == null ? "NONE (bind pose)" : best.Clip.Name)}" : ""));
             }
             catch (Exception e)
             {

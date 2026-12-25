@@ -17,6 +17,9 @@ Reads <repo>/pack/sources.json:
                                                  [] = hide nothing, export every mesh
           "vis": ["vis_animation", ...],         the vis_* animations that make up the look
           "clips": ["clip", ...],                the animations to export; [] = none; "all" = every clip
+          "teamcolour": "<file>",                this model's team colour file instead of the pack's (same folder
+                                                 rule; the path is part of the model's stamp, so changing it
+                                                 converts that model again)
           "args": "--allparts 0",                any other converter options, one string split on blanks
           "mapping": { "fit": 1.15, "idle": [...] } } } }     hand corrections to the drafted mapping entry
 and the survey made by ua_roster.py / ua_probe.py / ua_survey_report.py (probe/<race>__<source>.json for the file
@@ -38,6 +41,8 @@ A model that has its own export list only keeps the drafted clip names that are 
 model without animation and a mapping entry without clips.
 Every name is checked against the source model (read with tools/whm_info.py: names only, nothing is converted)
 and unknown ones are reported; the model's own height, and that of the shown meshes, go into the job file's "info".
+The model's own animations are asked about the look as well (look_notes): a "show" name that the finished look
+hides, and a default look (no "show", no "hide") that drops meshes other vis animations show, are reported.
 
 Nothing is converted here: these are tables of names. They are DRAFTS: clip choices come from clip names alone,
 and UA models carry every wargear option at once, so look at each converted model and adjust the lists.
@@ -159,6 +164,86 @@ def check_names(lists, old, info, borrowed):
     return notes
 
 
+def look_notes(lists, old, info):
+    """What the model's own animations say about the look an entry asks for. DoW hides and shows meshes through
+    animations: idle sets the finished look, each vis_* animation switches one wargear option on.
+    - a "show" list that names a mesh the finished look hides: hidden by a vis animation the entry itself names,
+      or hidden by idle and shown by no vis animation at all (placement markers, landing anchors, heat shields
+      that only a build animation shows);
+    - an entry without "show" or "hide" (the converter's default look) that drops meshes which only an animation
+      called plain "vis" shows (the default look reads vis_<name> animations only), or that drops a third or more
+      of the model's meshes to the vis animations it did not take (it takes one; a body spread over several
+      loses the rest without a word)."""
+    notes = []
+    anims, meshes = info["animations"], info["meshes"]
+    # the animation the converter takes for the finished look: "idle" itself, else the first name (in its order,
+    # which is by name) with idle and without combat in it. Only a real "idle" is trusted for the "show" warning.
+    by_name = sorted(anims, key=str.lower)
+    real_idle = whm_info.find(anims, "idle")
+    idle = real_idle or next((n for n in by_name if "idle" in n.lower() and "combat" not in n.lower()), None) \
+        or next((n for n in by_name if "idle" in n.lower()), None)
+    # the converter knows a vis animation by the name vis_<something>; a model may also call one plain "vis"
+    vis_anims = [n for n in by_name if n.lower().startswith("vis_")]
+    vis_like = [n for n in by_name if n.lower() == "vis" or n.lower().startswith(("vis_", "vis ", "vis-"))]
+    shown_by = {}
+    for n in vis_like:
+        for m, v in anims[n]["vis"].items():
+            if v:
+                shown_by.setdefault(m.lower(), []).append(n)
+    idle_hides = {m.lower() for m, v in anims[idle]["vis"].items() if not v} if idle else set()
+    asked = lists.get("vis") if "vis" in lists else old.get("vis")
+    named = [k for k in (whm_info.find(anims, v) for v in (asked or [])) if k]
+    vis_shows = {m.lower() for v in named for m, val in anims[v]["vis"].items() if val}
+    vis_hides = {}
+    for v in named:
+        for m, val in anims[v]["vis"].items():
+            if not val and m.lower() not in vis_shows:
+                vis_hides.setdefault(m.lower(), v)
+    show = lists.get("show") or old.get("show")
+    if show:
+        bad = []
+        for n in show:
+            low = (whm_info.find(meshes, n) or n).lower()
+            if low in vis_shows or low not in {m.lower() for m in meshes}:
+                continue
+            if low in vis_hides:
+                bad.append(f"{n} (hidden by {vis_hides[low]})")
+            elif real_idle and low in idle_hides and low not in shown_by:
+                bad.append(f"{n} (hidden by {real_idle}, shown by no vis animation)")
+        if bad:
+            notes.append('"show" names meshes the model\'s own finished look hides (a marker, an anchor, a build-only part?): '
+                         + ua_select.show_names(bad))
+    elif "hide" not in lists and "hide" not in old and idle:
+        # the converter's default look: what idle hides, minus what the chosen vis animations show. Without a vis
+        # list it takes one vis animation (the events file's default weapon, else the first by name) plus
+        # vis_normal / vis_base / vis_body.
+        look = named or (vis_anims[:1] + [n for n in vis_anims[1:] if n.lower() in ("vis_normal", "vis_base", "vis_body")])
+        kept = {m.lower() for v in look for m, val in anims[v]["vis"].items() if val}
+        lost = sorted(m for m in meshes if m.lower() in idle_hides and m.lower() not in kept and m.lower() in shown_by)
+        total = sum(v.get("verts", 0) for v in meshes.values())
+        left = sum(v.get("verts", 0) for m, v in meshes.items() if m.lower() not in idle_hides or m.lower() in kept)
+        if lost and left >= 0.25 * total:  # under a quarter the converter exports everything and says so itself
+            def listed(names):
+                names = list(names)
+                return ua_select.show_names(f"{m} ({shown_by[m.lower()][0]})" for m in names[:12]) \
+                    + (f" and {len(names) - 12} more" if len(names) > 12 else "")
+
+            # an animation called plain "vis" is no vis_<name>: the default look never reads it, and what only it
+            # shows is gone without a word (Daemons fiend: 4 of 9 meshes)
+            plain = [n for n in vis_like if n not in vis_anims]
+            unread = [m for m in lost if all(a in plain for a in shown_by[m.lower()])]
+            if unread:
+                notes.append(f"the default look ({' + '.join([idle] + look)}) leaves out {len(unread)} of {len(meshes)} meshes that "
+                             f"only the animation {' / '.join(repr(n) for n in plain)} shows, which the default look does not read "
+                             f"(it reads vis_<name> animations): {listed(unread)}; name the look with \"show\", \"hide\" or \"vis\"")
+            # the options of other vis_* animations are left out by design; said only when they are a third of the model
+            others = [m for m in lost if m not in unread]
+            if 3 * len(others) >= len(meshes):
+                notes.append(f"the default look ({' + '.join([idle] + look)}) leaves out {len(others)} of {len(meshes)} meshes that "
+                             f"other vis animations of the model show: {listed(others)}; name the look with \"show\" or \"vis\" if they belong to it")
+    return notes
+
+
 def main():
     argv = sys.argv[1:]
     out_dir = None
@@ -232,6 +317,7 @@ def main():
             rel = p["whm"].lower().replace("\\", "/").split("/art/ebps/")[-1]
             borrowed = {a.lower() for anims in (xrefs.get("art/ebps/" + rel) or {}).values() for a in anims}
             lnotes += check_names(lists, arg_lists(spec.get("args")), info, borrowed)
+            lnotes += look_notes(lists, arg_lists(spec.get("args")), info)
             job["info"] = {"source": base, "meshes": len(info["meshes"]), "height": whm_info.height(info)}
             shown = lists.get("show") or arg_lists(spec.get("args")).get("show")
             if shown:
@@ -249,7 +335,8 @@ def main():
             fn = re.sub(r"[^A-Za-z0-9._-]", "_", name) + ".json"
             jobfiles[fn] = job
             extra += ["--job", "art/" + fn]
-        jobs.append("\t".join([name, p["whm"], src.get("teamcolour", ""), " ".join(extra)]))
+        # a model's own "teamcolour" wins over the pack's (each Chaos god's daemons in that god's colours)
+        jobs.append("\t".join([name, p["whm"], spec.get("teamcolour") or src.get("teamcolour", ""), " ".join(extra)]))
     os.makedirs(dest, exist_ok=True)
     table = {"models": models, "units": units}
     # donor picture keys that do not carry the donor's unit name (Icon_UnitCard_SPM_Cyrus): part of the key -> model

@@ -11,8 +11,13 @@ are whole strings matched as the model spells them, so names with spaces or comm
 --clips none) exports no animation.
 The shadow copy of a mesh (<mesh>_shadow) is left out unless a show list names it. Every selection that did not do what was asked
 prints a line starting UA_CONVERT_WARN (names not in the model, a list that matched nothing, the default look
-replaced by "export everything", clips that do not exist), and so does a material whose baked picture came out
-black ("UA_CONVERT_WARN black bake <material>") or failed to bake.
+replaced by "export everything", clips that do not exist), and so does a material that is black on the meshes the
+model shows ("UA_CONVERT_WARN black bake <material> (...)", judged like tools/glb_black.py judges the finished
+file: by the surface the eye meets, not by how much of the picture is dark), one that failed to bake, and one
+that has no picture at all and is drawn in the team colour instead.
+The bake (tools/ua_bake.py): a material with faces outside the 0..1 square of its picture is baked through the
+whole tile, a mesh the last animation fades at the bake frame is baked at full alpha, meshes without faces are
+left out. The report's "bake" entry names what was treated that way.
 
 Writes OUT_GLB (meshes visible in the idle animation), OUT_GLB with
 _allparts suffix when some meshes are hidden by default (every mesh), and a
@@ -27,14 +32,17 @@ import types
 
 import addon_utils
 import bpy
-import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ua_bake  # noqa: E402
 import ua_select  # noqa: E402
 
 # Part of every model's stamp (tools/pack_convert.sh reads this line with grep): bump it whenever a change here
 # alters what a conversion writes, so the next build converts every model again.
 # 2: shadow copies left out, job files (name lists), no-animation export, warnings for selections and black bakes
+# Not bumped for the bake repairs of batch 4 (tools/ua_bake.py): a model with no face outside its picture's 0..1
+# square, no faded mesh, no faceless mesh and no picture-less material converts exactly as before, and the models
+# that have one are converted again by name (tools/pack_rebake.sh), not all 260.
 CONVERTER_VERSION = "2"
 
 argv = sys.argv[sys.argv.index('--') + 1:]
@@ -147,7 +155,8 @@ def load_model(strict):
         ld = importer.WhmLoader(mod_folder, load_wtp=bool(teamcolour), stric_mode=strict, context=bpy.context)
         ld.load(reader)
         if teamcolour:
-            ld.apply_teamcolor(ld.load_teamcolor(teamcolour))
+            ld.ua_teamcolour = ld.load_teamcolor(teamcolour)  # kept: a material without a picture is drawn in it
+            ld.apply_teamcolor(ld.ua_teamcolour)
     return ld
 
 
@@ -381,159 +390,21 @@ hidden_objs = {meshes[i].name for i in picked['hidden']}  # object names (unique
 shadow_objs = {meshes[i].name for i in picked['shadows']}
 
 # ---- bake each material's final colour into one image (glTF base colour) --
-scene.render.engine = 'CYCLES'
-scene.cycles.device = 'CPU'
-scene.cycles.samples = 1
-scene.render.bake.use_pass_direct = False
-scene.render.bake.use_pass_indirect = False
-scene.render.bake.use_pass_color = True
-scene.render.bake.margin = 4
-
-mat_users = {}
-for o in meshes:
-    for s in o.material_slots:
-        if s.material:
-            mat_users.setdefault(s.material.name, []).append(o)
-
-baked = {}
-
-
-def bake_size(diffuse):
-    w, h = (diffuse.image.size if diffuse else (256, 256))
-    if not w or not h:
-        w, h = 256, 256
-    scale = min(1.0, max_bake / max(w, h))
-    return max(8, int(w * scale)), max(8, int(h * scale))
-
-
-def diffuse_node(nt):
-    return next((n for n in nt.nodes if n.bl_idname == 'ShaderNodeTexImage' and n.label == 'diffuse' and n.image), None)
-
-
-def bake_target(nt, mname, w, h):
-    img = bpy.data.images.new(f'bake_{mname}', w, h, alpha=True)
-    node = nt.nodes.new('ShaderNodeTexImage')
-    node.image = img
-    for n in nt.nodes:
-        n.select = False
-    node.select = True
-    nt.nodes.active = node
-    return img, node
-
-
-def select_only(objs):
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:
-        o.hide_set(False)
-        o.hide_render = False
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-
-
-for mname in mat_users:
-    nt = bpy.data.materials[mname].node_tree
-    if nt is not None and alpha_mode == 'ignore':
-        # blender_dow wires diffuse alpha into Principled Alpha; where it is 0 the colour pass bakes black
-        for n in nt.nodes:
-            if n.bl_idname == 'ShaderNodeBsdfPrincipled':
-                for l in list(n.inputs['Alpha'].links):
-                    nt.links.remove(l)
-                n.inputs['Alpha'].default_value = 1.0
-
-# --bake all: give EVERY material its bake image first, then bake all meshes in one call. Baking one
-# material at a time (the default, kept because the Tyranid set was made with it) also bakes the other
-# materials of any shared mesh into whatever image node is active in them, which can be their own
-# diffuse texture: that texture is cleared and the material later bakes black (wraithlord body,
-# Grey Knight dreadnought torso, ...).
-prepared = {}
-if bake_mode == 'all':
-    for mname in mat_users:
-        nt = bpy.data.materials[mname].node_tree
-        if nt is None:
-            continue
-        diffuse = diffuse_node(nt)
-        w, h = bake_size(diffuse)
-        alpha = None
-        if diffuse is not None and tuple(diffuse.image.size) == (w, h):
-            dpx = np.empty(w * h * 4, dtype=np.float32)
-            diffuse.image.pixels.foreach_get(dpx)
-            alpha = dpx.reshape(h, w, 4)[:, :, 3].copy()
-        prepared[mname] = bake_target(nt, mname, w, h) + (w, h, alpha)
-    if prepared:
-        select_only(sorted({o for m in prepared for o in mat_users[m]}, key=lambda o: o.name))
-        try:
-            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_clear=True, margin=4)
-        except RuntimeError as e:
-            messages.append(f'BAKE ERROR (all materials): {e}')
-            warn(f'bake failed for all materials: {e}')
-            for mname, (img, node, *_rest) in prepared.items():
-                bpy.data.materials[mname].node_tree.nodes.remove(node)
-            prepared = {}
-
-for mname, users in mat_users.items():
-    mat = bpy.data.materials[mname]
-    nt = mat.node_tree
-    if nt is None:
-        continue
-    diffuse = diffuse_node(nt)
-    alpha = None
-    if bake_mode == 'all':
-        if mname not in prepared:
-            continue
-        img, node, w, h, alpha = prepared[mname]
-    else:
-        w, h = bake_size(diffuse)
-        img, node = bake_target(nt, mname, w, h)
-        # Bake needs a principled colour without alpha cut; DIFFUSE colour pass reads Base Color.
-        select_only(users)
-        try:
-            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_clear=True, margin=4)
-        except RuntimeError as e:
-            messages.append(f'BAKE ERROR {mname}: {e}')
-            warn(f'bake failed {mname}: {e}')
-            nt.nodes.remove(node)
-            continue
-        if diffuse is not None and diffuse.image.size[0] == w and diffuse.image.size[1] == h:
-            dpx = np.empty(w * h * 4, dtype=np.float32)
-            diffuse.image.pixels.foreach_get(dpx)
-            alpha = dpx.reshape(h, w, 4)[:, :, 3]
-    px = np.empty(w * h * 4, dtype=np.float32)
-    img.pixels.foreach_get(px)
-    px = px.reshape(h, w, 4)
-    # a bake that came out black (a wiped diffuse texture, a material the bake could not read) still "succeeds"
-    _black = ua_select.black_share(px)
-    if _black > 0.98:
-        warn(f'black bake {mname} ({_black * 100:.1f} % of its baked pixels are black)')
-    has_alpha = False
-    # DoW uses diffuse alpha as opacity only when the alpha link is live
-    if alpha_mode != 'ignore' and alpha is not None and alpha.min() < 0.5:
-        px[:, :, 3] = alpha
-        has_alpha = True
-    elif alpha is None or alpha_mode == 'ignore' or bake_mode == 'all':
-        px[:, :, 3] = 1.0
-    img.pixels.foreach_set(px.ravel())
-    img.pack()
-    nt.nodes.remove(node)
-    baked[mname] = (img, has_alpha)
+# The bake itself is tools/ua_bake.py (tried on a made-up scene by tools/bake_selftest.py). What it repairs, each
+# found by measuring the first full art build (docs/requests.md, batch 4): faces whose texture coordinates lie
+# outside the picture's 0..1 square were never baked; a mesh the last animation fades at the scene's frame baked
+# black over the texels it shares with visible meshes; one mesh without faces failed the whole bake; a material
+# without a picture came out as a black picture. A model with none of these converts as before.
+team = getattr(loader, 'ua_teamcolour', None) or {}
+# the table's keys are blender_dow's layer names (an enum whose value is the name in lower case)
+primary = next((v for k, v in team.items() if str(getattr(k, 'value', k)).lower() == 'primary'), None)
+flat_colour = tuple(primary.copy().from_srgb_to_scene_linear()) if primary is not None else (0.214, 0.214, 0.214)
+bake = ua_bake.bake_materials(bpy, meshes, [o for o in meshes if o.name not in hidden_objs], bake_mode, alpha_mode,
+                              max_bake, flat_colour, warn, messages.append)
+baked, flat_materials = bake['baked'], bake['flat']
 
 # ---- replace materials with plain Principled + baked texture ---------------
-for mname, (img, has_alpha) in baked.items():
-    mat = bpy.data.materials[mname]
-    nt = mat.node_tree
-    for n in list(nt.nodes):
-        if n.bl_idname == 'ShaderNodeGroup' or n.bl_idname != 'ShaderNodeOutputMaterial':
-            nt.nodes.remove(n)
-    out = next(n for n in nt.nodes if n.bl_idname == 'ShaderNodeOutputMaterial')
-    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
-    tex = nt.nodes.new('ShaderNodeTexImage')
-    tex.image = img
-    nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-    if has_alpha:
-        nt.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
-        mat.blend_method = 'CLIP' if hasattr(mat, 'blend_method') else None
-    bsdf.inputs['Roughness'].default_value = 0.8
-    bsdf.inputs['Metallic'].default_value = 0.0
-    nt.links.new(bsdf.outputs['BSDF'], out.inputs['Surface'])
+ua_bake.plain_materials(bpy, baked, flat_materials)
 
 # ---- scene fps from the animations ------------------------------------------
 fps_vals = sorted({a['fps'] for a in anims})
@@ -608,6 +479,10 @@ report = {
     'idle_anim': idle, 'default_vis_anim': default_vis, 'anim_count': len(anims), 'animations': anims,
     'whe': str(whe_path) if whe_path else None, 'whe_data': whe,
     'materials_baked': {k: {'size': list(v[0].size), 'alpha': v[1]} for k, v in baked.items()},
+    'materials_flat': {k: [round(c, 4) for c in v] for k, v in flat_materials.items()},
+    'bake': {'whole_tile': bake['tiles'], 'unfaded': bake['unfaded'], 'faceless': bake['faceless'],
+             'black': [{'rule': f['rule'], 'material': f['material'], 'meshes': f['meshes'],
+                        'black': round(f['black'], 3), 'of_model': round(f['of_model'], 4)} for f in bake['findings']]},
     'xref_animations': xref_loaded, 'clips_exported': clips_kept,
     'messages': messages, 'seconds': round(time.time() - t0, 1),
 }
