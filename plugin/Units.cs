@@ -307,6 +307,8 @@ namespace DoW4Factions
             public readonly Dictionary<IntPtr, ProjectileData> Projectiles = new Dictionary<IntPtr, ProjectileData>();
             public readonly Dictionary<IntPtr, AdaptiveProjectileData> Adaptive = new Dictionary<IntPtr, AdaptiveProjectileData>();
             public readonly Dictionary<IntPtr, WeaponSharedData> Combi = new Dictionary<IntPtr, WeaponSharedData>();
+            /// <summary>Donor weapon -> this twin's first copy of it (for links between sibling weapons).</summary>
+            public readonly Dictionary<IntPtr, WeaponSharedData> Weapons = new Dictionary<IntPtr, WeaponSharedData>();
             public readonly List<string> Log = new List<string>();
             public bool DamageOn => Math.Abs(Spec.Damage - 1f) >= 0.001f;
             public bool WeaponsOn => DamageOn || Spec.Ap != 0;
@@ -733,11 +735,43 @@ namespace DoW4Factions
         static void CloneWeapons(Ctx c, SystemDataList list)
         {
             if (list == null || !c.WeaponsOn) return;
+            var donors = new List<WeaponSharedData>();
+            var copies = new List<WeaponSharedData>();
             foreach (var w in Find<WeaponData>(list))
             {
                 var ws = w.WeaponSharedData;
                 if (ws == null) continue;
-                w.WeaponSharedData = CloneShared(c, ws, $"wpn{c.Pack.Infix}{c.Short}_{c.K++}", 0);
+                var g = CloneShared(c, ws, $"wpn{c.Pack.Infix}{c.Short}_{c.K++}", 0);
+                w.WeaponSharedData = g;
+                donors.Add(ws);
+                copies.Add(g);
+                if (!c.Weapons.ContainsKey(ws.Pointer)) c.Weapons[ws.Pointer] = g;
+            }
+
+            // A weapon can aim with a sibling's bone (AdeptusMechanicus' Skorpius: cannon and artillery mode). The game
+            // looks the sibling up by id among the weapons of the same entity; a copy still naming the donor's weapon
+            // finds none ("failed to find its SharedAimBoneWeapon"), the weapon's view then throws and the battle is
+            // disposed. Point each copy at the copy of its sibling.
+            for (int i = 0; i < copies.Count; i++)
+            {
+                var g = copies[i];
+                var a0 = g.SharedAimBoneWeaponSharedData;
+                if (a0 == null) continue;
+                if (!c.Weapons.TryGetValue(a0.Pointer, out var a1))
+                {
+                    c.Log.Add($"{g._identifier}: aims with {a0._identifier}, which this unit has no copy of: left");
+                    continue;
+                }
+
+                g.SharedAimBoneWeaponSharedData = a1;
+                var ss = g.SimulationData;
+                var ds = donors[i].SimulationData;
+                if (ss != null && (ds == null || ss.Pointer != ds.Pointer))
+                {
+                    ss.SharedAimBoneWeaponIdentifier = a1._identifier;
+                    c.Log.Add($"{g._identifier}: aims with {a1._identifier} (was {a0._identifier})");
+                }
+                else c.Log.Add($"{g._identifier}: aims with {a0._identifier}, simulation data shared with the donor: left");
             }
         }
 
