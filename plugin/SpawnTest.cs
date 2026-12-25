@@ -116,8 +116,12 @@ namespace DoW4Factions
                     _tourHomeSet = true;
                 }
 
-                // map coordinates go in through LerpToPosition (FocusOnPosition takes Unity world coordinates)
-                cams.LerpToPosition(new Vectrics.Vector2D(x, y), 0f, null, true, false);
+                // The camera's 2D position is world x and world z. Spawn positions and everything this plugin calls
+                // "map" run y against world z (a building spawned at map 98,-296 stands at world z +296), so y is
+                // turned here. Sent in unturned, every place in slot 1's half of the test map lay beyond the far edge
+                // and the camera stopped there: the screen's middle stayed at map y +220 whatever was asked
+                // (showcase tour and Follow logs of 2026-12-25), over fogged ground.
+                cams.LerpToPosition(new Vectrics.Vector2D(x, -y), 0f, null, true, false);
                 return true;
             }
             catch (Exception e)
