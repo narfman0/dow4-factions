@@ -102,7 +102,7 @@ namespace DoW4Factions
         // Unity world coordinates (transforms, the camera): world x = map x, world z = -map y. Measured on the
         // showcase's own buildings: spawned at map 98,-296, drawn at world x 98.08 z +296.04.
 
-        static bool Look(float x, float y)
+        internal static bool Look(float x, float y)
         {
             try
             {

@@ -239,29 +239,57 @@ namespace DoW4Factions
             return identifier;
         }
 
+        /// <summary>The model name that draws nothing: the donor puppet is hidden and no model takes its place
+        /// ("tau_commander_escort*": "none" for an escort that would stand inside a large commander model).</summary>
+        public const string NoneName = "none";
+
+        /// <summary>The spec handed out for a puppet mapped to "none" (no model, never loaded).</summary>
+        public static readonly ModelSpec None = new ModelSpec { Name = NoneName };
+
         /// <summary>
-        /// Model names for a puppet identifier, best first (clone ids go back to the donor's, md_/vehicle_ prefixes
-        /// off). A Last Stand puppet (tls_vehicle_spm_primarch_lion) is first looked up under its own name, for keys
-        /// written with tls_, then without the tls_ as the unit it is a copy of.
+        /// Model names for a puppet identifier, best first (md_/vehicle_ prefixes off). A clone made from
+        /// units.json has an identifier of its own (md_tau_commander, md_tau_commander_escort): keys that fit
+        /// that name come first, then the keys of the donor model it was cloned from. A Last Stand puppet
+        /// (tls_vehicle_spm_primarch_lion) is first looked up under its own name, for keys written with tls_,
+        /// then without the tls_ as the unit it is a copy of.
         /// </summary>
         string[] Resolve(string identifier)
         {
             if (identifier == null) return Array.Empty<string>();
             var id = identifier;
-            if (Units.ModelAlias.TryGetValue(id, out var donorModel) || Units.ModelAlias.TryGetValue("md_" + id, out donorModel)) id = donorModel;
-            id = StripPuppetPrefixes(id);
             var names = new List<string>(2);
+            if (Units.ModelAlias.TryGetValue(id, out var donorModel) || Units.ModelAlias.TryGetValue("md_" + id, out donorModel))
+            {
+                Candidates(StripPuppetPrefixes(id), names);
+                id = donorModel;
+            }
+
+            id = StripPuppetPrefixes(id);
             Candidates(id, names);
             if (id.StartsWith("tls_", StringComparison.OrdinalIgnoreCase)) Candidates(StripPuppetPrefixes(id.Substring(4)), names);
             return names.ToArray();
         }
 
-        /// <summary>The pack model a puppet identifier would get, if that model's file is there (nothing is loaded).</summary>
+        /// <summary>The pack model a puppet identifier would get, if that model's file is there (nothing is loaded).
+        /// Null too for a puppet mapped to "none": no model is drawn for it.</summary>
         public string ModelNameFor(string identifier)
         {
             foreach (var name in Resolve(identifier))
+            {
+                if (IsNoneName(name)) return null;
                 if (Models.TryGetValue(name, out var spec) && !spec.Failed) return spec.Name;
+            }
+
             return null;
+        }
+
+        static bool IsNoneName(string name) => string.Equals(name, NoneName, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The most specific key for this puppet says "none": hidden, nothing drawn.</summary>
+        public bool IsNone(string identifier)
+        {
+            var names = Resolve(identifier);
+            return names.Length > 0 && IsNoneName(names[0]);
         }
 
         readonly HashSet<string> _fallbackLogged = new HashSet<string>(StringComparer.Ordinal);
@@ -277,6 +305,13 @@ namespace DoW4Factions
             var names = Resolve(identifier);
             for (int i = 0; i < names.Length; i++)
             {
+                // "none" counts only as the most specific key (a general key must not blank what a missing model leaves)
+                if (IsNoneName(names[i]))
+                {
+                    if (i == 0) return None;
+                    continue;
+                }
+
                 var spec = Loaded(names[i]);
                 if (spec == null) continue;
                 if (i > 0 && _fallbackLogged.Add(identifier))

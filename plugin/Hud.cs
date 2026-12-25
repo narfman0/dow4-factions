@@ -14,6 +14,15 @@ namespace DoW4Factions
         public float FromLo, FromHi;        // hue band (degrees) of the donor's signature colour
         public float To;                    // hue it becomes
         public float Sat = 0.85f, Val = 0.8f;
+        /// <summary>"minSat": how saturated a pixel must be to count as the donor's colour (default 0.25; the pale
+        /// gold trim of the Space Marine HUD needs about 0.12).</summary>
+        public float MinSat = 0.25f;
+        /// <summary>"wash": {"to": hue, "sat": s, "val": v, "below": b}: the GREY pixels of the named sprites
+        /// (saturation under "below", default 0.2) take this hue and saturation, their brightness times "val".
+        /// For donor HUDs whose frames have no colour of their own to shift: Space Marine stone, AdeptusMechanicus
+        /// steel. Never applied to tint colours.</summary>
+        public bool Wash;
+        public float WashTo, WashSat = 0.3f, WashVal = 1f, WashBelow = 0.2f;
 
         public static string DefaultRoot(KingArt.BattleLib.Config.Faction donor)
         {
@@ -43,6 +52,8 @@ namespace DoW4Factions
         static readonly Dictionary<string, Texture2D> RawDone = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
         static readonly Dictionary<IntPtr, Texture2D> Atlases = new Dictionary<IntPtr, Texture2D>();
         static readonly HashSet<string> Seen = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>Census: how many distinct sprite and texture names are logged ("hud sprite" / "hud raw" lines).</summary>
+        const int SeenMax = 1500;
         static GameObject _root;
         static float _next, _t;
         internal static int Swapped, Recolored, Tinted;
@@ -50,12 +61,25 @@ namespace DoW4Factions
         static bool InBand(HudSkin k, float hueDeg) =>
             k.FromLo <= k.FromHi ? hueDeg > k.FromLo && hueDeg < k.FromHi : hueDeg > k.FromLo || hueDeg < k.FromHi;
 
-        static Color Shift(HudSkin k, Color c, float val)
+        /// <summary>A tint colour (pixels false) or one pixel of a named sprite (pixels true) in the pack's colours:
+        /// the donor's colour band turned to the pack's hue; of a sprite's pixels also the grey ones washed, when
+        /// the pack asks for that.</summary>
+        static Color Shift(HudSkin k, Color c, float val, bool pixels = false)
         {
             Color.RGBToHSV(c, out var h, out var s, out var v);
-            if (!(s > 0.25f && InBand(k, h * 360f))) return c;
-            var o = Color.HSVToRGB(k.To / 360f, Mathf.Min(1f, s * k.Sat), v * val);
-            return new Color(o.r, o.g, o.b, c.a);
+            if (s > (pixels ? k.MinSat : 0.25f) && InBand(k, h * 360f))
+            {
+                var o = Color.HSVToRGB(k.To / 360f, Mathf.Min(1f, s * k.Sat), Mathf.Min(1f, v * val));
+                return new Color(o.r, o.g, o.b, c.a);
+            }
+
+            if (pixels && k.Wash && s < k.WashBelow && c.a > 0.004f)
+            {
+                var o = Color.HSVToRGB(k.WashTo / 360f, Mathf.Clamp01(k.WashSat), Mathf.Min(1f, v * k.WashVal));
+                return new Color(o.r, o.g, o.b, c.a);
+            }
+
+            return c;
         }
 
         static Texture2D ReadBack(Texture t)
@@ -79,7 +103,7 @@ namespace DoW4Factions
                 var tex = ReadBack(t);
                 tex.name = id + "_" + t.name;
                 var px = tex.GetPixels();
-                for (int i = 0; i < px.Length; i++) px[i] = Shift(k, px[i], k.Val);
+                for (int i = 0; i < px.Length; i++) px[i] = Shift(k, px[i], k.Val, true);
                 tex.SetPixels(px);
                 tex.Apply(false);
                 return tex;
@@ -108,7 +132,7 @@ namespace DoW4Factions
                 int x = Mathf.RoundToInt(r.x), y = Mathf.RoundToInt(r.y), w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height);
                 if (w <= 0 || h <= 0) return null;
                 var px = atlas.GetPixels(x, y, w, h);
-                for (int i = 0; i < px.Length; i++) px[i] = Shift(k, px[i], k.Val);
+                for (int i = 0; i < px.Length; i++) px[i] = Shift(k, px[i], k.Val, true);
                 var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = id + "_hud_" + name, hideFlags = HideFlags.DontUnloadUnusedAsset };
                 tex.SetPixels(px);
                 tex.Apply(false);
@@ -119,6 +143,89 @@ namespace DoW4Factions
                 Plugin.Note($"hud recolor {name}: {e.Message}");
                 return null;
             }
+        }
+
+        static int _statsDone;
+
+        /// <summary>
+        /// Census: what colours a faction's own HUD sprite (a name with _HUD_ in it, or SPM_...) is made of, so a
+        /// pack's "hud" block can be written from the log: the share of its opaque pixels that are grey and the
+        /// share that have a colour, with the hue those cluster around, the hue range that holds four fifths of
+        /// them and their mean saturation. Read from the same read-back of the atlas the recolour uses.
+        /// </summary>
+        static string PixelStats(Sprite sp)
+        {
+            try
+            {
+                var name = sp.name;
+                if (_statsDone >= 200 || our(sp) || (name.IndexOf("_HUD_", StringComparison.Ordinal) < 0 && !name.StartsWith("SPM_", StringComparison.Ordinal))) return "";
+                _statsDone++;
+                var src = sp.texture;
+                if (src == null) return "";
+                if (!Atlases.TryGetValue(src.Pointer, out var atlas) || atlas == null)
+                {
+                    atlas = ReadBack(src);
+                    Atlases[src.Pointer] = atlas;
+                }
+
+                var r = sp.textureRect;
+                int w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height);
+                if (w <= 0 || h <= 0) return "";
+                var px = atlas.GetPixels(Mathf.RoundToInt(r.x), Mathf.RoundToInt(r.y), w, h);
+                var bins = new float[36];
+                int opaque = 0, grey = 0, coloured = 0;
+                float satSum = 0f;
+                int stride = Math.Max(1, px.Length / 20000);
+                for (int i = 0; i < px.Length; i += stride)
+                {
+                    var c = px[i];
+                    if (c.a < 0.1f) continue;
+                    opaque++;
+                    Color.RGBToHSV(c, out var ph, out var ps, out var pv);
+                    if (ps < 0.12f || pv < 0.12f)
+                    {
+                        grey++;
+                        continue;
+                    }
+
+                    coloured++;
+                    satSum += ps;
+                    bins[Math.Min(35, (int)(ph * 36f))] += 1f;
+                }
+
+                if (opaque == 0) return "; pixels: none opaque";
+                if (coloured == 0) return $"; pixels: grey {100f * grey / opaque:0}%, no colour";
+                int top = 0;
+                for (int b = 1; b < 36; b++)
+                    if (bins[b] > bins[top]) top = b;
+                // widen around the strongest bin until four fifths of the coloured pixels are inside
+                int lo = top, hi = top;
+                float inside = bins[top];
+                while (inside < 0.8f * coloured && hi - lo < 35)
+                {
+                    float left = bins[(lo + 35) % 36], right = bins[(hi + 1) % 36];
+                    if (left >= right)
+                    {
+                        lo--;
+                        inside += left;
+                    }
+                    else
+                    {
+                        hi++;
+                        inside += right;
+                    }
+                }
+
+                return $"; pixels: grey {100f * grey / opaque:0}%, coloured {100f * coloured / opaque:0}% around hue {top * 10 + 5} " +
+                       $"(four fifths within {((lo % 36) + 36) % 36 * 10}-{(hi % 36 + 1) * 10}), mean sat {satSum / coloured:0.00}";
+            }
+            catch (Exception e)
+            {
+                _statsDone = 999;
+                return "; pixels not read: " + e.Message;
+            }
+
+            bool our(Sprite s) => OurSprites.Contains(s.Pointer);
         }
 
         public static void Tick(float dt)
@@ -171,7 +278,7 @@ namespace DoW4Factions
             {
                 var t = ri.texture;
                 if (t == null || OurTextures.Contains(t.Pointer)) continue;
-                if (Plugin.CensusOn && Seen.Count < 450 && Seen.Add("raw:" + t.name))
+                if (Plugin.CensusOn && Seen.Count < SeenMax && Seen.Add("raw:" + t.name))
                     Plugin.Note($"hud raw {t.name} {t.width}x{t.height} at {ri.transform.parent?.name}/{ri.name}");
                 if (k == null || !Named(k, t.name)) continue;
                 var key = pack.Id + "|" + t.name;
@@ -191,10 +298,10 @@ namespace DoW4Factions
             {
                 var col = im.color;
                 var sp = im.sprite;
-                if (Plugin.CensusOn && sp != null && Seen.Count < 450 && Seen.Add(sp.name))
+                if (Plugin.CensusOn && sp != null && Seen.Count < SeenMax && Seen.Add(sp.name))
                 {
                     Color.RGBToHSV(col, out var ch, out var cs, out _);
-                    Plugin.Note($"hud sprite {sp.name} tex {(sp.texture == null ? "-" : sp.texture.name)} tint hue {ch * 360f:0} sat {cs:0.00} at {im.transform.parent?.name}/{im.name}");
+                    Plugin.Note($"hud sprite {sp.name} tex {(sp.texture == null ? "-" : sp.texture.name)} tint hue {ch * 360f:0} sat {cs:0.00} at {im.transform.parent?.name}/{im.name}{PixelStats(sp)}");
                 }
 
                 if (k == null) continue;

@@ -266,6 +266,8 @@ def main():
     universe = set(stripped) | donor_units | twin_units | {s.lower() for s in structures}
     universe |= {i.replace(f"{word}_", f"{pid}_", 1) for i in stripped if i.startswith(f"{word}_")}
     universe |= {t[len("unit_"):] for t in twin_units if t.startswith("unit_")}
+    # a units.json clone of a vehicle with an escort names the escort's puppets md_<stem>_escort (plugin/Units.cs)
+    universe |= {t[len("unit_"):] + "_escort" for t in twin_units if t.startswith("unit_")}
     universe |= {Keys.strip(i[4:]).lower() for i in list(universe) if i.startswith("tls_")}
     dead, dead_mod, unchecked = [], [], 0
     for key in units:
@@ -282,7 +284,8 @@ def main():
             f"{unchecked} keys not checked for lack of a dump or twin list" if unchecked else "")
     section(f"2b. secondary keys (mod_{word}_*, {pid}_*) that match nothing", dead_mod,
             "harmless: draft_art.py writes three spellings per donor stem")
-    undefined = sorted({f"{k} -> {v}" for k, v in units.items() if v not in models})
+    # "none" is the plugin's own model name: the puppet is hidden and nothing is drawn (plugin/Mapping.cs NoneName)
+    undefined = sorted({f"{k} -> {v}" for k, v in units.items() if v not in models and str(v).lower() != "none"})
     section("2c. keys naming a model that mapping.json does not define", undefined)
     unused = sorted(m for m in models if m not in set(units.values()))
     section("2d. models no key uses", unused)

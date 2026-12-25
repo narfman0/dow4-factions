@@ -170,23 +170,35 @@ namespace DoW4Factions
                         return;
                     }
 
+                    string src;
                     if (own.Names.TryGetValue(key, out var v))
                     {
                         __result = v;
                         Replaced++;
+                        src = "pack";
                     }
                     else if (NamedId(key, out var idKey) && ByPrefix(own, idKey, out var pv))
                     {
                         own.Names[key] = pv;
                         __result = pv;
                         Replaced++;
+                        src = "prefix";
                     }
-                    else if (__result != null && own.Words.Count > 0)
+                    else
                     {
+                        // the game's answer for the donor's key (LocalizeKey sent it there); nothing, or the key
+                        // handed back, means the twin has no text at all
+                        src = null;
+                        if (_keys != null && !Logged.Contains(key))
+                            src = string.IsNullOrEmpty(__result) || __result.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                  __result.IndexOf(key.Replace(own.Infix, own.DonorInfix), StringComparison.OrdinalIgnoreCase) >= 0 ? "none" : "donor";
                         // a twin's text borrowed from the donor: reword it
-                        __result = Reword(own, __result);
+                        if (__result != null && own.Words.Count > 0) __result = Reword(own, __result);
                     }
 
+                    // census: every key of a pack that was asked, the text it got and where that came from
+                    if (_keys != null && Logged.Count < 4000 && Logged.Add(key))
+                        _keys.WriteLine(key + "\t" + (__result ?? "").Replace("\n", "\\n").Replace("\t", " ") + "\t" + (src ?? "donor"));
                     return;
                 }
 

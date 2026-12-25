@@ -48,6 +48,8 @@ namespace DoW4Factions
             foreach (var k in Split(Config.Bind("Test", "HiveSkip", "", "Test: kinds of data that get no twins (unit, structure, construction, upgrade, research, stratagem, ability).").Value)) Hive.Skip.Add(k);
             DataDump.Faction = Config.Bind("Test", "DumpFaction", "", "Test: write a stock faction's data with the ids inside to debug/dump_<faction>.txt (SpaceMarine, Ork, Necron, AdeptusMechanicus).").Value;
             Units.NoProjectiles = Config.Bind("Test", "StatsNoProjectiles", false, "Test: a pack's damage/ap keys change only the weapons themselves, not their projectiles, explosions and combi weapons (no copies of those).").Value;
+            Follow.PackId = Config.Bind("Test", "Follow", "", "Test: pack id. The game's camera follows that pack's army through the match (every fifth look goes to its base), so screenshots show it and its models get drawn.").Value.Trim();
+            Follow.Every = Config.Bind("Test", "FollowEvery", 10f, "Test: seconds between two looks of the Follow camera.").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
             PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;
@@ -214,6 +216,7 @@ namespace DoW4Factions
         static int _errors, _ticks, _lastTicks;
         static double _ms;
         static float _nextStatus;
+        static int _statusN;
 
         /// <summary>Per-frame tick (application update).</summary>
         public static void Update()
@@ -231,6 +234,7 @@ namespace DoW4Factions
                 var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Overlay.Tick(UnityEngine.Time.deltaTime);
                 SpawnTest.Tick(UnityEngine.Time.deltaTime);
+                Follow.Tick(UnityEngine.Time.deltaTime);
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
                 Units.DrainFired();
@@ -245,6 +249,13 @@ namespace DoW4Factions
                                 $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}");
                     _ms = 0;
                     _lastTicks = _ticks;
+                    // census: which pack models have been drawn so far, and the voice counters (every minute)
+                    if (Plugin.CensusOn && ++_statusN % 3 == 0)
+                    {
+                        foreach (var p in Packs.All)
+                            if (p.Slots.Count > 0) Plugin.Note(Overlay.DrawnReport(p));
+                        Voices.Report();
+                    }
                 }
             }
             catch (Exception e)

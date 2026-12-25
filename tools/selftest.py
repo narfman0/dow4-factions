@@ -1103,6 +1103,83 @@ def test_showcase_spots():
     check("showcase.sh: the shown slot's AI is off unless NOAI=0", 'ARGS+=(ShowcaseNoAI=false)' in text and '"${NOAI:-1}" = 0' in text)
 
 
+def test_matchrun(tmp):
+    """tools/matchrun.sh (dry) and tools/match_summary.py on a made-up run folder that carries the log lines the
+    batch 5 plugin writes: the request is a lobby start with slots 1-3 VeryHard and 4-6 VeryEasy until the match is
+    decided, the caller's keys replace the tool's, and the summary finds units, models, voices, texts, pictures,
+    HUD sprites and errors."""
+    import json
+    import re
+    sh = os.path.join(HERE, "matchrun.sh")
+    rc, out = run(["bash", sh, "tau", os.path.join(tmp, "m"), "FollowEvery=6"], env={"DRY": "1", "SECS": "600"})
+    m = re.search(r"^  (\{.*\})$", out, re.M)
+    req = json.loads(m.group(1)) if m else {}
+    check("matchrun.sh dry: lobby request until the match is decided, team 1 VeryHard, team 2 VeryEasy, 600 s cap",
+          rc == 0 and req.get("mode") == "lobby" and req.get("untilFinished") is True and req.get("seconds") == 600.0 and req.get("shotEvery") == 60.0 and
+          req.get("difficulty") == {"1": 4, "2": 4, "3": 4, "4": 0, "5": 0, "6": 0} and req.get("scenario") == "HiveCity_Manufactorum_Custom_OrkTest_6P", out[:400])
+    check("matchrun.sh dry: pack on slot 1, census and follow camera on; the caller's key replaces the tool's",
+          "LobbySlots = 1:tau" in out and "Census = true" in out and "Follow = tau" in out and "FollowEvery = 6" in out and "FollowEvery = 10" not in out, out[:600])
+    rc2, out2 = run(["bash", sh, "tau", os.path.join(tmp, "m"), "Census=false"], env={"DRY": "1", "FOLLOW": "0", "EXTRA": '{"tickStats": true}'})
+    check("matchrun.sh dry: FOLLOW=0 leaves the follow keys out, EXTRA adds request fields",
+          rc2 == 0 and "Follow" not in out2.split("command:")[0] and '"tickStats": true' in out2 and "Census = false" in out2 and "Census = true" not in out2, out2[:600])
+    rc3, out3 = run(["bash", sh, "Tau", os.path.join(tmp, "m")], env={"DRY": "1"})
+    rc4, out4 = run(["bash", sh, "tau", os.path.join(tmp, "m")], env={"DRY": "1", "ALLIES": "7"})
+    check("matchrun.sh: a bad pack id and a bad AI level are refused", rc3 == 2 and rc4 != 0, (rc3, rc4))
+
+    rd = os.path.join(tmp, "match-run")
+    os.makedirs(os.path.join(rd, "factions"))
+    w = lambda name, text: open(os.path.join(rd, name), "w", encoding="utf-8").write(text)
+    w("request.taken.json", json.dumps({"scenario": "Map_X", "mode": "lobby", "untilFinished": True}))
+    w("status.json", '{"phase":"Quitting","seconds":700,"note":"the match is over"}')
+    w("autoplay.log", "10:00:00.000 slot 1: difficulty set to VeryHard\n10:00:25.000 phase Running: lobby start\n10:00:40.000 teams: team 1 = slots 1, 2, 3\n"
+                      "10:09:53.000 screen: InGame -> IngameSequence at 568 s of play\n10:10:27.000 phase Quitting: the match is over\n")
+    w("spawns.tsv", "seconds\tkind\tidentifier\tslot\tx\ty\tentity\n140.0\tstructure\tbdg_tau_hq_s1\t1\t1\t2\t3\n300.0\tstructure\tbdg_tau_pylon_s1\t1\t1\t2\t4\n"
+                    "310.0\tunit\tunit_tau_skivanguard_radium_default\t1\t1\t2\t5\n311.0\tunit\tunit_ork_boy\t4\t1\t2\t6\n")
+    w("Player.log", "<Info>: [SpawnUnitAction] Trying to spawn Unit #5 with Identifier: unit_tau_skivanguard_radium_default\r\n"
+                    "<Info>: [SpawnUnitAction] Trying to spawn Unit #7 with Identifier: unit_tau_skivanguard_radium_default\r\n"
+                    "<Info>: [SpawnUnitAction] Trying to spawn Unit #6 with Identifier: unit_ork_boy\r\n"
+                    "<Info>: [SpawnStructureAction] Trying to spawn Structure with Identifier: bdg_tau_pylon_s1\r\n"
+                    "<Error>: [ConstructionSystem] Could not find valid ConstructionOption with identifier bdg_nec_x 12\r\n"
+                    "<Error>: [ConstructionSystem] Could not find valid ConstructionOption with identifier bdg_nec_x 13\r\n"
+                    "<Error>: [WeaponView] md_tau_x failed to find its SharedAimBoneWeapon\r\nNullReferenceException: boom\r\n"
+                    ' {"player_match_outcome":"win","x":1}\r\n<Info>: [Game] -- Battle Disposed --\r\n')
+    w("factions/factions.log",
+      "10:00:01.000 voices tau: 16 voice sets, 840 lines, 19 unit rules\n"
+      "10:00:20.000 battle slot 1: AdeptusMechanicus, heroes [unit_tau_commander], AI Skirmish, PACK tau; scheme ''\n"
+      "10:00:21.000 donor effects: md_tau_a slot -1 'StatusEffect_Anihilith_Corrupted' type Status status NoosphereBuff skinned-mesh False target 'spline03_JNT' -> removed (donor default)\n"
+      "10:00:22.000 hud tau: listing InGameHud\n"
+      "10:00:22.100 hud sprite ADM_HUD_FRAME tex atlas|x tint hue 43 sat 0.56 at Parent/Frame; pixels: grey 71%, coloured 14% around hue 45 (four fifths within 30-60), mean sat 0.31\n"
+      "10:00:22.200 hud sprite Generic_Tile tex atlas tint hue 356 sat 0.80 at Parent/Tile\n"
+      "10:00:23.000 overlay: md_tau_commander_escort (slot 1) is mapped to \"none\": donor hidden (4 renderers), nothing drawn in its place\n"
+      "10:01:00.000 facing tau/fire_warrior (md_tau_a): moves along its front; mean +0.97 over 40 samples\n"
+      "10:01:01.000 facing tau/kroot (md_tau_b): moves BACKWARDS: mapping.json \"yaw\": 180 wanted (it has 0); mean -0.95 over 40 samples\n"
+      "10:01:02.000 follow tau: look 1, camera to its army (9 of 12 models within 35 m) at map 10,-20 (positions from the simulation)\n"
+      "10:01:12.000 follow tau: look 3, camera to its base (bdg_tau_hq_s1) at map 1,2 (positions from the simulation)\n"
+      "10:02:00.000 models tau: drawn 2 of 3 [fire_warrior kroot]; never drawn [riptide]\n"
+      "10:02:00.100 voices tau: lines played 7 [fire_warrior x5, advisor:ethereal x2]; shouts without a line 3 ['notify_kill' -> kroot/attack (no such event in its voice sets (attack)) x2; 'idle' -> -/selection (silent by voices.json) x1]\n"
+      "10:02:01.000 status: ticks 9, overlays 3, names 5, cards 4/0/0/9, voices 7 played/3 silent/40 clips, hud 0 swapped/0 recoloured/0 tinted, donor effects removed 1 (live stopped 0)\n")
+    w("factions/lockeys.tsv", "unit_tau_a_name\tFire Warriors\tpack\nunit_tau_b_name\tSkitarii\tdonor\nunit_tau_c_name\t\tnone\nbdg_tau_d_description\tx\tprefix\nbdg_adm_hq_s1_name\tForgeshrine\n")
+    w("factions/imagekeys.tsv", "SomeKey\nUnitCardSpriteAtlas$$Icon_UnitCard_ADM_Ranger\tpathfinder\tserved\nUnitCardSpriteAtlas$$Icon_UnitCard_ADM_Robot\tcrisis_suit\tmissed\n")
+    rc5, text = run([sys.executable, os.path.join(HERE, "match_summary.py"), rd, "tau"])
+    md = os.path.join(rd, "match.md")
+    wrote = os.path.exists(md) and open(md, encoding="utf-8").read() == text
+    check("match_summary.py: writes match.md and prints it", rc5 == 0 and wrote, text[:300])
+    check("match_summary.py: result, length and outcome", "match decided: **yes**, after 568 s" in text and "**win**" in text and "after the match result (normal)" in text, text[:600])
+    check("match_summary.py: units of the pack only, per id, from both logs", "| `unit_tau_skivanguard_radium_default` | 2 | 1 |" in text and "unit_ork_boy" not in text)
+    check("match_summary.py: models drawn and never drawn, the blank puppet, the model that moves backwards",
+          "drawn at least once: 2 of 3" in text and "**never drawn**: `riptide`" in text and "md_tau_commander_escort" in text and "**1 move backwards**" in text and "tau/kroot" in text)
+    check("match_summary.py: buildings with their first time, follow camera looks", "| `bdg_tau_pylon_s1` | 1 | 1 | 300.0 |" in text and "2 looks (1 at the army, 1 at the base)" in text)
+    check("match_summary.py: voice lines per set and shouts without a line", "lines played: **7**" in text and "fire_warrior x5" in text and "shouts without a line: **3**" in text and "silent by voices.json" in text)
+    check("match_summary.py: texts by source, name keys without a text, pictures served and missed",
+          "donor 1, none 1, pack 1, prefix 1" in text and "`unit_tau_c_name`" in text and "**served 1, missed 1**" in text and "model `crisis_suit` has no picture" in text)
+    check("match_summary.py: HUD sprite list with tints (a | in an atlas name does not break the table)",
+          "2 sprite names" in text and "| `ADM_HUD_FRAME` | atlas/x | 43 | 0.56 | Parent/Frame | grey 71%, coloured 14% around hue 45" in text and "(356, 0.8): 1" in text)
+    check("match_summary.py: error classes, exception types, aim-bone faults, donor effects by reason",
+          "| `ConstructionSystem` | 2 |" in text and "`NullReferenceException` 1" in text and "SharedAimBoneWeapon`: **1**" in text and "removed (donor default): 1 lines" in text)
+    rc6, bare = run([sys.executable, os.path.join(HERE, "match_summary.py"), tmp, "tau", "--no-write"])
+    check("match_summary.py: a folder without logs is reported, not an error", rc6 == 0 and "Missing: autoplay.log" in bare and not os.path.exists(os.path.join(tmp, "match.md")), bare[:300])
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1119,6 +1196,7 @@ def main():
         root = test_audio(tmp, repo)
         test_check(tmp, repo, root)
         test_showcase_spots()
+        test_matchrun(tmp)
         black_repo = test_glb_black(tmp)
         test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_bake_blender(tmp)

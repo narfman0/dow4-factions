@@ -34,6 +34,11 @@ namespace DoW4Factions
         public string Subfaction;
         /// <summary>pack.json "hud": recolour of the donor's in-game HUD for this pack's player (null = donor HUD as it is).</summary>
         public HudSkin Hud;
+        /// <summary>pack.json "hideEffects": donor status effects never shown on this pack's models, each a
+        /// StatusEffectType name ("NoosphereBuff") or an effect's own name, any case. "keepEffects" takes one back
+        /// out of the plugin's per-donor default list (DonorEffects.DonorDefaults).</summary>
+        public readonly HashSet<string> HideEffects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public readonly HashSet<string> KeepEffects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly List<Hero> Heroes = new List<Hero>();
         public readonly Dictionary<string, Hero> HeroById = new Dictionary<string, Hero>(StringComparer.Ordinal);
         public Mapping Map;
@@ -170,8 +175,21 @@ namespace DoW4Factions
                         if (hj.TryGetProperty("to", out var ht)) k.To = ht.GetSingle();
                         if (hj.TryGetProperty("sat", out var hsat)) k.Sat = hsat.GetSingle();
                         if (hj.TryGetProperty("val", out var hval)) k.Val = hval.GetSingle();
+                        if (hj.TryGetProperty("minSat", out var hms)) k.MinSat = hms.GetSingle();
+                        if (hj.TryGetProperty("wash", out var hw) && hw.ValueKind == JsonValueKind.Object && hw.TryGetProperty("to", out var wt))
+                        {
+                            k.Wash = true;
+                            k.WashTo = wt.GetSingle();
+                            if (hw.TryGetProperty("sat", out var ws)) k.WashSat = ws.GetSingle();
+                            if (hw.TryGetProperty("val", out var wv)) k.WashVal = wv.GetSingle();
+                            if (hw.TryGetProperty("below", out var wb)) k.WashBelow = wb.GetSingle();
+                        }
                         p.Hud = k;
                     }
+                    foreach (var (key, into) in new[] { ("hideEffects", p.HideEffects), ("keepEffects", p.KeepEffects) })
+                        if (r.TryGetProperty(key, out var he) && he.ValueKind == JsonValueKind.Array)
+                            foreach (var x in he.EnumerateArray())
+                                if (x.ValueKind == JsonValueKind.String && x.GetString().Length > 0) into.Add(x.GetString());
                     if (All.Exists(x => x.Id == p.Id || x.Value == p.Value)) throw new Exception("id or value already used by another pack");
                     if (r.TryGetProperty("heroes", out var hs))
                     {
