@@ -76,8 +76,15 @@ namespace DoW4Factions
                 KeyModel[ck] = m;
             }
 
-            return m == null ? null : Get(local, m);
+            var sprite = m == null ? null : Get(local, m);
+            // census: every picture key of the donor that names one of the local pack's models, and whether the
+            // pack had the picture ("served") or not ("missed": the donor's picture stays)
+            if (_keys != null && m != null && Traced.Count < 3000 && Traced.Add(ck))
+                _keys.WriteLine(key + "\t" + m + "\t" + (sprite != null ? "served" : "missed"));
+            return sprite;
         }
+
+        static readonly HashSet<string> Traced = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>A pack without cards/faction.png shows its donor's faction icon: the key the game would have
         /// asked for the donor, or null when the key is not a pack's faction icon (or the pack has the picture).</summary>

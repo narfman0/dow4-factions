@@ -52,6 +52,55 @@ namespace DoW4Factions
         static readonly System.Random Rng = new System.Random();
         internal static int Played, Silent, Failed, Loaded;
         internal static bool On = true;
+        // counters for a test run's summary: lines played per "pack/voice set", and shouts that got no line per
+        // "pack|shout|voice/event|reason"
+        static readonly Dictionary<string, int> PlayedBy = new Dictionary<string, int>(StringComparer.Ordinal);
+        static readonly Dictionary<string, int> NoClip = new Dictionary<string, int>(StringComparer.Ordinal);
+        static int _reported = -1;
+
+        static void Count(Dictionary<string, int> d, string key)
+        {
+            d.TryGetValue(key, out var n);
+            d[key] = n + 1;
+        }
+
+        /// <summary>
+        /// Census: one "voices &lt;pack&gt;: lines played ..." line per pack whenever the counters have moved: lines
+        /// played per voice set, and the shouts that got no line with the reason (the voice set has no such
+        /// event, its lines were still being decoded, the unit is silent by voices.json, no rule fits).
+        /// </summary>
+        internal static void Report()
+        {
+            int total = Played + Silent;
+            if (total == _reported) return;
+            _reported = total;
+            foreach (var set in Sets.Values)
+            {
+                var id = set.Pack.Id;
+                var played = new List<string>();
+                int n = 0, m = 0;
+                foreach (var kv in PlayedBy)
+                {
+                    if (!kv.Key.StartsWith(id + "/", StringComparison.Ordinal)) continue;
+                    played.Add($"{kv.Key.Substring(id.Length + 1)} x{kv.Value}");
+                    n += kv.Value;
+                }
+
+                var none = new List<string>();
+                foreach (var kv in NoClip)
+                {
+                    if (!kv.Key.StartsWith(id + "|", StringComparison.Ordinal)) continue;
+                    var a = kv.Key.Split('|');
+                    none.Add($"'{a[1]}' -> {a[2]} ({a[3]}) x{kv.Value}");
+                    m += kv.Value;
+                }
+
+                if (n + m == 0) continue;
+                played.Sort(StringComparer.Ordinal);
+                none.Sort(StringComparer.Ordinal);
+                Plugin.Note($"voices {id}: lines played {n} [{string.Join(", ", played)}]; shouts without a line {m} [{string.Join("; ", none)}]");
+            }
+        }
         const int PerEvent = 6; // lines kept per voice and event: the clips are decompressed PCM
 
         public static void Load(Pack p)
@@ -171,13 +220,23 @@ namespace DoW4Factions
                 if (SeenShouts.Count < 120 && SeenShouts.Add(pack.Id + "|" + (st.Shout ?? "?")))
                     Plugin.Note($"voices {pack.Id}: shout '{st.Shout}' from {id} -> {(voices == null ? "-" : voices.Length == 0 ? "(silent)" : voices[0])}/{EventFor(st.Shout)[0]}");
                 // an empty voice list is a unit that says nothing: no pack line and no donor line either
-                var clip = voices == null || voices.Length == 0 ? null : Pick(set, voices, st.Shout);
+                string voice = null, why = null;
+                var clip = voices == null || voices.Length == 0 ? null : Pick(set, voices, st.Shout, out voice, out why);
                 if (clip != null && st.Prefab != null)
                 {
                     __instance._audioManager.PlayAudioClip(clip, st.Prefab, new Il2CppSystem.Nullable<Vector3>(__1), "pack_voice", 0f);
                     Played++;
+                    Count(PlayedBy, pack.Id + "/" + voice);
                 }
-                else Silent++;
+                else
+                {
+                    Silent++;
+                    var reason = voices == null ? "no voice rule fits and no default" : voices.Length == 0 ? "silent by voices.json"
+                        : clip != null ? "the shout has no audio source" : why;
+                    if (NoClip.Count < 400)
+                        Count(NoClip, $"{pack.Id}|{st.Shout ?? "?"}|{(voices != null && voices.Length > 0 ? voices[0] : "-")}/{(ReferenceEquals(voices, set.Buildings) ? "building" : EventFor(st.Shout)[0])}|{reason}");
+                }
+
                 return false;
             }
             catch (Exception e)
@@ -203,13 +262,17 @@ namespace DoW4Factions
                     : sid.Contains("lost") || sid.Contains("destroy") || sid.Contains("dead") ? new[] { "die", "damage" }
                     : new[] { "selection" };
                 AudioClip clip = null;
+                string voice = null;
+                bool found = false;
                 foreach (var e in ev)
                 {
                     foreach (var v in set.Advisor)
                     {
                         if (!set.Speech.TryGetValue(v, out var evs) || !evs.TryGetValue(e, out var files) || files.Count == 0) continue;
+                        found = true;
                         Request(set, v);
                         set.Clips.TryGetValue(files[Rng.Next(Math.Min(files.Count, PerEvent))], out clip);
+                        voice = v;
                         if (clip != null) break;
                     }
 
@@ -220,8 +283,15 @@ namespace DoW4Factions
                 {
                     __instance._audioManager.PlayAudioClip(clip, st.Prefab, new Il2CppSystem.Nullable<Vector3>(), "pack_advisor", 0f);
                     Played++;
+                    Count(PlayedBy, pack.Id + "/advisor:" + voice);
                 }
-                else Silent++;
+                else
+                {
+                    Silent++;
+                    if (NoClip.Count < 400)
+                        Count(NoClip, $"{pack.Id}|{st.Shout ?? "?"}|advisor:{(set.Advisor.Length > 0 ? set.Advisor[0] : "-")}/{ev[0]}|{(clip != null ? "the notification has no audio source" : found ? "its lines are still being decoded" : "no such event in the advisor's voice sets")}");
+                }
+
                 return false;
             }
             catch (Exception e)
@@ -272,8 +342,11 @@ namespace DoW4Factions
             return new[] { "selection" };
         }
 
-        static AudioClip Pick(Set set, string[] voices, string shout)
+        /// <summary>A line for a shout: `voice` = the set it comes from, `why` = the reason when there is none.</summary>
+        static AudioClip Pick(Set set, string[] voices, string shout, out string voice, out string why)
         {
+            voice = null;
+            why = null;
             var events = ReferenceEquals(voices, set.Buildings) && set.BuildingEvents != null && set.BuildingEvents.Length > 0
                 ? new[] { set.BuildingEvents[Rng.Next(set.BuildingEvents.Length)] }
                 : EventFor(shout);
@@ -287,9 +360,13 @@ namespace DoW4Factions
                 int i = Rng.Next(n);
                 if (n > 1 && set.Last.TryGetValue(key, out var l) && l == i) i = (i + 1) % n;
                 set.Last[key] = i;
-                return set.Clips.TryGetValue(files[i], out var c) ? c : null;
+                voice = v;
+                if (set.Clips.TryGetValue(files[i], out var c)) return c;
+                why = "its lines are still being decoded";
+                return null;
             }
 
+            why = "no such event in its voice sets (" + string.Join("/", events) + ")";
             return null;
         }
 

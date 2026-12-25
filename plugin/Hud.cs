@@ -43,6 +43,8 @@ namespace DoW4Factions
         static readonly Dictionary<string, Texture2D> RawDone = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
         static readonly Dictionary<IntPtr, Texture2D> Atlases = new Dictionary<IntPtr, Texture2D>();
         static readonly HashSet<string> Seen = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>Census: how many distinct sprite and texture names are logged ("hud sprite" / "hud raw" lines).</summary>
+        const int SeenMax = 1500;
         static GameObject _root;
         static float _next, _t;
         internal static int Swapped, Recolored, Tinted;
@@ -171,7 +173,7 @@ namespace DoW4Factions
             {
                 var t = ri.texture;
                 if (t == null || OurTextures.Contains(t.Pointer)) continue;
-                if (Plugin.CensusOn && Seen.Count < 450 && Seen.Add("raw:" + t.name))
+                if (Plugin.CensusOn && Seen.Count < SeenMax && Seen.Add("raw:" + t.name))
                     Plugin.Note($"hud raw {t.name} {t.width}x{t.height} at {ri.transform.parent?.name}/{ri.name}");
                 if (k == null || !Named(k, t.name)) continue;
                 var key = pack.Id + "|" + t.name;
@@ -191,7 +193,7 @@ namespace DoW4Factions
             {
                 var col = im.color;
                 var sp = im.sprite;
-                if (Plugin.CensusOn && sp != null && Seen.Count < 450 && Seen.Add(sp.name))
+                if (Plugin.CensusOn && sp != null && Seen.Count < SeenMax && Seen.Add(sp.name))
                 {
                     Color.RGBToHSV(col, out var ch, out var cs, out _);
                     Plugin.Note($"hud sprite {sp.name} tex {(sp.texture == null ? "-" : sp.texture.name)} tint hue {ch * 360f:0} sat {cs:0.00} at {im.transform.parent?.name}/{im.name}");
