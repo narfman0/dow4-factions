@@ -63,14 +63,20 @@ pack's `out/` folder on your machine (git-ignored) and `tools/package.sh` refuse
 
 ```bash
 DRY=1 tools/pack_all.sh     # check that every model job finds its source files; builds nothing
-tools/pack_all.sh           # models, voices and unit pictures for every sibling pack repo (hours)
+tools/pack_all.sh           # models, contact sheets, voices and unit pictures for every sibling pack repo (hours)
 ```
 
-Per pack the same three steps are `tools/pack_convert.sh <pack repo>` (models, from `pack/sources.json`),
-`tools/pack_audio.py <pack repo>` (voices, from `pack/voices.json`) and `tools/pack_cards.sh <pack repo>`
-(unit pictures from the converted models). `tools/draft_art.py` drafts a pack's `mapping.json` from a survey
-of your source files. The tables in the pack repos are drafts made from file and clip names: look at every
-converted model and adjust.
+Per pack the same steps are `tools/pack_convert.sh <pack repo> [model ...]` (models, from `pack/sources.json`),
+`tools/pack_sheet.sh <pack repo>` (contact sheets `out/sheet-units.png` and `out/sheet-buildings.png` of what was
+converted), `tools/pack_audio.py <pack repo>` (voices, from `pack/voices.json`; needs `vgmstream-cli` and `ffmpeg`)
+and `tools/pack_cards.sh <pack repo>` (unit pictures from the converted models, and a lobby icon from the first
+commander's picture unless you supplied `out/cards/faction.png`). `tools/draft_art.py` drafts a pack's
+`mapping.json` from a survey of your source files. The tables in the pack repos are drafts made from file and clip
+names: look at every converted model and adjust.
+
+The model step is incremental: a model converts again only when its source file is newer than the result or its
+job (source, team colour, options) changed; `FORCE=1` converts everything, and `ADOPT=1` once takes over models
+converted before this was tracked. `DRY=1` builds nothing and writes its lists to `out/dry-<step>.log`.
 
 ## Findings
 
