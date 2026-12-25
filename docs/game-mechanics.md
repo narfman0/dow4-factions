@@ -168,6 +168,12 @@ statistic trackers (achievements).
   income it does not reach on low-power maps. That would explain SM-donor packs and stock SM AIs sitting on two
   squads on OrkTest (our runs: SM units ~10 min in on Labyrinth 8P, ~3 min on Scarred Land 8P). The exact
   phase-advance rule is untraced (`Blackboard.SetGamePhase`). AI, GC 3.
+  **Game run (2026-12-25, dow4-mods `diag/run38`):** OrkTest with its `buff_6p_collection` income cut removed
+  (req -50 % / power -67 % on every slot; OrkTest is built on Labyrinth, the only map that has it). In 7 min the
+  other AIs made about twice as many units as in the run with the cut (`out/runs/e20`: Ork 3 -> 6-10, AdMech
+  5 -> 8, Necron 8 -> 7), but the stock SM slot still made only 2 (it built power generators and no listening
+  post at all). So the income cut slows every faction, and the SM stall is not explained by power income alone:
+  the 2-unit target plus no requisition expansion fit better. Still open.
 - **Own build orders.** ModKit copies the donor's phase list per AI blackboard with ids remapped
   (`AiProfiles.cs`: `CopyPhase`, sets `Blackboard._gamePhases`, reruns `SetupGameSituations` /
   `SetupUnitSettings` / `SetupCompositionTiersConfig` / `SetupGameStateInfos`, then `SetGamePhase`). That is the
