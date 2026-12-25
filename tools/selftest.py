@@ -665,8 +665,9 @@ def test_check(tmp, repo, root):
               open(os.path.join(repo, "pack", "mapping.json"), "w"))
     json.dump({"prefixes": {"unit_tst_boyz": "Boyz", "abi_tst_boyz_yell": "Yell", "bdg_tst_rok": "Rok"}},
               open(os.path.join(repo, "pack", "names.json"), "w"))
-    json.dump({"units": [{"id": "unit_tst_boss", "donor": "unit_ork_boss", "hp": 1.5, "armor": 2, "invuln": 0.3, "melee": True, "tag": "Monster"},
-                         {"id": "unit_tst_bad", "donor": "unit_ork_bad", "armor": 11, "ap": 1.5, "invuln": 2, "melee": "yes", "tag": "Gargantuan"},
+    json.dump({"units": [{"id": "unit_tst_boss", "donor": "unit_ork_boss", "hp": 1.5, "armor": 2, "invuln": 0.3, "melee": True, "tag": "Monster",
+                          "cost": 1.2, "time": 0.8},
+                         {"id": "unit_tst_bad", "donor": "unit_ork_bad", "armor": 11, "ap": 1.5, "invuln": 2, "melee": "yes", "tag": "Gargantuan", "time": 0},
                          {"id": "unit_ork_wrong", "donor": "unit_ork_x"}],
                "stats": {"unit_ork_boy": {"squad": 2, "hp": 0.5, "concealed": 30, "aoc": 0, "ap": -1, "tag": "lightinfantry"},
                          "unit_ork_kopta": {"damage": 0, "aoc": 9, "concealed": -5, "dmg": 2, "_note": "comment"}},
@@ -698,11 +699,11 @@ def test_check(tmp, repo, root):
     check("pack_check: name prefixes without a twin (ability prefixes count)", part("5.") == ["bdg_tst_rok -> Rok"], part("5."))
     six = part("6.")
     want = ["unit_tst_bad: armor 11", "unit_tst_bad: ap 1.5", "unit_tst_bad: invuln 2", "unit_tst_bad: melee 'yes'", "unit_tst_bad: tag 'Gargantuan'",
-            "unit_ork_wrong: id must start with unit_tst_", "stats unit_ork_kopta: damage 0", "stats unit_ork_kopta: aoc 9",
+            "unit_tst_bad: time 0", "unit_ork_wrong: id must start with unit_tst_", "stats unit_ork_kopta: damage 0", "stats unit_ork_kopta: aoc 9",
             "stats unit_ork_kopta: concealed -5", "stats unit_ork_kopta: unknown key 'dmg'", "buildings: cost 'cheap'"]
     check("pack_check: units.json values out of range, of the wrong type, unknown keys and bad ids are listed",
           all(any(l.startswith(w) for l in six) for w in want) and len(six) == len(want), six)
-    check("pack_check: good combat keys (armor/invuln/melee/tag, concealed/aoc 0/negative ap, tag in any case) pass",
+    check("pack_check: good combat keys (armor/invuln/melee/tag, concealed/aoc 0/negative ap, tag in any case) and cost/time pass",
           not any(l.startswith("unit_tst_boss") or l.startswith("stats unit_ork_boy") for l in six), six)
     import pack_check
     check("pack_check.stat_problems: armor as a whole float is fine, a bool is no number",

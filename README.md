@@ -60,9 +60,9 @@ included. `tools/pack_check.py <pack repo>` reports values the plugin would refu
 | `squad` | multiplier | member count of each model line that has more than one member |
 | `hp` | multiplier | `ModelSimulationData` / `VehicleSimulationData._maxHealth` and `OVERRIDE_KEY_Health` |
 | `speed` | multiplier | run, charge and combat speed of models, motion speed of vehicles |
-| `damage` | multiplier | everything the twin's weapons deal: `WeaponSharedData.Damage` (`OVERRIDE_KEY_Damage`), `AreaBlastDamage` (`OVERRIDE_KEY_BlastDamage`), `DamagePerSec` (and `DamageDecreasePerSec`, so the fall-off lasts as long), the weapon's projectile (`ProjectileSimulationData` impact and blast damage, `OVERRIDE_KEY_ImpactDamage` / `_BlastDamage`), the explosion that projectile names (`ExplosionSimulationData` and its `AreaOfEffect`), adaptive projectile sets and the attached combi (alternate fire) weapon |
-| `cost` | multiplier | requisition upkeep only (the purchase price sits in the build option data, which the plugin does not change for units) |
-| `time` | multiplier | read but not applied to units yet (the build time is build option data too); `buildings` `time` works |
+| `damage` | multiplier | everything the twin's weapons deal: `WeaponSharedData.Damage` (`OVERRIDE_KEY_Damage`), `AreaBlastDamage` (`OVERRIDE_KEY_BlastDamage`), `DamagePerSec` (and `DamageDecreasePerSec`, so the fall-off lasts as long), the weapon's projectile (`ProjectileSimulationData` impact and blast damage, `OVERRIDE_KEY_ImpactDamage` / `_BlastDamage`) and through it the projectile's explosion (the game builds that from the projectile's own numbers, see below), adaptive projectile sets and the attached combi (alternate fire) weapon |
+| `cost` | multiplier | purchase price: every resource of `UnitBuildOptionSimulationData._buildCost` and of `OVERRIDE_KEY_ResourceCost` in the build options of the pack's own buildings that make this unit (and the same fields of `ReserveBuildOptionSimulationData`), rounded to whole numbers like the game's; plus requisition upkeep (`UnitSimulationData._requisitionUpkeep`, override dropped as before) |
+| `time` | multiplier | build time: `UnitBuildOptionSimulationData._buildTime` and `OVERRIDE_KEY_Duration` (same in `ReserveBuildOptionSimulationData`), and `UnitRestorationOptionSimulationData.RestorationTime` (bringing a fallen unit back) |
 | `armor` | points added | `UnitSimulationData._armor` and `OVERRIDE_KEY_Armor`, kept within 0-10; -10 to 10 |
 | `invuln` | set, 0-1 | `UnitSimulationData._invulnerabilitySave` and `OVERRIDE_KEY_InvulnerabilitySave` |
 | `ap` | points added | `ArmorPenetration` (`OVERRIDE_KEY_ArmorPenetration`) of every weapon, projectile and explosion of the twin, never below 0; -10 to 10 |
@@ -71,10 +71,28 @@ included. `tools/pack_check.py <pack repo>` reports values the plugin would refu
 | `concealed` | metres, 0 = none | `CombatSimulationData.ConcealedRange` (`InvisibleRange` stays the donor's and is logged beside it) |
 | `aoc` | multiplier, 0 = none | Armour of Contempt: `ModelSimulationData` / `VehicleSimulationData._armourOfContempt` with `OVERRIDE_KEY_ArmourOfContempt`, and `CombatSimulationData.ArmorOfContemptMultiplierPerModelKill`; 0 also clears `GainArmorOfContemptPerKill` |
 
-Projectiles, explosions and combi weapons are assets shared by every unit that fires them, so a twin whose `damage`
-is not 1 or whose `ap` is not 0 gets its own copies (`prj_`, `exp_`, `apj_`, `wpc_<pack>_<unit>_<n>`, weapons
-`wpn_<pack>_<unit>_<n>` as before) and its weapons point at them. Config key `StatsNoProjectiles=true` (test) leaves
-projectiles, explosions and combi weapons alone, to tell a problem with the copies apart from the rest.
+Projectiles and combi weapons are assets shared by every unit that fires them, so a twin whose `damage` is not 1 or
+whose `ap` is not 0 gets its own copies (`prj_`, `apj_`, `wpc_<pack>_<unit>_<n>`, weapons `wpn_<pack>_<unit>_<n>` as
+before). The link is the object field on the weapon asset (`WeaponSharedData.Projectile`, `AdaptiveProjectile`,
+`AttachedCombiWeaponSharedData`); `Register()` (`WeaponSharedData.ModifySimulationData`) writes the simulation's
+`ProjectileIdentifier` / `AdaptiveProjectileIdentifier` / `AttachedCombiWeaponSimulationDataIdentifier` from those
+fields, and the battle looks the projectile up by that string. The plugin swaps the fields, registers, and reads the
+strings back: each weapon's part of the stats line says `projectile <copy> linked` (or `NOT linked`), and
+`hive <pack>: ... projectile links read back after registration: N linked, M not linked` counts them. Explosions are
+not copied: `ProjectileData.ModifySimulationData` makes a fresh `aoe_<projectile id>` explosion from the projectile's
+own (already scaled) numbers whenever a projectile registers, so the copy's line names its `explosion aoe_prj_...`
+with the values it got. Config key `StatsNoProjectiles=true` (test) leaves projectiles and combi weapons alone.
+With `Census=true`, `census fire: slot <n> (<pack>) fired projectile <id> from weapon <id> (the twin's own copy | a
+donor projectile)` is logged the first time a pack slot fires each projectile id; ability actions that throw a
+projectile by id (Ork stikkbombz) still name the donor's projectile and show up as donor projectiles.
+
+Price and build time live in the build options (`UnitBuildOptionData` in a building's `UnitySystemData`), not in the
+unit. Every pack building is a copy with its own build options, so the plugin changes those copies (never the donor
+building's) after the twin rewrite, when their `Unit` field already names the twin. The `stats` line is written after
+that and adds `price <old> -> <new> (override ...)` and `build time <old>-><new>` (with the number of build options when
+several buildings make the unit), or says that no pack building makes the unit (commanders). After registration one
+`price read back <unit> in <building>: <cost>, build time <s>` line per twin shows what the game's own getters give.
+A multiplier that is not a positive number is refused with a note and stays 1.
 
 The skirmish AI weighs a unit by its rating times its current health share (`UnitSimulationData.Rating`, read by
 `AiUtils` and `SkirmishUnitStatus`). A twin's rating (`_rating`, `OVERRIDE_KEY_Rating`, and `RatingForSkirmish`

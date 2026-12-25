@@ -58,6 +58,7 @@ namespace DoW4Factions
             var items = new List<Item>();
             var twinOf = new Dictionary<IntPtr, U>();
             int u0 = Units_, s0 = Structures, c0 = Constructions, g0 = Upgrades, r0 = Researches, st0 = Stratagems, a0 = Abilities;
+            int op0 = Units.OptionsPriced, lo0 = Units.LinksOk, lb0 = Units.LinksBad;
             try
             {
                 void Add(string kind, string id, U src)
@@ -169,6 +170,10 @@ namespace DoW4Factions
             }
 
             Rewritten += v.Changed;
+            // stats lines now: units first (step 1), then the structure twins' build options (step 2) added their price and time
+            Units.FlushStats();
+            Plugin.Note($"hive {pack.Id}: build options priced {Units.OptionsPriced - op0}; projectile links read back after registration: " +
+                        $"{Units.LinksOk - lo0} linked, {Units.LinksBad - lb0} not linked");
 
             // 3. register
             foreach (var it in items)
@@ -216,6 +221,7 @@ namespace DoW4Factions
             }
 
             // drop the twins that did not make it
+            Units.ReadBackPrices();
             int dropped = 0;
             foreach (var it in items)
             {
@@ -308,6 +314,14 @@ namespace DoW4Factions
                     s.SpawnlordTags = null;
                     shared += Shared(src.UnitySystemData, s.UnitySystemData);
                     Units.ScaleStructure(pack, src, s);
+                    try
+                    {
+                        Units.ScaleBuildOptions(pack, src, s);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note($"hive {pack.Id}: build option prices of {it.Twin} failed: {e.Message}");
+                    }
                     var model = pack.Map.NameFor(it.Twin);
                     if (!Cards.Has(pack, model)) model = null;
                     foreach (var ui in Units.Find<UIEntityData>(s.UnitySystemData))
