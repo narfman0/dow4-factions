@@ -57,5 +57,15 @@ Per pack the same three steps are `tools/pack_convert.sh <pack repo>` (models, f
 of your source files. The tables in the pack repos are drafts made from file and clip names: look at every
 converted model and adjust.
 
+## Findings
+
+`docs/` holds what was learned about the game while building this:
+
+- [docs/native-faction.md](docs/native-faction.md): what a faction needs to stand on its own instead of riding a
+  donor. Checked in game: a resource class of our own runs inside the simulation; a new resource type and a new
+  faction tag type do not. Plus how the game loads data, and the probe plugin in `spikes/native`.
+- [docs/modkit.md](docs/modkit.md): what DoW4 ModKit already covers, feature by feature, and what it did on
+  the current game build.
+
 Unofficial fan project. Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV
 is by KING Art Games. See `CREDITS.md`.

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Throwaway probe plugin (see notes/native-faction.md). Build: tools/build.sh pattern with -p:RefDir=... -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>DoW4NativeSpike</AssemblyName>
+    <RootNamespace>DoW4NativeSpike</RootNamespace>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <NoWarn>$(NoWarn);CS0436;MSB3277;MSB3243</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(RefDir)/core/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/0Harmony.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(RefDir)/core/Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(RefDir)/interop/*.dll" Private="false" />
+  </ItemGroup>
+</Project>

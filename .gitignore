@@ -9,3 +9,5 @@ plugin/obj/
 __pycache__/
 dist/
 private/
+spikes/*/bin/
+spikes/*/obj/
