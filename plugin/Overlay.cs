@@ -57,6 +57,8 @@ namespace DoW4Factions
         public int Skip;
         public float Acc;
         public float GhostT;
+        /// <summary>Pack id + "/" + model name (pictures and reports are counted per pack and model).</summary>
+        public string Key;
     }
 
     /// <summary>
@@ -183,7 +185,7 @@ namespace DoW4Factions
         {
             var ptr = go.Pointer;
             int entity = info.EntityId;
-            if (entity < 0) return;
+            if (entity < 0 || Blanks.ContainsKey(ptr)) return;
             if (Rejected.TryGetValue(ptr, out var rej) && rej.entity == entity && _now < rej.until) return;
             var id = Ident(go, info);
             int slot = SlotOf(entity);
@@ -197,12 +199,93 @@ namespace DoW4Factions
                 return;
             }
 
+            if (ReferenceEquals(spec, Mapping.None))
+            {
+                MakeBlank(go, info, id, slot, entity, pack);
+                return;
+            }
+
             if (vpc == null) vpc = go.GetComponent<VisualPuppetController>();
             var inst = Create(go, info, vpc, spec, id, slot, entity);
             if (inst != null)
             {
                 Instances[ptr] = inst;
-                EverDrawn.Add(PhotoKey(inst));
+                inst.Key = PhotoKey(inst);
+                EverDrawn.Add(inst.Key);
+            }
+        }
+
+        // ---------- puppets mapped to "none": hidden, nothing drawn ----------
+
+        static readonly Dictionary<IntPtr, Instance> Blanks = new Dictionary<IntPtr, Instance>();
+        static readonly HashSet<string> BlankNoted = new HashSet<string>(StringComparer.Ordinal);
+        internal static int BlankCount => Blanks.Count;
+
+        /// <summary>
+        /// A puppet whose most specific mapping key says "none" (Mapping.None): its donor is hidden like any
+        /// other and no model is drawn in its place. Kept beside the overlays (an Instance without a holder), so
+        /// renderers the game adds later are hidden too and the donor is given back when its pooled object goes
+        /// to another entity.
+        /// </summary>
+        static void MakeBlank(GameObject go, EntityInfoComponent info, string id, int slot, int entity, Pack pack)
+        {
+            var inst = new Instance { Donor = go, Ptr = go.Pointer, Info = info, Entity = entity, Slot = slot, Id = id, Spec = Mapping.None, Root = go.transform, Born = _now, LastPos = go.transform.position };
+            if (DonorEffects.On)
+            {
+                try
+                {
+                    var mi = go.GetComponent<KingArt.Dow.Pool.ModelInstance>();
+                    if (mi != null && mi.Vfx != null) DonorEffects.FilterOf(mi.Vfx, pack);
+                }
+                catch
+                {
+                }
+            }
+
+            HideDonor(inst);
+            Blanks[inst.Ptr] = inst;
+            if (BlankNoted.Add(pack.Id + "/" + id))
+                Plugin.Note($"overlay: {id} (slot {slot}) is mapped to \"none\": donor hidden ({inst.Hidden.Count} renderers), nothing drawn in its place");
+        }
+
+        static void TickBlanks()
+        {
+            if (Blanks.Count == 0) return;
+            Drop.Clear();
+            foreach (var kv in Blanks)
+            {
+                var b = kv.Value;
+                try
+                {
+                    if (b.Donor == null || !b.Donor.activeInHierarchy || b.Info == null || b.Info.EntityId != b.Entity)
+                    {
+                        Drop.Add(kv.Key);
+                        continue;
+                    }
+
+                    if (_now < b.NextScan) continue;
+                    b.NextScan = _now + 0.5f;
+                    b.LastPos = b.Root.position;
+                    HideDonor(b);
+                }
+                catch
+                {
+                    Drop.Add(kv.Key);
+                }
+            }
+
+            foreach (var k in Drop)
+            {
+                var b = Blanks[k];
+                Blanks.Remove(k);
+                RestoreDonor(b);
+                // its corpse is the donor's too: hidden like those of the models that are drawn
+                if (!EntityAlive(b))
+                {
+                    RecentDeaths.Add(b.LastPos);
+                    DeadEntities[b.Entity] = _now + 3f;
+                    _corpseScanUntil = _now + 3f;
+                }
             }
         }
 
@@ -247,7 +330,7 @@ namespace DoW4Factions
                 {
                     try
                     {
-                        if (go == null || !go.activeInHierarchy || Instances.ContainsKey(go.Pointer)) continue;
+                        if (go == null || !go.activeInHierarchy || Instances.ContainsKey(go.Pointer) || Blanks.ContainsKey(go.Pointer)) continue;
                         var info = go.GetComponent<EntityInfoComponent>();
                         if (info == null) continue;
                         if (info.EntityId < 0)
@@ -296,6 +379,7 @@ namespace DoW4Factions
             }
 
             foreach (var k in Drop) Release(k, true);
+            TickBlanks();
             long t2 = Stopwatch.GetTimestamp();
             TickGhosts(dt);
             long t3 = Stopwatch.GetTimestamp();
@@ -328,7 +412,7 @@ namespace DoW4Factions
                 foreach (var info in all)
                 {
                     var go = info.gameObject;
-                    if (Instances.ContainsKey(go.Pointer)) continue;
+                    if (Instances.ContainsKey(go.Pointer) || Blanks.ContainsKey(go.Pointer)) continue;
                     int before = Instances.Count;
                     var id = Ident(go, info);
                     if (id == null || info.EntityId < 0) continue;
@@ -368,7 +452,7 @@ namespace DoW4Factions
                 try
                 {
                     var mi = go.GetComponent<KingArt.Dow.Pool.ModelInstance>();
-                    if (mi != null && mi.Vfx != null) DonorEffects.FilterOf(mi.Vfx, true);
+                    if (mi != null && mi.Vfx != null) DonorEffects.FilterOf(mi.Vfx, Packs.ForSlot(slot));
                 }
                 catch (Exception e)
                 {
@@ -736,6 +820,8 @@ namespace DoW4Factions
             }
 
             Ghosts.Clear();
+            foreach (var b in Blanks.Values) RestoreDonor(b);
+            Blanks.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
         }
@@ -863,7 +949,9 @@ namespace DoW4Factions
             }
 
             var pos = inst.Root.position;
-            float sp = dt > 1e-4f ? (pos - inst.LastPos).magnitude / dt : 0f;
+            var step = pos - inst.LastPos;
+            float sp = dt > 1e-4f ? step.magnitude / dt : 0f;
+            if (Plugin.CensusOn && sp > 1.5f && sp < 30f && (inst.Skip & 7) == 0) NoteFacing(inst, step);
             inst.LastPos = pos;
             inst.Speed = inst.Speed * 0.85f + Math.Min(sp, 30f) * 0.15f;
             // shooters report melee weight too while firing: a ranged weight wins when the model has a firing clip
@@ -885,6 +973,51 @@ namespace DoW4Factions
             if (_now - inst.LastAttack < 1.2f && inst.LastAttackKind == Anim.Fire) return Anim.Fire;
             if (cycle == 2 && inst.Spec.Fire.Length > 0 && _now - inst.LastAttack < 4f) return Anim.Fire;
             return Anim.Idle;
+        }
+
+        sealed class Facing
+        {
+            public double Sum;
+            public int N;
+        }
+
+        static readonly Dictionary<string, Facing> Facings = new Dictionary<string, Facing>(StringComparer.Ordinal);
+        const int FacingSamples = 40;
+
+        /// <summary>
+        /// Census: does a model travel along its own front? The drawn model's forward (the donor's facing turned
+        /// by the mapping's yaw) against the direction its puppet moves in, averaged over FacingSamples samples
+        /// while it moves; said once per pack model ("facing ..." line). A model whose source faces backwards
+        /// reads about -1 and wants "yaw": 180 more in mapping.json; a picture cannot tell that for certain.
+        /// </summary>
+        static void NoteFacing(Instance inst, Vector3 step)
+        {
+            if (inst.Holder == null || inst.Key == null) return;
+            if (!Facings.TryGetValue(inst.Key, out var f)) Facings[inst.Key] = f = new Facing();
+            if (f.N >= FacingSamples) return;
+            var fwd = inst.Holder.transform.forward;
+            fwd.y = 0f;
+            step.y = 0f;
+            if (fwd.sqrMagnitude < 1e-6f || step.sqrMagnitude < 1e-8f) return;
+            f.Sum += Vector3.Dot(fwd.normalized, step.normalized);
+            if (++f.N < FacingSamples) return;
+            float mean = (float)(f.Sum / f.N);
+            string what = mean > 0.6f ? "moves along its front"
+                : mean < -0.6f ? $"moves BACKWARDS: mapping.json \"yaw\": {(inst.Spec.Yaw + 180f) % 360f:0} wanted (it has {inst.Spec.Yaw:0})"
+                : "moves neither along its front nor its back (sideways, or it turns while it moves)";
+            Plugin.Note($"facing {inst.Key} ({inst.Id}): {what}; mean {mean:+0.00;-0.00} over {f.N} samples");
+        }
+
+        /// <summary>Census: which of a pack's models have had an overlay in this launch.</summary>
+        internal static string DrawnReport(Pack p)
+        {
+            var drawn = new List<string>();
+            var never = new List<string>();
+            foreach (var m in p.Map.Models.Keys)
+                (EverDrawn.Contains(p.Id + "/" + m) ? drawn : never).Add(m);
+            drawn.Sort(StringComparer.Ordinal);
+            never.Sort(StringComparer.Ordinal);
+            return $"models {p.Id}: drawn {drawn.Count} of {p.Map.Models.Count} [{string.Join(" ", drawn)}]; never drawn [{string.Join(" ", never)}]";
         }
 
         /// <summary>Max that ignores NaN (unused combat layer inputs report NaN weights).</summary>
@@ -1312,7 +1445,44 @@ namespace DoW4Factions
         /// Returns the score of the view chosen (lower is better; under 1 = nothing in the way, from the front or
         /// side), its heading and pitch, the number of things in its line of sight and their names.
         /// </summary>
-        static float Frame(Instance best, out Vector3 target, out Vector3 camPos, out float heading, out float pitch, out int blocked, out string blockedBy)
+        static float Frame(Instance best, out Vector3 target, out Vector3 camPos, out float heading, out float pitch, out int blocked, out string blockedBy) =>
+            Frame(best, out target, out camPos, out heading, out pitch, out blocked, out blockedBy, out _, out _);
+
+        /// <summary>What a camera place inside a box or under the ground costs: more than a view from behind (2.5)
+        /// and more than two things in the line of sight, so it is taken only when every view has that fault.</summary>
+        const float InsideCost = 4f;
+        static bool _groundFailed;
+
+        /// <summary>
+        /// Is there ground (or a roof, a wall top) above this place? A ray straight down from 200 m above it
+        /// against the scene's colliders; what it meets first within 40 m above the place counts. False when the
+        /// scene has no collider there (then only the subject's own floor height is known, see Frame).
+        /// </summary>
+        static bool Buried(Vector3 p, out float groundY)
+        {
+            groundY = float.NaN;
+            if (_groundFailed) return false;
+            try
+            {
+                if (!Physics.Raycast(new Vector3(p.x, p.y + 200f, p.z), Vector3.down, out var hit, 400f, -1, QueryTriggerInteraction.Ignore)) return false;
+                groundY = hit.point.y;
+                return groundY > p.y - 0.3f && groundY < p.y + 40f;
+            }
+            catch (Exception e)
+            {
+                _groundFailed = true;
+                Plugin.Note("photo: the ground under the camera cannot be asked for (" + e.Message + "); only the model's own floor height is used");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The same, with the faults of the camera place chosen: `inside` = number of boxes it sits in (other pack
+        /// models, scenery; never the subject's own: the camera stays outside the sphere around the subject's box
+        /// by a margin) plus one when it is under the ground, and `detail` = box size, distance, what it is
+        /// inside of, the ground's height there.
+        /// </summary>
+        static float Frame(Instance best, out Vector3 target, out Vector3 camPos, out float heading, out float pitch, out int blocked, out string blockedBy, out int inside, out string detail)
         {
             float h0 = Math.Max(best.Height, 1f);
             var b = new Bounds(best.Root.position + Vector3.up * (0.5f * h0), Vector3.one * h0);
@@ -1339,13 +1509,21 @@ namespace DoW4Factions
             GatherBlocks(target, reach);
             var subject = b;
             subject.Expand(0.2f);
+            // boxes the subject itself stands in (a hall, a walled yard, a platform under it): a camera in the same
+            // box is in the same room; one outside looks in through whatever the box is
+            var rooms = new List<Block>();
             foreach (var sb in SceneBlocks)
             {
-                // what the subject stands in or on (a platform under it, a shell around it) hides nothing we can avoid
-                if (sb.B.Contains(target) || (sb.B.center - target).sqrMagnitude > reach * reach) continue;
+                if ((sb.B.center - target).sqrMagnitude > reach * reach) continue;
                 if (subject.Contains(sb.B.min) && subject.Contains(sb.B.max)) continue;
-                obst.Add(sb);
+                if (sb.B.Contains(target)) rooms.Add(sb);
+                else obst.Add(sb);
             }
+
+            float floorY = best.Root.position.y;
+            inside = 0;
+            string insideOf = "";
+            float camDist = 0f, groundAt = float.NaN;
 
             // the model's own front: the holder carries the mapping's yaw on top of the donor's facing
             var fwd = best.Holder != null ? best.Holder.transform.forward : best.Root.forward;
@@ -1376,13 +1554,35 @@ namespace DoW4Factions
                     float ew = Mathf.Abs(right.x) * ext.x + Mathf.Abs(right.y) * ext.y + Mathf.Abs(right.z) * ext.z;
                     float ed = Mathf.Abs(dir.x) * ext.x + Mathf.Abs(dir.y) * ext.y + Mathf.Abs(dir.z) * ext.z;
                     float dist = Math.Max(eh / (PhotoFill * tan), ew / (0.9f * tan * PhotoAspect));
-                    dist = Math.Max(dist, ed + 1f);
+                    // never inside the subject: outside the sphere around its box, by a margin
+                    dist = Math.Max(dist, radius + Math.Max(1f, 0.15f * radius));
                     var cp = target + dir * dist;
-                    int hit = 0;
-                    string names = "";
+                    int hit = 0, ins = 0;
+                    string names = "", insNames = "";
+                    // a place under the ground, or under the floor the subject stands on
+                    float gy = float.NaN;
+                    if (cp.y < floorY + 0.3f || Buried(cp, out gy))
+                    {
+                        ins++;
+                        insNames = "the ground";
+                        score += InsideCost;
+                    }
+
+                    foreach (var rm in rooms)
+                        if (!rm.B.Contains(cp)) score += 0.4f;
                     foreach (var o in obst)
                     {
-                        if (o.B.Contains(cp)) continue; // the camera is inside its box: a shell, not a thing in the way
+                        if (score >= bestScore) break;
+                        // the camera inside a box (a neighbour's model, a building, a piece of scenery) sees its
+                        // inside or nothing: such a place is refused unless every view has one
+                        if (o.B.Contains(cp))
+                        {
+                            ins++;
+                            if (ins <= 3) insNames += (insNames.Length > 0 ? ", " : "") + o.Name;
+                            score += InsideCost;
+                            continue;
+                        }
+
                         int rays = 0;
                         var lo = o.B.min;
                         var hi = o.B.max;
@@ -1403,10 +1603,18 @@ namespace DoW4Factions
                         pitch = PhotoPitches[pi];
                         blocked = hit;
                         blockedBy = names;
+                        inside = ins;
+                        insideOf = insNames;
+                        camDist = dist;
+                        groundAt = gy;
                     }
                 }
             }
 
+            var sz = b.size;
+            detail = $"box {sz.x:0.0}x{sz.y:0.0}x{sz.z:0.0} m{(any ? "" : " (no renderer bounds: guessed from the height)")}, camera {camDist:0.0} m from its middle at height {camPos.y:0.0} (floor {floorY:0.0}" +
+                     (float.IsNaN(groundAt) ? "" : $", ground under the camera {groundAt:0.0}") + $"), {rooms.Count} scenery boxes around the subject, " +
+                     (inside > 0 ? $"camera INSIDE {inside} ({insideOf}{(inside > 3 ? ", ..." : "")})" : "camera inside nothing");
             return bestScore;
         }
 
@@ -1616,6 +1824,45 @@ namespace DoW4Factions
             return "puppets [" + string.Join("; ", parts) + "]";
         }
 
+        /// <summary>
+        /// Census, at a picture: the donor effects PLAYING now ("photo effects" line): on the model in the picture,
+        /// and counted over every overlay of its pack, so an effect seen in the picture can be named for
+        /// pack.json "hideEffects" (the names are those of the "donor effects:" lines).
+        /// </summary>
+        static void NotePlayingEffects(Instance subject)
+        {
+            try
+            {
+                var own = DonorEffects.Playing(subject.Donor);
+                var pack = Packs.ForSlot(subject.Slot);
+                var count = new Dictionary<string, int>(StringComparer.Ordinal);
+                int donors = 0, withAny = 0;
+                foreach (var i in Instances.Values)
+                {
+                    if (Packs.ForSlot(i.Slot) != pack) continue;
+                    var l = DonorEffects.Playing(i.Donor);
+                    if (l == null) continue;
+                    donors++;
+                    if (l.Count > 0) withAny++;
+                    foreach (var n in l)
+                    {
+                        count.TryGetValue(n, out var c);
+                        count[n] = c + 1;
+                    }
+                }
+
+                var parts = new List<string>();
+                foreach (var kv in count) parts.Add($"{kv.Key} x{kv.Value}");
+                parts.Sort(StringComparer.Ordinal);
+                Plugin.Note($"photo effects: {subject.Key} ({subject.Id}) plays [{(own == null ? "no effect controller" : string.Join(", ", own))}]; " +
+                            $"over the pack's {donors} donors with an effect controller ({withAny} playing something): [{string.Join(", ", parts)}]");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("photo effects: " + e.Message);
+            }
+        }
+
         /// <summary>Close-up pictures of overlays for checking (config PhotoEvery seconds, 0 = off).</summary>
         static void Photo()
         {
@@ -1709,6 +1956,8 @@ namespace DoW4Factions
             int blocked = 0;
             string blockedBy = "";
             Vector3 target = default, camPos = default;
+            int inside = 0;
+            string detail = "";
             if (Gallery)
             {
                 var key = PhotoKey(best);
@@ -1716,7 +1965,7 @@ namespace DoW4Factions
                 foreach (var c in ready)
                 {
                     if (c.Root == null || PhotoKey(c) != key || (c.State == Anim.Idle) != (best.State == Anim.Idle)) continue;
-                    float sc = Frame(c, out var tg, out var cp, out var hd, out var pt, out var bl, out var by);
+                    float sc = Frame(c, out var tg, out var cp, out var hd, out var pt, out var bl, out var by, out var ins, out var dt2);
                     if (sc < bestScore)
                     {
                         bestScore = sc;
@@ -1727,15 +1976,19 @@ namespace DoW4Factions
                         pitch = pt;
                         blocked = bl;
                         blockedBy = by;
+                        inside = ins;
+                        detail = dt2;
                     }
                 }
 
-                if (bestScore == float.MaxValue) Frame(best, out target, out camPos, out heading, out pitch, out blocked, out blockedBy);
+                if (bestScore == float.MaxValue) Frame(best, out target, out camPos, out heading, out pitch, out blocked, out blockedBy, out inside, out detail);
                 // every heading at every pitch has something between the camera and the model: said, so the picture
                 // is not taken for a clear one
                 if (blocked > 0)
                     Plugin.Note($"view blocked: {key} ({best.Id}) at map {best.Root.position.x:0},{-best.Root.position.z:0}: none of {PhotoHeadings.Length * PhotoPitches.Length} views is clear; " +
                                 $"taken {heading:+0;-0;0} degrees off its front, pitched {pitch:0} down, with {blocked} in the line of sight ({blockedBy}{(blocked > 3 ? ", ..." : "")})");
+                if (inside > 0)
+                    Plugin.Note($"view blocked: {key} ({best.Id}) at map {best.Root.position.x:0},{-best.Root.position.z:0}: every one of {PhotoHeadings.Length * PhotoPitches.Length} camera places is inside something; {detail}");
                 if (bestN > 0) Retaken.Add(key);
                 if (best.State == Anim.Idle) IdleShot.Add(key);
                 if (show) _nextPhoto = _now + Math.Min(Plugin.PhotoEvery, ShowcaseGap);
@@ -1849,7 +2102,8 @@ namespace DoW4Factions
                 var file = Path.Combine(Plugin.DebugDir, $"photo_{_photoN:00}_{Packs.ForSlot(best.Slot)?.Id ?? "x"}_{best.Spec.Name}_{best.State}.png");
                 File.WriteAllBytes(file, png);
                 Plugin.Note($"photo {file} ({best.Id}, slot {best.Slot}, state {best.State}, at {target}, {Instances.Count} overlays, {Ghosts.Count} ghosts)" +
-                            (Gallery ? $"; yaw {best.Spec.Yaw:0}, camera {heading:+0;-0;0} degrees off the model's front, pitched {pitch:0} down, {blocked} things in the line of sight{(blocked > 0 ? " (" + blockedBy + ")" : "")}, clip {(best.Clip == null ? "NONE (bind pose)" : best.Clip.Name)}" : ""));
+                            (Gallery ? $"; yaw {best.Spec.Yaw:0}, camera {heading:+0;-0;0} degrees off the model's front, pitched {pitch:0} down, {blocked} things in the line of sight{(blocked > 0 ? " (" + blockedBy + ")" : "")}, clip {(best.Clip == null ? "NONE (bind pose)" : best.Clip.Name)}; {detail}" : ""));
+                if (Plugin.CensusOn) NotePlayingEffects(best);
             }
             catch (Exception e)
             {
