@@ -36,7 +36,13 @@ scenario unattended and fetches the logs. `tools/showcase.sh <pack id> <out dir>
 art: its commanders, one unit per model and its buildings are spawned at slot 1's base and photographed one by one
 (config key `Showcase=<pack id>`; pictures and a list of what was and was not drawn land in the plugin's `debug/`
 folder). The game only draws what its camera sees, so the plugin then takes the camera to every spawned entry that
-has no picture yet, and says for each one it could not photograph why not.
+has no picture yet, and says for each one it could not photograph why not, down to what became of its puppets
+(drawn as which model, appeared with no model mapped to it, or never appeared). A model is photographed from its
+front as soon as it stands ready; one that will not stand still is taken moving (`..._Move.png`) and once more when
+it does. Each `photo` line of the log ends with the model's `yaw`, the camera's heading off its front and the clip
+it was playing. Structures that are no buildings (a construction site that drops a unit and goes) are left out and
+named. The game's AI plays slot 1 and walks the spawned units off; `ShowcaseNoAI=true` takes it off that slot (not
+yet tried in the game).
 
 Donor status effects that are drawn from the donor's own (hidden) mesh, such as the Ork Waaagh! fire, are taken
 off units that have a pack model (`HideDonorEffects` in the plugin's config, on by default). A pack without
@@ -144,7 +150,9 @@ tools/pack_all.sh           # models, contact sheets, voices and unit pictures f
 
 Per pack the same steps are `tools/pack_convert.sh <pack repo> [model ...]` (models, from `pack/sources.json`),
 `tools/pack_sheet.sh <pack repo>` (contact sheets `out/sheet-units.png` and `out/sheet-buildings.png` of what was
-converted), `tools/pack_audio.py <pack repo>` (voices, from `pack/voices.json`; needs `vgmstream-cli` and `ffmpeg`)
+converted), `tools/pack_audio.py <pack repo>` (voices, from `pack/voices.json`; needs `ffmpeg` and `vgmstream-cli`, which
+`tools/vgmstream_setup.sh` builds; speech files made without the FileBurnInfo chunk, which vgmstream refuses, are
+handled, and a failure says what kind of file it was)
 and `tools/pack_cards.sh <pack repo>` (unit pictures from the converted models, and a lobby icon from the first
 commander's picture unless you supplied `out/cards/faction.png`). `tools/draft_art.py` drafts a pack's
 `mapping.json` from a survey of your source files. The tables in the pack repos are drafts made from file and clip
