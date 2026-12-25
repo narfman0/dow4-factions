@@ -12,6 +12,9 @@ As a module:
     info["meshes"]       { name: {"verts": n, "lo": [x, y, z], "hi": [x, y, z]} }     z is up, model units
                          a mesh kept in another model file is {"verts": 0, "file": "<that model>"}: its name
                          is known, its size is not
+                         several meshes of one name are one entry: "verts" and the box cover them all, "copies"
+                         says how many and "each" lists each one's own verts and box (a name in a show or hide
+                         list selects all of them; the converter numbers them name, name.001, ...)
     info["animations"]   { name: {"frames": n, "seconds": s, "bones": n, "moving": n, "vis": {mesh: value},
                                   "cameras": [name, ...]} }
                          vis value 0 = the animation hides the mesh, otherwise it shows it; meshes an animation
@@ -184,11 +187,17 @@ def read(path):
                         info["cameras"] += _cameras(data, body)
                 elif cid == b"MSLC":
                     m, old = _mesh(data, body, stop), info["meshes"].get(name)
-                    if old and old.get("verts") and m.get("verts"):  # two meshes of one name: one entry for both
-                        m = {"verts": old["verts"] + m["verts"], "copies": old.get("copies", 1) + 1,
-                             "lo": [min(a, b) for a, b in zip(old["lo"], m["lo"])],
-                             "hi": [max(a, b) for a, b in zip(old["hi"], m["hi"])]}
-                    info["meshes"][name] = m if m.get("verts") or not old else old
+                    if old is not None and "file" not in old:
+                        # a second mesh of the same name: one entry (a name selects them all), with a count and
+                        # each one's own size
+                        each = old.get("each") or [{k: old[k] for k in ("verts", "lo", "hi") if k in old}]
+                        each.append(dict(m))
+                        boxes = [e for e in each if e.get("verts")]
+                        m = {"verts": sum(e.get("verts", 0) for e in each), "copies": len(each), "each": each}
+                        if boxes:
+                            m["lo"] = [min(e["lo"][i] for e in boxes) for i in range(3)]
+                            m["hi"] = [max(e["hi"][i] for e in boxes) for i in range(3)]
+                    info["meshes"][name] = m
                 elif cid == b"ANIM":
                     info["animations"][name] = _anim(data, body, stop)
                 else:
@@ -232,10 +241,15 @@ def main():
     if "--json" in args:
         print(json.dumps(info, indent=1))
         return
-    print(f"{len(info['meshes'])} meshes, height {info['height']}")
+    count = sum(m.get("copies", 1) for m in info["meshes"].values())
+    names = f" under {len(info['meshes'])} names" if count != len(info["meshes"]) else ""
+    print(f"{count} meshes{names}, height {info['height']}")
     for name, m in info["meshes"].items():
         box = f"z {m['lo'][2]:.2f} .. {m['hi'][2]:.2f}" if m.get("verts") else ("in " + m["file"] if m.get("file") else "no vertices")
-        print(f"  {name!r:40} {m.get('verts', 0):6} verts  {box}")
+        twice = ""
+        if m.get("copies", 1) > 1:
+            twice = f"  x{m['copies']}: {m['copies']} meshes of this name ({', '.join(str(e.get('verts', 0)) for e in m['each'])} verts)"
+        print(f"  {name!r:40} {m.get('verts', 0):6} verts  {box}{twice}")
     if info["cameras"]:
         print(f"{len(info['cameras'])} cameras: {info['cameras']}")
     print(f"{len(info['animations'])} animations")

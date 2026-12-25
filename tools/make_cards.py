@@ -27,7 +27,14 @@ def background(w, h):
     return bg
 
 
+# portraits of models that pack/sources.json no longer has get no card (the files stay; nothing is deleted)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ua_select  # noqa: E402
+KNOWN = ua_select.pack_models(ROOT)
 for f in sorted(glob.glob(os.path.join(SRC, "*.png"))):
+    if KNOWN is not None and os.path.basename(f)[:-4] not in KNOWN:
+        print("left out, no longer in pack/sources.json: " + os.path.basename(f), file=sys.stderr)
+        continue
     im = Image.open(f).convert("RGBA")
     box = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     if not box:

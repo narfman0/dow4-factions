@@ -302,7 +302,12 @@ namespace DoW4Factions
                 var srcM = u.Models[i].Model;
                 var m = U.Instantiate(srcM);
                 if (m.SimulationData.Pointer == srcM.SimulationData.Pointer) throw new Exception("shallow model clone");
-                m.name = m._identifier = md + (i == 0 ? "" : "_" + i);
+                // A unit can have both: AdeptusMechanicus' Skitarii Marshal is one vehicle (the hero) with an escort
+                // of two Vanguard models. Named alike, the escort's entry replaced the hero's in ModelAlias and the
+                // hero was drawn as his escort (unit_tau_commander as a fire warrior). The escort gets its own name.
+                m.name = m._identifier = md + (u.Vehicles.Count > 0 ? "_escort" : "") + (i == 0 ? "" : "_" + i);
+                if (ModelAlias.TryGetValue(m._identifier, out var taken) && !string.Equals(taken, srcM._identifier, StringComparison.OrdinalIgnoreCase))
+                    Plugin.Note($"{pack.Id}: {spec.Id}: clone id {m._identifier} already stands for {taken}, now for {srcM._identifier} (two clones under one name are drawn as one model)");
                 ModelAlias[m._identifier] = srcM._identifier;
                 ModelToUnit[m._identifier] = spec.Id;
                 var ms = m.SimulationData;
