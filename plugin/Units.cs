@@ -197,6 +197,24 @@ namespace DoW4Factions
                 if (second.Contains(m.Name) && ps.Length >= 2 && ps[1].ParameterType == typeof(string)) Patch(h, m, nameof(BlackboardAlias2));
             }
 
+            // The blackboard's own books (owned units and structures by id, upgrade conversions) are filled from the
+            // entities, so on a pack slot they hold twin ids. The buying agents do not ask the blackboard: they read
+            // those tables themselves with the donor ids they plan in (ProductionBuildingAgent.ComputeUtilityValue:
+            // _ownedStructureIdentifiers[option id]), always found 0 and bought the same building again and again
+            // (49 barracks in one match). Every entry of a pack slot is kept under the donor's id as well.
+            foreach (var m in AccessTools.GetDeclaredMethods(bb))
+            {
+                if (m.IsStatic) continue;
+                var ps = m.GetParameters();
+                bool one = ps.Length == 1 && ps[0].ParameterType == typeof(string);
+                if (one && m.Name == "AddToOwnedStructuresIdentifiers") PatchPost(h, m, nameof(BookStructureAdd));
+                if (one && m.Name == "RemoveFromOwnedStructureIdentifiers") PatchPost(h, m, nameof(BookStructureRemove));
+                if (one && m.Name == "AddToOwnedUnitIdentifiers") PatchPost(h, m, nameof(BookUnitAdd));
+                if (one && m.Name == "RemoveFromOwnedUnitIdentifiers") PatchPost(h, m, nameof(BookUnitRemove));
+                if (m.Name == "AddToConversions" && ps.Length == 3) PatchPost(h, m, nameof(BookConversionAdd));
+                if (m.Name == "RemoveFromConversions" && ps.Length == 2) PatchPost(h, m, nameof(BookConversionRemove));
+            }
+
             var cua = typeof(KingArt.BattleLib.AI.Skirmish.Purchase.CombatUnitAgent);
             var sc = AccessTools.Method(cua, "ShouldConsiderUnit");
             if (sc != null) Patch(h, sc, nameof(AgentAlias));
@@ -268,6 +286,113 @@ namespace DoW4Factions
         internal static void DrainFired()
         {
             while (FiredLines.TryDequeue(out var l)) Plugin.Note(l);
+        }
+
+        static void PatchPost(Harmony h, System.Reflection.MethodBase m, string postfix)
+        {
+            try
+            {
+                h.Patch(m, postfix: new HarmonyMethod(typeof(Units), postfix));
+                Plugin.Note("hooked Blackboard." + m.Name + " (books also under donor ids)");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"could not hook {m?.Name}: {e.Message}");
+            }
+        }
+
+        [ThreadStatic] static bool _inBook;
+        internal static int Booked;
+
+        /// <summary>The donor id a pack slot's blackboard should also file a twin id under; null when there is none.</summary>
+        static string BookDonor(KingArt.BattleLib.AI.Skirmish.Blackboard bb, string id)
+        {
+            if (_inBook || !Hive.Ready || id == null || bb == null) return null;
+            if (Packs.ForSlot((int)bb.BattleSlotId) == null) return null;
+            return Packs.ToDonor.TryGetValue(id, out var donor) && donor != id ? donor : null;
+        }
+
+        public static void BookStructureAdd(KingArt.BattleLib.AI.Skirmish.Blackboard __instance, string __0)
+        {
+            try
+            {
+                var d = BookDonor(__instance, __0);
+                if (d == null) return;
+                _inBook = true;
+                __instance.AddToOwnedStructuresIdentifiers(d);
+                Booked++;
+            }
+            catch { }
+            finally { _inBook = false; }
+        }
+
+        public static void BookStructureRemove(KingArt.BattleLib.AI.Skirmish.Blackboard __instance, string __0)
+        {
+            try
+            {
+                var d = BookDonor(__instance, __0);
+                if (d == null) return;
+                _inBook = true;
+                __instance.RemoveFromOwnedStructureIdentifiers(d);
+            }
+            catch { }
+            finally { _inBook = false; }
+        }
+
+        public static void BookUnitAdd(KingArt.BattleLib.AI.Skirmish.Blackboard __instance, string __0)
+        {
+            try
+            {
+                var d = BookDonor(__instance, __0);
+                if (d == null) return;
+                _inBook = true;
+                __instance.AddToOwnedUnitIdentifiers(d);
+                Booked++;
+            }
+            catch { }
+            finally { _inBook = false; }
+        }
+
+        public static void BookUnitRemove(KingArt.BattleLib.AI.Skirmish.Blackboard __instance, string __0)
+        {
+            try
+            {
+                var d = BookDonor(__instance, __0);
+                if (d == null) return;
+                _inBook = true;
+                __instance.RemoveFromOwnedUnitIdentifiers(d);
+            }
+            catch { }
+            finally { _inBook = false; }
+        }
+
+        public static void BookConversionAdd(KingArt.BattleLib.AI.Skirmish.Blackboard __instance,
+            Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.AI.Skirmish.Blackboard.EntityConversion> __0, string __1, string __2)
+        {
+            try
+            {
+                var d1 = BookDonor(__instance, __1);
+                var d2 = BookDonor(__instance, __2);
+                if (d1 == null && d2 == null) return;
+                _inBook = true;
+                __instance.AddToConversions(__0, d1 ?? __1, d2 ?? __2);
+            }
+            catch { }
+            finally { _inBook = false; }
+        }
+
+        public static void BookConversionRemove(KingArt.BattleLib.AI.Skirmish.Blackboard __instance,
+            Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.AI.Skirmish.Blackboard.EntityConversion> __0, string __1)
+        {
+            try
+            {
+                var d = BookDonor(__instance, __1);
+                if (d == null) return;
+                _inBook = true;
+                __instance.RemoveFromConversions(__0, d);
+            }
+            catch { }
+            finally { _inBook = false; }
         }
 
         static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix)

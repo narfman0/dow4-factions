@@ -25,6 +25,7 @@ namespace DoW4Factions
         static float _t, _next = StartAfter, _fixAt = -1f, _aimX, _aimY, _wantX, _wantY, _floor = 5f;
         static int _looks;
         static bool _simFailed, _moveFailed;
+        static int _simRefused;
         static string _last = "";
 
         internal static bool On => PackId.Length > 0;
@@ -148,10 +149,16 @@ namespace DoW4Factions
                 }
                 catch (Exception e)
                 {
-                    _simFailed = true;
+                    // early in a battle the view's system actors are not ready yet: ask again at the next looks, and
+                    // only give the simulation up when it has refused for two minutes
                     units.Clear();
                     structs.Clear();
-                    Plugin.Note("follow: the simulation's positions cannot be asked for (" + e.Message + "); the puppets in the scene are used, which are only those near the camera");
+                    if (++_simRefused >= 12)
+                    {
+                        _simFailed = true;
+                        Plugin.Note("follow: the simulation's positions cannot be asked for (" + e.Message + "); the puppets in the scene are used, which are only those near the camera");
+                    }
+                    else if (_simRefused == 1) Plugin.Note("follow: the simulation's positions are not there yet (" + e.Message + "); puppets in the scene until they are");
                 }
             }
 
@@ -160,6 +167,8 @@ namespace DoW4Factions
                 if (e.EntityId < 0 || Overlay.SlotOf(e.EntityId) != slot) continue;
                 var id = e.Identifier;
                 var pos = e.transform.position;
+                // puppets waiting in the pool are parked a hundred thousand kilometres out
+                if (Math.Abs(pos.x) > 5000f || Math.Abs(pos.z) > 5000f) continue;
                 if (id != null && (id.StartsWith("bdg_", StringComparison.Ordinal) || id.StartsWith("RuntimeEntityId", StringComparison.Ordinal))) structs.Add((pos, id));
                 else units.Add(pos);
             }
