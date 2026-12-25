@@ -62,7 +62,9 @@ was something we did wrong then, not a limit of the loader.
 ## 3. Faction value kept through the battle (ModKit's map)
 
 ModKit 0.5.0 keeps values >= 6 alive in single-player battles with a donor faction for lookups. Its hook
-list is the map of everything that keys on the enum:
+list maps most of what keys on the enum. It misses direct `BattleParticipantSystem.GetFaction(slot) == N` checks
+(Necron resurrection, reserves, SM reservists, faction resource sharing ...): listed in
+[game-mechanics.md](game-mechanics.md) section 4. ModKit's hooks:
 
 - `FactionExtensions`: `AsFlag`, `Icon`, `GetFactionDefaultSubfaction`, `GetFactionDefaultUnitCardSubfaction`,
   `GetFactionDefaultColor`, `IngameHUDAtlasIconPrefix`, `GetShortcutName`, `HasResourceType`

@@ -127,6 +127,8 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
   faction tag type do not. Plus how the game loads data, and the probe plugin in `spikes/native`.
 - [docs/modkit.md](docs/modkit.md): what DoW4 ModKit already covers, feature by feature, and what it did on
   the current game build.
+- [docs/game-mechanics.md](docs/game-mechanics.md): combat math, the 31 skirmish override keys, faction mechanics a
+  pack can borrow, faction-value checks outside ModKit's list, skirmish AI facts.
 
 Unofficial fan project. Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV
 is by KING Art Games. See `CREDITS.md`.
