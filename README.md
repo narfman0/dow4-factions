@@ -53,6 +53,17 @@ Each `photo` line also gives the box, the camera's distance and what it is insid
 `photo effects:` line names the donor effects playing at that moment, and `facing <pack>/<model>: ...` lines say
 whether a model travels along its own front (a model that `moves BACKWARDS` wants `"yaw": 180` more).
 
+`tools/boxmatch.sh <pack id> <out dir>` is the same whole-match check run fast, on the machine the tools are on: a
+sandboxed copy of the game without a window, started through a Steam that has no network, AutoPlay's `fast` start
+and game speed 5. About six minutes from launch to a closed game and the same `match.md`; it does not need the
+player's machine and can run beside a test there. Use it for everything that is read from logs (what the AI builds,
+resources, errors, texts); use `matchrun.sh` on the player's machine when the pictures matter (low settings, 720p
+here). It installs only the pack under test, from local disk, on the slot whose faction on the test map is the
+pack's donor (Ork 1, AdeptusMechanicus 2, SpaceMarine 3), so SpaceMarine and AdeptusMechanicus packs have no stock
+slot of their own faction beside them as a control. The sandbox and the Steam tools come from dow4-mods
+(`tools/sandbox.sh`, `steam-isolated.sh`, `boxrun.sh`). `FAST=1 SPEED=5` in front of `matchrun.sh` asks the
+player's machine for the same fast start and speed.
+
 `tools/matchrun.sh <pack id> <out dir>` is the whole-match check: one skirmish from the lobby on the test map with
 the pack on slot 1, played by the AI (slots 1-3 VeryHard, 4-6 VeryEasy, until the match is decided or `SECS`
 seconds of play, default 900), the game's camera kept on the pack's army and base (`Follow=<pack id>`), a
