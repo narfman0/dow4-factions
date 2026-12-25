@@ -439,6 +439,7 @@ namespace DoW4Factions
 
                     if (!hooked) continue;
                     Looks[m] = look;
+                    LooksBySignature[Signature(m)] = look;
                     _slotPatched++;
                     if (look.Active) _slotActive++;
                 }
@@ -539,6 +540,9 @@ namespace DoW4Factions
         }
 
         static readonly Dictionary<System.Reflection.MethodBase, Look> Looks = new Dictionary<System.Reflection.MethodBase, Look>();
+        static readonly Dictionary<string, Look> LooksBySignature = new Dictionary<string, Look>();
+
+        static string Signature(System.Reflection.MethodBase m) => m.DeclaringType?.FullName + "::" + m;
         /// <summary>(slot, twin id) -> 1: the slot has a construction option for it; -n: asked n times, not there (given up after 5).</summary>
         static readonly Dictionary<(int, string), int> OptionThere = new Dictionary<(int, string), int>();
         static int _slotActive, _optionLines;
@@ -549,7 +553,7 @@ namespace DoW4Factions
         {
             OptionThere.Clear();
             _optionLines = 0;
-            foreach (var l in Looks.Values) l.Translated = l.AsAsked = 0;
+            foreach (var l in LooksBySignature.Values) l.Translated = l.AsAsked = 0;
         }
 
         public static void L01(System.Reflection.MethodBase __originalMethod, BattleSlotId __0, ref string __1) => Lookup(__originalMethod, (int)__0, ref __1);
@@ -568,7 +572,13 @@ namespace DoW4Factions
             {
                 var n = Translate(slot, id);
                 if (ReferenceEquals(n, id) || n == id) return;
-                if (!Looks.TryGetValue(m, out var look)) return;
+                if (!Looks.TryGetValue(m, out var look))
+                {
+                    // Harmony's __originalMethod need not be the object reflection gave Install: find it by signature once
+                    if (m == null || !LooksBySignature.TryGetValue(Signature(m), out look)) return;
+                    Looks[m] = look;
+                }
+
                 if (!look.Active || (look.Construction && !HasOption(slot, n, id)))
                 {
                     look.AsAsked++;
@@ -628,7 +638,7 @@ namespace DoW4Factions
         {
             var a = new List<string>();
             var b = new List<string>();
-            foreach (var l in Looks.Values)
+            foreach (var l in LooksBySignature.Values)
             {
                 if (l.Translated > 0) a.Add($"{l.Name} {l.Translated}");
                 if (l.AsAsked > 0) b.Add($"{l.Name} {l.AsAsked}");
