@@ -316,19 +316,25 @@ namespace DoW4Factions
             {
                 if (KingArt.Data.UnitData.TryGetData(twin, out var u) && u != null)
                 {
-                    if (u.Models != null)
-                        for (int i = 0; i < u.Models.Count; i++)
-                        {
-                            var n = p.Map.ModelNameFor(u.Models[i]?.Model?._identifier);
-                            if (n != null) return n;
-                        }
+                    // a unit with a vehicle and models is that vehicle with an escort (the Skitarii Marshal and
+                    // his two Vanguard): the unit is known by the vehicle
+                    bool both = u.Vehicles != null && u.Vehicles.Count > 0 && u.Models != null && u.Models.Count > 0;
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        if ((pass == 0) != both && u.Models != null)
+                            for (int i = 0; i < u.Models.Count; i++)
+                            {
+                                var n = p.Map.ModelNameFor(u.Models[i]?.Model?._identifier);
+                                if (n != null) return n;
+                            }
 
-                    if (u.Vehicles != null)
-                        for (int i = 0; i < u.Vehicles.Count; i++)
-                        {
-                            var n = p.Map.ModelNameFor(u.Vehicles[i]?.Vehicle?._identifier);
-                            if (n != null) return n;
-                        }
+                        if ((pass == 0) == both && u.Vehicles != null)
+                            for (int i = 0; i < u.Vehicles.Count; i++)
+                            {
+                                var n = p.Map.ModelNameFor(u.Vehicles[i]?.Vehicle?._identifier);
+                                if (n != null) return n;
+                            }
+                    }
                 }
             }
             catch
