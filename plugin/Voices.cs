@@ -17,6 +17,8 @@ namespace DoW4Factions
     /// Per pack: audio/index.json { "speech": { voice: { event: [file.ogg, ...] } } } with the files beside it, and
     /// voices.json { "ids": { "part of a unit id": [voice, ...] }, "default": [voice], "advisor": [voice],
     /// "buildings": { "voice": name, "events": [event, ...] } }. Events are named as in the list in EventFor.
+    /// An empty list ("_servitor": []) makes those units silent: neither a pack line nor the donor's.
+    /// A voice name is whatever index.json calls the set; another race's set is written "race/set" there and here.
     /// Files are decoded per voice on first use with NVorbis on a worker thread (Unity's own OGG loading crashed
     /// the game natively under Proton).
     /// </summary>
@@ -91,7 +93,7 @@ namespace DoW4Factions
                     if (r.TryGetProperty("advisor", out var a)) set.Advisor = Arr(a);
                     if (r.TryGetProperty("buildings", out var b))
                     {
-                        if (b.TryGetProperty("voice", out var bv)) set.Buildings = new[] { bv.GetString() };
+                        if (b.TryGetProperty("voice", out var bv)) set.Buildings = bv.ValueKind == JsonValueKind.String && bv.GetString().Length > 0 ? new[] { bv.GetString() } : Arr(bv);
                         if (b.TryGetProperty("events", out var be)) set.BuildingEvents = Arr(be);
                     }
                 }
@@ -105,11 +107,14 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>A voice list: one name, a list of names, or nothing (null or []: silent).</summary>
         static string[] Arr(JsonElement v)
         {
             if (v.ValueKind == JsonValueKind.String) return new[] { v.GetString() };
             var l = new List<string>();
-            foreach (var x in v.EnumerateArray()) l.Add(x.GetString());
+            if (v.ValueKind != JsonValueKind.Array) return l.ToArray();
+            foreach (var x in v.EnumerateArray())
+                if (x.ValueKind == JsonValueKind.String) l.Add(x.GetString());
             return l.ToArray();
         }
 
@@ -164,8 +169,9 @@ namespace DoW4Factions
                 var id = es.GetEntityIdentifier(st.Entity);
                 var voices = VoicesFor(set, id);
                 if (SeenShouts.Count < 120 && SeenShouts.Add(pack.Id + "|" + (st.Shout ?? "?")))
-                    Plugin.Note($"voices {pack.Id}: shout '{st.Shout}' from {id} -> {(voices == null ? "-" : voices[0])}/{EventFor(st.Shout)[0]}");
-                var clip = voices == null ? null : Pick(set, voices, st.Shout);
+                    Plugin.Note($"voices {pack.Id}: shout '{st.Shout}' from {id} -> {(voices == null ? "-" : voices.Length == 0 ? "(silent)" : voices[0])}/{EventFor(st.Shout)[0]}");
+                // an empty voice list is a unit that says nothing: no pack line and no donor line either
+                var clip = voices == null || voices.Length == 0 ? null : Pick(set, voices, st.Shout);
                 if (clip != null && st.Prefab != null)
                 {
                     __instance._audioManager.PlayAudioClip(clip, st.Prefab, new Il2CppSystem.Nullable<Vector3>(__1), "pack_voice", 0f);
