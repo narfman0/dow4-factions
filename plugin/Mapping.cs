@@ -258,15 +258,25 @@ namespace DoW4Factions
             if (identifier == null) return Array.Empty<string>();
             var id = identifier;
             var names = new List<string>(2);
+            List<string> own = null;
             if (Units.ModelAlias.TryGetValue(id, out var donorModel) || Units.ModelAlias.TryGetValue("md_" + id, out donorModel))
             {
-                Candidates(StripPuppetPrefixes(id), names);
+                // The clone's own name goes first only to say "none". Otherwise the donor model's keys decide, as
+                // they always did: a squad leader's clone is named after its unit (md_sob_intercessor..._1), so a
+                // unit key (sob_intercessor*) would hand the leader the trooper's model before the leader's own
+                // donor key (spm_intercessorsgt*) is looked at.
+                own = new List<string>(2);
+                Candidates(StripPuppetPrefixes(id), own);
+                if (own.Count > 0 && IsNoneName(own[0])) { names.AddRange(own); own = null; }
                 id = donorModel;
             }
 
             id = StripPuppetPrefixes(id);
             Candidates(id, names);
             if (id.StartsWith("tls_", StringComparison.OrdinalIgnoreCase)) Candidates(StripPuppetPrefixes(id.Substring(4)), names);
+            if (own != null)
+                foreach (var n in own)
+                    if (!IsNoneName(n) && !names.Contains(n)) names.Add(n);
             return names.ToArray();
         }
 
