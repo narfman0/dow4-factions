@@ -46,6 +46,10 @@ namespace DoW4Factions
             _reports = 0;
             _live = false;
             _wait = 0f;
+            Roster.Clear();
+            _tourAt = -1;
+            _tourHold = 0f;
+            _tourBroken = _tourOver = _tourHomeSet = false;
             _hooked0 = Overlay.Hooked;
             // positions the showcase worked out for the last battle's map
             if (_ringUnits) UnitPositions.Clear();
@@ -56,6 +60,134 @@ namespace DoW4Factions
         static bool _ringUnits, _ringStructs, _live;
         static float _wait;
         static int _hooked0;
+
+        /// <summary>One thing the showcase spawned: a unit or building twin, where, and the pack model it is drawn with.</summary>
+        internal sealed class Entry
+        {
+            public string Id, Model, Error;
+            public bool Building;
+            public float X, Y;
+            public int Visits;
+        }
+
+        internal static readonly List<Entry> Roster = new List<Entry>();
+        /// <summary>Config ShowcaseTour: take the game's camera to the entries that have no picture yet.</summary>
+        internal static bool TourOn = true;
+        const float TourStay = 5f;   // seconds the camera waits at an entry for its puppet, overlay and idle pose
+        const float TourBack = 26f;  // the camera's focus point sits above the floor: aim this far short (as AutoPlay does)
+        static int _tourAt = -1;
+        static float _tourHold;
+        static bool _tourBroken, _tourOver, _tourHomeSet;
+        static float _homeX, _homeY;
+
+        static bool Look(float x, float y)
+        {
+            try
+            {
+                var cams = KingArt.GameCore.ServiceLocator.GetService<KingArt.RTSCamera.Public.ICameraManager>();
+                if (cams == null) return false;
+                if (!_tourHomeSet)
+                {
+                    var rig = cams.GetPosition();
+                    _homeX = rig.x;
+                    _homeY = rig.z;
+                    _tourHomeSet = true;
+                }
+
+                // map coordinates go in through LerpToPosition (FocusOnPosition takes Unity world coordinates)
+                cams.LerpToPosition(new Vectrics.Vector2D(x, y), 0f, null, true, false);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("showcase tour: the game's camera did not move: " + e.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Showcase camera tour, asked by the photo code when nothing in view is ready for a picture: the game only
+        /// makes puppets (and so overlays) for what its camera sees, and a pack's roster does not fit one screen.
+        /// Moves the game's camera to the next spawned entry whose model has no picture yet (each at most twice,
+        /// TourStay seconds each) and, when none is left, back to where it was. True while the tour is under way.
+        /// </summary>
+        internal static bool Tour(float now)
+        {
+            if (!TourOn || _tourBroken || _tourOver || _showPack == null || !_done || Roster.Count == 0) return false;
+            if (now < _tourHold && _tourAt >= 0 && !Overlay.WasPhotographed(_showPack, Roster[_tourAt].Model)) return true;
+            for (int n = 1; n <= Roster.Count; n++)
+            {
+                int i = (Math.Max(_tourAt, -1) + n) % Roster.Count;
+                var e = Roster[i];
+                if (e.Error != null || e.Model == null || e.Visits >= 2 || Overlay.WasPhotographed(_showPack, e.Model)) continue;
+                float bx = 0f, by = 0f;
+                var cam = UnityEngine.Camera.main;
+                if (cam != null)
+                {
+                    var f = cam.transform.forward;
+                    float len = (float)Math.Sqrt(f.x * f.x + f.z * f.z);
+                    if (len > 0.01f)
+                    {
+                        bx = TourBack * f.x / len;
+                        by = TourBack * f.z / len;
+                    }
+                }
+
+                if (!Look(e.X - bx, e.Y - by))
+                {
+                    _tourBroken = true;
+                    return false;
+                }
+
+                e.Visits++;
+                _tourAt = i;
+                _tourHold = now + TourStay;
+                Plugin.Note($"showcase tour: camera to {e.Id} ({e.Model}) at {e.X:0},{e.Y:0}, visit {e.Visits}");
+                return true;
+            }
+
+            _tourOver = true;
+            if (_tourHomeSet) Look(_homeX, _homeY);
+            Plugin.Note("showcase tour: over, camera back at its start");
+            return false;
+        }
+
+        /// <summary>Showcase: one line per spawned entry that has no picture, saying why (Overlay.WhyNoPhoto).</summary>
+        static void ReportEntries()
+        {
+            var p = _showPack;
+            if (p == null) return;
+            // puppets in the scene for the showcase slot, by the pack model they would be drawn with
+            var puppets = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var e in UnityEngine.Object.FindObjectsByType<KingArt.Entities.Components.EntityInfoComponent>(UnityEngine.FindObjectsInactive.Exclude, UnityEngine.FindObjectsSortMode.None))
+                {
+                    if (e == null || e.EntityId < 0 || Overlay.SlotOf(e.EntityId) != Slot) continue;
+                    var m = p.Map.ModelNameFor(e.Identifier);
+                    if (m == null) continue;
+                    puppets.TryGetValue(m, out var c);
+                    puppets[m] = c + 1;
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("showcase: counting puppets failed: " + e.Message);
+            }
+
+            int missing = 0;
+            foreach (var e in Roster)
+            {
+                if (Overlay.WasPhotographed(p, e.Model)) continue;
+                missing++;
+                int n = 0;
+                if (e.Model != null) puppets.TryGetValue(e.Model, out n);
+                var why = e.Error != null ? "not spawned: " + e.Error : Overlay.WhyNoPhoto(p, e.Id, e.Model, e.Building, e.X, e.Y, n);
+                Plugin.Note($"showcase {p.Id} no picture: {e.Id} ({e.Model ?? "-"}) spawned at {e.X:0},{e.Y:0}, camera visits {e.Visits}: {why}");
+            }
+
+            Plugin.Note($"showcase {p.Id}: {Roster.Count - missing} of {Roster.Count} spawned entries have their model's picture");
+        }
 
         /// <summary>ShowcaseSkip words: anywhere in the id, or at its end when the word ends in '$'.</summary>
         static bool Skipped(string id)
@@ -304,6 +436,21 @@ namespace DoW4Factions
 
             Units = units.ToArray();
             Structures = structs.ToArray();
+            // the roster, in spawn order, with the place each entry gets (Tick spawns them at the same places)
+            Roster.Clear();
+            for (int j = 0; j < Structures.Length; j++)
+            {
+                var (x, y) = j < StructPositions.Count ? StructPositions[j] : (StructX + (j % 5) * StructGap, StructY + (j / 5) * StructGap);
+                Roster.Add(new Entry { Id = Structures[j], Building = true, Model = p.Map.ModelNameFor(Structures[j]), X = x, Y = y });
+            }
+
+            for (int k = 0; k < Units.Length; k++)
+            {
+                var (x, y) = k < UnitPositions.Count ? UnitPositions[k] : (X + (k % 4) * 9f, Y + (k / 4) * 9f);
+                Packs.ToDonor.TryGetValue(Units[k], out var donorId);
+                Roster.Add(new Entry { Id = Units[k], Model = ModelOfUnit(p, donorId, Units[k]), X = x, Y = y });
+            }
+
             var unmodelled = new List<string>();
             foreach (var m in p.Map.Models.Keys)
                 if (!covered.Contains(m)) unmodelled.Add(m);
@@ -383,6 +530,7 @@ namespace DoW4Factions
                 _reports++;
                 _nextReport = _t + 20f;
                 Plugin.Note($"showcase {_showPack.Id} at {_t:0}s: {Overlay.ShowcaseReport(_showPack)}");
+                ReportEntries();
             }
 
             if (_done && !_census && _t > At + 25f)
@@ -440,6 +588,8 @@ namespace DoW4Factions
                 catch (Exception e)
                 {
                     Plugin.Note($"spawn {b} failed: {e.Message}");
+                    var entry = Roster.Find(r => r.Building && r.Id == b);
+                    if (entry != null) entry.Error = e.Message;
                 }
 
                 j++;
@@ -459,6 +609,8 @@ namespace DoW4Factions
                 catch (Exception e)
                 {
                     Plugin.Note($"spawn {u} failed: {e.Message}");
+                    var entry = Roster.Find(r => !r.Building && r.Id == u);
+                    if (entry != null) entry.Error = e.Message;
                 }
 
                 k++;
