@@ -30,11 +30,13 @@ As a module (tools/ua_convert.py judges what it has just baked with the same cod
 import io
 import json
 import os
-import re
 import struct
 import sys
 
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ua_select  # noqa: E402
 
 DARK = 4            # of 255: the brightest channel of a texel that still counts as black
 PART_BLACK = 0.9    # a mesh this black is a black mesh
@@ -283,18 +285,6 @@ def measure(path, dark=DARK):
     return out
 
 
-def pack_models(repo):
-    """The model names of a pack's sources.json, None when the folder is not a pack repo."""
-    path = os.path.join(repo, "pack", "sources.json")
-    if not os.path.isfile(path):
-        return None
-    try:
-        with open(path, encoding="utf-8") as f:
-            return set(json.loads(re.sub(r"^\s*//.*$", "", f.read(), flags=re.M)).get("models", {}))
-    except (OSError, ValueError):
-        return None
-
-
 def glbs_of(arg, allparts=False):
     """The GLB files an argument stands for: (label, [files], [GLBs left out because sources.json dropped them])."""
     if os.path.isfile(arg):
@@ -303,8 +293,9 @@ def glbs_of(arg, allparts=False):
     files = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".glb"))
     if not allparts:
         files = [f for f in files if not f[:-4].endswith("_allparts")]
-    known, dropped = pack_models(arg), []
+    known, dropped = ua_select.pack_models(arg), []
     if known is not None:
+        known = set(known)
         def model(f):
             n = os.path.basename(f)[:-4]
             return n[:-len("_allparts")] if n.endswith("_allparts") else n

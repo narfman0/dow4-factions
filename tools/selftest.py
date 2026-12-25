@@ -61,13 +61,15 @@ def write_whm(path, meshes, anims, elsewhere=(), cameras=(), anim_cameras=None):
     """meshes: {name: [(x, up, z), ...]}; anims: {name: {mesh: visible value}}; elsewhere: [(mesh, other file)];
     cameras: the model's own camera names; anim_cameras: {animation: [camera names it moves]}."""
     msgr = b""
-    for name, verts in meshes.items():
+    pairs = list(meshes.items()) if isinstance(meshes, dict) else list(meshes)   # a list may repeat a name
+    meshes = dict(pairs)
+    for name, verts in pairs:
         body = b"\0" * 13 + struct.pack("<i", 0) + struct.pack("<ii", len(verts), 2)
         for v in verts:
             body += struct.pack("<3f", *v)
         msgr += chunk(b"FOLD", b"MSLC", name, chunk(b"DATA", b"DATA", "", body, 2))
-    listing = struct.pack("<i", len(meshes) + len(elsewhere))
-    for name in meshes:
+    listing = struct.pack("<i", len(pairs) + len(elsewhere))
+    for name, _verts in pairs:
         listing += lstr(name) + lstr("") + struct.pack("<i", -1)
     for name, other in elsewhere:
         listing += lstr(name) + lstr(other) + struct.pack("<i", -1)
@@ -924,6 +926,142 @@ def test_bake_blender(tmp):
           a is not None and b is not None and int(np.abs(a - b).max()) <= 1, None if a is None or b is None else int(np.abs(a - b).max()))
 
 
+# ---------------------------------------------------------------- batch 4: small tool requests, the re-bake command
+def test_batch4_tools(tmp, survey, repo, root, black_repo):
+    # whm_info: several meshes of one name
+    path = os.path.join(tmp, "Twice.whm")
+    tri = [(0, 0, 0), (1, 2, 0), (0, 2, 1)]
+    write_whm(path, [("Body", tri), ("helmet", tri), ("helmet", tri + [(0, 5, 0)]), ("helmet", tri[:2])], {"idle": {}})
+    info = whm_info.read(path)
+    h = info["meshes"]["helmet"]
+    check("whm_info: three meshes of one name are one entry with a count and each one's size",
+          h.get("copies") == 3 and [e["verts"] for e in h["each"]] == [3, 4, 2] and h["verts"] == 9 and h["hi"][2] == 5.0
+          and "copies" not in info["meshes"]["Body"], h)
+    rc, out = run([sys.executable, os.path.join(HERE, "whm_info.py"), path])
+    check("whm_info.py table: says x3 and counts 4 meshes under 2 names", "x3: 3 meshes of this name (3, 4, 2 verts)" in out and "4 meshes under 2 names" in out, out[:300])
+
+    # draft_art: what the model's own animations say about a look
+    import draft_art
+    look = os.path.join(tmp, "Look.whm")
+    write_whm(look, {"Body": tri, "marker": tri, "claw": tri, "hair": tri, "shield": tri},
+              {"idle": {"marker": 0.0, "claw": 0.0, "hair": 0.0, "shield": 0.0}, "vis": {"claw": 1.0, "hair": 1.0},
+               "vis_shield": {"shield": 1.0, "hair": 0.0}, "build": {"marker": 1.0}})
+    li = whm_info.read(look)
+    n = draft_art.look_notes({"show": ["Body", "marker", "claw"]}, {}, li)
+    check("draft_art: a show name the finished look hides and no vis animation shows is reported (a wargear option is not)",
+          len(n) == 1 and "marker (hidden by idle, shown by no vis animation)" in n[0] and "claw" not in n[0], n)
+    n = draft_art.look_notes({"show": ["Body", "hair", "shield"], "vis": ["vis_shield"]}, {}, li)
+    check("draft_art: a show name hidden by a vis animation the entry itself names is reported", len(n) == 1 and "hair (hidden by vis_shield)" in n[0] and "shield (" not in n[0], n)
+    n = draft_art.look_notes({}, {}, li)
+    check("draft_art: a default look that drops meshes another vis animation shows is reported (an animation called plain vis counts)",
+          len(n) == 1 and "leaves out 2 of 5 meshes" in n[0] and "claw (vis)" in n[0] and "hair (vis)" in n[0] and "marker" not in n[0], n)
+    check("draft_art: nothing to say about a show list of visible meshes, or an entry that hides nothing",
+          draft_art.look_notes({"show": ["Body"]}, {}, li) == [] and draft_art.look_notes({"hide": []}, {}, li) == [])
+
+    # sources.json: a model's own team colour
+    sources(repo, {"walker": {"source": "thing", "donor": ["boy"], "clips": "all", "teamcolour": "tc/other.teamcolour"},
+                   "plain": {"source": "thing", "donor": ["grot"], "clips": "all"}})
+    rc, out, art, mapping, jobs = draft(survey, repo)
+    check("draft_art: a model's own teamcolour goes into its job, the others keep the pack's",
+          art["walker"][2] == "tc/other.teamcolour" and art["plain"][2] == "tc/test.teamcolour", (art["walker"][2], art["plain"][2]))
+    tcroot = os.path.join(tmp, "tcroot")
+    env = {"CONVERT": os.path.join(tmp, "fakeconv.sh"), "FAKE_GLB": os.path.join(tmp, "synthetic.glb"), "TC_ROOT": tcroot,
+           "PY": sys.executable, "UA_SRC": os.path.join(tmp, "none"), "SURVEY": survey, "FORCE": "0", "ADOPT": "0", "DRY": "1"}
+    rc, out = run(["bash", os.path.join(HERE, "pack_convert.sh"), repo], env)
+    check("pack_convert: a model's team colour file that is not there is reported for that model only",
+          "MISSING team colour for walker: tc/other.teamcolour" in out and "MISSING team colour for plain" not in out, out)
+    open(os.path.join(tcroot, "tc", "other.teamcolour"), "w").write("x")
+    rc, out = run(["bash", os.path.join(HERE, "pack_convert.sh"), repo], env)
+    check("pack_convert DRY: the job runs with the model's own team colour", "would walker <- Thing.whm | other.teamcolour" in out, out)
+
+    # ua_select models, pack_sheet DRY, sheet pages, cards of dropped models
+    rc, out = run([sys.executable, os.path.join(HERE, "ua_select.py"), "models", repo])
+    check("ua_select.py models: the names of sources.json", rc == 0 and out.split() == ["walker", "plain"], out)
+    rc, out = run([sys.executable, os.path.join(HERE, "ua_select.py"), "models", tmp])
+    check("ua_select.py models: exit code 3 without a sources.json", rc == 3, (rc, out))
+    rc, out = run(["bash", os.path.join(HERE, "pack_sheet.sh"), repo], {"DRY": "1", "PY": sys.executable, "BLENDER": "/nonexistent/blender"})
+    check("pack_sheet DRY: a converted file of a model sources.json dropped is left out and named",
+          "left out, no longer in pack/sources.json: typo" in out and "typo.glb" not in out and "walker.glb" in out, out)
+    check("pack_sheet DRY: pages of three model rows after the sheet", "sheet_pages.py" in out and "sheet-units.png 322 3" in out, out)
+    rc, out = run(["bash", os.path.join(HERE, "pack_sheet.sh"), tmp + "/nopack"], {"DRY": "1"})
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+        print("skip the sheet page and card checks (no Pillow in this python)")
+    if Image is not None:
+        sheet = os.path.join(tmp, "sheet-units.png")
+        im = Image.new("RGB", (30, 70))
+        for r in range(7):
+            im.paste((r * 30, 10, 10), (0, r * 10, 30, r * 10 + 10))
+        im.save(sheet)
+        Image.new("RGB", (4, 4)).save(os.path.join(tmp, "sheet-units-05.png"))
+        rc, out = run([sys.executable, os.path.join(HERE, "sheet_pages.py"), sheet, "10", "3"])
+        sizes = [Image.open(os.path.join(tmp, "sheet-units-%02d.png" % i)).size for i in (1, 2, 3)]
+        check("sheet_pages: 7 rows become pages of 3, 3 and 1 rows", rc == 0 and sizes == [(30, 30), (30, 30), (30, 10)] and "7 rows on 3 pages" in out, (sizes, out))
+        check("sheet_pages: a page holds its own rows", Image.open(os.path.join(tmp, "sheet-units-02.png")).getpixel((5, 5))[0] == 90)
+        check("sheet_pages: an older page beyond the last is named, not deleted, and the sheet stays",
+              "sheet-units-05.png" in out and os.path.exists(os.path.join(tmp, "sheet-units-05.png")) and os.path.exists(sheet), out)
+        ports = os.path.join(repo, "out", "portraits")
+        os.makedirs(ports, exist_ok=True)
+        for name in ("walker", "typo"):
+            pim = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+            pim.paste((200, 100, 50, 255), (8, 8, 24, 24))
+            pim.save(os.path.join(ports, name + ".png"))
+        rc, out = run([sys.executable, os.path.join(HERE, "make_cards.py"), repo])
+        cards = sorted(os.listdir(os.path.join(repo, "out", "cards")))
+        check("make_cards: no card for a model sources.json dropped; its portrait stays", cards == ["walker.png"] and "typo.png" in out
+              and os.path.exists(os.path.join(ports, "typo.png")), (cards, out))
+
+    # pack_check: voice sets when no speech root is set
+    json.dump({"ids": {"_boy": ["boyz"], "_kroot": ["tau/krootox"]}, "default": ["boyz"]}, open(os.path.join(repo, "pack", "voices.json"), "w"))
+    dow = os.path.join(tmp, "dowroot")
+    os.makedirs(os.path.join(dow, "Mod", "Data"), exist_ok=True)
+    shutil.copytree(os.path.join(root, "sound"), os.path.join(dow, "Mod", "Data", "sound"), dirs_exist_ok=True)
+    cmd = [sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")]
+    rc, out = run(cmd, {"SPEECH_ROOTS": "", "DOWROOT": dow})
+    check("pack_check: without SPEECH_ROOTS missing sets are 'speech root not set', not a list",
+          "speech root not set (1 of 2 sets" in out and "voice sets not found n/a (speech root not set)" in out and "\n    tau/krootox" not in out, out[-600:])
+    rc, out = run(cmd, {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    check("pack_check: with SPEECH_ROOTS they are listed as before", "4. voice sets not found: 1" in out and "\n    tau/krootox" in out, out[-600:])
+
+    # pack_rebake.sh: only the models glb_black flags, DRY writes nothing but out/dry-*.log
+    if black_repo is None:
+        return
+    whm = os.path.join(tmp, "Thing.whm")
+    open(os.path.join(black_repo, "pack", "art.tsv"), "w").write(
+        "tank\t%s\ttc/test.teamcolour\t--bake all\nhut\t%s\ttc/test.teamcolour\t--bake all\n" % (whm, whm))
+    sh = os.path.join(HERE, "pack_rebake.sh")
+    renv = {"CONVERT": os.path.join(tmp, "fakeconv.sh"), "FAKE_GLB": os.path.join(tmp, "black_good.glb"), "TC_ROOT": tcroot,
+            "PY": sys.executable, "UA_SRC": os.path.join(tmp, "none"), "SURVEY": survey, "BLENDER": "/nonexistent/blender"}
+
+    def tree():
+        return sorted(os.path.relpath(os.path.join(d, f), black_repo) + ":%d" % os.path.getsize(os.path.join(d, f))
+                      for d, _s, fs in os.walk(black_repo) for f in fs)
+
+    before = tree()
+    rc, out = run(["bash", sh, black_repo, os.path.join(tmp, "nopack")], dict(renv, DRY="1"))
+    after = tree()
+    new = [f.split(":")[0] for f in after if f not in before]
+    check("pack_rebake DRY: names the flagged model only", "1 models to convert again: tank" in out and "no pack/art.tsv" in out, out)
+    check("pack_rebake DRY: writes nothing but out/dry-*.log", new and all(f.startswith("out/dry-rebake-") and f.endswith(".log") for f in new)
+          and all(f in after for f in before), new)
+    log = open(os.path.join(black_repo, "out", "dry-rebake-models.log")).read()
+    check("pack_rebake DRY: the model would convert again though it is up to date, the other is not touched",
+          "would tank <- Thing.whm" in log and "hut" not in log, log)
+    check("pack_rebake DRY: sheet and cards steps say what they would run",
+          "render_sheet.py" in open(os.path.join(black_repo, "out", "dry-rebake-sheet.log")).read()
+          and "pack_cards.sh" in open(os.path.join(black_repo, "out", "dry-rebake-cards.log")).read())
+    rc, out = run(["bash", sh, black_repo], dict(renv, DRY="1", ALSO="hut nope"))
+    check("pack_rebake: ALSO adds a model by name, a name that is no job is skipped", "2 models to convert again: tank hut" in out, out)
+    rc, out = run(["bash", sh, black_repo], dict(renv, STEPS="models"))
+    log = open(os.path.join(black_repo, "out", "rebake-models.log")).read()
+    check("pack_rebake: converts the flagged model again and then finds nothing black",
+          "ok   tank" in log and "hut" not in log.split("converted")[0] and "still black after the re-bake: nothing" in out, (out, log[-400:]))
+    rc, out = run(["bash", sh, black_repo], dict(renv, DRY="1"))
+    check("pack_rebake: a pack with nothing flagged is left alone", "nothing flagged, nothing to do" in out, out)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -939,7 +1077,8 @@ def main():
         test_models(tmp, repo, glb, convert_out)
         root = test_audio(tmp, repo)
         test_check(tmp, repo, root)
-        test_glb_black(tmp)
+        black_repo = test_glb_black(tmp)
+        test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_bake_blender(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
