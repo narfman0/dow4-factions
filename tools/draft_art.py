@@ -5,6 +5,8 @@
 
 Reads <repo>/pack/sources.json:
     { "race": "<survey race key>", "teamcolour": "<file under the team colour folder>",
+      "cards": { "<part of a donor picture key, lower case>": "<model name>" },     copied into mapping.json: whose
+                                              picture a donor card key shows when it does not carry the unit's name
       "models": { "<model name>": {
           "source": "<source model basename>",
           "donor": ["<donor stem>", ...],        donor units/buildings this model is drawn over (prefix keys)
@@ -249,7 +251,12 @@ def main():
             extra += ["--job", "art/" + fn]
         jobs.append("\t".join([name, p["whm"], src.get("teamcolour", ""), " ".join(extra)]))
     os.makedirs(dest, exist_ok=True)
-    json.dump({"models": models, "units": units}, open(mpath, "w"), indent=2)
+    table = {"models": models, "units": units}
+    # donor picture keys that do not carry the donor's unit name (Icon_UnitCard_SPM_Cyrus): part of the key -> model
+    if isinstance(src.get("cards"), dict) and src["cards"]:
+        table["cards"] = src["cards"]
+        notes += [f'cards: "{k}" names {v!r}, which is not a model' for k, v in src["cards"].items() if v not in models]
+    json.dump(table, open(mpath, "w"), indent=2)
     open(mpath, "a").write("\n")
     open(os.path.join(dest, "art.tsv"), "w").write("\n".join(jobs) + "\n")
     # the job files: a folder that ignores itself in git (generated, like art.tsv); files of dropped models go

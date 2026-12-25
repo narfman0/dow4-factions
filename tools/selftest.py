@@ -372,8 +372,9 @@ def test_draft(tmp, whm):
     check("draft_art: unknown mesh and clip names are reported", "the l leg" in out and "melee 3" in out and "banner" in out, out)
     check("draft_art: known names are not reported", "walker:" not in out and "static:" not in out, out)
     check("draft_art: the job folder ignores itself in git", open(os.path.join(repo, "pack", "art", ".gitignore")).read() == "*\n")
-    sources(repo, {"plain": {"source": "thing", "donor": ["grot"]}}, clips="all")
+    sources(repo, {"plain": {"source": "thing", "donor": ["grot"]}}, clips="all", cards={"cyrus": "plain", "boss": "ghost"})
     rc, out, art, mapping, jobs = draft(survey, repo)
+    check('draft_art: "cards" copied into mapping.json, an unknown model reported', mapping.get("cards") == {"cyrus": "plain", "boss": "ghost"} and "'ghost'" in out, (mapping.get("cards"), out))
     check('draft_art: pack-wide "clips": "all"; job files of dropped models are removed', art["plain"][3] == "--bake all" and not jobs, (art, jobs))
     return survey, repo
 

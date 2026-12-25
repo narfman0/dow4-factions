@@ -10,7 +10,8 @@ Reports, each with a count and the list:
      the plugin applies them (plugin/Mapping.cs): md_/vehicle_ off, exact key first, then the longest prefix key;
      a tls_ identifier also without its tls_; an identifier ending in _wreck only by a key that names it whole.
   2. mapping.json keys that match nothing the donor has (the stem "infernus": the Infernus squad's puppet is
-     spm_intercessor_pyreblaster), keys naming a model that mapping.json does not define, models no key uses.
+     spm_intercessor_pyreblaster), keys and "cards" entries naming a model that mapping.json does not define,
+     models no key uses.
   3. pack.json commanders whose "card" is not a model name (the picture is cards/<model>.png).
   4. voices.json voice sets that tools/pack_audio.py --list does not find (same folders, same environment).
   5. names.json "prefixes" that match no twin id of the pack (twin list twins_<id>.tsv of a Census run).
@@ -216,6 +217,10 @@ def main():
     section("2c. keys naming a model that mapping.json does not define", undefined)
     unused = sorted(m for m in models if m not in set(units.values()))
     section("2d. models no key uses", unused)
+    cards = mapping.get("cards", {})
+    if cards:
+        section('2e. "cards" entries naming a model that mapping.json does not define',
+                sorted(f"{k} -> {v}" for k, v in cards.items() if v not in models), f"of {len(cards)} entries")
     summary["dead keys"] = len(dead) if (dump or twins_file) else "n/a"
     summary["keys to undefined models"] = len(undefined)
     summary["unused models"] = len(unused)
