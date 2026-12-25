@@ -185,15 +185,34 @@ namespace DoW4Factions
             spec.Die = Keep("die", spec.Die, false);
         }
 
-        /// <summary>Model name for an identifier by the units table (no loading).</summary>
+        /// <summary>Donor wreck puppets (spm_gladiator_lancer_wreck): never dressed by a prefix key, only by a key
+        /// that is the whole identifier.</summary>
+        const string WreckSuffix = "_wreck";
+
+        /// <summary>
+        /// Model names the units table gives an identifier, best first: the exact key, then every prefix key that
+        /// fits, longest first. Several because a mapping can name models nobody has built: the first one that is
+        /// built gets drawn. An identifier ending in _wreck only takes a key that names it whole.
+        /// </summary>
+        void Candidates(string identifier, List<string> into)
+        {
+            if (identifier == null) return;
+            if (Exact.TryGetValue(identifier, out var n) && !into.Contains(n)) into.Add(n);
+            bool wreck = identifier.EndsWith(WreckSuffix, StringComparison.OrdinalIgnoreCase);
+            foreach (var (p, m) in Prefixes)
+            {
+                if (!identifier.StartsWith(p, StringComparison.OrdinalIgnoreCase)) continue;
+                if (wreck && p.Length != identifier.Length) continue;
+                if (!into.Contains(m)) into.Add(m);
+            }
+        }
+
+        /// <summary>Model name for an identifier by the units table (no loading): the most specific key's.</summary>
         public string NameFor(string identifier)
         {
-            if (identifier == null) return null;
-            if (Exact.TryGetValue(identifier, out var n)) return n;
-            foreach (var (p, m) in Prefixes)
-                if (identifier.StartsWith(p, StringComparison.OrdinalIgnoreCase))
-                    return m;
-            return null;
+            var l = new List<string>(2);
+            Candidates(identifier, l);
+            return l.Count > 0 ? l[0] : null;
         }
 
         /// <summary>Model whose donor name appears in a (lower-case) text such as an image key; longest match wins.</summary>
@@ -213,27 +232,64 @@ namespace DoW4Factions
             return null;
         }
 
-        /// <summary>Model name for a puppet identifier (clone ids go back to the donor's, md_/vehicle_ prefixes off).</summary>
-        string Resolve(string identifier)
+        static string StripPuppetPrefixes(string identifier)
         {
-            if (identifier == null) return null;
-            if (Units.ModelAlias.TryGetValue(identifier, out var donorModel) || Units.ModelAlias.TryGetValue("md_" + identifier, out donorModel)) identifier = donorModel;
             if (identifier.StartsWith("md_", StringComparison.OrdinalIgnoreCase)) identifier = identifier.Substring(3);
             if (identifier.StartsWith("vehicle_", StringComparison.OrdinalIgnoreCase)) identifier = identifier.Substring(8);
-            return NameFor(identifier);
+            return identifier;
+        }
+
+        /// <summary>
+        /// Model names for a puppet identifier, best first (clone ids go back to the donor's, md_/vehicle_ prefixes
+        /// off). A Last Stand puppet (tls_vehicle_spm_primarch_lion) is first looked up under its own name, for keys
+        /// written with tls_, then without the tls_ as the unit it is a copy of.
+        /// </summary>
+        string[] Resolve(string identifier)
+        {
+            if (identifier == null) return Array.Empty<string>();
+            var id = identifier;
+            if (Units.ModelAlias.TryGetValue(id, out var donorModel) || Units.ModelAlias.TryGetValue("md_" + id, out donorModel)) id = donorModel;
+            id = StripPuppetPrefixes(id);
+            var names = new List<string>(2);
+            Candidates(id, names);
+            if (id.StartsWith("tls_", StringComparison.OrdinalIgnoreCase)) Candidates(StripPuppetPrefixes(id.Substring(4)), names);
+            return names.ToArray();
         }
 
         /// <summary>The pack model a puppet identifier would get, if that model's file is there (nothing is loaded).</summary>
         public string ModelNameFor(string identifier)
         {
-            var name = Resolve(identifier);
-            return name != null && Models.TryGetValue(name, out var spec) && !spec.Failed ? spec.Name : null;
+            foreach (var name in Resolve(identifier))
+                if (Models.TryGetValue(name, out var spec) && !spec.Failed) return spec.Name;
+            return null;
         }
 
-        /// <summary>The spec for a donor identifier, with its model loaded; null when unmapped or broken.</summary>
+        readonly HashSet<string> _fallbackLogged = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// The spec for a donor identifier, with its model loaded; null when unmapped or broken. When the most
+        /// specific key names a model that is not built or does not load, the next key that fits is tried
+        /// (spm_intercessorsgt* -> sergeant model missing -> spm_intercessor* -> the squad's model), and only when
+        /// none is built does the unit keep its donor look.
+        /// </summary>
         public ModelSpec For(string identifier)
         {
-            var name = Resolve(identifier);
+            var names = Resolve(identifier);
+            for (int i = 0; i < names.Length; i++)
+            {
+                var spec = Loaded(names[i]);
+                if (spec == null) continue;
+                if (i > 0 && _fallbackLogged.Add(identifier))
+                    Plugin.Note($"{_pack.Id}: {identifier}: model {names[0]} is not built, {spec.Name} drawn instead");
+                return spec;
+            }
+
+            return null;
+        }
+
+        /// <summary>A model by name, loaded; null when it is not built or broken.</summary>
+        ModelSpec Loaded(string name)
+        {
             if (name == null || !Models.TryGetValue(name, out var spec) || spec.Failed) return null;
             while (spec.Model == null)
             {

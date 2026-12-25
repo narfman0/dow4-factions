@@ -8,11 +8,18 @@
 # Per line: tools/convert_whm.sh -> <repo>/out/glb/<name>.glb, then tools/pack_models.py -> <repo>/out/models/.
 # Incremental: a job is skipped when its GLB is there, is newer than the source .whm, and <repo>/out/glb/<name>.job
 # (written after a conversion that succeeded) holds the same job: name, source, team colour file and options as they
-# would run now. Change a model's options in sources.json, redraft, and only that model converts again.
+# would run now, and the converter's version (CONVERTER_VERSION in tools/ua_convert.py). Change a model's options in
+# sources.json, redraft, and only that model converts again; a converter fix converts everything again.
+# A job with name lists (sources.json "show"/"hide"/"vis"/"clips") carries "--job art/<name>.json" in its options:
+# the file is looked up under <repo>/pack/, handed to the converter, and its content is part of the stamp. A job
+# file that only narrows the clip list to what mapping.json plays does not make a model stale that was converted
+# before with every clip.
+# A converted model's line ends with the number of converter warnings (UA_CONVERT_WARN lines in its log: names
+# that are not in the model, a selection that matched nothing, the default look replaced by "everything").
 # env: FORCE=1   convert every job again
 #      ADOPT=1   GLBs converted before the .job files existed: take a GLB that is newer than its source and whose
 #                log says the conversion succeeded as made by the job as it stands now, and write its .job
-#                (only right if the job's options have not changed since)
+#                (only right if the job's options and the converter have not changed since)
 #      DRY=1     check every job's inputs and print what would run; convert nothing, write nothing
 #      TC_ROOT   folder holding the team colour files (default: scratch ua/survey/sga_art/art/team_colours)
 #      SURVEY    survey folder for borrowed-animation lookups (default: ../dow4-tyranids/out/ua-survey)
@@ -32,39 +39,69 @@ VENV_PY=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/unitypy-venv/bin/python
 PY=${PY:-$([ -x "$VENV_PY" ] && echo "$VENV_PY" || echo python3)}
 UA_SRC=${UA_SRC:-$ROOT/../dow4-tyranids/src/ua/extracted}
 CONVERT=${CONVERT:-$ROOT/tools/convert_whm.sh}
+# CONVERTER_VERSION = "<n>" in tools/ua_convert.py: bumped whenever a change there alters what a conversion writes.
+# Setting it in the environment overrides that: CONVERTER_VERSION=1 accepts the models converted before versions
+# were recorded as they are (they then lack whatever the newer converter fixes).
+CONVERTER_VERSION=${CONVERTER_VERSION:-$(grep -m1 '^CONVERTER_VERSION' "$ROOT/tools/ua_convert.py" | cut -d'"' -f2)}
 mkdir -p "$REPO/out/glb"
-ok=0; bad=0; fresh=0
+ok=0; bad=0; fresh=0; warned=0
 while IFS=$'\t' read -r name whm tc opts; do
   [ -z "$name" ] && continue
   if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$name"; then continue; fi
   [ -f "$whm" ] || { echo "MISSING source for $name: $whm"; bad=$((bad + 1)); continue; }
-  extra=()
+  extra=(); plain=(); jobfile=""; jobrel=""; takejob=0
   for o in $opts; do
-    if [ "$o" = "--xref-auto" ]; then
+    if [ $takejob = 1 ]; then
+      takejob=0; jobrel=$o
+      case "$o" in /*) jobfile=$o ;; *) jobfile="$REPO/pack/$o" ;; esac
+      extra+=(--job "$jobfile")
+    elif [ "$o" = "--job" ]; then
+      takejob=1
+    elif [ "$o" = "--xref-auto" ]; then
       rel=${whm#*/art/ebps/}; spec=$(python3 "$ROOT/tools/xref_spec.py" "$SURVEY" "art/ebps/$rel" 2>/dev/null || true)
-      [ -n "$spec" ] && extra+=(--xref "$spec")
+      [ -n "$spec" ] && { extra+=(--xref "$spec"); plain+=(--xref "$spec"); }
     else
-      extra+=("$o")
+      extra+=("$o"); plain+=("$o")
     fi
   done
+  # a job file (name lists written by draft_art.py): its content is part of the stamp
+  jobsum=""; narrow=0
+  if [ -n "$jobfile" ]; then
+    [ -f "$jobfile" ] || { echo "MISSING job file for $name: $jobfile (run tools/draft_art.py again)"; bad=$((bad + 1)); continue; }
+    read -r jobsum narrow < <(python3 "$ROOT/tools/ua_select.py" stamp "$jobfile" 2>/dev/null)
+    [ -n "$jobsum" ] || { echo "MISSING readable job file for $name: $jobfile"; bad=$((bad + 1)); continue; }
+  fi
   # team colours of the races UA adds itself live in its own module folders, not with the base game's
   tcf="$TC_ROOT/$tc"
   [ -f "$tcf" ] || tcf=$(ls "$UA_SRC"/*/*/[Dd]ata/art/team_colours/"$tc" 2>/dev/null | head -1)
   [ -f "$tcf" ] || { echo "MISSING team colour for $name: $tc"; bad=$((bad + 1)); continue; }
   glb="$REPO/out/glb/$name.glb"; stamp="$REPO/out/glb/$name.job"; log="$REPO/out/glb/$name.log"
   # the job as it would run now; the stamp of the last successful conversion must say the same
-  job=$(printf '%s\t%s\t%s\t%s' "$name" "$whm" "$tcf" "${extra[*]}")
+  # plus the converter's version, so a converter fix that changes its output makes every model stale
+  jobless=$(printf '%s\t%s\t%s\t%s\tconverter:%s' "$name" "$whm" "$tcf" "${plain[*]}" "$CONVERTER_VERSION")
+  if [ -n "$jobfile" ]; then
+    job=$(printf '%s\t%s\t%s\t%s\tconverter:%s' "$name" "$whm" "$tcf" "${plain[*]} --job $jobrel sha1:$jobsum" "$CONVERTER_VERSION")
+  else
+    job=$jobless
+  fi
   uptodate=0; adopt=0
   if [ "${FORCE:-0}" != 1 ] && [ -f "$glb" ] && [ "$glb" -nt "$whm" ]; then
     if [ -f "$stamp" ]; then
-      [ "$(cat "$stamp")" = "$job" ] && uptodate=1
+      was=$(cat "$stamp")
+      # a stamp from before converter versions were recorded was made by version 1
+      case "$was" in *$'\t'converter:*) ;; *) was="$was"$'\t'"converter:1" ;; esac
+      [ "$was" = "$job" ] && uptodate=1
+      # converted with every clip, and the job file only asks for fewer of them: still good
+      [ "${narrow:-0}" = 1 ] && [ "$was" = "$jobless" ] && uptodate=1
     elif [ "${ADOPT:-0}" = 1 ] && grep -q UA_CONVERT_OK "$log" 2>/dev/null; then
       uptodate=1; adopt=1
     fi
   fi
   # DRY=1: check every job's inputs and print what would run, convert nothing
   if [ "${DRY:-0}" = 1 ]; then
-    [ -f "${whm%.whm}.whe" ] || echo "  note $name: no .whe beside the model (no animation events)"
+    # the events file sits beside the model under the same name in any letter case (Tau_shield_generator.whm / .WHE)
+    whe=$(ls "$(dirname "$whm")" 2>/dev/null | grep -ixF "$(basename "${whm%.*}").whe" | head -1)
+    [ -n "$whe" ] || echo "  note $name: no .whe beside the model (no animation events)"
     if [ $uptodate = 1 ]; then
       echo "fresh $name (up to date$([ $adopt = 1 ] && echo ', would be adopted'); FORCE=1 converts it again)"; fresh=$((fresh + 1))
     else
@@ -73,18 +110,20 @@ while IFS=$'\t' read -r name whm tc opts; do
     ok=$((ok + 1)); continue
   fi
   if [ $uptodate = 1 ]; then
-    [ $adopt = 1 ] && printf '%s\n' "$job" > "$stamp"
+    # an adopted model was converted without a job file: with one that only narrows the clips it is stamped as that
+    [ $adopt = 1 ] && printf '%s\n' "$([ "${narrow:-0}" = 1 ] && echo "$jobless" || echo "$job")" > "$stamp"
     echo "fresh $name$([ $adopt = 1 ] && echo ' (adopted)')"; fresh=$((fresh + 1)); continue
   fi
   # no stamp while it runs: a conversion that dies half way is never taken for a finished one
   rm -f "$stamp"
   if "$CONVERT" "$whm" "$glb" "$tcf" "${extra[@]}" > "$log" 2>&1 && grep -q UA_CONVERT_OK "$log" && [ -f "$glb" ]; then
     printf '%s\n' "$job" > "$stamp"
-    echo "ok   $name $(grep UA_CONVERT_OK "$log" | awk '{print $3" bones "$4" tris "$5" clips"}')"; ok=$((ok + 1))
+    nwarn=$(grep -c '^UA_CONVERT_WARN' "$log"); warned=$((warned + (nwarn > 0 ? 1 : 0)))
+    echo "ok   $name $(grep UA_CONVERT_OK "$log" | awk '{print $3" bones "$4" tris "$5" clips"}'), $nwarn warnings$([ "$nwarn" -gt 0 ] && echo " (grep UA_CONVERT_WARN out/glb/$name.log)")"; ok=$((ok + 1))
   else
     echo "FAIL $name (see out/glb/$name.log)"; bad=$((bad + 1))
   fi
 done < "$REPO/pack/art.tsv"
 if [ "${DRY:-0}" = 1 ]; then echo "dry run: $ok jobs ready ($fresh of them up to date), $bad with missing inputs"; exit 0; fi
-echo "converted $ok, up to date $fresh, failed $bad"
+echo "converted $ok ($warned with converter warnings), up to date $fresh, failed $bad"
 "$PY" "$ROOT/tools/pack_models.py" "$REPO" "$@"

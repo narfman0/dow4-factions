@@ -3,12 +3,16 @@
 # its commanders, one unit per pack model and its buildings are spawned around slot 1's base and photographed one by
 # one by the plugin (config Showcase=<pack id>). Results in <out dir>: factions/photo_NN_<pack>_<model>_<state>.png,
 # factions/factions.log ("showcase ..." lines say what was spawned, drawn and photographed), AutoPlay's screenshots.
+# The game only draws what its camera sees, so after the pictures of what is in view the plugin takes the game's
+# camera to every spawned unit and building that has no picture yet ("showcase tour: ..." lines; ShowcaseTour=false
+# turns it off), and for each one still without a picture it says why ("showcase <pack> no picture: ..." lines).
+# Pictures are taken without depth of field or motion blur (PhotoNoBlur=false gives the camera as it was).
 #
 #   tools/showcase.sh <pack id> <out dir> [key=value config lines for [Test]...]
 #
 # env: ONLY=units|buildings   one kind only (more room: every building twin fits, units stand further apart)
-#      SECS      seconds of play (default 140)
-#      ENEMIES   0 = no enemies; default: a few Ork units for slot 4 walk in at ENEMY_AT seconds (default 100), after
+#      SECS      seconds of play (default 160)
+#      ENEMIES   0 = no enemies; default: a few Ork units for slot 4 walk in at ENEMY_AT seconds (default 125), after
 #                the pictures, so kills, death clips and voices get exercised
 #      SHOT      seconds between AutoPlay's own screenshots (default 30)
 #      and everything tools/testrun.sh reads (PACKS, OVERRIDE, DOW4_HOST, KEEP, WAIT, EXTRA)
@@ -18,7 +22,7 @@
 # take the first spots; what does not fit is named in factions.log.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-[ $# -ge 2 ] || { sed -n '2,17p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,22p' "$0"; exit 2; }
 ID=$1; OUT=$2; shift 2
 MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
 ONLY=${ONLY:-}
@@ -34,21 +38,21 @@ case "$ONLY" in
     U='130;-312|162;-292|126;-296|158;-276|90;-344|94;-276|78;-304|130;-248|86;-360|166;-240|94;-260|66;-320|62;-304|102;-244|198;-240|58;-360|166;-220|214;-240|46;-348|206;-228|250;-364|150;-208|134;-208|230;-240|262;-336|174;-208' ;;
   *) echo "ONLY must be units or buildings" >&2; exit 2 ;;
 esac
-ARGS=("LobbySlots=1:$ID" "Showcase=$ID" SpawnAt=6 PhotoFirst=14 PhotoEvery=2 PhotoMax=120)
+ARGS=("LobbySlots=1:$ID" "Showcase=$ID" SpawnAt=6 PhotoFirst=12 PhotoEvery=1.5 PhotoMax=120)
 [ -n "$ONLY" ] && ARGS+=("ShowcaseOnly=$ONLY")
 [ -n "$B" ] && ARGS+=("StructPositions=$B")
 [ -n "$U" ] && ARGS+=("UnitPositions=$U")
 if [ "${ENEMIES:-1}" != 0 ] && [ "$ONLY" != buildings ]; then
   E=unit_ork_shootaboy_shoota_default,unit_ork_shootaboy_shoota_default,unit_ork_choppaboy_choppa_default,unit_ork_choppaboy_choppa_default,unit_ork_gretchin_blasta_default,unit_ork_deffdread_bigshoota_default
-  ARGS+=("EnemyUnits=$E" EnemySlot=4 "EnemyAt=${ENEMY_AT:-100}" "EnemyPos=236;-300")
+  ARGS+=("EnemyUnits=$E" EnemySlot=4 "EnemyAt=${ENEMY_AT:-125}" "EnemyPos=236;-300")
 fi
 mkdir -p "$OUT"
 set +e
-EXTRA=${EXTRA:-'{"mode": "lobby"}'} SHOT=${SHOT:-30} bash "$ROOT/tools/testrun.sh" "$MAP" "${SECS:-140}" "$OUT" "${ARGS[@]}" "$@" > "$OUT/showcase.log" 2>&1
+EXTRA=${EXTRA:-'{"mode": "lobby"}'} SHOT=${SHOT:-30} bash "$ROOT/tools/testrun.sh" "$MAP" "${SECS:-160}" "$OUT" "${ARGS[@]}" "$@" > "$OUT/showcase.log" 2>&1
 rc=$?
 set -e
 echo "run exit $rc (log $OUT/showcase.log)"
-grep -h ' showcase \| height \|donor effects: .*removed\|override ' "$OUT/factions/factions.log" 2>/dev/null | cut -c1-600 || true
+grep -h ' showcase \| height \|donor effects: .*removed\|override \|photo camera' "$OUT/factions/factions.log" 2>/dev/null | cut -c1-600 || true
 echo "photos: $(ls "$OUT/factions" 2>/dev/null | grep -c '^photo_')"
 ls "$OUT/factions" 2>/dev/null | grep '^photo_' | sed 's/^photo_[0-9]*_//; s/\.png$//' | tr '\n' ' '; echo
 exit $rc

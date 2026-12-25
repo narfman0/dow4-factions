@@ -1,0 +1,588 @@
+#!/usr/bin/env python3
+"""Checks of the art tools on tiny made-up inputs: no game art, no Blender, nothing outside a temp folder.
+
+    selftest.py [-v]
+
+Covers ua_select.py (name lists, shadow copies, "export everything" warnings, clip lists), whm_info.py (on a
+model file written here), draft_art.py (job files, derived clips, extra keys, name checks), pack_convert.sh
+(stamps, job files, warning counts, dry run; with a stand-in converter), glb2tyrm.py and pack_models.py (on a GLB
+written here; needs numpy), pack_audio.py --list and pack_check.py. Exit code 1 when a check fails.
+"""
+import gzip
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ua_select  # noqa: E402
+import whm_info  # noqa: E402
+
+VERBOSE = "-v" in sys.argv
+FAILED = []
+COUNT = [0]
+
+
+def check(what, ok, detail=""):
+    COUNT[0] += 1
+    if not ok:
+        FAILED.append(what)
+    if VERBOSE or not ok:
+        print(("ok   " if ok else "FAIL ") + what + (f"   [{detail}]" if detail and not ok else ""))
+
+
+def run(cmd, env=None, cwd=None):
+    e = dict(os.environ)
+    e.update(env or {})
+    r = subprocess.run(cmd, capture_output=True, text=True, env=e, cwd=cwd)
+    return r.returncode, r.stdout + r.stderr
+
+
+# ---------------------------------------------------------------- made-up files
+def chunk(kind, cid, name, body, ver=1):
+    n = name.encode("latin1")
+    return kind + cid + struct.pack("<3I", ver, len(body), len(n)) + n + body
+
+
+def lstr(s):
+    b = s.encode("latin1")
+    return struct.pack("<i", len(b)) + b
+
+
+def write_whm(path, meshes, anims, elsewhere=()):
+    """meshes: {name: [(x, up, z), ...]}; anims: {name: {mesh: visible value}}; elsewhere: [(mesh, other file)]."""
+    msgr = b""
+    for name, verts in meshes.items():
+        body = b"\0" * 13 + struct.pack("<i", 0) + struct.pack("<ii", len(verts), 2)
+        for v in verts:
+            body += struct.pack("<3f", *v)
+        msgr += chunk(b"FOLD", b"MSLC", name, chunk(b"DATA", b"DATA", "", body, 2))
+    listing = struct.pack("<i", len(meshes) + len(elsewhere))
+    for name in meshes:
+        listing += lstr(name) + lstr("") + struct.pack("<i", -1)
+    for name, other in elsewhere:
+        listing += lstr(name) + lstr(other) + struct.pack("<i", -1)
+    msgr += chunk(b"DATA", b"DATA", "", listing)
+    rsgm = chunk(b"FOLD", b"MSGR", "", msgr)
+    for name, vis in anims.items():
+        body = struct.pack("<if", 30, 1.0) + struct.pack("<i", 0) + struct.pack("<i", len(vis))
+        for mesh, value in vis.items():
+            body += lstr(mesh) + struct.pack("<i", 2) + b"\0" * 8 + struct.pack("<i", 1) + b"\0" * 4 + struct.pack("<f", value)
+        rsgm += chunk(b"FOLD", b"ANIM", name, chunk(b"DATA", b"DATA", name, body, 2), 3)
+    data = b"Relic Chunky\r\n\x1a\0" + struct.pack("<II", 1, 1)
+    data += chunk(b"DATA", b"FBIF", "FileBurnInfo", b"\0" * 8) + chunk(b"FOLD", b"RSGM", "model", rsgm, 3)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def write_glb(path, clips=("IDLE_1", "Run", "die")):
+    """Two joints, one skinned triangle 2 units tall, one vertex no triangle uses 100 units up, some clips."""
+    buf = b""
+    views, accs = [], []
+
+    def acc(fmt, rows, ctype, atype):
+        nonlocal buf
+        raw = b"".join(struct.pack("<" + fmt, *r) for r in rows)
+        views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)})
+        buf += raw + b"\0" * (-len(raw) % 4)
+        a = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(rows), "type": atype}
+        if atype == "VEC3":
+            a["min"] = [min(r[i] for r in rows) for i in range(3)]
+            a["max"] = [max(r[i] for r in rows) for i in range(3)]
+        accs.append(a)
+        return len(accs) - 1
+
+    pos = acc("3f", [(0, 0, 0), (1, 0, 0), (0, 2, 0), (0, 100, 0)], 5126, "VEC3")
+    nrm = acc("3f", [(0, 0, 1)] * 4, 5126, "VEC3")
+    uv = acc("2f", [(0, 0), (1, 0), (0, 1), (0, 0)], 5126, "VEC2")
+    jnt = acc("4H", [(0, 0, 0, 0), (0, 0, 0, 0), (1, 0, 0, 0), (1, 0, 0, 0)], 5123, "VEC4")
+    wgt = acc("4f", [(1, 0, 0, 0)] * 4, 5126, "VEC4")
+    idx = acc("H", [(0,), (1,), (2,)], 5123, "SCALAR")
+    ibm = acc("16f", [(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)] * 2, 5126, "MAT4")
+    times = acc("f", [(0.0,), (1.0,)], 5126, "SCALAR")
+    move = acc("3f", [(0, 1, 0), (0, 1.5, 0)], 5126, "VEC3")
+    anims = [{"name": c, "samplers": [{"input": times, "output": move, "interpolation": "LINEAR"}],
+              "channels": [{"sampler": 0, "target": {"node": 1, "path": "translation"}}]} for c in clips]
+    js = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 2]}],
+          "nodes": [{"name": "root", "children": [1]}, {"name": "tip", "translation": [0, 1, 0]},
+                    {"name": "body", "mesh": 0, "skin": 0}],
+          "meshes": [{"primitives": [{"attributes": {"POSITION": pos, "NORMAL": nrm, "TEXCOORD_0": uv,
+                                                    "JOINTS_0": jnt, "WEIGHTS_0": wgt}, "indices": idx}]}],
+          "skins": [{"joints": [0, 1], "inverseBindMatrices": ibm}],
+          "animations": anims, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(buf)}]}
+    j = json.dumps(js).encode()
+    j += b" " * (-len(j) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(buf)))
+        f.write(struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + buf)
+
+
+def read_tyrm(path):
+    """Clips and bounds of a .tyrm (format in glb2tyrm.py)."""
+    d = gzip.open(path, "rb").read()
+    p = 8
+
+    def u32():
+        nonlocal p
+        v = struct.unpack_from("<I", d, p)[0]
+        p += 4
+        return v
+
+    def rstr():
+        nonlocal p
+        n = struct.unpack_from("<H", d, p)[0]
+        s = d[p + 2:p + 2 + n].decode()
+        p += 2 + n
+        return s
+
+    nj = u32()
+    for _ in range(nj):
+        rstr()
+        p += 4 + 40
+    for _ in range(u32()):
+        rstr()
+        p += 4 + struct.unpack_from("<I", d, p)[0]
+    nv = u32()
+    p += nv * (12 + 12 + 8 + 8 + 16) + nj * 64
+    for _ in range(u32()):
+        p += 4
+        p += 4 + struct.unpack_from("<I", d, p)[0] * 4
+    bounds = struct.unpack_from("<6f", d, p)
+    p += 24
+    clips = []
+    for _ in range(u32()):
+        name = rstr()
+        fps, nf, loop = struct.unpack_from("<fIB", d, p)
+        p += 9 + nf * nj * 40
+        clips.append((name, nf, loop))
+    return {"bounds": bounds, "clips": clips, "joints": nj, "verts": nv}
+
+
+# ---------------------------------------------------------------- ua_select
+def test_select():
+    rows = [("Body", "Body", 100), ("wych cult arena", "wych cult arena", 50), ("merged material-[a,b]", "m", 30),
+            ("Body_shadow", "Body_shadow", 100), ("non_shadow", "non_shadow", 40), ("flag", "flag", 10)]
+    r = ua_select.select_meshes(rows, set(), ["Body", "wych cult arena", "merged material-[a,b]"], None, True, False)
+    check("show: names with spaces and commas select their meshes", r["hidden"] == {3, 4, 5} and not r["warns"], r)
+    r = ua_select.select_meshes(rows, set(), ["body", "nope"], None, True, False)
+    check("show: a name differing in case still matches, with a note", 0 not in r["hidden"] and any("ignoring case" in n for n in r["notes"]), r)
+    check("show: a name not in the model is a warning", any("show names not in the model: nope" in w for w in r["warns"]), r)
+    r = ua_select.select_meshes(rows, set(), ["nope"], None, True, False)
+    check("show: matching nothing is a warning", any("show matched no mesh" in w for w in r["warns"]), r)
+    r = ua_select.select_meshes(rows, set(), ua_select.split_csv("BODY,flag"), None, False, False)
+    check("--show a,b: lower-cased comparison as before", r["hidden"] == {1, 2, 3, 4} and not r["warns"], r)
+    r = ua_select.select_meshes(rows, set(), None, ["flag"], False, True)
+    check("hide: everything but the list, shadow copy left out too", r["hidden"] == {3, 5} and r["shadows"] == {3}, r)
+    check("shadow copy: only a mesh named after another mesh (non_shadow stays)", 4 not in r["hidden"])
+    r = ua_select.select_meshes(rows, set(), ["Body", "Body_shadow"], None, True, False)
+    check("shadow copy: kept when a show list names it", r["hidden"] == {1, 2, 4, 5} and not r["shadows"], r)
+    r = ua_select.select_meshes(rows, set(), None, ["nope"], False, True)
+    check("hide: matching nothing is a warning", any("hide matched no mesh" in w for w in r["warns"]), r)
+    r = ua_select.select_meshes(rows, set(), None, ua_select.split_csv("none"), False, False)
+    check("--hide none: every mesh, no warning", r["hidden"] == {3} and not r["warns"], r)
+    r = ua_select.select_meshes(rows, set(), None, [], False, True)
+    check('"hide": []: every mesh, no warning', r["hidden"] == {3} and not r["warns"], r)
+    r = ua_select.select_meshes(rows, {"flag"}, None, None)
+    check("default look: hides what the animations hide", r["hidden"] == {3, 5} and not r["warns"], r)
+    r = ua_select.select_meshes(rows, {"body", "wych cult arena", "m", "non_shadow"}, None, None)
+    check("default look under a quarter of the triangles: everything exported, with a warning",
+          r["hidden"] == {3} and any("every mesh is exported" in w for w in r["warns"]), r)
+    r = ua_select.select_meshes([("a", "a", 10), ("a_shadow.001", "a_shadow.001", 10)], set(), None, None)
+    check("shadow copy: Blender's .001 numbering", r["hidden"] == {1}, r)
+
+    have = ["idle_1", "IDLE_2", "melee 2", "die"]
+    check("clips: job names are whole strings", ua_select.select_clips(have, ["melee 2", "idle_1"], True) == (["idle_1", "melee 2"], []))
+    check("clips: a missing name is reported", ua_select.select_clips(have, ["idle_1", "run"], True) == (["idle_1"], ["run"]))
+    check("clips: [] exports none", ua_select.select_clips(have, [], True) == ([], []))
+    check("clips: --clips none exports none, no missing name", ua_select.select_clips(have, ["none"], False) == ([], []))
+    check("clips: --clips a,b lower-cased as before", ua_select.select_clips(have, ["idle_2", "DIE"], False) == (["IDLE_2", "die"], []))
+    check("clips: a clip really called none is kept", ua_select.select_clips(["none"], ["none"], False) == (["none"], []))
+
+
+def test_black():
+    try:
+        import numpy as np
+    except ImportError:
+        print("skip black-bake check (no numpy in this python)")
+        return
+    px = np.zeros((8, 8, 4), np.float32)
+    check("black bake: an empty bake is black", ua_select.black_share(px) == 1.0)
+    px[:4, :, 3] = 1.0
+    check("black bake: written pixels all black", ua_select.black_share(px) == 1.0)
+    px[:4, :, :3] = 0.3
+    check("black bake: a coloured island on a cleared picture is not black", ua_select.black_share(px) == 0.0)
+    px[0, 0, :3] = 0.0
+    check("black bake: share counts written pixels only", abs(ua_select.black_share(px) - 1 / 32) < 1e-6)
+
+
+# ---------------------------------------------------------------- ua_convert.py sections, with stand-ins for Blender
+def section(name):
+    src = open(os.path.join(HERE, "ua_convert.py")).read()
+    start = src.index("# ---- " + name)
+    end = src.index("\n# ---- ", start + 10) if "\n# ---- " in src[start + 10:] else len(src)
+    return src[start:end]
+
+
+class Obj:
+    def __init__(self, name, tris=10):
+        self.name = name
+        self.data = types.SimpleNamespace(name=name)
+        self.tris = tris
+
+
+def convert_env(opts, job, meshes, anims):
+    out = []
+    env = {"opts": opts, "job": job, "ua_select": ua_select, "meshes": meshes, "anims": anims, "whe": None,
+           "anim_names": {a["name"] for a in anims}, "hidden_default": set(), "messages": [],
+           "tri_count": lambda objs: sum(o.tris for o in objs), "warn": out.append}
+    return env, out
+
+
+def test_convert_sections():
+    meshes = [Obj("Hull", 100), Obj("the r leg", 30), Obj("Hull_shadow", 100), Obj("spare gun", 20)]
+    anims = [{"name": "idle", "mesh_visibility": {"spare gun": {"force_invisible": True, "alpha0": None}}},
+             {"name": "vis_gun", "mesh_visibility": {"spare gun": {"force_invisible": False, "alpha0": None}}}]
+    code = section("mesh selection")
+    env, warns = convert_env({}, {"show": ["Hull", "the r leg"]}, meshes, anims)
+    exec(code, env)
+    check("ua_convert: job show list", env["hidden_objs"] == {"Hull_shadow", "spare gun"} and not warns, (env["hidden_objs"], warns))
+    check("ua_convert: report names the list", env["default_vis"] == "show:Hull | the r leg", env["default_vis"])
+    env, warns = convert_env({"--show": "hull,the"}, {}, meshes, anims)
+    exec(code, env)
+    check("ua_convert: --show comma list still works and warns about the name it cannot hold",
+          env["hidden_objs"] == {"the r leg", "Hull_shadow", "spare gun"} and len(warns) == 1 and "the" in warns[0], warns)
+    env, warns = convert_env({}, {"vis": ["vis_gun", "vis_nope"]}, meshes, anims)
+    env["hidden_default"] = {"spare gun"}
+    exec(code, env)
+    check("ua_convert: job vis list shows its meshes and warns about an unknown animation",
+          env["hidden_objs"] == {"Hull_shadow"} and len(warns) == 1 and "vis_nope" in warns[0], (env["hidden_objs"], warns))
+    env, warns = convert_env({}, {}, meshes, anims)
+    env["hidden_default"] = {"hull", "the r leg"}
+    exec(code, env)
+    check("ua_convert: wrong default look is exported whole and warned about",
+          env["hidden_objs"] == {"Hull_shadow"} and len(warns) == 1, (env["hidden_objs"], warns))
+    check("ua_convert: shadow copies stay out of the _allparts set", env["shadow_objs"] == {"Hull_shadow"})
+
+    class Actions(list):
+        def remove(self, a):
+            list.remove(self, a)
+
+    def clips(opts, job):
+        acts = Actions(types.SimpleNamespace(name=n, use_fake_user=False) for n in ("idle", "Melee 2", "die"))
+        env, warns = convert_env(opts, job, meshes, anims)
+        env["bpy"] = types.SimpleNamespace(data=types.SimpleNamespace(actions=acts))
+        exec(section("clip selection").split("\ndef export(")[0], env)
+        return [a.name for a in acts], env["clips_kept"], warns
+
+    left, kept, warns = clips({}, {"clips": ["Melee 2", "run"]})
+    check("ua_convert: job clips keep whole names and warn about a missing one", left == ["Melee 2"] and len(warns) == 1 and "run" in warns[0], (left, warns))
+    left, kept, warns = clips({}, {"clips": []})
+    check('ua_convert: "clips": [] removes every animation without a warning', left == [] and kept == [] and not warns, (left, warns))
+    left, kept, warns = clips({"--clips": "none"}, {})
+    check("ua_convert: --clips none does the same", left == [] and kept == [] and not warns, (left, warns))
+    left, kept, warns = clips({}, {})
+    check("ua_convert: no clip option keeps every animation", len(left) == 3 and kept is None and not warns)
+    left, kept, warns = clips({"--clips": "IDLE,die"}, {})
+    check("ua_convert: --clips a,b as before", left == ["idle", "die"] and not warns, (left, warns))
+
+
+# ---------------------------------------------------------------- whm_info
+def test_whm(tmp):
+    path = os.path.join(tmp, "Thing.whm")
+    write_whm(path, {"Body": [(0, 0, 0), (1, 2, 0), (0, 2, 1)], "the r leg": [(0, -1, 0), (0, 0, 0)],
+                     "banner pole": [(0, 0, 0), (0, 9, 0)]},
+              {"idle": {"banner pole": 0.0}, "vis_banner": {"banner pole": 1.0}, "melee 2": {}},
+              elsewhere=[("borrowed head", "art/ebps/races/x/troops/other")])
+    info = whm_info.read(path)
+    check("whm_info: mesh names as the model spells them", list(info["meshes"]) == ["Body", "the r leg", "banner pole", "borrowed head"], list(info["meshes"]))
+    check("whm_info: bounds, z up", info["meshes"]["Body"]["lo"][2] == 0 and info["meshes"]["Body"]["hi"][2] == 2, info["meshes"]["Body"])
+    check("whm_info: a mesh kept in another file is named", info["meshes"]["borrowed head"].get("file", "").endswith("other"))
+    check("whm_info: animations and their visibility flags",
+          info["animations"]["idle"]["vis"] == {"banner pole": 0.0} and info["animations"]["vis_banner"]["vis"] == {"banner pole": 1.0} and "melee 2" in info["animations"])
+    check("whm_info: height of all meshes and of some", whm_info.height(info) == 10.0 and whm_info.height(info, ["Body", "the r leg"]) == 3.0,
+          (whm_info.height(info), whm_info.height(info, ["Body", "the r leg"])))
+    check("whm_info: no errors", not info["errors"], info["errors"])
+    rc, out = run([sys.executable, os.path.join(HERE, "whm_info.py"), path, "--json"])
+    check("whm_info.py --json", rc == 0 and json.loads(out)["height"] == 10.0, out[:200])
+    rc, out = run([sys.executable, os.path.join(HERE, "whm_info.py"), path])
+    check("whm_info.py table", rc == 0 and "'the r leg'" in out and "vis_banner" in out, out[:300])
+    return path
+
+
+# ---------------------------------------------------------------- draft_art + pack_convert + pack_models
+def make_pack(tmp, whm):
+    survey = os.path.join(tmp, "survey")
+    repo = os.path.join(tmp, "dow4-test")
+    os.makedirs(os.path.join(survey, "probe"))
+    os.makedirs(os.path.join(survey, "automap"))
+    os.makedirs(os.path.join(repo, "pack"))
+    json.dump({"ok": True, "whm": whm}, open(os.path.join(survey, "probe", "testrace__thing.json"), "w"))
+    json.dump({"thing": {"idle": ["idle"], "melee": ["melee 2"]}}, open(os.path.join(survey, "automap", "testrace.json"), "w"))
+    json.dump({"id": "tst", "name": "Test", "value": 20, "donor": "Ork",
+               "heroes": [{"id": "unit_tst_boss", "donor": "unit_ork_warboss", "card": "walker"}]},
+              open(os.path.join(repo, "pack", "pack.json"), "w"))
+    return survey, repo
+
+
+def sources(repo, models, **top):
+    d = {"race": "testrace", "teamcolour": "tc/test.teamcolour", "models": models}
+    d.update(top)
+    json.dump(d, open(os.path.join(repo, "pack", "sources.json"), "w"))
+
+
+def draft(survey, repo):
+    rc, out = run([sys.executable, os.path.join(HERE, "draft_art.py"), survey, repo, "--force"])
+    art = {l.split("\t")[0]: l.split("\t") for l in open(os.path.join(repo, "pack", "art.tsv")).read().splitlines() if l}
+    mapping = json.load(open(os.path.join(repo, "pack", "mapping.json")))
+    jobs = {f[:-5]: json.load(open(os.path.join(repo, "pack", "art", f)))
+            for f in os.listdir(os.path.join(repo, "pack", "art")) if f.endswith(".json")}
+    return rc, out, art, mapping, jobs
+
+
+def test_draft(tmp, whm):
+    survey, repo = make_pack(tmp, whm)
+    sources(repo, {
+        "walker": {"source": "thing", "donor": ["boy"], "keys": ["tls_bdg_tst_mekgun*", "ork_exact_id"],
+                   "show": ["Body", "the r leg"], "mapping": {"move": ["melee 2"], "die": []}},
+        "old": {"source": "thing", "donor": ["nob"], "args": "--show body,banner --clips idle --allparts 0"},
+        "plain": {"source": "thing", "donor": ["grot"], "clips": "all"},
+        "static": {"source": "thing", "donor": ["hq"], "building": True, "clips": [], "hide": []},
+        "typo": {"source": "thing", "donor": ["x"], "show": ["Body", "the l leg"], "clips": ["idle", "melee 3"]},
+    })
+    rc, out, art, mapping, jobs = draft(survey, repo)
+    check("draft_art: runs", rc == 0, out)
+    check("draft_art: extra keys written as given", mapping["units"].get("tls_bdg_tst_mekgun*") == "walker" and mapping["units"].get("ork_exact_id") == "walker", mapping["units"])
+    check("draft_art: donor stems still make the three prefix keys", all(mapping["units"].get(k) == "walker" for k in ("ork_boy*", "mod_ork_boy*", "tst_boy*")))
+    check("draft_art: no 'no move clip' note when the hand mapping gives a move clip", "_note" not in mapping["models"]["walker"], mapping["models"]["walker"])
+    check("draft_art: the note stays when there is none", "_note" in mapping["models"]["plain"])
+    check("draft_art: job file with the show list and clips derived from the merged mapping",
+          jobs["walker"].get("show") == ["Body", "the r leg"] and jobs["walker"].get("clips") == ["idle", "melee 2"] and jobs["walker"].get("derived") == ["clips"], jobs.get("walker"))
+    check("draft_art: shown meshes' own height recorded, no height in the mapping",
+          jobs["walker"]["info"].get("shown_height") == 3.0 and jobs["walker"]["info"].get("height") == 10.0 and "height" not in mapping["models"]["walker"], jobs["walker"].get("info"))
+    check("draft_art: job line passes --job", art["walker"][3].endswith("--job art/walker.json"), art["walker"][3])
+    check("draft_art: old args string untouched and no job file", art["old"][3] == "--bake all --show body,banner --clips idle --allparts 0" and "old" not in jobs, art["old"][3])
+    check('draft_art: "clips": "all" keeps the every-clip export and writes no job file', art["plain"][3] == "--bake all" and "plain" not in jobs, art["plain"][3])
+    check('draft_art: "clips": [] and "hide": [] reach the job file', jobs["static"].get("clips") == [] and jobs["static"].get("hide") == [] and "derived" not in jobs["static"], jobs.get("static"))
+    check('draft_art: "clips": [] leaves the mapping entry without clips', "idle" not in mapping["models"]["static"] and mapping["models"]["plain"].get("idle") == ["idle"], mapping["models"])
+    check("draft_art: unknown mesh and clip names are reported", "the l leg" in out and "melee 3" in out and "banner" in out, out)
+    check("draft_art: known names are not reported", "walker:" not in out and "static:" not in out, out)
+    check("draft_art: the job folder ignores itself in git", open(os.path.join(repo, "pack", "art", ".gitignore")).read() == "*\n")
+    sources(repo, {"plain": {"source": "thing", "donor": ["grot"]}}, clips="all", cards={"cyrus": "plain", "boss": "ghost"})
+    rc, out, art, mapping, jobs = draft(survey, repo)
+    check('draft_art: "cards" copied into mapping.json, an unknown model reported', mapping.get("cards") == {"cyrus": "plain", "boss": "ghost"} and "'ghost'" in out, (mapping.get("cards"), out))
+    check('draft_art: pack-wide "clips": "all"; job files of dropped models are removed', art["plain"][3] == "--bake all" and not jobs, (art, jobs))
+    return survey, repo
+
+
+def test_convert(tmp, survey, repo, glb):
+    """pack_convert.sh with a stand-in converter: stamps, job files, warnings, dry run."""
+    tc = os.path.join(tmp, "tcroot", "tc")
+    os.makedirs(tc)
+    open(os.path.join(tc, "test.teamcolour"), "w").write("x")
+    conv = os.path.join(tmp, "fakeconv.sh")
+    open(conv, "w").write('#!/usr/bin/env bash\nwhm=$1; glb=$2; shift 3\necho "args: $*"\ncp "$FAKE_GLB" "$glb"\n'
+                          'case "$*" in *typo*) echo "UA_CONVERT_WARN show names not in the model: x";'
+                          ' echo "UA_CONVERT_WARN clips not in the model: y";; esac\necho "UA_CONVERT_OK $glb 2 1 3"\n')
+    os.chmod(conv, 0o755)
+    env = {"CONVERT": conv, "FAKE_GLB": glb, "TC_ROOT": os.path.join(tmp, "tcroot"), "PY": sys.executable,
+           "UA_SRC": os.path.join(tmp, "none"), "SURVEY": survey, "FORCE": "0", "ADOPT": "0", "DRY": "0"}
+    sh = os.path.join(HERE, "pack_convert.sh")
+    sources(repo, {
+        "walker": {"source": "thing", "donor": ["boy"], "show": ["Body", "the r leg"], "mapping": {"move": ["Run"], "idle": ["idle_1"]}},
+        "plain": {"source": "thing", "donor": ["grot"], "clips": "all", "mapping": {"idle": ["idle_1"], "die": ["DIE", "nope"]}},
+        "typo": {"source": "thing", "donor": ["x"], "show": ["Body"], "clips": []},
+    })
+    draft(survey, repo)
+    whe = os.path.join(os.path.dirname(open(os.path.join(repo, "pack", "art.tsv")).read().split("\t")[1]), "THING.WHE")
+    rc, out = run(["bash", sh, repo], dict(env, DRY="1"))
+    check("pack_convert DRY: all jobs ready", "dry run: 3 jobs ready" in out, out)
+    check("pack_convert DRY: reports a missing .whe", out.count("no .whe beside the model") == 3, out)
+    open(whe, "w").write("x")
+    rc, out = run(["bash", sh, repo], dict(env, DRY="1"))
+    check("pack_convert DRY: finds the .whe whatever its letter case", "no .whe" not in out, out)
+    check("pack_convert DRY: writes nothing", not os.listdir(os.path.join(repo, "out", "glb")))
+    rc, out = run(["bash", sh, repo], env)
+    check("pack_convert: converts", "converted 3 (1 with converter warnings), up to date 0, failed 0" in out, out)
+    check("pack_convert: ok line carries the warning count", "ok   typo 2 bones 1 tris 3 clips, 2 warnings" in out and "ok   walker 2 bones 1 tris 3 clips, 0 warnings" in out, out)
+    log = open(os.path.join(repo, "out", "glb", "walker.log")).read()
+    check("pack_convert: the converter gets the job file's full path", f"--job {repo}/pack/art/walker.json" in log, log)
+    stamp = open(os.path.join(repo, "out", "glb", "walker.job")).read()
+    check("pack_convert: stamp holds the job file's hash and the converter version", "sha1:" in stamp and "converter:" in stamp, stamp)
+    rc, out2 = run(["bash", sh, repo], env)
+    check("pack_convert: second run converts nothing", "converted 0 (0 with converter warnings), up to date 3, failed 0" in out2, out2)
+    # the job file's content changes -> that model only
+    sources(repo, {
+        "walker": {"source": "thing", "donor": ["boy"], "show": ["Body"], "mapping": {"move": ["Run"], "idle": ["idle_1"]}},
+        "plain": {"source": "thing", "donor": ["grot"], "clips": "all", "mapping": {"idle": ["idle_1"], "die": ["DIE", "nope"]}},
+        "typo": {"source": "thing", "donor": ["x"], "show": ["Body"], "clips": []},
+    })
+    draft(survey, repo)
+    rc, out3 = run(["bash", sh, repo], env)
+    check("pack_convert: a changed job file converts that model again", "ok   walker" in out3 and "fresh plain" in out3 and "fresh typo" in out3, out3)
+    # a model converted with every clip stays good when its job only narrows the clips to the mapping's
+    sources(repo, {
+        "walker": {"source": "thing", "donor": ["boy"], "show": ["Body"], "mapping": {"move": ["Run"], "idle": ["idle_1"]}},
+        "plain": {"source": "thing", "donor": ["grot"], "mapping": {"idle": ["idle_1"], "die": ["DIE", "nope"]}},
+        "typo": {"source": "thing", "donor": ["x"], "show": ["Body"], "clips": []},
+    })
+    rc, o, art, mapping, jobs = draft(survey, repo)
+    rc, out4 = run(["bash", sh, repo], env)
+    check("pack_convert: derived clips alone do not make a converted model stale", jobs.get("plain", {}).get("derived") == ["clips"] and "fresh plain" in out4, out4)
+    rc, out5 = run(["bash", sh, repo], dict(env, CONVERTER_VERSION="test-next"))
+    check("pack_convert: a new converter version converts everything again", "converted 3" in out5, out5)
+    rc, out6 = run(["bash", sh, repo, "typo"], dict(env, FORCE="1"))
+    check("pack_convert: FORCE=1 and a model argument", "converted 1 " in out6 and "ok   typo" in out6, out6)
+    os.remove(os.path.join(repo, "pack", "art", "walker.json"))
+    rc, out7 = run(["bash", sh, repo], dict(env, DRY="1"))
+    check("pack_convert: a missing job file is reported, not ignored", "MISSING job file for walker" in out7, out7)
+    draft(survey, repo)
+    return out + out3
+
+
+def test_models(tmp, repo, glb, convert_out):
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        print("skip glb2tyrm / pack_models checks (no numpy in this python)")
+        return
+    out = os.path.join(tmp, "one.tyrm")
+    rc, txt = run([sys.executable, os.path.join(HERE, "glb2tyrm.py"), glb, out, "--clip", "idle_1", "--clip", "RUN", "--clip", "nope", "--clips", "Die"])
+    info = next((json.loads(l) for l in txt.splitlines() if l.startswith("{")), {})
+    t = read_tyrm(out) if rc == 0 else {"clips": [], "bounds": [0] * 6}
+    check("glb2tyrm: clips found ignoring letter case, written under the names asked for",
+          [c[0] for c in t["clips"]] == ["Die", "idle_1", "RUN"], (rc, txt[-300:]))
+    check("glb2tyrm: missing clip reported", info.get("missing") == ["nope"] and "clip nope missing" in txt, txt[-300:])
+    check("glb2tyrm: IDLE_1 and Run loop, die does not", {c[0]: c[2] for c in t["clips"]} == {"Die": 0, "idle_1": 1, "RUN": 1}, t["clips"])
+    check("glb2tyrm: height box from the vertices triangles use (2, not 100)", abs(t["bounds"][4] - 2.0) < 1e-5 and info.get("height") == 2.0, (t["bounds"], info.get("height")))
+    rc, txt = run([sys.executable, os.path.join(HERE, "glb2tyrm.py"), glb, out, "--no-clips"])
+    check("glb2tyrm: --no-clips writes a model without animation", rc == 0 and read_tyrm(out)["clips"] == [], txt[-200:])
+    rc, txt = run([sys.executable, os.path.join(HERE, "glb2tyrm.py"), glb, out, "--clips", ""])
+    check('glb2tyrm: --clips "" still means none', rc == 0 and read_tyrm(out)["clips"] == [], txt[-200:])
+    rc, txt = run([sys.executable, os.path.join(HERE, "glb2tyrm.py"), glb, out])
+    check("glb2tyrm: no clip option keeps every animation", rc == 0 and len(read_tyrm(out)["clips"]) == 3, txt[-200:])
+
+    check("pack_models (from pack_convert): clips written and clips not found are printed",
+          "plain: " in convert_out and "2 of 4 clips written" in convert_out and "NOT in the GLB: melee 2, nope" in convert_out, convert_out)
+    check("pack_models: last line counts models with clips not found", "with clips not found 2" in convert_out, convert_out)
+    pm = [sys.executable, os.path.join(HERE, "pack_models.py"), repo]
+    run(pm)
+    rc, txt = run(pm)
+    check("pack_models: second run rebuilds nothing", "built 0, up to date 3" in txt and "with clips not found 2" in txt, txt)
+    m = json.load(open(os.path.join(repo, "pack", "mapping.json")))
+    m["models"]["walker"]["fit"] = 1.2
+    json.dump(m, open(os.path.join(repo, "pack", "mapping.json"), "w"))
+    rc, txt = run(pm)
+    check("pack_models: a change the plugin reads from mapping.json (fit) rebuilds nothing", "built 0, up to date 3" in txt, txt)
+    m["models"]["walker"]["idle"] = ["IDLE_1", "die"]
+    json.dump(m, open(os.path.join(repo, "pack", "mapping.json"), "w"))
+    rc, txt = run(pm)
+    check("pack_models: a changed clip list rebuilds that model", "built 1, up to date 2" in txt and "walker: " in txt, txt)
+    os.utime(os.path.join(repo, "out", "glb", "typo.glb"), ns=(1, 1))
+    rc, txt = run(pm)
+    check("pack_models: a changed GLB rebuilds that model", "built 1, up to date 2" in txt and "typo: " in txt and "0 of 0 clips" in txt, txt)
+    rc, txt = run(pm + ["--force"])
+    check("pack_models: --force rebuilds all", "built 3, up to date 0" in txt, txt)
+    rc, txt = run(pm, {"FORCE": "1"})
+    check("pack_models: FORCE=1 rebuilds all", "built 3, up to date 0" in txt, txt)
+
+
+# ---------------------------------------------------------------- pack_audio --list
+def test_audio(tmp, repo):
+    root = os.path.join(tmp, "speech")
+    for rel in ("testrace/boyz/selection/a.fda", "testrace/nobz/attack/b.fda", "Chaos_Marines/Brass_Scorpion/attack/c.fda"):
+        os.makedirs(os.path.dirname(os.path.join(root, "sound", "speech", "races", rel)), exist_ok=True)
+        open(os.path.join(root, "sound", "speech", "races", rel), "w").write("x")
+    json.dump({"ids": {"_boy": ["boyz"], "_scorpion": ["chaos_marines/brass_scorpion"], "_kroot": ["tau/krootox"], "_mute": []},
+               "default": ["boyz"]}, open(os.path.join(repo, "pack", "voices.json"), "w"))
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_audio.py"), repo, "--list"],
+                  {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    lines = dict(l.split(":", 1) for l in out.splitlines() if ":" in l)
+    check("pack_audio --list: another race's set is found under the name as written",
+          lines.get("found", "").split() == ["boyz", "chaos_marines/brass_scorpion"], out)
+    check("pack_audio --list: a set that is not there is listed", lines.get("not found", "").split() == ["tau/krootox"], out)
+    check("pack_audio --list: other sets of the pack's own race", lines.get("other sets there", "").split() == ["nobz"], out)
+    import pack_audio
+    check("pack_audio: output folder of a cross-race set", pack_audio.folder("chaos_marines/brass_scorpion") == "chaos_marines__brass_scorpion")
+    return root
+
+
+# ---------------------------------------------------------------- pack_check
+def test_check(tmp, repo, root):
+    runs = os.path.join(tmp, "runs", "r1", "factions")
+    os.makedirs(runs)
+    open(os.path.join(runs, "dump_Ork.txt"), "w").write("\r\n".join([
+        "## unit model ork_boy_shoota x9 model ork_nob_big x1 unit_ork_boyz (UnitData)",
+        "  .SimulationData.Models[0].ModelDataIdentifier = ork_boy_shoota",
+        "  .SimulationData.Models[1].ModelDataIdentifier = ork_nob_big",
+        "## unit vehicle md_ork_trukk x1 unit_ork_trukk (UnitData)",
+        "  .SimulationData.Vehicles[0].VehicleDataIdentifier = md_ork_trukk",
+        "## unit vehicle ork_trukk_wreck x1 unit_ork_trukk_wreck (UnitData)",
+        "  .SimulationData.Vehicles[0].VehicleDataIdentifier = ork_trukk_wreck",
+        "## unit model tls_vehicle_ork_boss x1 unit_ork_boss_tls (UnitData)",
+        "  .SimulationData.Models[0].ModelDataIdentifier = tls_vehicle_ork_boss",
+        "## unit model ork_boy_shoota x9 unit_oth_boyz (UnitData)",
+        "  .SimulationData.Models[0].ModelDataIdentifier = oth_model",
+        "## structure bdg_ork_hq_s1 (StructureData)", ""]))
+    open(os.path.join(runs, "twins_tst.tsv"), "w").write("\r\n".join([
+        "structure\tbdg_ork_hq_s1\tbdg_tst_hq_s1", "structure\tbdg_ork_hut_s1\tbdg_tst_hut_s1",
+        "unit\tunit_ork_boyz\tunit_tst_boyz", "ability\tabi_ork_boyz_yell\tabi_tst_boyz_yell", ""]))
+    json.dump({"models": {"walker": {}, "spare": {}},
+               "units": {"ork_boy*": "walker", "ork_boss*": "walker", "ork_infernus*": "walker", "mod_ork_boy*": "walker",
+                         "bdg_tst_hq*": "walker", "bdg_tst_headquarter*": "walker", "ork_ghost": "nomodel"}},
+              open(os.path.join(repo, "pack", "mapping.json"), "w"))
+    json.dump({"prefixes": {"unit_tst_boyz": "Boyz", "abi_tst_boyz_yell": "Yell", "bdg_tst_rok": "Rok"}},
+              open(os.path.join(repo, "pack", "names.json"), "w"))
+    rc, out = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                  {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+
+    def part(tag):
+        body = out.split("\n" + tag, 1)[1] if "\n" + tag in out else ""
+        return [l.strip() for l in body.split("\n\n")[0].splitlines()[1:]]
+
+    check("pack_check: exits 0 and finds the dump and twin list", rc == 0 and "dump_Ork.txt" in out and "twins_tst.tsv" in out, out)
+    check("pack_check: donor models without a key (wreck not dressed by a prefix, md_ taken off, other packs' twins left out)",
+          [l.split()[0] for l in part("1a.")] == ["md_ork_trukk", "ork_nob_big", "ork_trukk_wreck"], part("1a."))
+    check("pack_check: a tls_ puppet is matched without its tls_", not part("1b."), part("1b."))
+    check("pack_check: building twins without a key", part("1c.") == ["bdg_tst_hut_s1"], part("1c."))
+    check("pack_check: keys that match nothing", [l.split()[0] for l in part("2a.")] == ["ork_infernus*", "bdg_tst_headquarter*", "ork_ghost"], part("2a."))
+    check("pack_check: secondary keys apart", [l.split()[0] for l in part("2b.")] == ["mod_ork_boy*"], part("2b."))
+    check("pack_check: key to an undefined model, unused model", part("2c.") == ["ork_ghost -> nomodel"] and part("2d.") == ["spare"], (part("2c."), part("2d.")))
+    check("pack_check: a commander card that is a model is not reported", part("3.") == [], part("3."))
+    pk = json.load(open(os.path.join(repo, "pack", "pack.json")))
+    pk["heroes"][0]["card"] = "saint"
+    json.dump(pk, open(os.path.join(repo, "pack", "pack.json"), "w"))
+    rc, out2 = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                   {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    check("pack_check: a commander card that is no model is", "unit_tst_boss: card 'saint'" in out2, out2)
+    check("pack_check: voice sets not found", part("4.")[:1] == ["tau/krootox"], part("4."))
+    check("pack_check: name prefixes without a twin (ability prefixes count)", part("5.") == ["bdg_tst_rok -> Rok"], part("5."))
+    check("pack_check: summary line", "SUMMARY tst: unit models without key 3" in out, out[-300:])
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
+    try:
+        test_select()
+        test_black()
+        test_convert_sections()
+        whm = test_whm(tmp)
+        survey, repo = test_draft(tmp, whm)
+        glb = os.path.join(tmp, "synthetic.glb")
+        write_glb(glb)
+        convert_out = test_convert(tmp, survey, repo, glb)
+        test_models(tmp, repo, glb, convert_out)
+        root = test_audio(tmp, repo)
+        test_check(tmp, repo, root)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))
+    sys.exit(1 if FAILED else 0)
+
+
+if __name__ == "__main__":
+    main()

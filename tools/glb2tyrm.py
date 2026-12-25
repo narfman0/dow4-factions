@@ -1,8 +1,17 @@
 """Convert a skinned, animated GLB (from tools/ua_convert.py) to the plugin's runtime format (.tyrm).
 
-    glb2tyrm.py <in.glb> <out.tyrm> [--clips idle1,move1,...] [--fps 30] [--maxtex 1024]
+    glb2tyrm.py <in.glb> <out.tyrm> [--clips idle1,move1,...] [--clip NAME ...] [--no-clips] [--fps 30] [--maxtex 1024]
 
---clips omitted = every animation; --clips "" = no clips (static model, e.g. a building without idle).
+--clips omitted = every animation; --no-clips (or --clips "") = no clips (static model, e.g. a building without
+idle). --clip NAME, repeatable, names one clip whole, so a name with a comma works; it adds to --clips.
+A clip asked for is the GLB animation of exactly that name, else the one whose name differs only in letter case
+(the source models mix IDLE_1 and idle_1); it is written under the name asked for. Clips asked for and not found
+are listed on stderr and in the "missing" field of the JSON summary printed at the end. A clip loops when its
+lower-cased name contains idle, move, run or walk.
+The bounds written (bind pose) cover the vertices of the triangles in this file and nothing else: every mesh of
+the GLB, which is what the converter exported (hidden wargear and shadow copies never reach the GLB); joints,
+markers and animation poses do not count. The plugin sizes a model by the height of this box, so a banner pole or
+a raised weapon that is part of the exported look is part of the height.
 Rigid input works too: a GLB without a skin gets one identity joint "root"; unskinned primitives in a
 skinned GLB are baked to their node's world transform and bound (weight 1) to the nearest joint ancestor
 of their node (else joint 0).
@@ -25,6 +34,12 @@ triangle winding reversed, uv v -> 1 - v.
 """
 import argparse, gzip, io, json, struct, sys
 import numpy as np
+
+# Part of every runtime model's stamp (tools/pack_models.py): bump it whenever a change here alters the .tyrm
+# written from the same GLB, so the next build writes every model again.
+# 2: clips found ignoring letter case (they were dropped silently), loop flag for IDLE_1-style names, bounds from
+#    the vertices triangles use
+TYRM_VERSION = "2"
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -116,6 +131,32 @@ def sample(times, values, t, interp, is_rot):
     return values[k] * (1 - f) + values[k + 1] * f
 
 
+def wanted_clips(csv, single, none, have):
+    """The clip names asked for, in order, once each: None for all three options = every animation of the GLB."""
+    if none:
+        return []
+    if csv is None and not single:
+        return list(have)
+    out = []
+    for c in [c for c in (csv or "").split(",") if c] + list(single or []):
+        if c not in out:
+            out.append(c)
+    return out
+
+
+def find_clip(name, have):
+    """The GLB animation a clip name means: that exact name, else the one that differs only in letter case."""
+    if name in have:
+        return name
+    low = name.lower()
+    return next((h for h in have if h.lower() == low), None)
+
+
+def loops(name):
+    low = name.lower()
+    return any(k in low for k in ("idle", "move", "run", "walk"))
+
+
 def wstr(f, s):
     b = s.encode("utf-8")
     f.write(struct.pack("<H", len(b)))
@@ -127,6 +168,8 @@ def main():
     ap.add_argument("inp")
     ap.add_argument("out")
     ap.add_argument("--clips", default=None)
+    ap.add_argument("--clip", action="append", default=None, help="one clip name, whole (repeatable)")
+    ap.add_argument("--no-clips", action="store_true", help="write no clips")
     ap.add_argument("--fps", type=float, default=30.0)
     ap.add_argument("--maxtex", type=int, default=1024)
     ap.add_argument("--keepall", action="store_true", help="keep joints that move no vertex")
@@ -310,14 +353,17 @@ def main():
 
     # clips
     anims = {an.get("name", f"anim{i}"): an for i, an in enumerate(j.get("animations", []))}
-    names = list(anims) if a.clips is None else [c for c in a.clips.split(",") if c]
+    names = wanted_clips(a.clips, a.clip, a.no_clips, list(anims))
     clips = []
+    missing = []
     nodeidx_to_joint = {ni: old_to_new[remap[jindex[ni]]] for ni in joints if remap[jindex[ni]] in old_to_new}
     for cname in names:
-        if cname not in anims:
+        src = find_clip(cname, anims)
+        if src is None:
             print(f"warn: clip {cname} missing", file=sys.stderr)
+            missing.append(cname)
             continue
-        an = anims[cname]
+        an = anims[src]
         chans = {}
         tmax = 0.0
         for ch in an["channels"]:
@@ -346,10 +392,13 @@ def main():
                 frames[fi, ji, 0:3] = to_u_t(tv)
                 frames[fi, ji, 3:7] = to_u_q(rv)
                 frames[fi, ji, 7:10] = sv
-        loop = 1 if any(k in cname for k in ("idle", "move", "run", "walk")) else 0
+        loop = 1 if loops(cname) else 0
         clips.append((cname, a.fps, nf, loop, frames))
 
-    bmin = P.min(0); bmax = P.max(0)
+    # the box the plugin sizes the model by: the vertices the triangles use (bind pose), nothing else
+    drawn = np.unique(np.concatenate([idx for _, idx in subs])) if subs else np.arange(len(P))
+    box = P[drawn] if len(drawn) else P
+    bmin = box.min(0); bmax = box.max(0)
     f = io.BytesIO()
     f.write(b"TYRM"); f.write(struct.pack("<I", 1))
     f.write(struct.pack("<I", len(jt)))
@@ -376,6 +425,7 @@ def main():
         fo.write(raw)
     print(json.dumps({"out": a.out, "joints": len(jt), "verts": int(len(P)), "tris": int(sum(len(i) for _, i in subs) // 3),
                       "textures": [(n, len(b)) for n, b in textures], "clips": [(c[0], c[2]) for c in clips],
+                      "missing": missing, "height": round(float(bmax[1] - bmin[1]), 3),
                       "bounds": [bmin.round(3).tolist(), bmax.round(3).tolist()], "raw_bytes": len(raw)}))
 
 

@@ -23,7 +23,7 @@ namespace DoW4Factions
         public const string Version = "0.1.0";
         internal static ManualLogSource Log;
         internal static string Dir, DebugDir;
-        internal static bool CensusOn, PhotoMainCam;
+        internal static bool CensusOn, PhotoMainCam, PhotoNoBlur = true;
         internal static float PhotoEvery, PhotoFirst;
         internal static int PhotoMax;
         static StreamWriter _log;
@@ -52,6 +52,8 @@ namespace DoW4Factions
             PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;
             PhotoMax = Config.Bind("Test", "PhotoMax", 12, "Pictures per launch.").Value;
             PhotoMainCam = Config.Bind("Test", "PhotoMainCam", false, "Test: gallery photos through the game's camera.").Value;
+            PhotoNoBlur = Config.Bind("Test", "PhotoNoBlur", true, "Test: the photo camera renders without depth of field and motion blur (its own HDRP frame settings). false = the camera as it was before.").Value;
+            SpawnTest.TourOn = Config.Bind("Test", "ShowcaseTour", true, "Test: showcase moves the game's camera to each spawned unit and building that has no picture yet (the game only makes puppets for what its camera sees). false = the camera stays at slot 1's start.").Value;
             Overlay.Gallery = Config.Bind("Test", "PhotoGallery", false, "Test: photos for a gallery: one per model, 1920x1080, squads framed whole, idle preferred.").Value;
 
             SpawnTest.Units = Split(Config.Bind("Test", "SpawnUnits", "", "Test: unit ids to spawn (comma-separated).").Value);

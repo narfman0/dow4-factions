@@ -43,6 +43,8 @@ namespace DoW4Factions
         public bool[] ScaleSet;
         public int Seed;
         public bool Shown = true;
+        /// <summary>When the overlay was made (Overlay time): a model is photographed only once it has settled.</summary>
+        public float Born;
         public int Logged;
         public Vector3 LastPos;
         public float Speed;
@@ -193,7 +195,11 @@ namespace DoW4Factions
 
             if (vpc == null) vpc = go.GetComponent<VisualPuppetController>();
             var inst = Create(go, info, vpc, spec, id, slot, entity);
-            if (inst != null) Instances[ptr] = inst;
+            if (inst != null)
+            {
+                Instances[ptr] = inst;
+                EverDrawn.Add(PhotoKey(inst));
+            }
         }
 
         static Vector3 _camPos;
@@ -349,7 +355,7 @@ namespace DoW4Factions
             var inst = new Instance
             {
                 Donor = go, Ptr = go.Pointer, Info = info, Vpc = vpc, Entity = entity, Slot = slot, Id = id, Spec = spec, M = m, Root = root,
-                Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position,
+                Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position, Born = _now,
             };
             inst.Height = HeightFor(go, spec, id, slot);
             // donor status effects that sample the hidden donor's mesh (Waaagh! fire and the like): off
@@ -1084,44 +1090,63 @@ namespace DoW4Factions
             return any;
         }
 
-        /// <summary>Gallery framing: the model (or its whole squad) from its renderer bounds, from the side with the
-        /// fewest other Tyranid models in the line of sight, 25 degrees up.</summary>
+        /// <summary>Share of the picture's height the subject's box should take (the box is a little larger than the
+        /// model, so the model itself ends up around 60-70 %).</summary>
+        const float PhotoFill = 0.7f;
+        const float PhotoPitch = 25f, PhotoFov = 30f, PhotoAspect = 16f / 9f;
+        // camera headings around the model, measured from its front: the front three-quarter views first, the rest
+        // only when another model stands in the way of those
+        static readonly float[] PhotoHeadings = { 35f, -35f, 55f, -55f, 15f, -15f, 80f, -80f, 110f, -110f, 145f, -145f, 180f };
+
+        /// <summary>
+        /// Gallery framing: one model, from the bounds of its own renderers (the pack model as it is posed now; the
+        /// hidden donor does not count), seen from its front three-quarter side with the camera pitched 25 degrees
+        /// down, at the distance where that box takes PhotoFill of the picture's height (or nine tenths of its width,
+        /// for long models). A heading with another model in the line of sight is passed over for the next.
+        /// </summary>
         static void Frame(Instance best, out Vector3 target, out Vector3 camPos)
         {
-            var squad = new List<Instance>();
-            foreach (var o in Instances.Values)
-                if (o.Shown && o.Root != null && o.Spec == best.Spec && (o.Root.position - best.Root.position).sqrMagnitude < 144f)
-                    squad.Add(o);
-            var b = new Bounds(best.Root.position, Vector3.one * Math.Max(best.Height, 1f));
+            float h0 = Math.Max(best.Height, 1f);
+            var b = new Bounds(best.Root.position + Vector3.up * (0.5f * h0), Vector3.one * h0);
             bool any = false;
-            foreach (var o in squad) RendererBounds(o, ref b, ref any);
+            RendererBounds(best, ref b, ref any);
             target = b.center;
-            float radius = Math.Max(b.extents.magnitude, 1f);
-            float dist = radius / Mathf.Sin(15f * Mathf.Deg2Rad) * 0.72f;
+            var ext = b.extents;
+            float radius = Math.Max(ext.magnitude, 0.5f);
             // obstacles: every other overlay as a sphere
             var obst = new List<(Vector3 c, float r)>();
             foreach (var o in Instances.Values)
             {
-                if (!o.Shown || o.Root == null || squad.Contains(o)) continue;
+                if (!o.Shown || o.Root == null || ReferenceEquals(o, best)) continue;
                 var c = o.Root.position;
-                if ((c - target).sqrMagnitude > (dist + 30f) * (dist + 30f)) continue;
+                if ((c - target).sqrMagnitude > (8f * radius + 30f) * (8f * radius + 30f)) continue;
                 float h = Math.Max(o.Height, 0.5f);
                 obst.Add((c + Vector3.up * (0.5f * h), 0.6f * h + 0.5f));
             }
 
-            var fwd = best.Root.forward;
+            // the model's own front: the holder carries the mapping's yaw on top of the donor's facing
+            var fwd = best.Holder != null ? best.Holder.transform.forward : best.Root.forward;
             fwd.y = 0f;
             if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
             fwd.Normalize();
+            float tan = Mathf.Tan(0.5f * PhotoFov * Mathf.Deg2Rad);
+            float cp_ = Mathf.Cos(PhotoPitch * Mathf.Deg2Rad), sp_ = Mathf.Sin(PhotoPitch * Mathf.Deg2Rad);
             float bestScore = float.MaxValue;
-            camPos = target + fwd * dist;
-            for (int k = 0; k < 16; k++)
+            camPos = target + fwd * (4f * radius);
+            for (int k = 0; k < PhotoHeadings.Length; k++)
             {
-                float ang = 35f + k * 22.5f; // start front-right three-quarter view
-                var hd = Quaternion.AngleAxis(ang, Vector3.up) * fwd;
-                var dir = (hd * Mathf.Cos(25f * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(25f * Mathf.Deg2Rad)).normalized;
+                var hd = Quaternion.AngleAxis(PhotoHeadings[k], Vector3.up) * fwd;
+                var dir = (hd * cp_ + Vector3.up * sp_).normalized; // from the subject to the camera
+                var right = Vector3.Cross(Vector3.up, -dir).normalized;
+                var up = Vector3.Cross(-dir, right);
+                // half sizes of the box as the camera sees it: up the picture, across it, and towards the camera
+                float eh = Mathf.Abs(up.x) * ext.x + Mathf.Abs(up.y) * ext.y + Mathf.Abs(up.z) * ext.z;
+                float ew = Mathf.Abs(right.x) * ext.x + Mathf.Abs(right.y) * ext.y + Mathf.Abs(right.z) * ext.z;
+                float ed = Mathf.Abs(dir.x) * ext.x + Mathf.Abs(dir.y) * ext.y + Mathf.Abs(dir.z) * ext.z;
+                float dist = Math.Max(eh / (PhotoFill * tan), ew / (0.9f * tan * PhotoAspect));
+                dist = Math.Max(dist, ed + 1f);
                 var cp = target + dir * dist;
-                float score = k * 0.01f;
+                float score = k * 0.02f + (k >= 8 ? 0.5f : 0f);
                 foreach (var (c, r) in obst)
                 {
                     // distance from the obstacle centre to the camera->target segment
@@ -1138,12 +1163,84 @@ namespace DoW4Factions
                 }
             }
         }
+
         static GameObject _camGo;
         static Camera _cam;
         static RenderTexture _rt;
+        /// <summary>Seconds an overlay must have existed before its picture is taken (first pose blended in).</summary>
+        const float PhotoSettle = 1.5f;
+        /// <summary>Seconds a new overlay in view is waited for (to finish spawning and stand still) before the
+        /// showcase camera moves on.</summary>
+        const float PhotoGrace = 6f;
+
+        static void SetBit(ref UnityEngine.Rendering.BitArray128 bits, uint index, bool on)
+        {
+            if (index < 64)
+            {
+                ulong m = 1UL << (int)index;
+                bits.data1 = on ? bits.data1 | m : bits.data1 & ~m;
+            }
+            else
+            {
+                ulong m = 1UL << (int)(index - 64);
+                bits.data2 = on ? bits.data2 | m : bits.data2 & ~m;
+            }
+        }
+
+        /// <summary>
+        /// The photo camera's own HDRP settings: depth of field and motion blur off for this camera only (the game's
+        /// volumes blur everything away from the game camera's focus, which is not where a photo looks). A camera
+        /// without this component takes the pipeline's default frame settings and every volume; with it, it still
+        /// takes every volume (exposure, fog, colour grading stay the game's) but two frame settings are overridden.
+        /// Never a copy of the game camera's component: that brought motion blur into the pictures.
+        /// Fields are written directly (no property or method of the component is called).
+        /// </summary>
+        static void SharpPhotoCamera(GameObject camGo)
+        {
+            try
+            {
+                var hd = camGo.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+                if (hd == null)
+                {
+                    Plugin.Note("photo camera: no HDRP camera data, depth of field stays");
+                    return;
+                }
+
+                // a camera without the component sees the volumes of every layer; keep that
+                var all = hd.volumeLayerMask;
+                all.m_Mask = -1;
+                hd.volumeLayerMask = all;
+                uint dof = (uint)UnityEngine.Rendering.HighDefinition.FrameSettingsField.DepthOfField;
+                uint blur = (uint)UnityEngine.Rendering.HighDefinition.FrameSettingsField.MotionBlur;
+                var mask = hd.renderingPathCustomFrameSettingsOverrideMask;
+                var bits = mask.mask;
+                SetBit(ref bits, dof, true);
+                SetBit(ref bits, blur, true);
+                mask.mask = bits;
+                hd.renderingPathCustomFrameSettingsOverrideMask = mask;
+                var fs = hd.m_RenderingPathCustomFrameSettings;
+                var on = fs.bitDatas;
+                SetBit(ref on, dof, false);
+                SetBit(ref on, blur, false);
+                fs.bitDatas = on;
+                hd.m_RenderingPathCustomFrameSettings = fs;
+                hd.customRenderingSettings = true;
+                Plugin.Note($"photo camera: own HDRP frame settings, depth of field (bit {dof}) and motion blur (bit {blur}) off");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("photo camera: could not switch depth of field off: " + e.Message);
+            }
+        }
 
         /// <summary>Two packs can both have a model called bld_hq: pictures are counted per pack and model.</summary>
         static string PhotoKey(Instance inst) => (Packs.ForSlot(inst.Slot)?.Id ?? "-") + "/" + inst.Spec.Name;
+
+        /// <summary>Pack/model keys that have had an overlay at some time in this launch (a model can be drawn and
+        /// then pooled away again when the game's camera no longer sees its unit).</summary>
+        static readonly HashSet<string> EverDrawn = new HashSet<string>(StringComparer.Ordinal);
+
+        internal static bool WasPhotographed(Pack p, string model) => model != null && Photographed.ContainsKey(p.Id + "/" + model);
 
         /// <summary>Showcase: which of a pack's models have been drawn and photographed so far.</summary>
         internal static string ShowcaseReport(Pack p)
@@ -1153,19 +1250,65 @@ namespace DoW4Factions
                 if (Packs.ForSlot(i.Slot) == p) live.Add(i.Spec.Name);
             var shot = new List<string>();
             var waiting = new List<string>();
+            var gone = new List<string>();
             var unseen = new List<string>();
             foreach (var m in p.Map.Models.Keys)
             {
                 if (Photographed.ContainsKey(p.Id + "/" + m)) shot.Add(m);
                 else if (live.Contains(m)) waiting.Add(m);
+                else if (EverDrawn.Contains(p.Id + "/" + m)) gone.Add(m);
                 else unseen.Add(m);
             }
 
             shot.Sort(StringComparer.Ordinal);
             waiting.Sort(StringComparer.Ordinal);
+            gone.Sort(StringComparer.Ordinal);
             unseen.Sort(StringComparer.Ordinal);
             return $"photographed {shot.Count} of {p.Map.Models.Count} models [{string.Join(" ", shot)}]; drawn but not photographed [{string.Join(" ", waiting)}]; " +
-                   $"never drawn (not spawned, off screen, or the model failed) [{string.Join(" ", unseen)}]";
+                   $"drawn earlier, gone before a picture [{string.Join(" ", gone)}]; never drawn [{string.Join(" ", unseen)}]";
+        }
+
+        static bool OnScreen(Vector3 world)
+        {
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var v = cam.WorldToViewportPoint(world);
+            return v.z > 0f && v.x >= 0f && v.x <= 1f && v.y >= 0f && v.y <= 1f;
+        }
+
+        /// <summary>
+        /// Showcase: why a roster entry (a spawned unit or building, drawn with pack model `model`) has no picture
+        /// yet. One of: the pack has no built model for it; no puppet of it in the scene (not spawned, or outside
+        /// what the game's camera sees: the game only makes puppets for those); puppet there but no overlay; overlay
+        /// there but hidden, still spawning, not idle or off the game camera's screen.
+        /// </summary>
+        internal static string WhyNoPhoto(Pack p, string id, string model, bool building, float x, float y, int puppets)
+        {
+            if (model == null) return "no pack model is mapped to it or the model is not built (donor look kept)";
+            Instance best = null;
+            foreach (var i in Instances.Values)
+            {
+                if (Packs.ForSlot(i.Slot) != p || i.Spec.Name != model) continue;
+                if (best == null || (i.Root != null && best.Root != null &&
+                                     (new Vector2(i.Root.position.x - x, i.Root.position.z - y)).sqrMagnitude < (new Vector2(best.Root.position.x - x, best.Root.position.z - y)).sqrMagnitude))
+                    best = i;
+            }
+
+            if (best == null)
+            {
+                bool seen = OnScreen(new Vector3(x, 0f, y));
+                if (puppets > 0) return $"spawned ({puppets} puppets of it in the scene) but no overlay: the model failed to load or its puppets were refused (see 'model ... failed' lines)";
+                return (EverDrawn.Contains(p.Id + "/" + model) ? "was drawn earlier, now " : "") +
+                       $"no puppet of it in the scene: not spawned, or pooled away because its place is {(seen ? "ON" : "off")} the game camera's screen";
+            }
+
+            var where = best.Root == null ? "-" : $"{best.Root.position.x:0},{best.Root.position.z:0}";
+            if (!best.Shown) return $"overlay hidden with its donor (fog of war or pooled) at {where}";
+            if (best.BuildStart >= 0f) return $"overlay still being built at {where}";
+            if (_now - best.Born < PhotoSettle) return $"overlay just made at {where}";
+            if (best.State != Anim.Idle) return $"overlay not idle (state {best.State}, speed {best.Speed:0.0}) at {where}";
+            if (best.Root != null && !OnScreen(best.Root.position)) return $"overlay idle but off the game camera's screen at {where}";
+            return $"overlay ready at {where}, waiting for its turn";
         }
 
         /// <summary>Close-up pictures of overlays for checking (config PhotoEvery seconds, 0 = off).</summary>
@@ -1183,14 +1326,43 @@ namespace DoW4Factions
                 if (!inst.Shown || inst.Holder == null) continue;
                 // showcase: only the pack that is being shown
                 if (SpawnTest.ShowcaseOn && Packs.ForSlot(inst.Slot)?.Id != SpawnTest.Showcase) continue;
-                // gallery: only models not yet taken, standing still (moving ones are taken in a second round)
+                // gallery: only models not yet taken, fully spawned (a building grown to full height, an overlay that
+                // has had time to settle into its first pose) and standing still. Moving ones are taken in a second
+                // round, once nothing else is left and the camera tour is over.
                 if (Gallery && Photographed.ContainsKey(PhotoKey(inst))) continue;
+                if (Gallery && (inst.BuildStart >= 0f || _now - inst.Born < PhotoSettle)) continue;
                 if (Gallery && inst.State != Anim.Idle && (_galleryPatience < 0f || _now < _galleryPatience)) continue;
                 Photographed.TryGetValue(PhotoKey(inst), out var n);
-                if (n < bestN)
+                // units before buildings: a unit can walk off or be pooled away, a building waits
+                bool unit = !inst.Id.StartsWith("bdg_", StringComparison.Ordinal) && !inst.Id.StartsWith("tls_bdg_", StringComparison.Ordinal);
+                int rank = n * 2 + (Gallery && !unit ? 1 : 0);
+                if (rank < bestN)
                 {
-                    bestN = n;
+                    bestN = rank;
                     best = inst;
+                }
+            }
+
+            if (best != null) bestN /= 2;
+            // showcase: nothing ready in what the game's camera sees: take the camera to the next roster entry
+            // without a picture, so the game makes its puppet (it only does for what is on screen). Not while an
+            // overlay made in the last few seconds is still on screen: it will be ready for its picture shortly.
+            if (Gallery && best == null && SpawnTest.ShowcaseOn)
+            {
+                bool settling = false;
+                foreach (var inst in Instances.Values)
+                {
+                    if (!inst.Shown || inst.Holder == null || inst.Root == null || _now - inst.Born >= PhotoGrace) continue;
+                    if (Packs.ForSlot(inst.Slot)?.Id != SpawnTest.Showcase || Photographed.ContainsKey(PhotoKey(inst))) continue;
+                    if (!OnScreen(inst.Root.position)) continue;
+                    settling = true;
+                    break;
+                }
+
+                if (settling || SpawnTest.Tour(_now))
+                {
+                    _galleryPatience = -1f;
+                    return;
                 }
             }
 
@@ -1222,6 +1394,7 @@ namespace DoW4Factions
                     if (Gallery) _rt.antiAliasing = 4;
                     _rt.Create();
                     _cam.targetTexture = _rt;
+                    if (Plugin.PhotoNoBlur) SharpPhotoCamera(_camGo);
                 }
 
                 // the game camera's layers: helper meshes (InvisibleFloorHeight placeholders under Ork buildings) sit
