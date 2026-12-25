@@ -170,9 +170,10 @@ def look_notes(lists, old, info):
     - a "show" list that names a mesh the finished look hides: hidden by a vis animation the entry itself names,
       or hidden by idle and shown by no vis animation at all (placement markers, landing anchors, heat shields
       that only a build animation shows);
-    - an entry without "show" or "hide" (the converter's default look) that drops meshes a vis animation of the
-      model shows: the default look takes one vis animation, and a model whose body is spread over several
-      loses the rest without a word."""
+    - an entry without "show" or "hide" (the converter's default look) that drops meshes which only an animation
+      called plain "vis" shows (the default look reads vis_<name> animations only), or that drops a third or more
+      of the model's meshes to the vis animations it did not take (it takes one; a body spread over several
+      loses the rest without a word)."""
     notes = []
     anims, meshes = info["animations"], info["meshes"]
     # the animation the converter takes for the finished look: "idle" itself, else the first name (in its order,
@@ -222,11 +223,24 @@ def look_notes(lists, old, info):
         total = sum(v.get("verts", 0) for v in meshes.values())
         left = sum(v.get("verts", 0) for m, v in meshes.items() if m.lower() not in idle_hides or m.lower() in kept)
         if lost and left >= 0.25 * total:  # under a quarter the converter exports everything and says so itself
-            notes.append(f"the default look ({' + '.join([idle] + look)}) leaves out {len(lost)} of {len(meshes)} meshes that "
-                         "other vis animations of the model show: "
-                         + ua_select.show_names(f"{m} ({shown_by[m.lower()][0]})" for m in lost[:12])
-                         + (f" and {len(lost) - 12} more" if len(lost) > 12 else "")
-                         + '; name the look with "show" or "vis" if they belong to it')
+            def listed(names):
+                names = list(names)
+                return ua_select.show_names(f"{m} ({shown_by[m.lower()][0]})" for m in names[:12]) \
+                    + (f" and {len(names) - 12} more" if len(names) > 12 else "")
+
+            # an animation called plain "vis" is no vis_<name>: the default look never reads it, and what only it
+            # shows is gone without a word (Daemons fiend: 4 of 9 meshes)
+            plain = [n for n in vis_like if n not in vis_anims]
+            unread = [m for m in lost if all(a in plain for a in shown_by[m.lower()])]
+            if unread:
+                notes.append(f"the default look ({' + '.join([idle] + look)}) leaves out {len(unread)} of {len(meshes)} meshes that "
+                             f"only the animation {' / '.join(repr(n) for n in plain)} shows, which the default look does not read "
+                             f"(it reads vis_<name> animations): {listed(unread)}; name the look with \"show\", \"hide\" or \"vis\"")
+            # the options of other vis_* animations are left out by design; said only when they are a third of the model
+            others = [m for m in lost if m not in unread]
+            if 3 * len(others) >= len(meshes):
+                notes.append(f"the default look ({' + '.join([idle] + look)}) leaves out {len(others)} of {len(meshes)} meshes that "
+                             f"other vis animations of the model show: {listed(others)}; name the look with \"show\" or \"vis\" if they belong to it")
     return notes
 
 

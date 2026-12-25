@@ -955,6 +955,17 @@ def test_batch4_tools(tmp, survey, repo, root, black_repo):
     n = draft_art.look_notes({}, {}, li)
     check("draft_art: a default look that drops meshes another vis animation shows is reported (an animation called plain vis counts)",
           len(n) == 1 and "leaves out 2 of 5 meshes" in n[0] and "claw (vis)" in n[0] and "hair (vis)" in n[0] and "marker" not in n[0], n)
+    check("draft_art: and says that the default look does not read an animation called vis", "only the animation 'vis' shows" in n[0], n)
+    opt = os.path.join(tmp, "Options.whm")
+    write_whm(opt, {"Body": tri, "a": tri, "b": tri, "c": tri, "d": tri, "e": tri},
+              {"idle": {"a": 0.0, "b": 0.0, "c": 0.0}, "vis_a": {"a": 1.0}, "vis_b": {"b": 1.0}, "vis_c": {"c": 1.0}})
+    oi = whm_info.read(opt)
+    n = draft_art.look_notes({}, {}, oi)
+    check("draft_art: the options the default look did not take are reported when they are a third of the meshes",
+          len(n) == 1 and "leaves out 2 of 6 meshes that other vis animations" in n[0] and "b (vis_b)" in n[0], n)
+    write_whm(opt, {"Body": tri, "a": tri, "b": tri, "c": tri, "d": tri, "e": tri, "f": tri},
+              {"idle": {"a": 0.0, "b": 0.0}, "vis_a": {"a": 1.0}, "vis_b": {"b": 1.0}})
+    check("draft_art: one option of seven meshes left out is no report", draft_art.look_notes({}, {}, whm_info.read(opt)) == [])
     check("draft_art: nothing to say about a show list of visible meshes, or an entry that hides nothing",
           draft_art.look_notes({"show": ["Body"]}, {}, li) == [] and draft_art.look_notes({"hide": []}, {}, li) == [])
 
