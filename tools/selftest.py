@@ -7,7 +7,9 @@ Covers ua_select.py (name lists, shadow copies, "export everything" warnings, cl
 model file written here), draft_art.py (job files, derived clips, extra keys, name checks), pack_convert.sh
 (stamps, job files, warning counts, dry run; with a stand-in converter), glb2tyrm.py and pack_models.py (on a GLB
 written here; needs numpy), pack_audio.py --list and its file kinds (plus the real decoder on made-up silence when
-vgmstream-cli and ffmpeg are there) and pack_check.py. Exit code 1 when a check fails.
+vgmstream-cli and ffmpeg are there), pack_check.py, glb_black.py (on GLBs written here) and the converter's bake
+(ua_bake.py, in Blender on a made-up scene when /usr/bin/blender is there; BLENDER_TEST names another Blender,
+NO_BLENDER_TEST=1 leaves it out). Exit code 1 when a check fails.
 """
 import gzip
 import json
@@ -711,6 +713,217 @@ def test_check(tmp, repo, root):
     check("pack_check: summary line", "SUMMARY tst: unit models without key 3" in out, out[-300:])
 
 
+# ---------------------------------------------------------------- glb_black + the bake (ua_bake.py)
+def write_tex_glb(path, parts, pictures):
+    """parts: [(mesh, material, [((x, y, z), (u, v)) * 3 per triangle])]; pictures: {material: (rgba rows or None,
+    alpha mode)}: a GLB with one node per part and the pictures embedded as PNG."""
+    import io
+    from PIL import Image
+    buf = b""
+    views, accs, nodes, meshes, mats, texs, imgs = [], [], [], [], [], [], []
+
+    def view(raw):
+        nonlocal buf
+        views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)})
+        buf += raw + b"\0" * (-len(raw) % 4)
+        return len(views) - 1
+
+    index = {}
+    for name, (rows, mode) in pictures.items():
+        mat = {"name": name, "pbrMetallicRoughness": {}, "alphaMode": mode}
+        if rows is not None:
+            im = Image.new("RGBA", (len(rows[0]), len(rows)))
+            im.putdata([px for row in rows for px in row])
+            b = io.BytesIO()
+            im.save(b, "PNG")
+            imgs.append({"bufferView": view(b.getvalue()), "mimeType": "image/png"})
+            texs.append({"source": len(imgs) - 1})
+            mat["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(texs) - 1}
+        else:
+            mat["pbrMetallicRoughness"]["baseColorFactor"] = [0.0, 0.0, 0.0, 1.0]
+        index[name] = len(mats)
+        mats.append(mat)
+    for mesh, material, tris in parts:
+        pos = b"".join(struct.pack("<3f", *p) for p, _uv in tris)
+        uv = b"".join(struct.pack("<2f", *t) for _p, t in tris)
+        accs.append({"bufferView": view(pos), "componentType": 5126, "count": len(tris), "type": "VEC3"})
+        accs.append({"bufferView": view(uv), "componentType": 5126, "count": len(tris), "type": "VEC2"})
+        meshes.append({"name": mesh, "primitives": [{"attributes": {"POSITION": len(accs) - 2, "TEXCOORD_0": len(accs) - 1},
+                                                     "material": index[material]}]})
+        nodes.append({"name": mesh, "mesh": len(meshes) - 1})
+    js = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes,
+          "meshes": meshes, "materials": mats, "textures": texs, "images": imgs, "accessors": accs,
+          "bufferViews": views, "buffers": [{"byteLength": len(buf)}]}
+    j = json.dumps(js).encode()
+    j += b" " * (-len(j) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(buf)))
+        f.write(struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + buf)
+
+
+def square(x, size, u0, v0, u1, v1):
+    """Two triangles: a square of the given side on the model, over the given rectangle of the picture."""
+    a, b, c, d = ((x, 0, 0), (u0, v0)), ((x + size, 0, 0), (u1, v0)), ((x + size, size, 0), (u1, v1)), ((x, size, 0), (u0, v1))
+    return [a, b, c, a, c, d]
+
+
+def test_glb_black(tmp):
+    try:
+        import numpy  # noqa: F401
+        import PIL  # noqa: F401
+    except ImportError:
+        print("skip the glb_black checks (no numpy or Pillow in this python)")
+        return
+    import glb_black
+    grey, black, clear = (120, 110, 100, 255), (0, 0, 0, 255), (0, 0, 0, 0)
+    # a picture whose left half is painted and whose right half was never written
+    half = [[grey] * 8 + [black] * 8 for _ in range(16)]
+    dark = [[(9, 8, 7, 255)] * 16 for _ in range(16)]          # dark art, not black
+    cut = [[grey] * 8 + [clear] * 8 for _ in range(16)]
+    pics = {"hull": (half, "OPAQUE"), "armour": (dark, "OPAQUE"), "glass": (cut, "MASK"), "bare": (None, "OPAQUE"),
+            "spare": (half, "OPAQUE")}
+    good = [("body", "hull", square(0, 4, 0.05, 0.05, 0.45, 0.95)), ("plate", "armour", square(5, 4, 0.1, 0.1, 0.9, 0.9)),
+            ("pane", "glass", square(10, 2, 0.0, 0.0, 1.0, 1.0)), ("rivet", "hull", square(13, 0.2, 0.6, 0.1, 0.9, 0.9))]
+    path = os.path.join(tmp, "black_good.glb")
+    write_tex_glb(path, good, pics)
+    m = glb_black.measure(path)
+    check("glb_black: a picture half black where no triangle looks, dark art, a cut-out and a small black detail are not flagged",
+          m["findings"] == [], m["findings"])
+    row = {r["material"]: r for r in m["materials"]}
+    check("glb_black: the unwritten half of the picture counts for nothing; the detail is measured",
+          row["hull"]["picture"]["black"] == 0.5 and 0 < row["hull"]["of_model"] < 0.01, row["hull"])
+    check("glb_black: a material no exported mesh uses is not listed", "spare" not in row, list(row))
+    check("glb_black: texels a cut-out does not draw are skipped", row["glass"]["black"] == 0.0, row["glass"])
+    # the three ways a model is black
+    path = os.path.join(tmp, "black_bad.glb")
+    write_tex_glb(path, [("body", "hull", square(0, 4, 0.05, 0.05, 0.45, 0.95)),
+                         ("arm", "hull", square(5, 2, 0.55, 0.1, 0.95, 0.9)),
+                         ("far", "hull", square(8, 2, -0.45, 0.1, -0.05, 0.9)),
+                         ("near", "hull", square(11, 2, 1.05, 0.1, 1.45, 0.9))], pics)
+    m = glb_black.measure(path)
+    rules = {(f["rule"], tuple(f["meshes"])) for f in m["findings"]}
+    check("glb_black: a whole mesh on unwritten texels is flagged by name", ("part", ("arm", "far")) in rules, rules)
+    check("glb_black: triangles outside the 0..1 square that sample black are flagged (near is painted: not black)",
+          not any(r == "tile" for r, _m in rules), rules)
+    write_tex_glb(path, [("body", "hull", square(0, 4, 0.05, 0.05, 0.45, 0.95)),
+                         ("far", "hull", square(8, 3, -0.45, 0.1, 0.25, 0.9))], pics)
+    m = glb_black.measure(path)
+    check("glb_black: a mesh that is black only where it leaves the picture's square: rule tile",
+          [f["rule"] for f in m["findings"]] == ["tile"] and abs(m["findings"][0]["black"] - 1.0) < 1e-6, m["findings"])
+    write_tex_glb(path, [("body", "hull", square(0, 4, 0.05, 0.05, 0.45, 0.95)),
+                         ("slab", "bare", square(5, 4, 0, 0, 1, 1))], pics)
+    m = glb_black.measure(path)
+    check("glb_black: a material without a picture and with a black colour is flagged", {f["material"] for f in m["findings"]} == {"bare"}, m["findings"])
+    write_tex_glb(path, [("skin", "hull", square(0, 4, 0.2, 0.05, 0.9, 0.95))], pics)
+    m = glb_black.measure(path)
+    check("glb_black: most of a material's surface black: rule material", [f["rule"] for f in m["findings"]] == ["material"], m["findings"])
+    # the command line, on a pack folder: models dropped from sources.json and _allparts files are left out
+    repo = os.path.join(tmp, "dow4-black")
+    os.makedirs(os.path.join(repo, "out", "glb"))
+    os.makedirs(os.path.join(repo, "pack"))
+    json.dump({"models": {"tank": {}, "hut": {}}}, open(os.path.join(repo, "pack", "sources.json"), "w"))
+    for name in ("tank", "tank_allparts", "gone"):
+        shutil.copy(path, os.path.join(repo, "out", "glb", name + ".glb"))
+    shutil.copy(os.path.join(tmp, "black_good.glb"), os.path.join(repo, "out", "glb", "hut.glb"))
+    rc, out = run([sys.executable, os.path.join(HERE, "glb_black.py"), repo, "--names"])
+    check("glb_black --names: only the flagged models of sources.json", rc == 0 and out.split() == ["tank"], out)
+    rc, out = run([sys.executable, os.path.join(HERE, "glb_black.py"), repo])
+    check("glb_black: says which GLBs it left out and counts the rest", "no longer in pack/sources.json: gone" in out and "2 models, flagged 1: tank" in out, out)
+    rc, out = run([sys.executable, os.path.join(HERE, "glb_black.py"), repo, "--json"])
+    data = json.loads(out)
+    check("glb_black --json: one object, the same answer", list(data.values())[0]["flagged"] == ["tank"], out[:200])
+    return repo
+
+
+def blender_for_tests():
+    for b in (os.environ.get("BLENDER_TEST"), "/usr/bin/blender"):
+        if b and os.path.isfile(b) and os.access(b, os.X_OK):
+            return b
+    return None
+
+
+def test_bake_blender(tmp):
+    """The converter's bake on a made-up scene, in Blender (tools/bake_selftest.py says what is in it)."""
+    blender = blender_for_tests()
+    try:
+        import numpy as np
+        import PIL  # noqa: F401
+    except ImportError:
+        blender = None
+    if not blender or os.environ.get("NO_BLENDER_TEST"):
+        print("skip the bake checks in Blender (no /usr/bin/blender, numpy or Pillow; or NO_BLENDER_TEST is set)")
+        return
+    import glb_black
+    out_dir = os.path.join(tmp, "bake")
+    os.makedirs(out_dir)
+    res = {}
+    for mode in ("old", "new", "old-each", "each", "glue"):
+        r = subprocess.run(["env", "-i", "HOME=" + os.environ.get("HOME", "/tmp"), "PATH=/usr/bin:/bin", blender, "-b",
+                            "--factory-startup", "--python", os.path.join(HERE, "bake_selftest.py"), "--", mode, out_dir],
+                           capture_output=True, text=True)
+        line = next((l for l in r.stdout.splitlines() if l.startswith("BAKE_SELFTEST ")), None)
+        if line is None:
+            check(f"bake in Blender ({mode}): ran", False, (r.stdout + r.stderr)[-600:])
+            return
+        res[mode] = json.loads(line.split(" ", 1)[1])
+        res[mode]["measure"] = glb_black.measure(res[mode]["glb"])
+    old, new = res["old"]["rows"], res["new"]["rows"]
+    check("bake before: faces one tile over, at negative u, and two tiles up on a second material bake black",
+          old["tile_1_0/one"]["black"] == 1.0 and old["mirror_b/one"]["black"] == 1.0 and old["two_mats/two"]["black"] == 1.0, old)
+    check("bake before: the part of a face beyond the picture's edge bakes black", 0.5 < old["crossing/one"]["black"] < 0.75, old["crossing/one"])
+    check("bake before: a visible mesh is black where faded meshes share its texels", old["in_tile/one"]["black"] > 0.4, old["in_tile/one"])
+    check("bake before: one mesh without faces fails the whole bake",
+          res["old"]["failure_with_faceless_mesh"]["baked"] == 0 and "No faces found" in res["old"]["failure_with_faceless_mesh"]["warnings"][0],
+          res["old"]["failure_with_faceless_mesh"])
+    check("bake before: the old check (98 % of the picture) said nothing about the material that is 73 % black on the model",
+          not any(" one " in w for w in res["old"]["warnings"]), res["old"]["warnings"])
+    found = {(f["rule"], f["material"]) for f in res["old"]["measure"]["findings"]}
+    check("glb_black on the old result: flags all three materials", {m for _r, m in found} == {"one", "two", "none"} and ("tile", "two") in found, found)
+    for mode in ("new", "glue"):
+        rows = res[mode]["rows"]
+        ref = rows["plain/plain"]["error"]
+        check(f"bake now ({mode}): nothing the model shows is black",
+              all(v["black"] in (0.0, None) for v in rows.values()), rows)
+        check(f"bake now ({mode}): every face gets the texel its coordinates name, as close as the unrepaired path gets",
+              all(v["error"] is None or v["error"] <= ref + 1.5 for v in rows.values()), rows)
+        check(f"bake now ({mode}): says what it treated", res[mode]["faceless"] == ["no_faces"] and set(res[mode]["tiles"]) == {"one", "two"}
+              and [n for n, _a in res[mode]["unfaded"]] == ["aa_faded", "zz_faded"], res[mode])
+        check(f"bake now ({mode}): the material without a picture is a flat colour with a warning, nothing else warned",
+              list(res[mode]["flat"]) == ["none"] and len(res[mode]["warnings"]) == 1 and "no source picture for none" in res[mode]["warnings"][0], res[mode]["warnings"])
+        check(f"bake now ({mode}): the finished file passes glb_black", res[mode]["measure"]["findings"] == [] and res[mode]["bake_findings"] == [],
+              res[mode]["measure"]["findings"])
+    check("bake now: the team colour's primary reaches the flat material (the converter's own lines)",
+          all(abs(a - b) < 0.01 for a, b in zip(res["glue"]["flat"]["none"], (0.0331, 0.1329, 0.3185))), res["glue"]["flat"])
+    check("bake now: a material inside its picture with no faded mesh bakes to the same picture as before (--bake all)",
+          res["old"]["plain_digest"] == res["new"]["plain_digest"] == res["glue"]["plain_digest"], (res["old"]["plain_digest"], res["new"]["plain_digest"]))
+    check("bake now: and the same with one bake per material", res["old-each"]["plain_digest"] == res["each"]["plain_digest"])
+    each = res["each"]["rows"]
+    check("bake now, one bake per material: the first material is right",
+          all(v["black"] == 0.0 for k, v in each.items() if k.endswith("/one")), each)
+
+    # a face that the mesh bake wrote before and the whole-tile bake writes now: the same colours in both files
+    def sampled(mode, mesh, material):
+        js, binc = glb_black.read_glb(res[mode]["glb"])
+        for node in js["nodes"]:
+            if node.get("name") != mesh or "mesh" not in node:
+                continue
+            for prim in js["meshes"][node["mesh"]]["primitives"]:
+                mat = js["materials"][prim["material"]]
+                if mat["name"] != material:
+                    continue
+                idx = glb_black.accessor(js, binc, prim["indices"]).ravel().astype(int).reshape(-1, 3)
+                uv = glb_black.accessor(js, binc, prim["attributes"]["TEXCOORD_0"]).astype(float)[idx]
+                pic = glb_black._picture(js, binc, js["textures"][mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"], {})
+                pts = np.einsum("sk,nkc->nsc", glb_black.BARY, uv).reshape(-1, 2)
+                h, w = pic.shape[:2]
+                return pic[np.minimum((np.mod(pts[:, 1], 1) * h).astype(int), h - 1), np.minimum((np.mod(pts[:, 0], 1) * w).astype(int), w - 1)][:, :3].astype(int)
+        return None
+
+    a, b = sampled("old", "two_mats", "one"), sampled("new", "two_mats", "one")
+    check("bake now: a face baked through the whole tile has the colours the mesh bake gave it",
+          a is not None and b is not None and int(np.abs(a - b).max()) <= 1, None if a is None or b is None else int(np.abs(a - b).max()))
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -726,6 +939,8 @@ def main():
         test_models(tmp, repo, glb, convert_out)
         root = test_audio(tmp, repo)
         test_check(tmp, repo, root)
+        test_glb_black(tmp)
+        test_bake_blender(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))
