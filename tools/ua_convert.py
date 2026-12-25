@@ -23,6 +23,7 @@ import json
 import pathlib
 import sys
 import time
+import types
 
 import addon_utils
 import bpy
@@ -62,6 +63,83 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 addon_utils.enable('bl_ext.user_default.blender_dow', default_set=True)
 scene = bpy.context.scene
 t0 = time.time()
+
+
+# ---- cameras an animation moves but the model lacks ------------------------
+# blender_dow's animation reader looks each camera of a clip up by name and keys it without checking that it found
+# one. A model's own clips name its own cameras, but a clip borrowed through --xref names the lender's: the Space
+# Marine force commander's sync_kill_7 moves "killcam_1", and a model that borrows it and has no camera of its own
+# died with "'NoneType' object has no attribute 'animation_data'". While a clip loads, a camera that is not there is
+# answered with a stand-in that takes the keys and keeps none, and the slot the reader made for it in the clip is
+# removed again; the clip keeps its bone and mesh tracks. A clip whose cameras all exist loads exactly as before.
+class AbsentCamera:
+    """Stands in for a camera object the model does not have."""
+
+    def __init__(self, name):
+        self.name = name
+        self.animation_data = None
+        self.location = (0.0, 0.0, 0.0)
+
+    def animation_data_create(self):
+        self.animation_data = types.SimpleNamespace(action=None, action_slot=None)
+
+    @property
+    def rotation_quaternion(self):
+        import mathutils
+        return mathutils.Quaternion()
+
+    @rotation_quaternion.setter
+    def rotation_quaternion(self, value):
+        pass
+
+    def keyframe_insert(self, *args, **kwargs):
+        return False
+
+
+class CameraGuard(dict):
+    """The loader's camera table while one clip loads: a name it does not hold gets a stand-in."""
+
+    def __init__(self, own):
+        super().__init__(own)
+        self.absent = []
+
+    def get(self, name, default=None):
+        cam = dict.get(self, name)
+        if cam is None:
+            cam = AbsentCamera(name)
+            self.absent.append(cam)
+        return cam
+
+
+camera_skips = []  # (clip, camera) for every camera track that was dropped
+
+
+def guard_cameras(loader_class):
+    read = loader_class.CH_FOLDANIM
+
+    def CH_FOLDANIM(self, reader):
+        own = self.created_cameras
+        guard = self.created_cameras = CameraGuard(own)
+        try:
+            read(self, reader)
+        finally:
+            self.created_cameras = own
+            for cam in guard.absent:
+                data = cam.animation_data
+                action = getattr(data, 'action', None)
+                try:
+                    action.slots.remove(data.action_slot)
+                except Exception:  # an empty slot left in the clip is harmless: nothing is keyed on it
+                    pass
+                camera_skips.append((getattr(action, 'name', '?'), cam.name))
+
+    loader_class.CH_FOLDANIM = CH_FOLDANIM
+
+
+guard_cameras(importer.WhmLoader)
+
+
+# ---- load the model ---------------------------------------------------------
 
 def load_model(strict):
     with whm_path.open('rb') as f:
@@ -121,6 +199,10 @@ xref_loaded = load_xrefs(loader, opts['--xref']) if opts.get('--xref') else []
 messages = strict_note + [f'{lvl}: {msg}' for lvl, msg in loader.messages]
 if opts.get('--xref'):
     messages.append(f'NOTE: {len(xref_loaded)} XREF animations loaded from other models')
+if camera_skips:
+    warn('clips that move a camera this model does not have (the camera track is skipped, the clip keeps its bone '
+         'tracks): ' + ', '.join(f'{clip} ({cam})' for clip, cam in camera_skips[:12])
+         + (f' and {len(camera_skips) - 12} more' if len(camera_skips) > 12 else ''))
 
 arm = loader.armature_obj
 arm.hide_set(False)

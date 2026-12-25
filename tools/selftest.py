@@ -6,7 +6,8 @@
 Covers ua_select.py (name lists, shadow copies, "export everything" warnings, clip lists), whm_info.py (on a
 model file written here), draft_art.py (job files, derived clips, extra keys, name checks), pack_convert.sh
 (stamps, job files, warning counts, dry run; with a stand-in converter), glb2tyrm.py and pack_models.py (on a GLB
-written here; needs numpy), pack_audio.py --list and pack_check.py. Exit code 1 when a check fails.
+written here; needs numpy), pack_audio.py --list and its file kinds (plus the real decoder on made-up silence when
+vgmstream-cli and ffmpeg are there) and pack_check.py. Exit code 1 when a check fails.
 """
 import gzip
 import json
@@ -54,8 +55,9 @@ def lstr(s):
     return struct.pack("<i", len(b)) + b
 
 
-def write_whm(path, meshes, anims, elsewhere=()):
-    """meshes: {name: [(x, up, z), ...]}; anims: {name: {mesh: visible value}}; elsewhere: [(mesh, other file)]."""
+def write_whm(path, meshes, anims, elsewhere=(), cameras=(), anim_cameras=None):
+    """meshes: {name: [(x, up, z), ...]}; anims: {name: {mesh: visible value}}; elsewhere: [(mesh, other file)];
+    cameras: the model's own camera names; anim_cameras: {animation: [camera names it moves]}."""
     msgr = b""
     for name, verts in meshes.items():
         body = b"\0" * 13 + struct.pack("<i", 0) + struct.pack("<ii", len(verts), 2)
@@ -73,7 +75,14 @@ def write_whm(path, meshes, anims, elsewhere=()):
         body = struct.pack("<if", 30, 1.0) + struct.pack("<i", 0) + struct.pack("<i", len(vis))
         for mesh, value in vis.items():
             body += lstr(mesh) + struct.pack("<i", 2) + b"\0" * 8 + struct.pack("<i", 1) + b"\0" * 4 + struct.pack("<f", value)
+        if anim_cameras is not None:
+            moved = anim_cameras.get(name, [])
+            body += struct.pack("<i", len(moved))
+            for cam in moved:
+                body += lstr(cam) + struct.pack("<i", 1) + b"\0" * 16 + struct.pack("<i", 2) + b"\0" * 40
         rsgm += chunk(b"FOLD", b"ANIM", name, chunk(b"DATA", b"DATA", name, body, 2), 3)
+    if cameras:
+        rsgm += chunk(b"DATA", b"CAMS", "", struct.pack("<i", len(cameras)) + b"".join(lstr(c) + b"\0" * 52 for c in cameras))
     data = b"Relic Chunky\r\n\x1a\0" + struct.pack("<II", 1, 1)
     data += chunk(b"DATA", b"FBIF", "FileBurnInfo", b"\0" * 8) + chunk(b"FOLD", b"RSGM", "model", rsgm, 3)
     with open(path, "wb") as f:
@@ -291,6 +300,65 @@ def test_convert_sections():
     check("ua_convert: --clips a,b as before", left == ["idle", "die"] and not warns, (left, warns))
 
 
+def test_camera_guard():
+    """ua_convert.py's guard around the animation reader, with a stand-in reader that does what blender_dow's does:
+    looks the camera up, makes a slot for it, assigns the clip and keys it, without checking for None."""
+    class Slots(list):
+        def new(self, id_type, name):
+            self.append(types.SimpleNamespace(name_display=name))
+            return self[-1]
+
+    class Cam:
+        def __init__(self):
+            self.animation_data = None
+            self.keys = 0
+
+        def animation_data_create(self):
+            self.animation_data = types.SimpleNamespace(action=None, action_slot=None)
+
+        def keyframe_insert(self, data_path, frame):
+            self.keys += 1
+
+    class Loader:
+        def __init__(self):
+            self.created_cameras = {"own": Cam()}
+            self.actions = {}
+
+        def CH_FOLDANIM(self, reader):
+            action = self.actions[reader["name"]] = types.SimpleNamespace(name=reader["name"], slots=Slots())
+            for name in reader["cams"]:
+                cam = self.created_cameras.get(name)
+                slot = action.slots.new(id_type="OBJECT", name=name)
+                if cam.animation_data is None:  # the line that raised AttributeError on None
+                    cam.animation_data_create()
+                cam.animation_data.action = action
+                cam.animation_data.action_slot = slot
+                cam.location = (1, 2, 3)
+                cam.keyframe_insert(data_path="location", frame=0)
+            if reader.get("boom"):
+                raise ValueError("boom")
+
+    env = {"importer": types.SimpleNamespace(WhmLoader=Loader), "types": types}
+    exec(section("cameras an animation moves"), env)
+    ld = Loader()
+    own = ld.created_cameras
+    ld.CH_FOLDANIM({"name": "idle", "cams": ["own"]})
+    check("ua_convert cameras: a clip whose camera exists is keyed as before, nothing reported",
+          own["own"].keys == 1 and env["camera_skips"] == [] and [s.name_display for s in ld.actions["idle"].slots] == ["own"])
+    ld.CH_FOLDANIM({"name": "sync_kill_7", "cams": ["killcam_1", "own"]})
+    check("ua_convert cameras: a camera the model lacks is skipped, not a crash",
+          env["camera_skips"] == [("sync_kill_7", "killcam_1")] and own["own"].keys == 2, env["camera_skips"])
+    check("ua_convert cameras: its slot is taken out of the clip again",
+          [s.name_display for s in ld.actions["sync_kill_7"].slots] == ["own"], ld.actions["sync_kill_7"].slots)
+    check("ua_convert cameras: the loader's own camera table is back afterwards", ld.created_cameras is own and list(own) == ["own"])
+    try:
+        ld.CH_FOLDANIM({"name": "bad", "cams": [], "boom": True})
+        raised = False
+    except ValueError:
+        raised = True
+    check("ua_convert cameras: another error of the reader still comes through", raised and ld.created_cameras is own)
+
+
 # ---------------------------------------------------------------- whm_info
 def test_whm(tmp):
     path = os.path.join(tmp, "Thing.whm")
@@ -311,6 +379,16 @@ def test_whm(tmp):
     check("whm_info.py --json", rc == 0 and json.loads(out)["height"] == 10.0, out[:200])
     rc, out = run([sys.executable, os.path.join(HERE, "whm_info.py"), path])
     check("whm_info.py table", rc == 0 and "'the r leg'" in out and "vis_banner" in out, out[:300])
+    check("whm_info: a model without cameras", info["cameras"] == [] and info["animations"]["idle"]["cameras"] == [], info["cameras"])
+    lender = os.path.join(tmp, "Lender.whm")
+    write_whm(lender, {"Body": [(0, 0, 0), (1, 2, 0), (0, 2, 1)]}, {"idle": {}, "sync_kill_7": {"Body": 1.0}, "die": {}},
+              cameras=["killcam_1", "wargear cam"], anim_cameras={"sync_kill_7": ["killcam_1"]})
+    li = whm_info.read(lender)
+    check("whm_info: the model's cameras and the cameras each animation moves",
+          li["cameras"] == ["killcam_1", "wargear cam"] and li["animations"]["sync_kill_7"]["cameras"] == ["killcam_1"]
+          and li["animations"]["die"]["cameras"] == [] and not li["errors"] and len(li["animations"]) == 3, li)
+    rc, out = run([sys.executable, os.path.join(HERE, "whm_info.py"), lender])
+    check("whm_info.py table names them", "2 cameras" in out and "moves cameras ['killcam_1']" in out, out[:400])
     return path
 
 
@@ -508,7 +586,57 @@ def test_audio(tmp, repo):
     check("pack_audio --list: other sets of the pack's own race", lines.get("other sets there", "").split() == ["nobz"], out)
     import pack_audio
     check("pack_audio: output folder of a cross-race set", pack_audio.folder("chaos_marines/brass_scorpion") == "chaos_marines__brass_scorpion")
+    test_audio_kinds(tmp, pack_audio)
     return root
+
+
+def fda_bytes(bare, channels=2, rate=22050, frames=8):
+    """A made-up speech file in the layout of the real ones: silence, with or without the FileBurnInfo chunk."""
+    info = chunk(b"DATA", b"INFO", "", struct.pack("<7i", channels, 16, 2048, rate, 0, -1, 0))
+    sound = b"\0" * (256 * channels * frames)
+    fold = chunk(b"FOLD", b"FDA ", "", info + chunk(b"DATA", b"DATA", "", struct.pack("<I", len(sound)) + sound))
+    burn = b"" if bare else chunk(b"DATA", b"FBIF", "FileBurnInfo\0", b"\0" * 47)
+    return b"Relic Chunky\r\n\x1a\0" + struct.pack("<II", 1, 1) + burn + fold
+
+
+def test_audio_kinds(tmp, pack_audio):
+    d = os.path.join(tmp, "fda")
+    os.makedirs(d)
+    files = {"Burned1.fda": fda_bytes(False), "Bare1.fda": fda_bytes(True), "Wave1.fda": b"RIFF\x24\0\0\0WAVEfmt ",
+             "Aiff1.fda": b"FORM\0\0\0\x10AIFF", "Ogg1.fda": b"OggS\0\x02", "Junk1.fda": b"hello, not a sound"}
+    for name, data in files.items():
+        open(os.path.join(d, name), "wb").write(data)
+    kinds = {n: pack_audio.kind(os.path.join(d, n)) for n in files}
+    check("pack_audio: a file with FileBurnInfo is what the decoder expects", kinds["Burned1.fda"][0] == "fda", kinds)
+    check("pack_audio: a file without FileBurnInfo is told apart, with where its sound folder starts", kinds["Bare1.fda"] == ("fda-bare", 24), kinds)
+    check("pack_audio: WAV, AIFF and Ogg under the .fda name go to ffmpeg", all(kinds[n][0] == "plain" for n in ("Wave1.fda", "Aiff1.fda", "Ogg1.fda")), kinds)
+    check("pack_audio: anything else is unknown and shows its first bytes", kinds["Junk1.fda"][0] == "unknown" and "hello" in kinds["Junk1.fda"][1], kinds)
+    fixed = os.path.join(d, "Fixed1.fda")
+    pack_audio.with_burn_info(os.path.join(d, "Bare1.fda"), 24, fixed)
+    data = open(fixed, "rb").read()
+    check("pack_audio: the copy for the decoder = header, empty FileBurnInfo, the same sound folder",
+          pack_audio.kind(fixed)[0] == "fda" and data[24:32] == b"DATAFBIF" and data[24 + 33:] == files["Bare1.fda"][24:]
+          and data[:24] == files["Bare1.fda"][:24], data[:80])
+    # with the real decoder, when it is built here: made-up silence only, never a game file
+    if not (os.path.isfile(pack_audio.VGM) and os.access(pack_audio.VGM, os.X_OK) and shutil.which("ffmpeg")):
+        print("skip the decoder checks of pack_audio (no vgmstream-cli at VGM, or no ffmpeg)")
+        return
+    rc_bare, _ = run([pack_audio.VGM, "-m", os.path.join(d, "Bare1.fda")])
+    rc_fixed, out = run([pack_audio.VGM, "-m", fixed])
+    check("pack_audio + vgmstream: it refuses the file without FileBurnInfo and opens the copy", rc_bare != 0 and rc_fixed == 0 and "Relic" in out, (rc_bare, rc_fixed, out[-200:]))
+    wav = os.path.join(d, "Plain1.fda")
+    import wave
+    w = wave.open(wav, "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(22050)
+    w.writeframes(b"\0\0" * 4000)
+    w.close()
+    res = {n: pack_audio.convert(os.path.join(d, "out"), ("v", "ev", n.lower()[:-4]), os.path.join(d, n))
+           for n in ("Burned1.fda", "Bare1.fda", "Plain1.fda", "Junk1.fda")}
+    check("pack_audio + vgmstream + ffmpeg: both chunk layouts and a plain WAV come out as .ogg",
+          all(res[n][1] and open(res[n][1], "rb").read(4) == b"OggS" for n in ("Burned1.fda", "Bare1.fda", "Plain1.fda")), res)
+    check("pack_audio: a failure says what the file is", res["Junk1.fda"][1] is None and res["Junk1.fda"][2].endswith("]") and "[unknown" in res["Junk1.fda"][2], res["Junk1.fda"])
 
 
 # ---------------------------------------------------------------- pack_check
@@ -537,6 +665,13 @@ def test_check(tmp, repo, root):
               open(os.path.join(repo, "pack", "mapping.json"), "w"))
     json.dump({"prefixes": {"unit_tst_boyz": "Boyz", "abi_tst_boyz_yell": "Yell", "bdg_tst_rok": "Rok"}},
               open(os.path.join(repo, "pack", "names.json"), "w"))
+    json.dump({"units": [{"id": "unit_tst_boss", "donor": "unit_ork_boss", "hp": 1.5, "armor": 2, "invuln": 0.3, "melee": True, "tag": "Monster"},
+                         {"id": "unit_tst_bad", "donor": "unit_ork_bad", "armor": 11, "ap": 1.5, "invuln": 2, "melee": "yes", "tag": "Gargantuan"},
+                         {"id": "unit_ork_wrong", "donor": "unit_ork_x"}],
+               "stats": {"unit_ork_boy": {"squad": 2, "hp": 0.5, "concealed": 30, "aoc": 0, "ap": -1, "tag": "lightinfantry"},
+                         "unit_ork_kopta": {"damage": 0, "aoc": 9, "concealed": -5, "dmg": 2, "_note": "comment"}},
+               "buildings": {"hp": 1.2, "cost": "cheap"}},
+              open(os.path.join(repo, "pack", "units.json"), "w"))
     rc, out = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
                   {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
 
@@ -561,6 +696,18 @@ def test_check(tmp, repo, root):
     check("pack_check: a commander card that is no model is", "unit_tst_boss: card 'saint'" in out2, out2)
     check("pack_check: voice sets not found", part("4.")[:1] == ["tau/krootox"], part("4."))
     check("pack_check: name prefixes without a twin (ability prefixes count)", part("5.") == ["bdg_tst_rok -> Rok"], part("5."))
+    six = part("6.")
+    want = ["unit_tst_bad: armor 11", "unit_tst_bad: ap 1.5", "unit_tst_bad: invuln 2", "unit_tst_bad: melee 'yes'", "unit_tst_bad: tag 'Gargantuan'",
+            "unit_ork_wrong: id must start with unit_tst_", "stats unit_ork_kopta: damage 0", "stats unit_ork_kopta: aoc 9",
+            "stats unit_ork_kopta: concealed -5", "stats unit_ork_kopta: unknown key 'dmg'", "buildings: cost 'cheap'"]
+    check("pack_check: units.json values out of range, of the wrong type, unknown keys and bad ids are listed",
+          all(any(l.startswith(w) for l in six) for w in want) and len(six) == len(want), six)
+    check("pack_check: good combat keys (armor/invuln/melee/tag, concealed/aoc 0/negative ap, tag in any case) pass",
+          not any(l.startswith("unit_tst_boss") or l.startswith("stats unit_ork_boy") for l in six), six)
+    import pack_check
+    check("pack_check.stat_problems: armor as a whole float is fine, a bool is no number",
+          pack_check.stat_problems("x", {"armor": 3.0}) == [] and len(pack_check.stat_problems("x", {"armor": True, "invuln": False})) == 2)
+    check("pack_check: summary counts units.json problems", f"units.json problems {len(want)}" in out, out[-300:])
     check("pack_check: summary line", "SUMMARY tst: unit models without key 3" in out, out[-300:])
 
 
@@ -570,6 +717,7 @@ def main():
         test_select()
         test_black()
         test_convert_sections()
+        test_camera_guard()
         whm = test_whm(tmp)
         survey, repo = test_draft(tmp, whm)
         glb = os.path.join(tmp, "synthetic.glb")

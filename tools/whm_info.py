@@ -12,9 +12,13 @@ As a module:
     info["meshes"]       { name: {"verts": n, "lo": [x, y, z], "hi": [x, y, z]} }     z is up, model units
                          a mesh kept in another model file is {"verts": 0, "file": "<that model>"}: its name
                          is known, its size is not
-    info["animations"]   { name: {"frames": n, "seconds": s, "bones": n, "moving": n, "vis": {mesh: value}} }
+    info["animations"]   { name: {"frames": n, "seconds": s, "bones": n, "moving": n, "vis": {mesh: value},
+                                  "cameras": [name, ...]} }
                          vis value 0 = the animation hides the mesh, otherwise it shows it; meshes an animation
-                         does not list keep whatever the idle animation gave them
+                         does not list keep whatever the idle animation gave them; cameras = the cameras the
+                         animation moves (sync-kill and death clips carry them)
+    info["cameras"]      [name, ...]   the cameras the model itself holds. An animation borrowed from another
+                         model (.whe XREF) may move a camera this model lacks: the converter skips that track
     info["errors"]       chunks that could not be read (the rest of the file is still listed)
     whm_info.height(info, names=None)     top minus bottom of the named meshes (all meshes when names is None)
     whm_info.find(info["meshes"], name)   the model's spelling of a mesh or animation name, else None
@@ -29,15 +33,17 @@ The shadow copies a converter may make (<mesh>_shadow) are not meshes of the fil
 An animation is a FOLD ANIM chunk named after it, holding a DATA DATA chunk: i32 frames, f32 seconds, i32 bone
 count, per bone (name, i32 n position keys * 16 bytes, i32 n rotation keys * 20 bytes, 1 byte), i32 mesh count,
 per mesh (name, i32 mode; mode 2 = visibility track: 8 bytes, i32 keys + 1, 4 bytes, f32 first value, keys *
-(f32 time, f32 value); mode 0 = texture track: 8 bytes, i32 keys * 8 bytes).
+(f32 time, f32 value); mode 0 = texture track: 8 bytes, i32 keys * 8 bytes); then, when that DATA DATA chunk is
+version 2 or later, i32 camera count, per camera (name, i32 n position keys * 16 bytes, i32 n rotation keys * 20
+bytes). The model's own cameras are a DATA CAMS chunk: i32 count, per camera (name, 13 floats).
 """
 import json
 import struct
 import sys
 
 
-def _chunks(data, start, end):
-    """Chunks between start and end: (kind, id, name, body start, body end)."""
+def _chunks(data, start, end, version=False):
+    """Chunks between start and end: (kind, id, name, body start, body end), plus the chunk version when asked."""
     p = start
     while p + 20 <= end:
         kind, cid = data[p:p + 4], data[p + 4:p + 8]
@@ -48,7 +54,7 @@ def _chunks(data, start, end):
         body = p + 20 + nlen
         if body + size > len(data):
             return
-        yield kind, cid, name, body, body + size
+        yield (kind, cid, name, body, body + size, _ver) if version else (kind, cid, name, body, body + size)
         p = body + size
 
 
@@ -95,8 +101,20 @@ def _mesh_list(data, body, info):
             info["meshes"][name] = {"verts": 0, "file": path.replace("\\", "/")}
 
 
+def _cameras(data, body):
+    q = body
+    count = struct.unpack_from("<i", data, q)[0]
+    q += 4
+    names = []
+    for _ in range(count):
+        name, q = _string(data, q)
+        q += 52
+        names.append(name)
+    return names
+
+
 def _anim(data, start, end):
-    for kind, cid, _name, body, _stop in _chunks(data, start, end):
+    for kind, cid, _name, body, stop, ver in _chunks(data, start, end, True):
         if kind != b"DATA" or cid != b"DATA":
             continue
         q = body
@@ -132,8 +150,20 @@ def _anim(data, start, end):
                 q += 4 + keys * 8
             else:
                 raise ValueError(f"mesh track mode {mode}")
-        return {"frames": frames, "seconds": round(seconds, 3), "bones": bones, "moving": moving, "vis": vis}
-    return {"frames": 0, "seconds": 0.0, "bones": 0, "moving": 0, "vis": {}}
+        cams = []
+        if ver >= 2 and q + 4 <= stop:
+            count = struct.unpack_from("<i", data, q)[0]
+            q += 4
+            for _ in range(count):
+                cam, q = _string(data, q)
+                kp = struct.unpack_from("<i", data, q)[0]
+                q += 4 + kp * 16
+                kr = struct.unpack_from("<i", data, q)[0]
+                q += 4 + kr * 20
+                cams.append(cam)
+        return {"frames": frames, "seconds": round(seconds, 3), "bones": bones, "moving": moving, "vis": vis,
+                "cameras": cams}
+    return {"frames": 0, "seconds": 0.0, "bones": 0, "moving": 0, "vis": {}, "cameras": []}
 
 
 def read(path):
@@ -142,7 +172,7 @@ def read(path):
     at = data.find(b"Relic Chunky")
     if at < 0:
         raise ValueError(f"{path}: not a Relic Chunky file")
-    info = {"meshes": {}, "animations": {}, "errors": []}
+    info = {"meshes": {}, "animations": {}, "cameras": [], "errors": []}
 
     def walk(start, end, parent=b""):
         for kind, cid, name, body, stop in _chunks(data, start, end):
@@ -150,6 +180,8 @@ def read(path):
                 if kind == b"DATA":
                     if cid == b"DATA" and parent == b"MSGR":
                         _mesh_list(data, body, info)
+                    elif cid == b"CAMS":
+                        info["cameras"] += _cameras(data, body)
                 elif cid == b"MSLC":
                     m, old = _mesh(data, body, stop), info["meshes"].get(name)
                     if old and old.get("verts") and m.get("verts"):  # two meshes of one name: one entry for both
@@ -204,6 +236,8 @@ def main():
     for name, m in info["meshes"].items():
         box = f"z {m['lo'][2]:.2f} .. {m['hi'][2]:.2f}" if m.get("verts") else ("in " + m["file"] if m.get("file") else "no vertices")
         print(f"  {name!r:40} {m.get('verts', 0):6} verts  {box}")
+    if info["cameras"]:
+        print(f"{len(info['cameras'])} cameras: {info['cameras']}")
     print(f"{len(info['animations'])} animations")
     for name, a in info["animations"].items():
         on = [m for m, v in a["vis"].items() if v]
@@ -211,6 +245,8 @@ def main():
         line = f"  {name!r:40} {a['frames']:4} frames {a['seconds']:6.2f} s  {a['moving']:3} moving bones"
         if name.lower().startswith("vis_") or not a["moving"]:
             line += f"  shows {on}" + (f" hides {off}" if off else "")
+        if a.get("cameras"):
+            line += f"  moves cameras {a['cameras']}"
         print(line)
     if shown is not None:
         print(f"shown meshes: height {info['shown']['height']}" +

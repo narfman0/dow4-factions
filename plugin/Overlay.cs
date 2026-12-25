@@ -72,7 +72,7 @@ namespace DoW4Factions
         static readonly List<IntPtr> Drop = new List<IntPtr>();
         static float _now, _nextScan;
         static int _seed = 12345;
-        static float _nextPhoto = -1f, _galleryPatience = -1f, _galleryDump;
+        static float _nextPhoto = -1f, _galleryDump;
         static int _photoN;
         static readonly Dictionary<string, int> Photographed = new Dictionary<string, int>();
         static readonly List<Vector3> RecentDeaths = new List<Vector3>();
@@ -186,7 +186,9 @@ namespace DoW4Factions
             var id = Ident(go, info);
             int slot = SlotOf(entity);
             Census(go, id, slot, entity);
-            var spec = Packs.ForSlot(slot)?.Map.For(id);
+            var pack = Packs.ForSlot(slot);
+            var spec = pack?.Map.For(id);
+            if (pack != null && id != null && SpawnTest.ShowcaseOn) SeenIds[pack.Id + "/" + id] = spec == null ? "" : spec.Name;
             if (spec == null)
             {
                 Rejected[ptr] = (entity, _now + 2f);
@@ -821,14 +823,40 @@ namespace DoW4Factions
             }
         }
 
+        static readonly HashSet<string> ClipNoted = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// A clip for a state, picked at random among the names the mapping lists for it. A name that is not in the
+        /// model file is passed over for the next one (and said once per model): taking it gave no clip at all, and
+        /// that member of a squad then stood in its bind pose, arms out, while the others played theirs. With none
+        /// of the state's names in the file the idle clips are tried, so only a model without any usable clip
+        /// stays in the bind pose.
+        /// </summary>
         static Clip Pick(Instance inst, Anim a)
         {
             var names = ClipsFor(inst.Spec, a);
-            if (names.Length == 0) return null;
-            inst.Seed = inst.Seed * 1103515245 + 12345;
-            var n = names[(int)((uint)inst.Seed >> 16) % names.Length];
-            inst.M.Clips.TryGetValue(n, out var c);
-            return c;
+            for (int round = 0; round < 2; round++)
+            {
+                if (names.Length > 0)
+                {
+                    inst.Seed = inst.Seed * 1103515245 + 12345;
+                    int start = (int)(((uint)inst.Seed >> 16) % (uint)names.Length);
+                    for (int k = 0; k < names.Length; k++)
+                    {
+                        var n = names[(start + k) % names.Length];
+                        if (inst.M.Clips.TryGetValue(n, out var c) && c != null) return c;
+                        if (ClipNoted.Add(PhotoKey(inst) + "/" + n))
+                            Plugin.Note($"model {PhotoKey(inst)}: mapping.json lists clip '{n}' for {a} but the model file has no such clip (it has: {string.Join(" ", inst.M.Clips.Keys)}); another one is played");
+                    }
+                }
+
+                if (a == Anim.Idle || ReferenceEquals(names, inst.Spec.Idle)) break;
+                names = inst.Spec.Idle;
+            }
+
+            if (ClipNoted.Add(PhotoKey(inst) + "//" + a))
+                Plugin.Note($"model {PhotoKey(inst)}: no clip to play for {a} (mapping.json lists {names.Length} idle names, the model file has {inst.M.Clips.Count} clips): it stands in its bind pose");
+            return null;
         }
 
         static void Update(Instance inst, float dt)
@@ -1064,6 +1092,7 @@ namespace DoW4Factions
                 var spec = Packs.ForSlot(slot)?.Map.For(id);
                 Plugin.Note($"census {id} slot {slot} entity {entity} '{go.name}' renderers {rs.Length} size {b.size.x:0.00}x{b.size.y:0.00}x{b.size.z:0.00} " +
                             $"forward {go.transform.forward.ToString("F2")} pack {(Packs.ForSlot(slot)?.Id ?? "-")} model {(spec == null ? "-" : spec.Name)}");
+                Units.CombatCensus(id, entity);
             }
             catch (Exception e)
             {
@@ -1094,17 +1123,22 @@ namespace DoW4Factions
         /// model, so the model itself ends up around 60-70 %).</summary>
         const float PhotoFill = 0.7f;
         const float PhotoPitch = 25f, PhotoFov = 30f, PhotoAspect = 16f / 9f;
-        // camera headings around the model, measured from its front: the front three-quarter views first, the rest
-        // only when another model stands in the way of those
+        // camera headings around the model, measured from its front: the front three-quarter views first, then the
+        // other front views and the sides; from behind only when everything in front is blocked several times over
         static readonly float[] PhotoHeadings = { 35f, -35f, 55f, -55f, 15f, -15f, 80f, -80f, 110f, -110f, 145f, -145f, 180f };
 
         /// <summary>
         /// Gallery framing: one model, from the bounds of its own renderers (the pack model as it is posed now; the
         /// hidden donor does not count), seen from its front three-quarter side with the camera pitched 25 degrees
         /// down, at the distance where that box takes PhotoFill of the picture's height (or nine tenths of its width,
-        /// for long models). A heading with another model in the line of sight is passed over for the next.
+        /// for long models). The front is the model's forward as it is drawn: the donor's facing turned by the
+        /// mapping's yaw. A heading with another model in the line of sight is passed over for the next, but a view
+        /// from behind costs as much as two and a half models in the way: in a squad the members further back used
+        /// to be taken from behind, because only there nobody stood between them and the camera.
+        /// Returns the score of the view chosen (lower is better; under 1 = nothing in the way, from the front or
+        /// side), its heading and the number of models in its line of sight.
         /// </summary>
-        static void Frame(Instance best, out Vector3 target, out Vector3 camPos)
+        static float Frame(Instance best, out Vector3 target, out Vector3 camPos, out float heading, out int blocked)
         {
             float h0 = Math.Max(best.Height, 1f);
             var b = new Bounds(best.Root.position + Vector3.up * (0.5f * h0), Vector3.one * h0);
@@ -1133,6 +1167,8 @@ namespace DoW4Factions
             float cp_ = Mathf.Cos(PhotoPitch * Mathf.Deg2Rad), sp_ = Mathf.Sin(PhotoPitch * Mathf.Deg2Rad);
             float bestScore = float.MaxValue;
             camPos = target + fwd * (4f * radius);
+            heading = 0f;
+            blocked = 0;
             for (int k = 0; k < PhotoHeadings.Length; k++)
             {
                 var hd = Quaternion.AngleAxis(PhotoHeadings[k], Vector3.up) * fwd;
@@ -1146,22 +1182,31 @@ namespace DoW4Factions
                 float dist = Math.Max(eh / (PhotoFill * tan), ew / (0.9f * tan * PhotoAspect));
                 dist = Math.Max(dist, ed + 1f);
                 var cp = target + dir * dist;
-                float score = k * 0.02f + (k >= 8 ? 0.5f : 0f);
+                float score = k * 0.02f + (Mathf.Abs(PhotoHeadings[k]) > 90f ? 2.5f : 0f);
+                int hit = 0;
                 foreach (var (c, r) in obst)
                 {
                     // distance from the obstacle centre to the camera->target segment
                     var seg = target - cp;
                     float t = Mathf.Clamp01(Vector3.Dot(c - cp, seg) / seg.sqrMagnitude);
                     float d = (cp + seg * t - c).magnitude;
-                    if (d < r + 0.3f * radius) score += 1f + (r - d) / r;
+                    if (d < r + 0.3f * radius)
+                    {
+                        score += 1f + (r - d) / r;
+                        hit++;
+                    }
                 }
 
                 if (score < bestScore)
                 {
                     bestScore = score;
                     camPos = cp;
+                    heading = PhotoHeadings[k];
+                    blocked = hit;
                 }
             }
+
+            return bestScore;
         }
 
         static GameObject _camGo;
@@ -1172,6 +1217,17 @@ namespace DoW4Factions
         /// <summary>Seconds a new overlay in view is waited for (to finish spawning and stand still) before the
         /// showcase camera moves on.</summary>
         const float PhotoGrace = 6f;
+        /// <summary>Showcase: how often the photo code looks for a model that is ready, and the shortest time
+        /// between two pictures (config PhotoEvery, when shorter, still spaces them).</summary>
+        const float ShowcaseLook = 0.25f, ShowcaseGap = 0.5f;
+        /// <summary>Seconds a model that does not stand still is waited for before it is photographed as it is
+        /// (the slot's AI walks units off); a later idle one replaces that picture once.</summary>
+        const float MovePatience = 4f;
+        static readonly Dictionary<string, float> MovingSince = new Dictionary<string, float>(StringComparer.Ordinal);
+        static readonly HashSet<string> IdleShot = new HashSet<string>(StringComparer.Ordinal);
+        static readonly HashSet<string> Retaken = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>Showcase: pack/puppet identifier -> the model it was drawn as ("" = mapping.json gave none).</summary>
+        internal static readonly Dictionary<string, string> SeenIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         static void SetBit(ref UnityEngine.Rendering.BitArray128 bits, uint index, bool on)
         {
@@ -1289,20 +1345,21 @@ namespace DoW4Factions
             foreach (var i in Instances.Values)
             {
                 if (Packs.ForSlot(i.Slot) != p || i.Spec.Name != model) continue;
+                // x, y are map coordinates: world x = map x, world z = -map y
                 if (best == null || (i.Root != null && best.Root != null &&
-                                     (new Vector2(i.Root.position.x - x, i.Root.position.z - y)).sqrMagnitude < (new Vector2(best.Root.position.x - x, best.Root.position.z - y)).sqrMagnitude))
+                                     (new Vector2(i.Root.position.x - x, i.Root.position.z + y)).sqrMagnitude < (new Vector2(best.Root.position.x - x, best.Root.position.z + y)).sqrMagnitude))
                     best = i;
             }
 
             if (best == null)
             {
-                bool seen = OnScreen(new Vector3(x, 0f, y));
+                bool seen = OnScreen(new Vector3(x, 5f, -y));
                 if (puppets > 0) return $"spawned ({puppets} puppets of it in the scene) but no overlay: the model failed to load or its puppets were refused (see 'model ... failed' lines)";
                 return (EverDrawn.Contains(p.Id + "/" + model) ? "was drawn earlier, now " : "") +
                        $"no puppet of it in the scene: not spawned, or pooled away because its place is {(seen ? "ON" : "off")} the game camera's screen";
             }
 
-            var where = best.Root == null ? "-" : $"{best.Root.position.x:0},{best.Root.position.z:0}";
+            var where = best.Root == null ? "-" : $"map {best.Root.position.x:0},{-best.Root.position.z:0}";
             if (!best.Shown) return $"overlay hidden with its donor (fog of war or pooled) at {where}";
             if (best.BuildStart >= 0f) return $"overlay still being built at {where}";
             if (_now - best.Born < PhotoSettle) return $"overlay just made at {where}";
@@ -1311,32 +1368,102 @@ namespace DoW4Factions
             return $"overlay ready at {where}, waiting for its turn";
         }
 
+        /// <summary>The overlay of a pack model nearest to a map position: where it stands (world) and whether it is
+        /// ready for its picture (finished, settled and idle). False when none is drawn.</summary>
+        internal static bool Find(Pack p, string model, float x, float y, out Vector3 at, out bool ready)
+        {
+            at = default;
+            ready = false;
+            if (model == null) return false;
+            Instance best = null;
+            float bd = float.MaxValue;
+            foreach (var i in Instances.Values)
+            {
+                if (i.Root == null || !i.Shown || i.Spec.Name != model || Packs.ForSlot(i.Slot) != p) continue;
+                var q = i.Root.position;
+                float d = (q.x - x) * (q.x - x) + (q.z + y) * (q.z + y);
+                if (d < bd)
+                {
+                    bd = d;
+                    best = i;
+                }
+            }
+
+            if (best == null) return false;
+            at = best.Root.position;
+            ready = best.BuildStart < 0f && _now - best.Born >= PhotoSettle && best.State == Anim.Idle;
+            return true;
+        }
+
+        /// <summary>
+        /// Showcase: what became of the puppets of one roster entry, by the identifiers they carry. Tells a mapping
+        /// fault (the puppet came, mapping.json gave it no model) from a puppet that never came (the game makes them
+        /// only for what its camera shows).
+        /// </summary>
+        internal static string SeenReport(Pack p, string[] ids)
+        {
+            if (ids == null || ids.Length == 0) return "its puppet identifiers are not known";
+            var parts = new List<string>();
+            foreach (var id in ids)
+            {
+                if (!SeenIds.TryGetValue(p.Id + "/" + id, out var m))
+                    parts.Add($"{id}: no puppet of it ever appeared{(p.Map.ModelNameFor(id) == null ? ", and mapping.json has no model for that identifier" : "")}");
+                else if (m.Length == 0) parts.Add($"{id}: puppet appeared, NO model mapped to it (mapping fault: no key of mapping.json fits it, or the model is not built)");
+                else parts.Add($"{id}: puppet appeared, drawn as {m}");
+            }
+
+            return "puppets [" + string.Join("; ", parts) + "]";
+        }
+
         /// <summary>Close-up pictures of overlays for checking (config PhotoEvery seconds, 0 = off).</summary>
         static void Photo()
         {
-            if (Plugin.PhotoEvery <= 0f || Instances.Count == 0) return;
+            // showcase: the tour has to go on when nothing is drawn (a camera sent to an empty place sees no model:
+            // returning here left it standing there for the rest of the run)
+            bool show = Gallery && SpawnTest.ShowcaseOn;
+            // (not before the first model of the battle: PhotoFirst counts from there, as it always did)
+            if (Plugin.PhotoEvery <= 0f || (Instances.Count == 0 && (!show || _nextPhoto < 0f))) return;
             if (_nextPhoto < 0f) _nextPhoto = _now + Plugin.PhotoFirst;
             if (_now < _nextPhoto || _photoN >= Plugin.PhotoMax) return;
-            _nextPhoto = _now + Plugin.PhotoEvery;
+            // showcase: a model is photographed as soon as it is ready, not on the next beat of a slow clock
+            _nextPhoto = _now + (show ? ShowcaseLook : Plugin.PhotoEvery);
             // prefer the model with the fewest pictures so far
             Instance best = null;
             int bestN = int.MaxValue;
+            var ready = new List<Instance>();
             foreach (var inst in Instances.Values)
             {
                 if (!inst.Shown || inst.Holder == null) continue;
                 // showcase: only the pack that is being shown
                 if (SpawnTest.ShowcaseOn && Packs.ForSlot(inst.Slot)?.Id != SpawnTest.Showcase) continue;
-                // gallery: only models not yet taken, fully spawned (a building grown to full height, an overlay that
-                // has had time to settle into its first pose) and standing still. Moving ones are taken in a second
-                // round, once nothing else is left and the camera tour is over.
-                if (Gallery && Photographed.ContainsKey(PhotoKey(inst))) continue;
-                if (Gallery && (inst.BuildStart >= 0f || _now - inst.Born < PhotoSettle)) continue;
-                if (Gallery && inst.State != Anim.Idle && (_galleryPatience < 0f || _now < _galleryPatience)) continue;
-                Photographed.TryGetValue(PhotoKey(inst), out var n);
+                var key = PhotoKey(inst);
+                Photographed.TryGetValue(key, out var n);
+                if (Gallery)
+                {
+                    // gallery: fully spawned models only (a building grown to full height, an overlay that has had
+                    // time to settle into its first pose), one picture per model, standing still when it can be had
+                    if (inst.BuildStart >= 0f || _now - inst.Born < PhotoSettle) continue;
+                    bool idle = inst.State == Anim.Idle;
+                    if (n > 0)
+                    {
+                        // one more picture only to replace a moving one by an idle one
+                        if (!idle || IdleShot.Contains(key) || Retaken.Contains(key)) continue;
+                    }
+                    else if (!idle)
+                    {
+                        // a model that will not stand still: taken as it is after MovePatience seconds
+                        if (!MovingSince.TryGetValue(key, out var since)) MovingSince[key] = since = _now;
+                        if (_now - since < MovePatience) continue;
+                    }
+
+                    ready.Add(inst);
+                }
+
                 // units before buildings: a unit can walk off or be pooled away, a building waits
                 bool unit = !inst.Id.StartsWith("bdg_", StringComparison.Ordinal) && !inst.Id.StartsWith("tls_bdg_", StringComparison.Ordinal);
                 int rank = n * 2 + (Gallery && !unit ? 1 : 0);
-                if (rank < bestN)
+                // of two that are due alike, the one standing still
+                if (rank < bestN || (rank == bestN && Gallery && best != null && best.State != Anim.Idle && inst.State == Anim.Idle))
                 {
                     bestN = rank;
                     best = inst;
@@ -1347,7 +1474,7 @@ namespace DoW4Factions
             // showcase: nothing ready in what the game's camera sees: take the camera to the next roster entry
             // without a picture, so the game makes its puppet (it only does for what is on screen). Not while an
             // overlay made in the last few seconds is still on screen: it will be ready for its picture shortly.
-            if (Gallery && best == null && SpawnTest.ShowcaseOn)
+            if (show && (best == null || bestN > 0))
             {
                 bool settling = false;
                 foreach (var inst in Instances.Values)
@@ -1359,15 +1486,12 @@ namespace DoW4Factions
                     break;
                 }
 
-                if (settling || SpawnTest.Tour(_now))
-                {
-                    _galleryPatience = -1f;
-                    return;
-                }
+                // a second (idle) picture of a model that has one is taken on the way; it does not hold the tour up
+                if (best == null && (settling || SpawnTest.Tour(_now))) return;
+                if (best != null && !settling) SpawnTest.Tour(_now);
             }
 
-            if (Gallery && best == null && _galleryPatience < 0f) _galleryPatience = _now + 20f;
-            if (Gallery && best == null && _now > _galleryDump)
+            if (Gallery && best == null && Instances.Count > 0 && _now > _galleryDump)
             {
                 _galleryDump = _now + 15f;
                 var seen = new HashSet<string>();
@@ -1377,8 +1501,38 @@ namespace DoW4Factions
                         sb.Append($" {inst.Spec.Name}(shown {inst.Shown}, holder {inst.Holder != null}, state {inst.State}, at {(inst.Root == null ? "-" : inst.Root.position.ToString("F0"))})");
                 Plugin.Note(sb.ToString());
             }
-            if (best != null) Photographed[PhotoKey(best)] = bestN + 1;
+
             if (best == null) return;
+            // of a squad, the member with the clearest view from the front (the first one found may stand at the back)
+            float heading = 0f;
+            int blocked = 0;
+            Vector3 target = default, camPos = default;
+            if (Gallery)
+            {
+                var key = PhotoKey(best);
+                float bestScore = float.MaxValue;
+                foreach (var c in ready)
+                {
+                    if (c.Root == null || PhotoKey(c) != key || (c.State == Anim.Idle) != (best.State == Anim.Idle)) continue;
+                    float sc = Frame(c, out var tg, out var cp, out var hd, out var bl);
+                    if (sc < bestScore)
+                    {
+                        bestScore = sc;
+                        best = c;
+                        target = tg;
+                        camPos = cp;
+                        heading = hd;
+                        blocked = bl;
+                    }
+                }
+
+                if (bestScore == float.MaxValue) Frame(best, out target, out camPos, out heading, out blocked);
+                if (bestN > 0) Retaken.Add(key);
+                if (best.State == Anim.Idle) IdleShot.Add(key);
+                if (show) _nextPhoto = _now + Math.Min(Plugin.PhotoEvery, ShowcaseGap);
+            }
+
+            Photographed[PhotoKey(best)] = bestN + 1;
             try
             {
                 if (_cam == null)
@@ -1401,9 +1555,7 @@ namespace DoW4Factions
                 // on layers it never draws; with everything on they came out as white quads
                 if (Camera.main != null) _cam.cullingMask = Camera.main.cullingMask;
 
-                Vector3 target, camPos;
-                if (Gallery) Frame(best, out target, out camPos);
-                else
+                if (!Gallery)
                 {
                     target = best.Root.position;
                     float h = Math.Max(best.Height, 1f);
@@ -1487,7 +1639,8 @@ namespace DoW4Factions
                 _photoN++;
                 var file = Path.Combine(Plugin.DebugDir, $"photo_{_photoN:00}_{Packs.ForSlot(best.Slot)?.Id ?? "x"}_{best.Spec.Name}_{best.State}.png");
                 File.WriteAllBytes(file, png);
-                Plugin.Note($"photo {file} ({best.Id}, slot {best.Slot}, state {best.State}, at {target}, {Instances.Count} overlays, {Ghosts.Count} ghosts)");
+                Plugin.Note($"photo {file} ({best.Id}, slot {best.Slot}, state {best.State}, at {target}, {Instances.Count} overlays, {Ghosts.Count} ghosts)" +
+                            (Gallery ? $"; yaw {best.Spec.Yaw:0}, camera {heading:+0;-0;0} degrees off the model's front, {blocked} models in the line of sight, clip {(best.Clip == null ? "NONE (bind pose)" : best.Clip.Name)}" : ""));
             }
             catch (Exception e)
             {

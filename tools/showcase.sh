@@ -5,7 +5,14 @@
 # factions/factions.log ("showcase ..." lines say what was spawned, drawn and photographed), AutoPlay's screenshots.
 # The game only draws what its camera sees, so after the pictures of what is in view the plugin takes the game's
 # camera to every spawned unit and building that has no picture yet ("showcase tour: ..." lines; ShowcaseTour=false
-# turns it off), and for each one still without a picture it says why ("showcase <pack> no picture: ..." lines).
+# turns it off): units first, each entry once before any a second time, to where its model stands now, with the
+# aim checked and corrected. For each one still without a picture it says why ("showcase <pack> no picture: ..."
+# lines, ending in what became of its puppets: drawn as which model, appeared but no model mapped, or never appeared).
+# A model is photographed as soon as it is ready (PhotoEvery only caps the pace), from its front; one that will not
+# stand still is taken moving after 4 s (file ..._Move.png) and once more when it stands (..._Idle.png).
+# Each "photo ..." line ends with the model's yaw, the camera's heading off its front and the clip it plays.
+# Slot 1 is played by the game's skirmish AI, which walks the spawned units off; ShowcaseNoAI=true (not yet tried
+# in the game) takes the AI off that slot.
 # Pictures are taken without depth of field or motion blur (PhotoNoBlur=false gives the camera as it was).
 #
 #   tools/showcase.sh <pack id> <out dir> [key=value config lines for [Test]...]

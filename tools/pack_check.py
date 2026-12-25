@@ -15,6 +15,9 @@ Reports, each with a count and the list:
   3. pack.json commanders whose "card" is not a model name (the picture is cards/<model>.png).
   4. voices.json voice sets that tools/pack_audio.py --list does not find (same folders, same environment).
   5. names.json "prefixes" that match no twin id of the pack (twin list twins_<id>.tsv of a Census run).
+  6. units.json values the plugin refuses or ignores: multipliers that are not positive numbers (or far outside
+     0.5-2.0), combat keys out of range or of the wrong type (armor/ap whole points -10..10, invuln 0..1, concealed
+     0..200 m, aoc 0..5, melee true/false, tag a DamageModelTag name), unknown keys, unit ids without the pack infix.
 The dump and the twin list are looked up as out/runs/*/factions/dump_<Donor>.txt and twins_<id>.tsv, newest
 first, under --runs, this repository and a sibling dow4-factions checkout; a check whose file is missing says so
 and is skipped. Always exits 0: this is a report, not a gate.
@@ -113,6 +116,71 @@ def read_twins(path):
 def side_show(units):
     """Units nobody fields in a skirmish: test dummies and Last Stand copies."""
     return all(re.search(r"dummy|_tls($|_)|^tls_|targetdummy|_test", u, re.I) for u in units)
+
+
+# units.json keys the plugin reads (plugin/Units.cs ReadStats): multipliers, then combat keys with their ranges
+MULTIPLIERS = ("squad", "hp", "speed", "damage", "cost", "time")
+TAGS = ("LightInfantry", "Infantry", "HeavyInfantry", "LightVehicle", "Vehicle", "HeavyVehicle", "Monster", "Hero", "Structure")
+
+
+def stat_problems(where, entry, extra=()):
+    """Problems of one units.json entry or stats rule, as the plugin would refuse or ignore them."""
+    out = []
+    is_num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+    for k, v in entry.items():
+        if k.startswith("_") or k.startswith("//") or k in extra:
+            continue
+        if k in MULTIPLIERS:
+            if not is_num(v) or v <= 0:
+                out.append(f"{where}: {k} {v!r} must be a positive number (a multiplier)")
+            elif not 0.25 <= v <= 4:
+                out.append(f"{where}: {k} {v!r} is far outside 0.5-2.0 (allowed, but check it)")
+        elif k in ("armor", "ap"):
+            if not (is_num(v) and float(v).is_integer() and -10 <= v <= 10):
+                out.append(f"{where}: {k} {v!r} must be whole points from -10 to 10 (added to the donor's)")
+        elif k == "invuln":
+            if not (is_num(v) and 0 <= v <= 1):
+                out.append(f"{where}: invuln {v!r} must be a number from 0 to 1")
+        elif k == "concealed":
+            if not (is_num(v) and 0 <= v <= 200):
+                out.append(f"{where}: concealed {v!r} must be metres from 0 to 200")
+        elif k == "aoc":
+            if not (is_num(v) and 0 <= v <= 5):
+                out.append(f"{where}: aoc {v!r} must be a multiplier from 0 to 5")
+        elif k == "melee":
+            if not isinstance(v, bool):
+                out.append(f"{where}: melee {v!r} must be true or false")
+        elif k == "tag":
+            if not (isinstance(v, str) and v.lower() in {t.lower() for t in TAGS}):
+                out.append(f"{where}: tag {v!r} is not one of {', '.join(TAGS)}")
+        else:
+            out.append(f"{where}: unknown key {k!r} (the plugin ignores it)")
+    return out
+
+
+def units_problems(doc, pid):
+    """Every problem of a units.json document (see stat_problems), plus ids that do not carry the pack's infix."""
+    out = []
+    for i, e in enumerate(doc.get("units", [])):
+        uid = e.get("id", f"#{i}")
+        if not str(uid).startswith(f"unit_{pid}_"):
+            out.append(f"{uid}: id must start with unit_{pid}_ (the plugin skips it)")
+        if "donor" not in e:
+            out.append(f"{uid}: no donor")
+        out += stat_problems(uid, e, extra=("id", "donor", "card"))
+    for prefix, rule in doc.get("stats", {}).items():
+        if isinstance(rule, dict):
+            out += stat_problems(f"stats {prefix}", rule)
+        else:
+            out.append(f"stats {prefix}: must be an object")
+    b = doc.get("buildings", {})
+    for k, v in b.items():
+        if k in ("hp", "cost", "time"):
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
+                out.append(f"buildings: {k} {v!r} must be a positive number")
+        elif not k.startswith("_"):
+            out.append(f"buildings: unknown key {k!r}")
+    return out
 
 
 def section(title, items, note=""):
@@ -262,6 +330,19 @@ def main():
     else:
         print("\n5. names.json prefixes that match no twin id: not checked (no twin list)")
         summary["dead name prefixes"] = "n/a"
+
+    # 6. units.json values
+    upath = os.path.join(pd, "units.json")
+    if os.path.exists(upath):
+        try:
+            probs = units_problems(load_jsonc(upath), pid)
+        except ValueError as e:
+            probs = [f"units.json does not parse: {e}"]
+        section("6. units.json values the plugin refuses or ignores", probs)
+        summary["units.json problems"] = len(probs)
+    else:
+        print("\n6. units.json values: not checked (no units.json)")
+        summary["units.json problems"] = "n/a"
 
     print(f"\nSUMMARY {pid}: " + ", ".join(f"{k} {v}" for k, v in summary.items()))
 
