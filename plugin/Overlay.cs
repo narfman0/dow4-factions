@@ -436,23 +436,25 @@ namespace DoW4Factions
         static float HeightFor(GameObject go, ModelSpec spec, string id, int slot)
         {
             if (spec.Height > 0f) return spec.Height;
-            bool measured = true;
+            bool measured = true, site = false;
             if (!DonorHeights.TryGetValue(id, out var donor))
             {
                 donor = MeasureHeight(go);
                 measured = donor > 0.05f;
-                if (!measured) donor = DefaultHeight;
                 // a building is first seen as a placement preview or a construction site, whose mesh is not the
                 // finished building's: use it for now, remember only the finished one
                 var gn = go.name;
-                bool site = id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview"));
+                site = id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview"));
                 if (measured && !site) DonorHeights[id] = donor;
             }
 
-            float h = donor * (spec.Fit > 0f ? spec.Fit : 1f);
-            if (HeightLogged.Add((Packs.ForSlot(slot)?.Id ?? "-") + "/" + spec.Name + "|" + id))
-                Plugin.Note($"height {Packs.ForSlot(slot)?.Id ?? "-"}/{spec.Name} on {id}: donor {(measured ? donor.ToString("0.00") : "not measurable, default " + donor.ToString("0.00"))}" +
-                            $" x fit {spec.Fit:0.00} = {h:0.00} (model bind height {spec.Model?.Height ?? 0f:0.00}, '{go.name}')");
+            // nothing to measure: the old default, as it is
+            float h = measured ? donor * (spec.Fit > 0f ? spec.Fit : 1f) : DefaultHeight;
+            var pack = Packs.ForSlot(slot)?.Id ?? "-";
+            if (HeightLogged.Add(pack + "/" + spec.Name + "|" + id + (site ? "|site" : "") + (measured ? "" : "|none")))
+                Plugin.Note(measured
+                    ? $"height {pack}/{spec.Name} on {id}: donor {donor:0.00} x fit {spec.Fit:0.00} = {h:0.00}{(site ? " (construction site or preview, until the finished building is seen)" : "")} (model's own height {spec.Model?.Height ?? 0f:0.00}, '{go.name}')"
+                    : $"height {pack}/{spec.Name} on {id}: donor has no mesh bounds to measure, default {h:0.00} ('{go.name}')");
             return h;
         }
 
