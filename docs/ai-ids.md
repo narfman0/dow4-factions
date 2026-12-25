@@ -50,8 +50,10 @@ data classes gain fields (the copy is made field by field through reflection, so
 that holds ids would stay in donor ids until it is added to `Ai.PhaseCopy`).
 
 Fallback: if the copies of a pack cannot be made, or do not read back the same (`Ai.cs` reads every composition and
-list back through the game's own accessors), that pack's AI stays on donor ids with the books filed under both, and
-`factions.log` says so. `[Test] AiPhases=false` forces that for all packs (comparison runs).
+list back through the game's own accessors; `CompositionItem`, `CompositionSet` and `PrioritizedOption<string>` are
+structs with a text field that the interop layer hands out boxed, so a made-up item is sent through a list first and
+its numbers are checked before any text is read), that pack's AI stays on donor ids with the books filed under both,
+and `factions.log` says so (`the phase data could not be copied (...)`). `[Test] AiPhases=false` forces that for all packs (comparison runs).
 
 ## Audit table
 

@@ -166,7 +166,15 @@ namespace DoW4Factions
         {
             if (id == null) return null;
             if (pack.AiCompositions.TryGetValue(id, out var have)) return have;
-            if (!CompositionSimulationData.TryGetEntry(id, out var src) || src == null) throw new Exception("no composition " + id);
+            if (!CompositionSimulationData.TryGetEntry(id, out var src) || src == null)
+            {
+                // a name the donor's AI cannot resolve either: left as it is
+                t.Kept++;
+                if (id.Length > 0) t.Unmapped.Add("composition " + id);
+                pack.AiCompositions[id] = id;
+                return id;
+            }
+
             // the donor's word swapped for the pack's, else the pack's id appended (never Pack.TwinId: that one is for units)
             int at = id.IndexOf(pack.DonorInfix, StringComparison.Ordinal);
             var twinId = at < 0 ? id + "_" + pack.Id : id.Substring(0, at) + pack.Infix + id.Substring(at + pack.DonorInfix.Length);
@@ -192,9 +200,13 @@ namespace DoW4Factions
                 if (!CompositionSimulationData.TryGetEntry(twinId, out var back) || back == null) throw new Exception("composition " + twinId + " is not registered after Register");
                 var got = back.CompositionItems;
                 if (got == null || got.Count != want.Count) throw new Exception($"composition {twinId} reads back {(got == null ? -1 : got.Count)} items, wanted {want.Count}");
+                // the numbers first: if the items did not arrive as they were sent, the text field is not safe to read
                 for (int i = 0; i < want.Count; i++)
-                    if (got[i].UnitIdentifier != want[i] || got[i].Count != from[i].Count || got[i].Priority != from[i].Priority)
-                        throw new Exception($"composition {twinId} item {i} reads back {got[i].UnitIdentifier} x{got[i].Count}, wanted {want[i]} x{from[i].Count}");
+                    if (got[i].Count != from[i].Count || got[i].Priority != from[i].Priority)
+                        throw new Exception($"composition {twinId} item {i} reads back x{got[i].Count} priority {got[i].Priority}, wanted x{from[i].Count} priority {from[i].Priority}");
+                for (int i = 0; i < want.Count; i++)
+                    if (got[i].UnitIdentifier != want[i])
+                        throw new Exception($"composition {twinId} item {i} reads back {got[i].UnitIdentifier}, wanted {want[i]}");
             }
 
             pack.AiCompositions[id] = twinId;
@@ -214,8 +226,11 @@ namespace DoW4Factions
             }
 
             for (int i = 0; i < want.Count; i++)
-                if (r[i].Identifier != want[i] || Math.Abs(r[i].RandomWeight - src[i].RandomWeight) > 0.0001f)
-                    throw new Exception($"composition set {i} reads back {r[i].Identifier} ({r[i].RandomWeight}), wanted {want[i]} ({src[i].RandomWeight})");
+                if (Math.Abs(r[i].RandomWeight - src[i].RandomWeight) > 0.0001f)
+                    throw new Exception($"composition set {i} reads back weight {r[i].RandomWeight}, wanted {src[i].RandomWeight}");
+            for (int i = 0; i < want.Count; i++)
+                if (r[i].Identifier != want[i])
+                    throw new Exception($"composition set {i} reads back {r[i].Identifier}, wanted {want[i]}");
             return r;
         }
 
@@ -232,15 +247,48 @@ namespace DoW4Factions
             }
 
             for (int i = 0; i < want.Count; i++)
-                if (r[i].Option != want[i] || r[i].Priority != src[i].Priority)
-                    throw new Exception($"optional upgrade {i} reads back {r[i].Option} ({r[i].Priority}), wanted {want[i]} ({src[i].Priority})");
+                if (r[i].Priority != src[i].Priority)
+                    throw new Exception($"optional upgrade {i} reads back priority {r[i].Priority}, wanted {src[i].Priority}");
+            for (int i = 0; i < want.Count; i++)
+                if (r[i].Option != want[i])
+                    throw new Exception($"optional upgrade {i} reads back {r[i].Option}, wanted {want[i]}");
             return r;
+        }
+
+        static int _canary;
+
+        /// <summary>
+        /// CompositionItem, CompositionSet and PrioritizedOption are structs with a text field; the interop layer hands
+        /// them out as boxed objects. Before any copy is built: put one with known numbers into a list and read the
+        /// numbers back, then the text. Throws when they do not come back (the pack then stays on donor ids).
+        /// </summary>
+        static void Canary()
+        {
+            if (_canary == 1) return;
+            if (_canary == 2) throw new Exception("struct items do not survive a list (checked earlier)");
+            _canary = 2;
+            var l = new IL.List<CompositionItem>();
+            l.Add(new CompositionItem("unit_canary_a", 7, 9));
+            l.Add(new CompositionItem("unit_canary_b", 3, 5));
+            if (l.Count != 2 || l[0].Count != 7 || l[0].Priority != 9 || l[1].Count != 3 || l[1].Priority != 5)
+                throw new Exception($"a CompositionItem put into a list reads back x{l[0].Count} priority {l[0].Priority}");
+            if (l[0].UnitIdentifier != "unit_canary_a" || l[1].UnitIdentifier != "unit_canary_b") throw new Exception("a CompositionItem's text does not read back from a list");
+            var s = new IL.List<CompositionSet>();
+            s.Add(new CompositionSet("comp_canary", 0.625f));
+            if (s.Count != 1 || Math.Abs(s[0].RandomWeight - 0.625f) > 0.0001f) throw new Exception($"a CompositionSet put into a list reads back weight {s[0].RandomWeight}");
+            if (s[0].Identifier != "comp_canary") throw new Exception("a CompositionSet's text does not read back from a list");
+            var o = new IL.List<PrioritizedOption<string>>();
+            o.Add(new PrioritizedOption<string>("upg_canary", 11));
+            if (o.Count != 1 || o[0].Priority != 11) throw new Exception($"a PrioritizedOption put into a list reads back priority {o[0].Priority}");
+            if (o[0].Option != "upg_canary") throw new Exception("a PrioritizedOption's text does not read back from a list");
+            _canary = 1;
         }
 
         /// <summary>The pack's copy of one phase of the donor's build order (made once per launch).</summary>
         static GamePhaseSimulationData PhaseCopy(Pack pack, GamePhaseSimulationData src)
         {
             if (pack.AiPhaseCopies.TryGetValue(src.Pointer, out var have)) return have;
+            Canary();
             var t = new Tally();
             var c = new GamePhaseSimulationData();
             CopyFields(src, c, typeof(GamePhaseSimulationData));
