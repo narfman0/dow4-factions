@@ -5,6 +5,7 @@
 
 Reads <repo>/pack/sources.json:
     { "race": "<survey race key>", "teamcolour": "<file under the team colour folder>",
+      "units": { "<puppet key>": "<model name>" | "none" },   extra mapping "units" entries, written as given
       "cards": { "<part of a donor picture key, lower case>": "<model name>" },     copied into mapping.json: whose
                                               picture a donor card key shows when it does not carry the unit's name
       "models": { "<model name>": {
@@ -338,6 +339,13 @@ def main():
         # a model's own "teamcolour" wins over the pack's (each Chaos god's daemons in that god's colours)
         jobs.append("\t".join([name, p["whm"], spec.get("teamcolour") or src.get("teamcolour", ""), " ".join(extra)]))
     os.makedirs(dest, exist_ok=True)
+    # puppet keys written by hand, exactly as given: "none" draws nothing for that puppet (an escort that would stand
+    # inside a large commander model), a model name draws that model
+    if isinstance(src.get("units"), dict):
+        for k, v in src["units"].items():
+            units[k] = v
+            if v != "none" and v not in models:
+                notes.append(f'units: "{k}" names {v!r}, which is neither a model nor "none"')
     table = {"models": models, "units": units}
     # donor picture keys that do not carry the donor's unit name (Icon_UnitCard_SPM_Cyrus): part of the key -> model
     if isinstance(src.get("cards"), dict) and src["cards"]:
