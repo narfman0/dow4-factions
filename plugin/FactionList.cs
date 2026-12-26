@@ -57,8 +57,11 @@ namespace DoW4Factions
             P("AsFlag", nameof(AsFlag));
             P("FactionNameLocaKey", nameof(NameLocaKey));
             P("Icon", nameof(Icon));
+            // ShowBuildButton is not in this list and must not be: its code is "return true", which the compiler shares between
+            // about 1100 methods of the game, so a patch on it lands in all of them, on every thread. With it, lobby starts
+            // of the stock Labyrinth map crashed while loading (0.1.0).
             foreach (var n in new[] { "GetFactionDefaultColor", "GetFactionDefaultSubfaction", "GetFactionDefaultUnitCardSubfaction", "GetShortcutName",
-                         "HasResourceType", "IngameHUDAtlasIconPrefix", "ShowBuildButton" })
+                         "HasResourceType", "IngameHUDAtlasIconPrefix" })
                 P(n, nameof(AsDonor));
             Plugin.Note($"faction list: lobby helpers armed ({Armed.Count})");
         }
