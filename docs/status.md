@@ -13,8 +13,11 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | Own resource per faction | `Resource.cs`, each pack's `pack/pack.json` `resource`, [resources.md](resources.md) | one check match per pack with the values in use |
 | Lobby faction numbers handed out at run time | `Pack.cs` (`Packs.Assign`), `FactionList.cs`, README "Lobby faction values" | two runs: alone, and with numbers 30, 29, 27 taken by a simulated other mod |
 | HUD tint shift only on the game's own pictures | `Hud.cs` (`GameArt`) | two runs with three planted images of a made-up other mod, Ork donor only |
-| Surface maps (normal, metal, occlusion, smoothness, glow, cut-out holes) for all 262 models of the seven packs | `tools/pack_surface.py`, README "Surface maps", `plugin/TyrModel.cs` | showcases of Chaos and Eldar on the second machine, buildings included; the other five packs are built and wait for theirs |
+| Surface maps (normal, metal, occlusion, smoothness, glow, cut-out holes) for all 262 models of the seven packs | `tools/pack_surface.py`, README "Surface maps", `plugin/TyrModel.cs` | showcases of all seven packs on the second machine, buildings included; README pictures are from them |
 | Fast AI match on a second machine | `tools/boxmatch.sh`, dow4-notes `guide/references/test-speed.md` | about 6 minutes a match |
+
+Known fault, only with locally built models: the Daemon warp gate (`bld_warpgate`, on `production3`) stood on a flat
+yellow sheet in one run (`bs4-dae`) and not in another (`sf4-dae`). The sheet is not in its model; cause not found.
 
 Resource check, one fast match each with the values in the pack repositories (aim: about 40 of 70 on the Ork meter,
 about 7.5 command points):
@@ -91,5 +94,5 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - One place per number: a pack's resource values and its lobby number wish are in its own `pack/pack.json`.
 - No parked branches: merge or drop. The worktree `dow4-factions-build` is the owner's, for art builds.
 - Art, textures and voices stay out of every repository; screenshots of the running game may go in `docs/`.
-- Releases when the owner asks. 0.2.0: `tools/package.sh` (all seven packs) and `tools/package_pack.py` (one zip per
+- 0.2.0 is out since 2026-12-26 (pre-release, one per faction repository plus the seven-pack zip here). Releases when the owner asks: `tools/package.sh` (all seven packs) and `tools/package_pack.py` (one zip per
   faction), code and tables only; `package_pack.py --art` makes the full zips for this machine (`dist/local/`).
