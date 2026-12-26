@@ -15,7 +15,7 @@ clean() { rm -rf "$B/plugins/DoW4Factions" "$B/plugins/DoW4Tyranids" "$B/config/
 clean; rm -rf "$O"; mkdir -p "$O"
 if [ "$ZIP" != none ]; then
   unzip -qo "$ZIP" -d "$G"
-  case "$ZIP" in *Factions*) p=DoW4Factions c=factions ;; *) p=DoW4Tyranids c=tyranids ;; esac
+  case "$ZIP" in *DoW4Tyranids*) p=DoW4Tyranids c=tyranids ;; *) p=DoW4Factions c=factions ;; esac
   { echo "[General]"; echo "Enabled = true"; echo "[Test]"; echo "Census = true"; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$B/config/narfman0.dow4.$c.cfg"
   sha256sum "$B/plugins/$p/$p.dll" | tee "$O/dll.sha256"
 fi
