@@ -18,9 +18,11 @@
 #      PACKS_FROM  a folder of pack snapshots to look in first (tools/pack_snapshot.py)
 #      SPEED    game speed step (default 5; 1 = normal)      SECS  seconds of game time at most (default 900)
 #      MAXREAL  seconds of real time at most (default 900)   SHOT  seconds between AutoPlay screenshots (default 60)
-#      SLOT     the pack's slot (default by donor, see above)
+#      SLOT     the pack's slot (default by donor, see above; another faction's slot crashes as the battle starts,
+#               with AutoPlay's fast start and without it)
 #      ALLIES / ENEMIES  AI levels as in matchrun.sh         FOLLOW=0  no Follow camera
 #      DOW4_BOX the sandbox (default ~/dow4-test/box1)       DOW4_MODS  the dow4-mods checkout with tools/boxrun.sh
+#      PICTURE  "1920x1080 medium": size and quality of this run's picture (default 1280x720 low)
 #      DRY=1    print what would run, run nothing
 # One sandbox = one run at a time: the script waits while another boxrun/boxmatch is going.
 # NEVER leave a normal (online) Steam running on this machine while tests run on the player's machine: that Steam
@@ -89,7 +91,7 @@ fi
 [ -f "$ROOT/build/DoW4Factions/DoW4Factions.dll" ] || { echo "build the plugin first (tools/build.sh)" >&2; exit 2; }
 
 # one sandbox, one run
-t=0; while pgrep -f "tools/boxrun\.sh|DoW4Test\.exe" >/dev/null; do sleep 10; t=$((t + 10)); [ $t -gt 3600 ] && { echo "sandbox busy for an hour"; exit 3; }; done
+. "$ROOT/tools/box_wait.sh"; box_wait || exit 3
 # Steam: the isolated one, started here if none runs
 S=$(pgrep -u "$USER" -x steam | tail -1 || true)
 if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
@@ -118,6 +120,7 @@ for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *
 } > "$B/config/narfman0.dow4.factions.cfg"
 
 mkdir -p "$(dirname "$OUT")"; RUNLOG="${OUT%/}.boxmatch.log"
+if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$BOX/picture"; fi
 set +e
 "$MODS/tools/boxrun.sh" "$NAME" "$REQ" > "$RUNLOG" 2>&1; rc=$?
 set -e
