@@ -13,6 +13,7 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | Own resource per faction | `Resource.cs`, each pack's `pack/pack.json` `resource`, [resources.md](resources.md) | one check match per pack with the values in use |
 | Lobby faction numbers handed out at run time | `Pack.cs` (`Packs.Assign`), `FactionList.cs`, README "Lobby faction values" | two runs: alone, and with numbers 30, 29, 27 taken by a simulated other mod |
 | HUD tint shift only on the game's own pictures | `Hud.cs` (`GameArt`) | two runs with three planted images of a made-up other mod, Ork donor only |
+| Surface maps (normal, metal, occlusion, smoothness, glow, cut-out holes) for all 262 models of the seven packs | `tools/pack_surface.py`, README "Surface maps", `plugin/TyrModel.cs` | showcases of Chaos and Eldar on the second machine, buildings included; the other five packs are built and wait for theirs |
 | Fast AI match on a second machine | `tools/boxmatch.sh`, dow4-notes `guide/references/test-speed.md` | about 6 minutes a match |
 
 Resource check, one fast match each with the values in the pack repositories (aim: about 40 of 70 on the Ork meter,
