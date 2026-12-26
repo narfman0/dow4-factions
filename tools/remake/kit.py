@@ -286,13 +286,14 @@ class Kit:
         loops = [[(p.x, p.y, z) for p in rounded(inset(poly, d), max(r - d * .3, .02), seg)] for d, z, _m in steps]
         self.loft(loops, [m for _d, _z, m in steps[1:]], caps=(False, cap))
 
-    def revolve(self, prof, mat=None, n=32, sx=1.0, sy=1.0, arc=360.0, start=0.0):
-        """Lathe round z: prof = [(radius, z, material of the band leading here or None), ...]. n=6/8 gives hexagons."""
+    def revolve(self, prof, mat=None, n=32, sx=1.0, sy=1.0, arc=360.0, start=0.0, caps=True):
+        """Lathe round z: prof = [(radius, z, material of the band leading here or None), ...]. n=6/8 gives hexagons.
+        caps=False for a ring (a profile that returns to its first point), or two discs close its hole."""
         full = arc >= 359.9
         k = n if full else n + 1
         loops = [[(r * sx * cos(radians(start + arc * i / n)), r * sy * sin(radians(start + arc * i / n)), z) for i in range(k)] for r, z, *_ in prof]
         ms = [(p[2] if len(p) > 2 and p[2] else mat) for p in prof[1:]]
-        self.loft(loops, ms, caps=(prof[0][0] > 1e-3, prof[-1][0] > 1e-3), closed=full)
+        self.loft(loops, ms, caps=(caps and prof[0][0] > 1e-3, caps and prof[-1][0] > 1e-3), closed=full)
 
     def cyl(self, a, b, r, mat, r2=None, n=20, bevel=.02):
         """Cylinder or cone from a to b with chamfered ends."""
@@ -607,6 +608,7 @@ class Kit:
         bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        self._turn_out(bm)
         me = bpy.data.meshes.new(self.model)
         bm.to_mesh(me)
         ob = bpy.data.objects.new(self.model, me)
@@ -653,6 +655,36 @@ class Kit:
         json.dump({"triangles": n, "box": [lo.tolist(), hi.tolist()], "old_box": [list(self.lo), list(self.hi)], "bones": used, "failed": bad,
                    "final": FINAL, "seconds": round(time.time() - self.t0)}, open(f"{self.out}/report.json", "w"), indent=1)
         print(f"WROTE {glb} ({os.path.getsize(glb) / 1e6:.1f} MB, {'final' if FINAL else 'fast'}), {time.time() - self.t0:.0f} s", "GATES FAILED" if bad else "gates ok")
+
+    @staticmethod
+    def _turn_out(bm):
+        """recalc_face_normals guesses wrong on folded or thin-tipped closed parts; they bake black. The volume tells."""
+        seen, n = set(), 0
+        bm.faces.ensure_lookup_table()
+        for f0 in bm.faces:
+            if f0 in seen:
+                continue
+            part, todo = [], [f0]
+            seen.add(f0)
+            while todo:
+                f = todo.pop()
+                part.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g not in seen:
+                            seen.add(g)
+                            todo.append(g)
+            if any(len(e.link_faces) != 2 for f in part for e in f.edges):
+                continue                                        # open part: no inside
+            o, vol = part[0].verts[0].co, 0.0
+            for f in part:
+                v = [x.co - o for x in f.verts]
+                vol += sum(v[0].dot(v[i].cross(v[i + 1])) for i in range(1, len(v) - 1))
+            if vol < -1e-6:
+                bmesh.ops.reverse_faces(bm, faces=part)
+                n += 1
+        if n:
+            print("NEW turned", n, "inside-out parts")
 
     def _rig(self, ob, bone):
         me, S = ob.data, self.S
@@ -721,10 +753,15 @@ class Kit:
             R = pb.bone.matrix_local.to_3x3()
             ax = R.inverted() @ v["axis"]
             step = max(1, N // max(12, int(abs(v["turns"])) * 12))
+            last = None
             for f in sorted(set(list(range(0, N, step)) + [N])):
                 t = f / N
                 a = 2 * pi * v["turns"] * t + radians(v["sway"]) * sin(2 * pi * t)
-                pb.rotation_quaternion = Matrix.Rotation(a, 3, ax).to_quaternion()
+                q = Matrix.Rotation(a, 3, ax).to_quaternion()
+                if last is not None and q.dot(last) < 0:        # same turn, other sign: between the two it would whip back
+                    q.negate()
+                last = q.copy()
+                pb.rotation_quaternion = q
                 pb.location = R.inverted() @ Vector((0, 0, v["bob"] * .5 * sin(2 * pi * t)))
                 pb.keyframe_insert("rotation_quaternion", frame=f)
                 pb.keyframe_insert("location", frame=f)

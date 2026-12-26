@@ -15,7 +15,7 @@ skulls, runes) becomes real geometry.
    profiles, window, buttress, vent, emblem. A tier 2/3 or a weapon variant is the tier 1 function plus its additions.
 3. `tools/remake/build.sh <recipe>`: about 15 s, prints gates and errors, writes compare.jpg (old left, new right, same camera).
    LOOK at compare.jpg every time. Compare part by part with the old one and fix. Expect 3-6 rounds per building.
-4. `tools/remake/build.sh <recipe> final`: 2048 px maps (1-3 min). Look once more. A model counts as done when the final build says
+4. `tools/remake/build.sh <recipe> final`: 2048 px maps (4-5 min). Look once more. A model counts as done when the final build says
    `gates ok` and you have looked at its compare.jpg.
 Run from `~/workspace/dow4-factions-remake`. Five builds run at once for all factions together; a wait of a minute is normal,
 so do not start your own Blender. Give build commands a timeout of 600 s.
@@ -64,6 +64,13 @@ kit.py is shared by eight workers: do NOT edit it. Missing helpers go in your co
 - Voxel size in `organic` must be under half the thinnest part, or it vanishes; a big body with a small voxel takes minutes and
   memory (limit 7 GB): split it.
 - Black or noisy blotches in the picture are overlapping or inside-out faces: separate the parts.
+
+- Two materials meeting on one flat surface bake a saw-tooth line: put a step of about 1 cm between them.
+- Costly parts: `K.skull` 950 triangles, `K.chain` 100 per link, any bevelled `K.box` 44 (12 with `bevel=0`). Bevel only parts
+  over 0.3 m; count triangles per function early. The common files of the first wave have lean versions.
+- Dark specks in a fast build are sampling noise and go away in the final one. Final builds take 4-5 minutes: run them as a
+  background terminal command, one per command.
+- vision_analyze refuses a path after three looks: copy compare.jpg to a new name each round.
 
 ## Rules
 
