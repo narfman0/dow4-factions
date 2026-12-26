@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ua_rsh  # noqa: E402
 
 # Part of every model's stamp (tools/pack_surface.py): raise it when a change here alters the result.
-SURFACE_VERSION = "2"
+SURFACE_VERSION = "3"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BLENDER = os.environ.get("BLENDER") or os.path.expanduser("~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender")
@@ -571,6 +571,9 @@ def main():
     sat = (hi - lo_) / np.maximum(hi, 1e-3)
     strong = ramp(sat, 0.35, 0.8) * ramp(hi, 0.15, 0.35)
     new_l = new_l * (1 - 0.8 * strong) + np.maximum(lum, floor) * 0.8 * strong
+    # and the light end down: white armour and bone at 230 burn out under the game's lamps, whose own units keep
+    # 95 of 100 points below 140 or so
+    new_l = np.where(new_l > 0.45, 0.45 + 0.33 * (1 - np.exp(-(new_l - 0.45) / 0.33)), new_l)
     out = np.clip(tint * (new_l - floor * 0.5)[:, None] + floor * 0.5, 0, 0.96)
 
     # ---- metal and smoothness ----
