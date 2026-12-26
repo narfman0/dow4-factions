@@ -16,13 +16,24 @@ _box_reserved() {
   done
   return 1
 }
+# Look once more and put up the mark, one caller at a time (two waiting runs once took the sandbox in the same second).
+# The lock is only held for that moment and not handed on: a Steam or game started later must not keep it.
+_box_take() {
+  local lock=${XDG_RUNTIME_DIR:-$HOME/.cache}/dow4-box.lock
+  BOX_MARK=$(
+    exec 9>"$lock"; flock 9
+    if _box_running || _box_reserved; then exit 1; fi
+    bash -c 'exec -a "bash tools/boxrun.sh (installing)" sleep 900' >/dev/null 2>&1 9>&- &
+    echo $!; sleep 0.5
+  )
+}
 box_wait() {
   local t0=$SECONDS free=0
-  while [ $free -lt 3 ]; do   # 3 looks in a row: nobody is between installing and starting
+  while :; do   # 3 looks in a row: nobody is between installing and starting
     if _box_running || _box_reserved; then free=0; else free=$((free + 1)); fi
+    if [ $free -ge 3 ]; then _box_take && break; free=0; fi
     [ $((SECONDS - t0)) -gt "${1:-7200}" ] && { echo "sandbox busy for ${1:-7200} s"; return 3; }
     sleep 1
   done
-  bash -c 'exec -a "bash tools/boxrun.sh (installing)" sleep 900' & BOX_MARK=$!
   trap 'kill $BOX_MARK 2>/dev/null' EXIT
 }
