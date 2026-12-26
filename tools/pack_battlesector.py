@@ -98,6 +98,12 @@ def main():
             print(f"FAIL {name}: {(r.stderr or r.stdout).strip()[-600:]}")
             bad.append(name)
         else:
+            # the guns that follow the target (plugin/Combat.cs); [] = the pack model's joints do not apply here
+            js = os.path.join(a.out or os.path.join(repo, "out", "override", "models"), name + ".json")
+            spec = read(js)
+            spec["aim"] = t.get("aim", [])
+            with open(js, "w") as f:
+                json.dump(spec, f, indent=1)
             print("ok   " + r.stdout.strip().splitlines()[0], flush=True)
     if bad:
         sys.exit(f"{len(bad)} of {len(want)} failed: {', '.join(bad)}")

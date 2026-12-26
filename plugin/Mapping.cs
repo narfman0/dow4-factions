@@ -20,6 +20,7 @@ namespace DoW4Factions
         public string[] Melee = Array.Empty<string>();
         public string[] Fire = Array.Empty<string>();
         public string[] Die = Array.Empty<string>();
+        public AimPart[] Aim = Array.Empty<AimPart>(); // guns that follow the target ("aim")
         public TyrModel Model;
         public bool Failed;
         /// <summary>Set on a local override (models/override/): the packaged model it stands in for.</summary>
@@ -105,6 +106,21 @@ namespace DoW4Factions
             Arr(v, "melee", ref s.Melee);
             Arr(v, "fire", ref s.Fire);
             Arr(v, "die", ref s.Die);
+            // "aim": [{"yaw": joint, "arc": degrees to each side, "pitch": [joints], "front": 180 for a gun modelled backwards}, ...]
+            if (v.TryGetProperty("aim", out var aim))
+            {
+                var parts = new List<AimPart>();
+                foreach (var e in aim.EnumerateArray())
+                {
+                    var p = new AimPart { Yaw = e.GetProperty("yaw").GetString() };
+                    if (e.TryGetProperty("arc", out var arc)) p.Arc = arc.GetSingle();
+                    if (e.TryGetProperty("front", out var front)) p.Front = front.GetSingle();
+                    Arr(e, "pitch", ref p.Pitch);
+                    parts.Add(p);
+                }
+
+                s.Aim = parts.ToArray();
+            }
         }
 
         static void Arr(JsonElement v, string key, ref string[] into)

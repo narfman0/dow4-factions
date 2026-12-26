@@ -41,6 +41,7 @@ namespace DoW4Factions
             _log = new StreamWriter(Path.Combine(DebugDir, "factions.log"), false) { AutoFlush = true };
             var enabled = Config.Bind("General", "Enabled", true, "Load faction packs.").Value;
             DonorEffects.On = Config.Bind("General", "HideDonorEffects", true, "Take the donor's status-effect visuals that are drawn from its hidden mesh (Waaagh! fire and the like) off units that have a pack model.").Value;
+            Combat.On = Config.Bind("General", "AttackAnimations", true, "Commanders, vehicles and buildings with a pack model play their attack clips and turn their guns to the target (read from the simulation; they have no animation state of their own). false = they stand in their idle clip while they fight, as before 0.3.0.").Value;
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
             var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
             Hive.Trace = Config.Bind("Test", "HiveTrace", false, "Test: log every twin copy (native crash hunting).").Value;
@@ -154,6 +155,7 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Dow.Pool.ModelInstance), "OnRetrieveInstance", typeof(Overlay), postfix: nameof(Overlay.ModelReady));
             HookRefreshId(h);
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
+            Combat.Install(h);
             Units.Install(h);
             Hive.Install(h);
             Ai.Install(h);

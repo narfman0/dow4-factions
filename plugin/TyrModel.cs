@@ -258,6 +258,8 @@ namespace DoW4Factions
             }
 
             _texes = texes;
+            // the files' bytes are in the textures now: a pack of forty models holds half a gigabyte of them otherwise
+            for (int i = 0; i < Textures.Count; i++) Textures[i] = (Textures[i].name, null);
             Materials = new Material[Subs.Count];
             for (int s = 0; s < Subs.Count; s++)
             {

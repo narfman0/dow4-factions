@@ -38,7 +38,7 @@ A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
 | `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (optional: the lobby faction value the pack would like, 10-30; it gets that one when no other pack or mod has it, else the highest free one, see "Lobby faction values"), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card), optional `subfaction`, optional `hud` (donor HUD sprite name parts, the hue band to replace and the hue it becomes; `minSat` and `wash` for donor HUDs that are grey, see below), optional `hideEffects` / `keepEffects` (donor status effects, see below), optional `resource` (the pack's own name and income rule for the donor's faction resource, see "A resource of its own" below) |
 | `units.json` | own units: `id`, `donor` unit, multipliers `squad`, `hp`, `speed`, `damage`, `cost`, `time` and combat keys `armor`, `invuln`, `ap`, `melee`, `tag`, `concealed`, `aoc` (see "Unit numbers" below); `stats`: the same keys for every donor unit whose id starts with a prefix (longest prefix wins, a `units` entry wins over both); `buildings` multipliers |
 | `names.json` | `names`: text key -> text; `prefixes`: id prefix -> name for every `_name` key starting with it; `words`: replacements applied to donor texts the pack has no text for |
-| `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. A key may give `"none"` instead of a model: that puppet is hidden and nothing is drawn in its place (`"tau_commander_escort*": "none"`: the two escort models of a commander cloned from a vehicle-with-escort unit, whose puppets are called `md_<unit id without unit_>_escort`). Keys are tried against a clone's own puppet name first, then against the donor model it was cloned from. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
+| `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. A key may give `"none"` instead of a model: that puppet is hidden and nothing is drawn in its place (`"tau_commander_escort*": "none"`: the two escort models of a commander cloned from a vehicle-with-escort unit, whose puppets are called `md_<unit id without unit_>_escort`). Keys are tried against a clone's own puppet name first, then against the donor model it was cloned from. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; `aim`: the guns that follow the target (see "Attacks and guns" below); size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
 | `voices.json` | which voice set (a folder of `audio/speech/`) answers for which units |
 | `sources.json` | for the art tools only: which of your source files each model is built from |
 | `models/`, `cards/`, `audio/` | built locally by the tools from art you own; never part of this repository |
@@ -334,6 +334,22 @@ job (source, team colour, options, name lists) changed, or the converter itself 
 `tools/ua_convert.py`; `TYRM_VERSION` in `tools/glb2tyrm.py` does the same for the runtime files). `FORCE=1`
 converts everything, and `ADOPT=1` once takes over models converted before this was tracked. `DRY=1` builds
 nothing and writes its lists to `out/dry-<step>.log`.
+
+### Attacks and guns
+
+Infantry tells the plugin through its animation layer when it shoots or strikes. Commanders, vehicles and buildings
+have no such layer: for them `plugin/Combat.cs` reads the simulation at the end of every tick (is a weapon of this
+entity attacking, and whom), and they play their `fire` and `melee` clips from that. `AttackAnimations = false` in the
+config turns it off.
+
+`"aim"` in a model's mapping lists its turning parts:
+`[{"yaw": "<joint>", "pitch": ["<joint>", ...], "arc": 60, "front": 180}]`. The `yaw` joint turns to the target about the
+model's upright axis and the `pitch` joints under it tilt. `arc` is how far it may turn to each side (left out = all the
+way round; a target outside the arc leaves the gun at its front), `front` where the gun looks in its zero pose, for one
+modelled backwards. The zero pose is the start of the first `fire` clip, else of the first `idle` clip, else the bind
+pose. A model without a `fire` clip gets a short recoil with every attack. `tools/aim_check.py <pack repo>` poses the
+built models and says which guns do not look ahead there; with `Census=true` the log has one `aim check` line per model
+with the angle between gun and target.
 
 ### Surface maps
 

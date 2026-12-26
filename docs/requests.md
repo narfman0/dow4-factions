@@ -172,7 +172,7 @@ not use the scheduler, so fault A should not exist there; no run shows it).
 | Request | Note |
 |---|---|
 | Building footprints: no mapping field for the ground a building model should cover | the plugin sizes a building by height only (`fit` / `height`); a wide low model on a narrow donor needs a second number |
-| Building attack clips: turrets never play a fire clip | attack states are read from a unit puppet's `VisualPuppetController` (`plugin/Overlay.cs` `Decide`); buildings have none, so they only ever get idle (the same holds for commanders and vehicles without that component) |
+| Building attack clips: turrets never play a fire clip | done: `plugin/Combat.cs` reads attack states and targets from the simulation for everything without a `VisualPuppetController`; guns turn by `"aim"` in the mapping |
 | Per-pack `cards` table for donor picture keys that do not contain the donor stem (`Icon_UnitCard_SPM_Cyrus`) | partly: the plugin already reads `mapping.json` `"cards": {"<part of the key, lower case>": "<model>"}`, and `draft_art.py` now copies a top-level `"cards"` table of `sources.json` into `mapping.json` instead of dropping it on a redraft (ad74e9a); still missing: the list of such keys per donor (a Census run's `imagekeys.tsv` has them) and a game run that shows one replaced |
 | Advisor voice set | `voices.json` `"advisor"` is read by the plugin; no pack names one yet and no run has listened for it |
 | Donor data dumps for Ork and AdeptusMechanicus | needs one game run by the coordinator, see below |

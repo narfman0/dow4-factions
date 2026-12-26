@@ -59,6 +59,10 @@ namespace DoW4Factions
         public float GhostT;
         /// <summary>Pack id + "/" + model name (pictures and reports are counted per pack and model).</summary>
         public string Key;
+        /// <summary>Its guns, when mapping.json names them; null for most models.</summary>
+        public Aim Aim;
+        /// <summary>No VisualPuppetController: its attacks are read from the simulation (Combat).</summary>
+        public bool Watched;
     }
 
     /// <summary>
@@ -517,6 +521,13 @@ namespace DoW4Factions
                 Grow(inst);
             }
 
+            inst.Aim = Aim.For(spec, m);
+            if (vpc == null)
+            {
+                inst.Watched = true;
+                Combat.Watch(entity);
+            }
+
             HideDonor(inst);
             if (Plugin.CensusOn && Instances.Count < 3) Plugin.Note($"overlay {spec.Name} on {id} entity {entity} slot {slot}");
             return inst;
@@ -770,6 +781,7 @@ namespace DoW4Factions
         {
             if (!Instances.TryGetValue(ptr, out var inst)) return;
             Instances.Remove(ptr);
+            if (inst.Watched) Combat.Forget(inst.Entity);
             RestoreDonor(inst);
             bool died = mayDie && inst.Holder != null && inst.Shown && !EntityAlive(inst);
             if (died && inst.Spec.Die.Length > 0 && Ghosts.Count < 300)
@@ -823,6 +835,7 @@ namespace DoW4Factions
             Ghosts.Clear();
             foreach (var b in Blanks.Values) RestoreDonor(b);
             Blanks.Clear();
+            Combat.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
         }
@@ -955,6 +968,13 @@ namespace DoW4Factions
             if (Plugin.CensusOn && sp > 1.5f && sp < 30f && (inst.Skip & 7) == 0) NoteFacing(inst, step);
             inst.LastPos = pos;
             inst.Speed = inst.Speed * 0.85f + Math.Min(sp, 30f) * 0.15f;
+            if (inst.Watched && Combat.TryGet(inst.Entity, out var weapons))
+            {
+                // only what the model can show: a tank has no melee clips, a turret may have none at all
+                if (weapons.Ranged && inst.Spec.Fire.Length > 0) ranged = 1f;
+                if (weapons.Melee && inst.Spec.Melee.Length > 0) melee = 1f;
+            }
+
             // shooters report melee weight too while firing: a ranged weight wins when the model has a firing clip
             bool hasFire = inst.Spec.Fire.Length > 0;
             if (ranged > 0.2f && (hasFire || melee <= 0.2f))
@@ -970,8 +990,11 @@ namespace DoW4Factions
 
             bool moving = cycle == 3 || cycle == 4 || cycle == 5 || (cycle < 0 && inst.Speed > 0.6f) || inst.Speed > 1.2f;
             if (_now - inst.LastAttack < 0.6f && inst.LastAttackKind == Anim.Melee) return Anim.Melee;
-            if (moving) return Anim.Move;
-            if (_now - inst.LastAttack < 1.2f && inst.LastAttackKind == Anim.Fire) return Anim.Fire;
+            // a hull without a move clip goes on firing while it drives
+            if (moving && !(inst.Watched && inst.Spec.Move.Length == 0)) return Anim.Move;
+            // a single shot of a big gun: its clip is played to the end
+            float show = inst.Watched && inst.State == Anim.Fire && inst.Clip != null ? Mathf.Clamp(inst.Clip.Length, 1.2f, 4f) : 1.2f;
+            if (_now - inst.LastAttack < show && inst.LastAttackKind == Anim.Fire) return Anim.Fire;
             if (cycle == 2 && inst.Spec.Fire.Length > 0 && _now - inst.LastAttack < 4f) return Anim.Fire;
             return Anim.Idle;
         }
@@ -1121,7 +1144,20 @@ namespace DoW4Factions
             }
 
             var clip = inst.Clip;
-            if (clip == null) return;
+            if (clip == null)
+            {
+                // no clip for this state: from the last clip's pose back to the bind pose
+                if (inst.BlendT < Blend)
+                {
+                    Array.Copy(inst.M.Rest, inst.Pose, inst.Pose.Length);
+                    Apply(inst, dt);
+                }
+
+                // a turret without any clip still turns its guns
+                if (inst.Aim != null && inst.BuildStart < 0f) inst.Aim.Apply(inst, _now, dt, true);
+                return;
+            }
+
             float rate = 1f;
             if (a == Anim.Move && inst.Spec.MoveSpeed > 0.01f)
             {
@@ -1165,6 +1201,7 @@ namespace DoW4Factions
             Sample(inst, clip, a == Anim.Die ? Math.Min(inst.T, clip.Length) : inst.T);
             long s1 = Stopwatch.GetTimestamp();
             Apply(inst, step);
+            if (inst.Aim != null && inst.BuildStart < 0f) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);
             Prof[6] += s1 - s0;
             Prof[7] += Stopwatch.GetTimestamp() - s1;
         }
