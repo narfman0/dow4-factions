@@ -14,6 +14,8 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | Lobby faction numbers handed out at run time | `Pack.cs` (`Packs.Assign`), `FactionList.cs`, README "Lobby faction values" | two runs: alone, and with numbers 30, 29, 27 taken by a simulated other mod |
 | HUD tint shift only on the game's own pictures | `Hud.cs` (`GameArt`) | two runs with three planted images of a made-up other mod, Ork donor only |
 | Surface maps (normal, metal, occlusion, smoothness, glow, cut-out holes) for all 262 models of the seven packs | `tools/pack_surface.py`, README "Surface maps", `plugin/TyrModel.cs` | showcases of all seven packs on the second machine, buildings included; README pictures are from them |
+| Commanders, vehicles and buildings play attack clips; guns turn to their target | `plugin/Combat.cs`, mapping `"aim"`, `tools/aim_check.py` | one staged fight per faction (2026-12-26), no plugin fault; every gun that reported had 0 degrees error or its target outside its arc, except the Tau Hammerhead main turret, 28-29 degrees off in both runs (cause not found); the Eldar run and the Daemons and Tyranids have no angle on record |
+| Old pictures upscaled before the surface maps, all eight factions | `tools/upscale.py`, `tools/pack_surface.py` | compared with 0.2.0 in the game: no visible gain, about 60 % more texture data. Open: keep it or switch it off |
 | Fast AI match on a second machine | `tools/boxmatch.sh`, dow4-notes `guide/references/test-speed.md` | about 6 minutes a match |
 
 Known fault, only with locally built models: the Daemon warp gate (`bld_warpgate`, on `production3`) stood on a flat
