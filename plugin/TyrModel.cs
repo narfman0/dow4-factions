@@ -39,6 +39,8 @@ namespace DoW4Factions
 
         public Mesh Mesh;
         public Material[] Materials;
+        Texture2D[] _texes;
+        bool _unitShader, _noUnitShader;
         public int JointCount => JointNames.Length;
         public float Height => BMax.y - BMin.y;
 
@@ -155,6 +157,41 @@ namespace DoW4Factions
             return v;
         }
 
+        /// <summary>
+        /// HDRP/Lit is in the game without the variants a unit with normal and mask maps needs: it draws the colour picture
+        /// only. So a submesh that has both maps takes a copy of the donor's own unit material the first time the model is
+        /// put on a donor that has one; everything else keeps HDRP/Lit.
+        /// </summary>
+        public void UseUnitShader(GameObject donor)
+        {
+            if (_unitShader || _noUnitShader || Maps == null || Materials == null) return;
+            try
+            {
+                var unit = Mat.UnitMaterial(donor);
+                if (unit == null) return; // another donor may have one
+                Texture2D Tex(int i) => i >= 0 && i < _texes.Length ? _texes[i] : null;
+                int n = 0;
+                var mats = new Material[Materials.Length];
+                for (int s = 0; s < mats.Length; s++)
+                {
+                    mats[s] = Materials[s];
+                    Texture2D c = Tex(Subs[s].tex), nm = Tex(Maps[s].normal), k = Tex(Maps[s].mask);
+                    if (c == null || nm == null || k == null) continue;
+                    mats[s] = Mat.FromUnit(unit, c, nm, k);
+                    n++;
+                }
+
+                Materials = mats;
+                _unitShader = true;
+                Plugin.Note($"material {Name}: {n} of {mats.Length} with the unit shader '{unit.shader.name}' of '{unit.name}' on {donor.name}, keywords [{string.Join(" ", unit.shaderKeywords)}]");
+            }
+            catch (Exception e)
+            {
+                _noUnitShader = true;
+                Plugin.Note($"material {Name}: unit shader not used: {e.Message}");
+            }
+        }
+
         /// <summary>Builds the Unity mesh and materials (main thread only).</summary>
         public void Build()
         {
@@ -200,6 +237,7 @@ namespace DoW4Factions
                 texes[i] = t;
             }
 
+            _texes = texes;
             Materials = new Material[Subs.Count];
             for (int s = 0; s < Subs.Count; s++)
             {
@@ -211,6 +249,46 @@ namespace DoW4Factions
 
     internal static class Mat
     {
+        /// <summary>
+        /// The game's own unit material out of a donor's renderers, or null: an opaque one of the unit shader (it has the
+        /// three pictures and a model state), not the variant with other picture packing.
+        /// </summary>
+        public static Material UnitMaterial(GameObject donor)
+        {
+            foreach (var r in donor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                if (mats == null) continue;
+                foreach (var m in mats)
+                {
+                    if (m == null || m.shader == null) continue;
+                    if (!m.HasProperty("_MODEL_STATE") || !m.HasProperty("_BaseColorMap") || !m.HasProperty("_NormalMap") || !m.HasProperty("_MaskMap")) continue;
+                    if (m.HasProperty("_SurfaceType") && m.GetFloat("_SurfaceType") > 0f) continue;
+                    if (m.IsKeywordEnabled("_PACKEDTEXTURES") || m.IsKeywordEnabled("_ALPHATEST_ON")) continue;
+                    if (m.GetTexture("_NormalMap") == null || m.GetTexture("_MaskMap") == null) continue;
+                    return m;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>A copy of a donor's unit material that shows other pictures; its burn, dissolve and glow are off.</summary>
+        public static Material FromUnit(Material unit, Texture2D baseColor, Texture2D normal, Texture2D mask)
+        {
+            var m = new Material(unit) { name = "tyr_unit_mat" };
+            m.SetTexture("_BaseColorMap", baseColor);
+            m.SetTexture("_NormalMap", normal);
+            m.SetTexture("_MaskMap", mask);
+            foreach (var k in new[] { "_Dissolve", "_Burned_Effect", "_FresnelPower" })
+                if (m.HasProperty(k)) m.SetFloat(k, 0f);
+            foreach (var k in new[] { "_Fresnel_Color", "_Emission_Color", "_DissolveColor" })
+                if (m.HasProperty(k)) m.SetColor(k, new Color(0f, 0f, 0f, 0f));
+            if (m.HasProperty("_ColorTint")) m.SetColor("_ColorTint", new Color(1f, 1f, 1f, 0f));
+            m.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return m;
+        }
+
         static Shader _lit;
 
         /// <summary>mask = HDRP's mask map: R metallic, G occlusion, A smoothness.</summary>
@@ -234,7 +312,8 @@ namespace DoW4Factions
             if (mask != null)
             {
                 m.SetTexture("_MaskMap", mask);
-                m.SetFloat("_Metallic", 1f);
+                // _Metallic stays 0: with the mask map on, the shader reads the map instead, and where the game's build
+                // has no such shader variant a 1 would turn the whole model into dark bare metal
                 m.SetFloat("_MetallicRemapMin", 0f);
                 m.SetFloat("_MetallicRemapMax", 1f);
                 m.SetFloat("_SmoothnessRemapMin", 0f);

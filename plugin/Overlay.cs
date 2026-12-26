@@ -485,6 +485,7 @@ namespace DoW4Factions
             skinGo.transform.SetParent(holder.transform, false);
             var smr = skinGo.AddComponent<SkinnedMeshRenderer>();
             smr.sharedMesh = m.Mesh;
+            m.UseUnitShader(go);
             smr.sharedMaterials = m.Materials;
             smr.bones = inst.Joints;
             smr.rootBone = inst.Joints[0];

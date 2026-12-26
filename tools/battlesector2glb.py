@@ -290,6 +290,10 @@ def png(im):
     return b.getvalue()
 
 
+def srgb_to_linear(v):
+    return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+
+
 def pictures(mat, maxtex, maxmap):
     """-> {slot: (name, png)} in glTF's channel layout"""
     from PIL import Image
@@ -321,7 +325,9 @@ def pictures(mat, maxtex, maxmap):
         orm[..., 1], orm[..., 2] = 166, 0
         if "_MetallicGlossMap" in tex:
             a = np.asarray(im)
-            orm[..., 1], orm[..., 2] = 255 - a[..., 3], a[..., 0]
+            # the picture is stored as sRGB: its metal channel goes through the curve, alpha (smoothness) does not
+            metal = np.round(255 * srgb_to_linear(a[..., 0] / 255.0)).astype(np.uint8) if ref.m_ColorSpace else a[..., 0]
+            orm[..., 1], orm[..., 2] = 255 - a[..., 3], metal
         if "_OcclusionMap" in tex:
             orm[..., 0] = np.asarray(tex["_OcclusionMap"].image.convert("RGB").resize(im.size))[..., 1]
         out["orm"] = (re.sub(r"_(S|AO)$", "", ref.m_Name) + "_ORM", png(Image.fromarray(orm, "RGB")))

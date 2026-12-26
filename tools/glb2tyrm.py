@@ -30,7 +30,7 @@ Format (little endian, whole file gzip-compressed):
   b"MAPS" u32 nSub; per submesh: i32 normal map, i32 mask map (texture indices, -1 = none)
 str = u16 length + utf8.
 
-The normal map is the GLB's normalTexture. The mask map is HDRP's (R metallic, G occlusion, B unused, A smoothness),
+The normal map is the GLB's normalTexture in the channel order 1, y, y, x. The mask map is HDRP's (R metallic, G occlusion, B unused, A smoothness),
 made of metallicRoughnessTexture, occlusionTexture and the material's factors. --maxmap limits their size.
 
 Everything is converted from glTF (right-handed) to Unity (left-handed) by mirroring X:
@@ -470,7 +470,10 @@ def surface_maps(g, mat, maxsize):
     normal = mask = None
     if "normalTexture" in mat:
         name, im = picture(mat["normalTexture"])
-        normal = (name, as_png(im))
+        # laid out as Unity's compressed normal maps are (1, y, y, x): the game's own unit shader and HDRP/Lit both read it
+        a = np.asarray(im)
+        a = np.stack([np.full_like(a[..., 0], 255), a[..., 1], a[..., 1], a[..., 0]], -1)
+        normal = (name, as_png(Image.fromarray(a, "RGBA")))
     pbr = mat.get("pbrMetallicRoughness", {})
     mr, ao = pbr.get("metallicRoughnessTexture"), mat.get("occlusionTexture")
     if mr or ao:
