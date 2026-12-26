@@ -34,15 +34,17 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ua_rsh  # noqa: E402
+import upscale  # noqa: E402
 
 # Part of every model's stamp (tools/pack_surface.py): raise it when a change here alters the result.
-SURFACE_VERSION = "3"
+SURFACE_VERSION = "4"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BLENDER = os.environ.get("BLENDER") or os.path.expanduser("~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender")
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32, 5120: np.int8, 5122: np.int16}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
+BIG = 80.0  # square metres of surface from which a unit counts as big (tanks, walkers, monsters); half of it for a building
 
 
 # ---- GLB in and out -----------------------------------------------------------------------------------------------
@@ -376,6 +378,10 @@ def ramp(x, a, b):
     return t * t * (3 - 2 * t)
 
 
+def half(a):
+    return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
+
+
 def png(a):
     f = io.BytesIO()
     Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)[::-1]).save(f, "PNG", compress_level=6)
@@ -429,6 +435,7 @@ def main():
     ap.add_argument("--edges", type=float, default=1.0, help="width of the rounded edges, 0 = none")
     ap.add_argument("--glow", type=float, default=1.0)
     ap.add_argument("--solid", action="store_true", help="no holes, whatever the old picture's transparency says")
+    ap.add_argument("--upscale", action="store_true", help="use tools/upscale.py's versions of the old pictures (made when missing)")
     ap.add_argument("--keep", default=None, help="folder for the pictures as loose files (to look at)")
     a = ap.parse_args()
     g = Glb(a.inp)
@@ -470,21 +477,29 @@ def main():
 
     lib = ua_rsh.Library(a.rsh)
     colours, shines, glows, notes = {}, {}, {}, {}
+    old_size, sharper = {}, 0
     for m in np.unique(M):
         mat = j["materials"][m] if m >= 0 else {}
         pbr = mat.get("pbrMetallicRoughness", {})
         t = pbr.get("baseColorTexture")
         if t is not None:
-            c = np.asarray(g.picture(t["index"]).convert("RGBA"), np.float32)[::-1] / 255
+            im = g.picture(t["index"]).convert("RGBA")
+            old_size[m] = im.size
+            if a.upscale and upscale.worth(im):
+                upscale.fill([im])
+                im = Image.open(upscale.path_for(im))
+                sharper += 1
+            c = np.asarray(im, np.float32)[::-1] / 255
         else:
             lin = np.array(pbr.get("baseColorFactor", [0.2, 0.2, 0.2, 1])[:3])
             srgb = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * np.maximum(lin, 1e-9) ** (1 / 2.4) - 0.055)
             c = np.ones((8, 8, 4), np.float32) * np.append(srgb, 1).astype(np.float32)
         colours[m] = c
+        old_size.setdefault(m, c.shape[1::-1])
         shines[m], glows[m], notes[m] = source_maps(lib, mat, c)
 
     # ---- layout, occlusion (Blender) ----
-    px = np.array([colours[m].shape[1::-1] for m in M], np.float64)
+    px = np.array([old_size[m] for m in M], np.float64)  # the layout does not depend on the upscaling
     isl, new, dead, want, mid = islands(UV, M, pos_id, px, area3)
     if dead.any():
         new[dead] = lay_flat(P[dead], np.full(dead.sum(), mid * 0.6))
@@ -521,6 +536,10 @@ def main():
     cum = np.cumsum(area3[ok][order])
     typical = float(gain[order][np.searchsorted(cum, cum[-1] * 0.5)]) if len(gain) else 1 / 1024
     size = a.size or min(a.maxsize, 1024 if typical * 1024 >= 1 else 2048 if typical * 2048 >= 0.65 else 4096)
+    if sharper and not a.size:
+        # room for the finer picture where the camera can see it: a building's wall has 40 points per metre at 2048,
+        # a man has 800. Big things get 4096, the others 2048
+        size = min(a.maxsize, max(size, 4096 if area3.sum() > (BIG / 2 if a.building else BIG) else 2048))
     tri, bary, twice = rasterise(auv, size)
     have = tri >= 0
     ti, w = tri[have], bary[have]
@@ -714,6 +733,10 @@ def main():
         base = np.concatenate([base, np.clip((full(alpha[:, None]) - 0.5) * 2 + 0.5, 0, 1)], -1)
 
     # ---- write ----
+    if size > 2048:
+        # the colour picture carries what the eye sees; relief and shine at half its side save two thirds of the memory
+        normal = unit(half(normal) * 2 - 1) * 0.5 + 0.5
+        orm, emis = half(orm), half(emis)
     pics = [("base", png(base)), ("normal", png(normal)), ("orm", png(orm))]
     glowing = float((e > 0.3).mean())
     if (e > 0.3).sum() > 12:
@@ -762,7 +785,7 @@ def main():
         p["attributes"]["TEXCOORD_0"] = g.add_acc(uvo, "VEC2")
         p["indices"] = g.add_acc(back.reshape(-1).astype(np.uint32)[:, None], "SCALAR")
         p["material"] = 0
-    info = {"version": SURFACE_VERSION, "size": size, "triangles": T, "islands": int(isl.max() + 1),
+    info = {"version": SURFACE_VERSION, "size": size, "triangles": T, "islands": int(isl.max() + 1), "upscaled": sharper, "area": round(float(area3.sum()), 1),
             "points_per_old_point": round(typical * size, 2), "filled": round(float(have.mean()), 3),
             "overlap": round(float(twice), 4), "gamma": round(gamma, 3),
             "middle": [round(med * 255), round(float(np.percentile(out @ LUM, 55)) * 255)],

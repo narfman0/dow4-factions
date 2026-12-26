@@ -357,7 +357,11 @@ A converted model has a colour picture and nothing else. `tools/pack_surface.py 
 step of `pack_convert.sh`; `SURFACE=0` skips it) gives it what the game's own units have, and writes
 `out/surface/<model>.glb`, from which the runtime model, the sheets and the cards are then made:
 
-- one picture set for the whole model, every face with its own place in it, 1024 to 4096 points a side;
+- the old picture, mostly 512 points a side, upscaled to twice its side by Real-ESRGAN (`tools/upscale.py`; needs
+  `upscale.py --setup` once and a graphics card with Vulkan, without it or with `"upscale": false` the old picture is
+  used as it is); its colours are pulled back to the source's;
+- one picture set for the whole model, every face with its own place in it, 2048 points a side, 4096 for tanks,
+  monsters and buildings (normal and mask maps at half that);
 - a normal map: hard edges rounded, painted rivets, seams and folds turned into shallow relief;
 - metal, smoothness and glow, from the source's own shine and glow maps (`.rsh` files) where it has them, else read
   from the colours (gold trim, bare grey);
@@ -372,8 +376,8 @@ picture's colour), A smoothness. The game's own units sit at a brightness of 55 
 `"surface"` in `sources.json`, for the pack or in a model's entry, sets the options of `tools/surface_glb.py`:
 `{"organic": true}` for flesh (grey is not metal), `"lift"`, `"relief"`, `"edges"`, `"glow"` (strengths, 1 = normal), `"solid"`
 (no holes), `"size"`, or `false` to leave the model as converted. A build line ending in `LOOK:` names what is worth a look.
-Needs numpy, Pillow (11.2 or newer for the packed pictures, else they stay PNG) and Blender, no graphics card;
-a pack takes three to five minutes on 24 threads. Delete `out/surface/` and run `tools/pack_models.py` to go back.
+Needs numpy, Pillow (11.2 or newer for the packed pictures, else they stay PNG) and Blender. With upscaling a pack takes
+10 to 20 minutes on 24 threads and a 4096 model about 5 GB of memory, so set `JOBS` to fit. Delete `out/surface/` and run `tools/pack_models.py` to go back.
 
 ### Which parts of a source model, which clips
 
