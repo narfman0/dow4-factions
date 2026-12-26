@@ -1,6 +1,6 @@
 """Convert a skinned, animated GLB (from tools/ua_convert.py) to the plugin's runtime format (.tyrm).
 
-    glb2tyrm.py <in.glb> <out.tyrm> [--clips idle1,move1,...] [--clip NAME ...] [--no-clips] [--fps 30] [--maxtex 1024]
+    glb2tyrm.py <in.glb> <out.tyrm> [--clips idle1,move1,...] [--clip NAME ...] [--no-clips] [--fps 30] [--maxtex 4096]
 
 --clips omitted = every animation; --no-clips (or --clips "") = no clips (static model, e.g. a building without
 idle). --clip NAME, repeatable, names one clip whole, so a name with a comma works; it adds to --clips.
@@ -19,7 +19,8 @@ of their node (else joint 0).
 Format (little endian, whole file gzip-compressed):
   b"TYRM" u32 version(1)
   u32 nJoints; per joint: str name, i32 parent, f32[3] pos, f32[4] rot(xyzw), f32[3] scale   (rest local TRS)
-  u32 nTex;    per texture: str name, u32 nbytes, png bytes
+  u32 nTex;    per texture: str name, u32 nbytes, the picture: a PNG, or (starting with "DDS ") ready for the graphics
+               card: DXT1 or DXT5 with every smaller size, bottom row first as Unity wants raw data
   u32 nVerts;  f32[3n] pos, f32[3n] normal, f32[2n] uv, u16[4n] joint index, f32[4n] weight
   f32[16 * nJoints] bindposes (Unity Matrix4x4 order m00,m10,m20,m30,m01,... i.e. column-major)
   u32 nSub;    per submesh: i32 texture index, u32 nIdx, u32[nIdx] indices
@@ -30,8 +31,11 @@ Format (little endian, whole file gzip-compressed):
   b"MAPS" u32 nSub; per submesh: i32 normal map, i32 mask map (texture indices, -1 = none)
 str = u16 length + utf8.
 
-The normal map is the GLB's normalTexture in the channel order 1, y, y, x. The mask map is HDRP's (R metallic, G occlusion, B unused, A smoothness),
-made of metallicRoughnessTexture, occlusionTexture and the material's factors. --maxmap limits their size.
+The normal map is the GLB's normalTexture in the channel order 1, y, y, x. The mask map is the one of the game's unit
+shader (R metallic, G occlusion, B glow, A smoothness), made of metallicRoughnessTexture, occlusionTexture, the
+brightness of emissiveTexture and the material's factors. --maxmap limits their size. Pictures whose sides are powers
+of two are stored as DXT (a 2048 set takes 14 MB of graphics memory instead of 64, and nothing has to be unpacked
+while the game runs); --png keeps them as PNG.
 
 Everything is converted from glTF (right-handed) to Unity (left-handed) by mirroring X:
 position/normal x -> -x, quaternion (x,y,z,w) -> (x,-y,-z,w), matrix M -> S M S with S = diag(-1,1,1,1),
@@ -44,7 +48,8 @@ import numpy as np
 # written from the same GLB, so the next build writes every model again.
 # 2: clips found ignoring letter case (they were dropped silently), loop flag for IDLE_1-style names, bounds from
 #    the vertices triangles use
-TYRM_VERSION = "2"
+# 3: pictures as DXT with their smaller sizes; glow in the mask map
+TYRM_VERSION = "3"
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -176,9 +181,10 @@ def main():
     ap.add_argument("--clip", action="append", default=None, help="one clip name, whole (repeatable)")
     ap.add_argument("--no-clips", action="store_true", help="write no clips")
     ap.add_argument("--fps", type=float, default=30.0)
-    ap.add_argument("--maxtex", type=int, default=1024)
-    ap.add_argument("--maxmap", type=int, default=1024, help="largest side of normal and mask maps")
+    ap.add_argument("--maxtex", type=int, default=4096)
+    ap.add_argument("--maxmap", type=int, default=4096, help="largest side of normal and mask maps")
     ap.add_argument("--no-maps", action="store_true", help="colour pictures only")
+    ap.add_argument("--png", action="store_true", help="keep every picture as PNG")
     ap.add_argument("--keepall", action="store_true", help="keep joints that move no vertex")
     a = ap.parse_args()
     g = Glb(a.inp)
@@ -309,6 +315,8 @@ def main():
                         img = j["textures"][bct["index"]]["source"]
                         b, name, mime = g.image_bytes(img)
                         b = shrink(b, a.maxtex)
+                        if j["materials"][mat].get("alphaMode") == "MASK":
+                            name = (name or "colour") + "|holes"  # the plugin cuts the picture's holes out
                         textures.append((name, b))
                         ti = len(textures) - 1
                         if not a.no_maps:
@@ -423,6 +431,9 @@ def main():
         wstr(f, nm); f.write(struct.pack("<i", pj))
         f.write(to_u_t(t).tobytes()); f.write(to_u_q(r).tobytes()); f.write(np.asarray(s_, np.float32).tobytes())
     f.write(struct.pack("<I", len(textures)))
+    if not a.png:
+        masks = {k for v in maps.values() for k in v}
+        textures = [(n, dds(b, i in masks or n.endswith("|holes"))) for i, (n, b) in enumerate(textures)]
     for name, b in textures:
         wstr(f, name); f.write(struct.pack("<I", len(b))); f.write(b)
     f.write(struct.pack("<I", len(P)))
@@ -484,9 +495,44 @@ def surface_maps(g, mat, maxsize):
         out[..., 1] = 255
         if ao:
             out[..., 1] = np.asarray(picture(ao)[1].resize(im.size), np.float32)[..., 0]
+        if "emissiveTexture" in mat:
+            glow = picture(mat["emissiveTexture"])[1].resize(im.size)
+            out[..., 2] = np.asarray(glow, np.float32).max(-1) * max(mat.get("emissiveFactor", [0]))
         out[..., 3] = 255 - (a[..., 1] if mr else 255) * pbr.get("roughnessFactor", 1.0)
         mask = (name + "_mask", as_png(Image.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8), "RGBA")))
     return normal, mask
+
+
+def dds(png, four):
+    """A PNG as DXT1 (DXT5 when four channels count) with every smaller size; the PNG itself when it cannot be."""
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(png)).convert("RGBA")
+        w, h = im.size
+        if min(w, h) < 8 or w & (w - 1) or h & (h - 1):
+            return png
+        kind = "DXT5" if four else "DXT1"
+        im = im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        head, body, n = None, b"", 0
+        while True:
+            # blocks are 4 x 4: the last sizes are stored as one block each
+            o = io.BytesIO()
+            block = im if min(im.size) >= 4 else im.resize((max(4, im.size[0]), max(4, im.size[1])), Image.NEAREST)
+            (block if four else block.convert("RGB")).save(o, "DDS", pixel_format=kind)
+            b = o.getvalue()
+            if b[84:88] != kind.encode():  # a Pillow before 11.2 writes these unpacked
+                return png
+            head = head or b[:128]
+            body += b[128:]
+            n += 1
+            if im.size == (1, 1):
+                break
+            im = im.resize((max(1, im.size[0] // 2), max(1, im.size[1] // 2)), Image.BOX)
+        head = bytearray(head)
+        struct.pack_into("<I", head, 28, n)
+        return bytes(head) + body
+    except (ImportError, ValueError, OSError, KeyError):
+        return png
 
 
 def shrink(png, maxsize):

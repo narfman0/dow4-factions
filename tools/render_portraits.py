@@ -74,7 +74,9 @@ for name, spec in mapping['models'].items():
     if known is not None and name not in known:
         print('NO MODEL', name, '(no longer in pack/sources.json: left out)')
         continue
-    glb = root / 'out' / 'glb' / (spec.get('source', name) + '.glb')
+    glb = root / 'out' / 'surface' / (spec.get('source', name) + '.glb')  # with its surface maps, if made
+    if not glb.exists():
+        glb = root / 'out' / 'glb' / (spec.get('source', name) + '.glb')
     if not glb.exists():
         glb = root / 'out' / 'ua' / (spec.get('source', name) + '.glb')
     if not glb.exists():

@@ -1398,6 +1398,76 @@ def test_better_models(tmp):
           rc == 0 and "not installed in Steam" in out and "own models stay" in out, out[-400:])
 
 
+def test_surface(tmp):
+    """Surface maps: the picture blocks in a .tyrm, the layout, and (with Blender) a whole model."""
+    try:
+        import numpy as np
+        from PIL import Image
+        import surface_glb
+        import glb2tyrm
+    except ImportError as e:
+        print(f"skip the surface checks ({e})")
+        return
+    import io
+    a = np.zeros((16, 32, 4), np.uint8)
+    a[:8] = (250, 0, 0, 255)
+    a[8:] = (0, 0, 250, 90)
+    b = io.BytesIO()
+    Image.fromarray(a).save(b, "PNG")
+    d = glb2tyrm.dds(b.getvalue(), True)
+    if d[:4] == b"DDS ":
+        h, w, mips = struct.unpack_from("<I", d, 12)[0], struct.unpack_from("<I", d, 16)[0], struct.unpack_from("<I", d, 28)[0]
+        sizes = sum(max(1, (32 >> i) // 4) * max(1, (16 >> i) // 4) * 16 for i in range(6))
+        check("glb2tyrm: DXT5 picture with every smaller size", (w, h, mips, d[84:88]) == (32, 16, 6, b"DXT5") and len(d) == 128 + sizes,
+              str((w, h, mips, len(d) - 128, sizes)))
+        first = np.asarray(Image.open(io.BytesIO(d)).convert("RGBA"))[0, 0]
+        check("glb2tyrm: DXT rows go bottom row first", first[2] > 200 and first[0] < 40, str(first))
+    else:
+        print("skip the DXT checks (this Pillow cannot write DXT)")
+    odd = io.BytesIO()
+    Image.new("RGB", (20, 16)).save(odd, "PNG")
+    check("glb2tyrm: a picture of odd size stays a PNG", glb2tyrm.dds(odd.getvalue(), False)[:4] == b"\x89PNG")
+
+    sq = np.array([[(0, 0), (9, 0), (9, 9)], [(0, 0), (9, 9), (0, 9)]], float)
+    twice = np.concatenate([sq, sq])
+    isl = surface_glb.unfold(np.zeros(4, int), twice)
+    check("surface: a piece lying over itself is taken apart", len(set(isl)) == 2 and isl[0] != isl[2] or isl[0] != isl[3], str(isl))
+    check("surface: a flat piece stays whole", len(set(surface_glb.unfold(np.zeros(2, int), sq))) == 1)
+    tri, _w, over = surface_glb.rasterise(sq / 10, 64)
+    check("surface: drawing covers the square once", over == 0 and abs((tri >= 0).mean() - 0.81) < 0.05, f"{over} {(tri >= 0).mean()}")
+    img = np.zeros((64, 64, 1), np.float32)
+    have = np.zeros((64, 64), bool)
+    img[10, 10], have[10, 10] = 0.7, True
+    check("surface: empty points take the nearest colour", abs(float(surface_glb.fill(img, have).min()) - 0.7) < 1e-4)
+
+    blender = os.environ.get("BLENDER") or surface_glb.BLENDER
+    if not os.access(blender, os.X_OK) or os.environ.get("NO_BLENDER_TEST"):
+        print("skip the whole-model surface check (no Blender)")
+        return
+    src, dst = os.path.join(tmp, "skin.glb"), os.path.join(tmp, "skin.surface.glb")
+    write_glb(src)
+    r = subprocess.run([sys.executable, os.path.join(HERE, "surface_glb.py"), src, dst, "--size", "256"], capture_output=True, text=True,
+                       env=dict(os.environ, BLENDER=blender))
+    if not os.path.exists(dst):
+        check("surface: a skinned model comes out", False, (r.stdout + r.stderr)[-500:])
+        return
+    o, n = surface_glb.Glb(src), surface_glb.Glb(dst)
+    p, q = o.j["meshes"][0]["primitives"][0], n.j["meshes"][0]["primitives"][0]
+    oi, ni = o.acc(p["indices"]).reshape(-1), n.acc(q["indices"]).reshape(-1)
+    same = all(np.array_equal(o.acc(p["attributes"][k])[oi], n.acc(q["attributes"][k])[ni])
+               for k in ("POSITION", "NORMAL", "JOINTS_0", "WEIGHTS_0"))
+    check("surface: places, normals and weights are untouched", same)
+    clips = [[(o_.acc(s["input"]).tobytes(), o_.acc(s["output"]).tobytes()) for a_ in o_.j["animations"] for s in a_["samplers"]] for o_ in (o, n)]
+    check("surface: animations are untouched", clips[0] == clips[1] and len(clips[0]) == 3)
+    m = n.j["materials"][0]
+    check("surface: one material with normal, metal and occlusion maps", len(n.j["materials"]) == 1 and "normalTexture" in m
+          and "occlusionTexture" in m and "metallicRoughnessTexture" in m["pbrMetallicRoughness"])
+    out = os.path.join(tmp, "skin.tyrm")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "glb2tyrm.py"), dst, out], capture_output=True, text=True)
+    info = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else {}
+    check("surface: the runtime file has the maps and the clips", info.get("maps") == 1 and len(info.get("clips", [])) == 3, r.stderr[-300:])
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1420,6 +1490,7 @@ def main():
         test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_better_models(tmp)
         test_bake_blender(tmp)
+        test_surface(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))
