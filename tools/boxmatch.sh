@@ -121,6 +121,7 @@ for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *
 
 mkdir -p "$(dirname "$OUT")"; RUNLOG="${OUT%/}.boxmatch.log"
 if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$BOX/picture"; fi
+rm -rf "$HOME/dow4-test/runs/$NAME"   # else the shots of an earlier run of this name stay among the new ones
 set +e
 "$MODS/tools/boxrun.sh" "$NAME" "$REQ" > "$RUNLOG" 2>&1; rc=$?
 set -e
