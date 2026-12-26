@@ -599,7 +599,7 @@ namespace DoW4Factions
                     }
 
                     var us = bb._unitSettings;
-                    if (us != null && SettingsDone.Add((us.Pointer, pack.Value))) UnitSettings(pack, us);
+                    if (us != null && SettingsDone.Add((us.Pointer, Packs.All.IndexOf(pack)))) UnitSettings(pack, us);
                 }
 
                 if (Plugin.CensusOn) Census(__instance, bb, slot, pack);

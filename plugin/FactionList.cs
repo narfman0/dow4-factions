@@ -21,7 +21,7 @@ namespace DoW4Factions
             _h = h;
             try
             {
-                h.Patch(AccessTools.Method(typeof(BattleSlotConfig), "GetAvailableFactionsAsList"), postfix: new HarmonyMethod(typeof(FactionList), nameof(AvailableFactions)));
+                h.Patch(AccessTools.Method(typeof(BattleSlotConfig), "GetAvailableFactionsAsList"), postfix: new HarmonyMethod(typeof(FactionList), nameof(AvailableFactions)) { priority = Priority.Last });
                 Plugin.Note("hooked BattleSlotConfig.GetAvailableFactionsAsList");
             }
             catch (Exception e)
@@ -96,16 +96,54 @@ namespace DoW4Factions
             }
         }
 
+        internal static bool ForeignNoted;
+        internal static readonly HashSet<int> TestForeign = new HashSet<int>();
+
         public static void AvailableFactions(Il2CppSystem.Collections.Generic.List<Faction> __result)
         {
             try
             {
                 if (__result == null || Multiplayer()) return;
+                // This postfix runs after other mods' (Priority.Last), so their factions are in the list already. A
+                // value above the stock ones that this plugin did not put there itself is another mod's: a pack that
+                // has the same one moves to a free value before it is offered.
+                HashSet<int> foreign = null;
+                for (int i = 0; i < __result.Count; i++)
+                {
+                    int v = (int)__result[i];
+                    if (v < 6) continue;
+                    bool ours = false;
+                    foreach (var p in Packs.All)
+                        if ((int)p.Enum == v && p.Listed) ours = true;
+                    if (!ours) (foreign ??= new HashSet<int>()).Add(v);
+                }
+
+                foreach (var v in TestForeign) (foreign ??= new HashSet<int>()).Add(v);   // [Test] ForeignFactionValues
+
+                if (foreign != null)
+                {
+                    bool clash = false;
+                    foreach (var p in Packs.All)
+                        if (foreign.Contains((int)p.Enum)) clash = true;
+                    if (!ForeignNoted)
+                    {
+                        ForeignNoted = true;
+                        Plugin.Note("faction list: values of other mods in the lobby list: " + string.Join(", ", foreign) + (clash ? " (a pack had one of them)" : ""));
+                    }
+
+                    if (clash) Packs.Assign(foreign, "another mod has its old one");
+                }
+
                 foreach (var p in Packs.All)
                 {
-                    if (!__result.Contains(p.Donor) || __result.Contains(p.Enum)) continue;
-                    __result.Add(p.Enum);
-                    Listed++;
+                    if (p.Enum == Packs.NoValue || !__result.Contains(p.Donor)) continue;
+                    if (!__result.Contains(p.Enum))
+                    {
+                        __result.Add(p.Enum);
+                        Listed++;
+                    }
+
+                    p.Listed = true;
                 }
             }
             catch

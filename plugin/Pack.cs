@@ -23,8 +23,9 @@ namespace DoW4Factions
         public string Id;              // short id used inside identifiers: unit_<id>_..., bdg_<id>_...
         public string Name;            // lobby name
         public string Dir;
-        public int Value;              // lobby enum value (>= 8; 7 is the Tyranid plugin, 6 aliases the Destructibles flag)
-        public Faction Enum;
+        public int Value;              // the lobby faction value the pack would like (pack.json "value", 10-30; 0 = any)
+        public Faction Enum;           // the value it has: handed out by Packs.Assign, never one another mod's faction uses
+        public bool Listed;            // this plugin has put Enum into a lobby faction list at least once
         public Faction Donor;
         public string DonorInfix;      // "_spm_", "_ork_", "_nec_", "_adm_"
         public string Infix;           // "_<id>_"
@@ -155,11 +156,16 @@ namespace DoW4Factions
                 {
                     using var doc = JsonDocument.Parse(File.ReadAllText(pj), opts);
                     var r = doc.RootElement;
-                    var p = new Pack { Dir = d, Id = r.GetProperty("id").GetString(), Name = r.GetProperty("name").GetString(), Value = r.GetProperty("value").GetInt32() };
-                    if (p.Value < 8 || p.Value > 30) throw new Exception("value must be 8..30");
+                    var p = new Pack { Dir = d, Id = r.GetProperty("id").GetString(), Name = r.GetProperty("name").GetString() };
+                    if (r.TryGetProperty("value", out var pv) && pv.ValueKind == JsonValueKind.Number) p.Value = pv.GetInt32();
+                    if (p.Value != 0 && (p.Value < FirstValue || p.Value > LastValue))
+                    {
+                        Plugin.Note($"pack {p.Id}: \"value\" {p.Value} is outside {FirstValue}..{LastValue}; it gets a free one");
+                        p.Value = 0;
+                    }
                     if (!System.Text.RegularExpressions.Regex.IsMatch(p.Id, "^[a-z][a-z0-9]{1,7}$")) throw new Exception("id must be 2-8 lower-case letters/digits");
                     if (!System.Enum.TryParse<Faction>(r.GetProperty("donor").GetString(), true, out p.Donor)) throw new Exception("unknown donor faction");
-                    p.Enum = (Faction)p.Value;
+                    p.Enum = NoValue;
                     p.DonorInfix = r.TryGetProperty("donorInfix", out var di) ? di.GetString() : InfixOf(p.Donor);
                     if (string.IsNullOrEmpty(p.DonorInfix)) throw new Exception("no donor infix");
                     p.DonorWord = p.DonorInfix.Trim('_');
@@ -223,7 +229,7 @@ namespace DoW4Factions
                     DoW4Factions.Resource.Load(p, r);
                     Voices.Load(p);
                     All.Add(p);
-                    Plugin.Note($"pack {p.Id} \"{p.Name}\": faction value {p.Value} on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Heroes.Count} commanders, " +
+                    Plugin.Note($"pack {p.Id} \"{p.Name}\": on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Heroes.Count} commanders, " +
                                 $"{p.Map.Models.Count} models ({p.Map.Overrides} local overrides, {p.Map.Absent} named but not built), {p.Specs.Count} unit specs, {p.Names.Count} texts");
                 }
                 catch (Exception e)
@@ -231,13 +237,53 @@ namespace DoW4Factions
                     Plugin.Note($"pack in {Path.GetFileName(d)} not loaded: {e.Message}");
                 }
             }
+            Assign(new HashSet<int>(), "at load");
         }
 
         public static Pack ById(string id) => All.Find(p => p.Id == id);
 
+        // Lobby faction values. The game keeps sets of factions as bits of a 32-bit number (FactionFlags: one bit per
+        // value; stock factions 0-5, Destructibles on bit 6), so a faction of a mod has to be below 31, and there are
+        // few of them: fixed numbers written into mods collide (the ModKit hands out 6-9, this plugin used 8-15).
+        // So a pack's number is only what it would like. Each pack gets that one when nobody else has it, else the
+        // highest free one, at load and again when the lobby's faction list shows a value of another mod's.
+        internal const int FirstValue = 10, LastValue = 30;
+        internal static readonly Faction NoValue = (Faction)(-99);
+
+        /// <summary>Gives every pack a lobby faction value that is not in <paramref name="foreign"/> (values other
+        /// mods use) and not another pack's. A pack keeps the value it has unless it is foreign.</summary>
+        internal static void Assign(ICollection<int> foreign, string when)
+        {
+            var taken = new HashSet<int>(foreign);
+            foreach (var p in All)
+                if (p.Enum != NoValue && !foreign.Contains((int)p.Enum)) taken.Add((int)p.Enum);
+            var order = new List<Pack>(All);
+            order.Sort((a, b) => a.Value != b.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Id, b.Id));
+            foreach (var p in order)
+            {
+                if (p.Enum != NoValue && !foreign.Contains((int)p.Enum)) continue;
+                int had = p.Enum == NoValue ? 0 : (int)p.Enum;
+                int v = p.Value != 0 && !taken.Contains(p.Value) ? p.Value : 0;
+                for (int c = LastValue; v == 0 && c >= FirstValue; c--)
+                    if (!taken.Contains(c)) v = c;
+                if (v == 0)
+                {
+                    p.Enum = NoValue;
+                    Plugin.Note($"pack {p.Id}: no lobby faction value is free ({FirstValue}..{LastValue} all taken); it is not offered in the lobby");
+                    continue;
+                }
+
+                p.Enum = (Faction)v;
+                p.Listed = false;
+                taken.Add(v);
+                Plugin.Note($"pack {p.Id}: lobby faction value {v} ({when}" + (p.Value == v ? ", the one it asked for" : p.Value == 0 ? ", none asked for" : $", asked for {p.Value}: taken") +
+                            (had != 0 ? $"; {had} is used by another mod" : "") + ")");
+            }
+        }
+
         public static Pack ForFaction(Faction f)
         {
-            if ((int)f < 8) return null;
+            if ((int)f < FirstValue) return null;
             foreach (var p in All)
                 if (p.Enum == f) return p;
             return null;
