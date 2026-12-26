@@ -3,13 +3,18 @@
 A BepInEx plugin for Dawn of War IV single-player skirmish that loads **faction packs**: each pack is an
 extra entry in the lobby's faction list that plays on a stock faction's rules.
 
-Status: early. Proven in the game (Patch 2): seven packs on Space Marine, Ork and Adeptus Mechanicus rules load
-their twinned data and play AI skirmish matches started from the lobby, six of them in one match. What a pack
-changes today: its lobby entry, commanders, the names of units and buildings, unit numbers (squad size, health,
-speed, damage, cost) and, for packs on Ork rules, the colour of the in-game HUD. Own models, unit pictures and
-voices are supported by the plugin but need files you build yourself (see Art); without them a pack looks and
-sounds like its donor. Not done or not confirmed: stratagem and ability names on screen, HUD colour on Space
-Marine and Adeptus Mechanicus rules, own faction resource, Necron donor.
+Status: early, and nobody has played a faction by hand yet: everything below comes from matches between AI players
+and test runs on game Patch 2. Eight factions, on Space Marine, Ork and Adeptus Mechanicus rules, load from the lobby;
+their AI builds a base and an army, and each has won its test matches. What a pack changes: its lobby entry,
+commanders, the names of units and buildings, unit numbers (squad size, health, speed, damage, cost), a resource of
+its own (name and how it is earned; it fills the stock faction's meter and pays for the same things) and the colour of
+the in-game HUD. Own models, unit pictures and voices, as in the pictures below, need files you build yourself (see
+Art); without them a pack looks and sounds like its donor.
+
+Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mechanicus rules, saving and loading a
+match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). The `v0.1.0`
+pre-release is older than all of this: build the plugin from source.
+
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 
 ## The factions
