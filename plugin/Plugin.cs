@@ -60,6 +60,7 @@ namespace DoW4Factions
             Whitelists.On = Config.Bind("Test", "Whitelists", true, "A pack slot's construction, production, research and upgrade whitelists (the scenario's, stock ids only) get entries for the pack's twins. false = left alone: where a scenario lists upgrades, pack slots then have none (for comparison runs).").Value;
             foreach (var k in Split(Config.Bind("Test", "ForeignFactionValues", "", "Test: lobby faction values treated as another mod's (comma-separated), to see packs move off them.").Value))
                 if (int.TryParse(k, out var fv)) FactionList.TestForeign.Add(fv);
+            Hud.TestForeign = Config.Bind("Test", "HudForeign", false, "Test: plant three images of a made-up other mod under the in-game HUD and log whether the recolour left them alone.").Value;
             Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;

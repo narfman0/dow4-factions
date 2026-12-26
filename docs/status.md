@@ -1,0 +1,78 @@
+# State and what is open
+
+Written at the end of 2026-12-25. One page for picking the work up again: what is done, what was seen in the game,
+what is open and in which order. The same in pictures: <https://narfman0.github.io/scratchpad/pastes/2026-12-25-dow4-custom-factions-status.html>.
+Each faction's own state, with two screenshots, is in its repository's README.
+
+## Done and seen in the game
+
+| Thing | Where | Seen |
+|---|---|---|
+| Eight factions in the lobby (seven packs, Tyranids as a pack) | pack repositories, `plugin/Pack.cs`, `Lobby.cs` | showcases and AI matches, all won, no plugin fault |
+| Skirmish AI builds a normal base and army | `Ai.cs`, `Whitelists.cs`, `Units.cs` (`Book*`), `Hive.cs` (`SlotLookups`, `AiBuildConfirm`), [ai-ids.md](ai-ids.md) | every pack, one or more matches |
+| Own resource per faction | `Resource.cs`, each pack's `pack/pack.json` `resource`, [resources.md](resources.md) | one check match per pack with the values in use |
+| Lobby faction numbers handed out at run time | `Pack.cs` (`Packs.Assign`), `FactionList.cs`, README "Lobby faction values" | two runs: alone, and with numbers 30, 29, 27 taken by a simulated other mod |
+| HUD tint shift only on the game's own pictures | `Hud.cs` (`GameArt`) | two runs with three planted images of a made-up other mod, Ork donor only |
+| Fast AI match on a second machine | `tools/boxmatch.sh`, dow4-notes `guide/references/test-speed.md` | about 6 minutes a match |
+
+Resource check, one fast match each with the values in the pack repositories (aim: about 40 of 70 on the Ork meter,
+about 7.5 command points):
+
+| Pack | Meter at the end |
+|---|---|
+| dae | 40 of 70 |
+| dke | 52 of 70 (128 kills; 47 in an earlier match with 72) |
+| inq | 6.3 |
+| eld | 5.6 (match under 8 minutes) |
+| sob | 5.3 |
+| csm | 5.3 |
+| tau, tyr | not rerun: unchanged values, 7.9 and 44 of 70 before |
+
+The four command point packs are a little under the aim by a similar margin. One match each is a range check;
+change nothing before there are three or more matches per pack.
+
+## Open, in the order to do it
+
+**1. The game PC.** Unreachable since about 17:50 on 2026-12-25, in the middle of a test run: the test copy of the
+plugin and two test settings are still on it. Put them back first (`tools/testrun.sh` restores on exit; the
+session's watcher script did the same). Then, on that machine:
+
+- one showcase per pack with the current plugin, for pictures after the AI, resource and HUD changes;
+- one match with a pack on the player's slot for each donor, to look at the HUD: the tint rule was only run with
+  an Ork donor, on the second machine, where nothing can be judged by eye;
+- fast mode (`FAST=1 SPEED=5 tools/matchrun.sh`): three attempts, none finished;
+- new screenshots for the pack READMEs (theirs are from before the last fixes; the Tau one is from before its AI fix).
+
+**2. Nobody has played a faction by hand.** Everything is from AI matches and showcases. First thing to do with a
+person at the keyboard: build order, the resource meter filling, stratagem and ability names, voices.
+
+**3. Faults**
+
+- Pack AIs upgrade their production buildings only in some matches (0 to 3 of 3).
+- The copy of the AI's phase data under pack ids fails its own read-back check (`a CompositionItem put into a list
+  reads back x0`), so pack AIs run on the fallback (books under both ids). It works; it is not what was meant.
+- Tau: 6 to 9 building sites per match are not confirmed by the build scheduler.
+- Fast matches stall now and then (2 of 12; reruns clean). Symptom in dow4-notes `test-speed.md`.
+- The Ork meter shows about twice what a Waaagh rule grants. Cause not found (banners suspected).
+- Black parts: Eldar `autarch`, Inquisition `supreme_grand_master`, Daemons `bld_icon`, Chaos `bld_warpgate`.
+- Never appear: Dark Eldar `bld_dais`, Daemons `bld_gateway`, Tau `bld_delivery`.
+- Dark Eldar and Daemons meters still read "WAAAGH!" (the word is a picture); no `cards/faction.png` in any pack.
+- Objective texts name the donor ("Build a Thunderhawk Relay").
+- HUD tint: an element of another mod that uses one of the game's own sprites, or a plain panel a mod puts inside
+  the donor's HUD object, cannot be told from the game's and is still shifted.
+- The Tyranid pack and the standalone Tyranid plugin define the same ids and must not be installed together.
+  `tools/testrun.sh` leaves the pack out unless `WITH_TYR_PACK=1`.
+
+**4. Never tried**
+
+- Beside another faction mod (none runs on this game build), and beside the standalone Tyranid plugin since the
+  AI changes.
+- Save and load of a match with a faction resource.
+- `SlotLookups=all`.
+
+## Rules that hold
+
+- One place per number: a pack's resource values and its lobby number wish are in its own `pack/pack.json`.
+- No parked branches: merge or drop. The worktree `dow4-factions-build` is the owner's, for art builds.
+- Art, textures and voices stay out of every repository; screenshots of the running game may go in `docs/`.
+- No releases until asked. The `v0.1.0` pre-release is older than everything on this page.

@@ -92,7 +92,12 @@ names), `"from": [lo, hi]` (hue band of the donor's colour, degrees; may wrap), 
 `"sat"` and `"val"` (multipliers), `"minSat"` (how saturated a pixel must be to count, default 0.25), and
 `"wash": {"to": hue, "sat": s, "val": v, "below": 0.2}` for the grey pixels of the named sprites (the Space Marine
 HUD is stone with pale gold trim, the AdeptusMechanicus one steel: there is little colour to shift). Tints on
-shared `Generic_*` sprites inside the band are shifted too. A run with `Census=true` lists every sprite of the local
+shared `Generic_*` sprites inside the band are shifted too. The tint shift only touches the game's own pictures:
+sprites from the game's atlases (texture names starting `sactx-`), sprites named in the block, the plugin's own,
+and plain coloured panels inside the donor's own HUD object. An image another mod puts under the HUD with a picture
+of its own keeps its colour (`hud tint left alone: ...` lines, counted in the status line). It cannot tell a mod's
+element that uses one of the game's sprites from the game's; `[Test] HudForeign = true` plants three such images
+and logs what became of them. A run with `Census=true` lists every sprite of the local
 player's HUD (`hud sprite <name> tex <atlas> tint hue .. sat .. at ..; pixels: grey ..%, coloured ..% around hue ..`).
 A pack without `cards/faction.png` shows its donor's faction icon in the lobby.
 

@@ -55,8 +55,85 @@ namespace DoW4Factions
         /// <summary>Census: how many distinct sprite and texture names are logged ("hud sprite" / "hud raw" lines).</summary>
         const int SeenMax = 1500;
         static GameObject _root;
+        static GameObject _own;             // the donor faction's own HUD object under _root
         static float _next, _t;
         internal static int Swapped, Recolored, Tinted, FromFile;
+        /// <summary>How often a tint in the donor's colour band was NOT shifted because the image is not the game's
+        /// (see <see cref="GameArt"/>); counted at every scan. The distinct images (at most 40) are logged as
+        /// "hud tint left alone" and counted in the status line.</summary>
+        internal static int TintLeft;
+        static readonly HashSet<string> LeftSeen = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>[Test] HudForeign: plants three images of a made-up other mod under the HUD and reports what
+        /// became of their colour.</summary>
+        internal static bool TestForeign;
+        static readonly List<(Image im, Color c, string what)> Planted = new List<(Image, Color, string)>();
+        static bool _plantReported;
+
+        /// <summary>Is this image one the tint shift may touch? The shift walks every image under the in-game HUD,
+        /// and another mod can have its own elements there. The game's pictures come from its sprite atlases
+        /// (textures named "sactx-..."), or are named in the pack's "hud" block, or are pictures this plugin made;
+        /// a mod's element has a texture the mod made. An image with no picture at all (a plain coloured panel)
+        /// counts only inside the donor faction's own HUD object. What this cannot tell apart: a mod's element that
+        /// uses one of the game's sprites, or a plain panel a mod puts inside the donor's HUD object.</summary>
+        static bool GameArt(HudSkin k, Image im, Sprite sp)
+        {
+            if (sp == null) return _own != null && im.transform.IsChildOf(_own.transform);
+            if (OurSprites.Contains(sp.Pointer)) return true;
+            var tex = sp.texture;
+            if (tex == null) return false;
+            if (OurTextures.Contains(tex.Pointer)) return true;
+            var tn = tex.name ?? "";
+            return tn.StartsWith("sactx-", StringComparison.Ordinal) || Named(k, sp.name) || Named(k, tn);
+        }
+
+        static void Plant(HudSkin k)
+        {
+            Planted.Clear();
+            _plantReported = false;
+            var c = Color.HSVToRGB(((k.FromLo + k.FromHi) / 2f) / 360f, 0.9f, 0.9f);
+            Sprite game = null;
+            foreach (var im in _root.GetComponentsInChildren<Image>(true))
+            {
+                var s = im.sprite;
+                if (s != null && s.texture != null && (s.texture.name ?? "").StartsWith("sactx-", StringComparison.Ordinal))
+                {
+                    game = s;
+                    break;
+                }
+            }
+
+            var tex = new Texture2D(8, 8) { name = "othermod_bar_tex" };
+            var own = Sprite.Create(tex, new Rect(0, 0, 8, 8), new Vector2(0.5f, 0.5f));
+            own.name = "othermod_bar";
+            add("OtherMod_OwnPicture", own, "an element with the mod's own picture");
+            add("OtherMod_PlainPanel", null, "a plain panel beside the donor's HUD");
+            if (game != null) add("OtherMod_GameSprite", game, "an element that uses one of the game's sprites");
+            Plugin.Note($"hud foreign test: planted {Planted.Count} images under {_root.name}, tint hue {(k.FromLo + k.FromHi) / 2f:0}");
+
+            void add(string name, Sprite s, string what)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(_root.transform, false);
+                var im = go.AddComponent<Image>();
+                im.sprite = s;
+                im.color = c;
+                go.SetActive(false);
+                Planted.Add((im, c, what));
+            }
+        }
+
+        static void PlantReport()
+        {
+            if (_plantReported || Planted.Count == 0 || _t < 45f) return;
+            _plantReported = true;
+            foreach (var (im, c, what) in Planted)
+            {
+                if (im == null) continue;
+                var now = im.color;
+                bool kept = Mathf.Abs(now.r - c.r) + Mathf.Abs(now.g - c.g) + Mathf.Abs(now.b - c.b) < 0.01f;
+                Plugin.Note($"hud foreign test: {im.name} ({what}): {(kept ? "kept its colour" : "was RECOLOURED")}");
+            }
+        }
         static readonly Dictionary<string, HashSet<string>> FileSets = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
 
         /// <summary>
@@ -261,6 +338,8 @@ namespace DoW4Factions
             if (Lobby.CurrentGame == null)
             {
                 _root = null;
+                _own = null;
+                Planted.Clear();
                 _t = 0;
                 _next = 0;
                 return;
@@ -300,8 +379,12 @@ namespace DoW4Factions
                 // the whole in-game HUD: some faction-tinted parts (unit bar frame) sit beside the faction's own prefab
                 _root = hud != null && hud.transform.parent != null ? hud.transform.parent.gameObject : hud;
                 if (_root == null) return;
+                _own = hud;
                 Plugin.Note($"hud {pack.Id}: {(k != null ? "recolouring" : files.Count > 0 ? "own pictures on" : "listing")} {_root.name}");
             }
+
+            if (TestForeign && k != null && Planted.Count == 0) Plant(k);
+            PlantReport();
 
             foreach (var ri in _root.GetComponentsInChildren<RawImage>(true))
             {
@@ -339,8 +422,19 @@ namespace DoW4Factions
                     var shifted = Shift(k, col, 0.85f);
                     if (shifted != col)
                     {
-                        im.color = shifted;
-                        Tinted++;
+                        if (GameArt(k, im, sp))
+                        {
+                            im.color = shifted;
+                            Tinted++;
+                        }
+                        else
+                        {
+                            // not the game's picture: another mod's element keeps its colour
+                            TintLeft++;
+                            var id = im.transform.parent?.name + "/" + im.name + "|" + (sp == null ? "-" : sp.name);
+                            if (LeftSeen.Count < 40 && LeftSeen.Add(id))
+                                Plugin.Note($"hud tint left alone: {im.transform.parent?.name}/{im.name} sprite {(sp == null ? "-" : sp.name)} tex {(sp == null || sp.texture == null ? "-" : sp.texture.name)}");
+                        }
                     }
                 }
 
@@ -420,6 +514,6 @@ namespace DoW4Factions
             return s;
         }
 
-        internal static string Status() => $"hud {Swapped} swapped/{Recolored} recoloured/{Tinted} tinted/{FromFile} own pictures";
+        internal static string Status() => $"hud {Swapped} swapped/{Recolored} recoloured/{Tinted} tinted/{FromFile} own pictures, {LeftSeen.Count} images of others left alone";
     }
 }
