@@ -32,6 +32,26 @@ if spath.exists():
     except ValueError:
         known = None
 
+def show_colours():
+    """Workbench draws a material's active picture, and an import leaves the last one active (a glow map draws a black
+    model): make it the one that feeds the base colour."""
+    for m in bpy.data.materials:
+        nt = m.node_tree
+        for n in (nt.nodes if nt else []):
+            links = n.inputs['Base Color'].links if n.bl_idname == 'ShaderNodeBsdfPrincipled' else []
+            for l in links:
+                src = l.from_node
+                while src.bl_idname != 'ShaderNodeTexImage':
+                    up = [k for i in src.inputs for k in i.links]
+                    if not up:
+                        break
+                    src = up[0].from_node
+                if src.bl_idname == 'ShaderNodeTexImage':
+                    for o in nt.nodes:
+                        o.select = False
+                    src.select = True
+                    nt.nodes.active = src
+
 
 def setup():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -84,6 +104,7 @@ for name, spec in mapping['models'].items():
         continue
     sc = setup()
     bpy.ops.import_scene.gltf(filepath=str(glb))
+    show_colours()
     objs = list(sc.objects)
     arm = next((o for o in objs if o.type == 'ARMATURE'), None)
     idle = (spec.get('idle') or [None])[0]

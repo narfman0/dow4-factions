@@ -12,8 +12,8 @@ the in-game HUD. Own models, unit pictures and voices, as in the pictures below,
 Art); without them a pack looks and sounds like its donor.
 
 Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mechanicus rules, saving and loading a
-match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). The `v0.1.0`
-pre-release is older than all of this: build the plugin from source.
+match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
+one zip with all seven packs under this repository's Releases, or one zip per faction under each faction's own.
 
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 

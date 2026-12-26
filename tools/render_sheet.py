@@ -21,6 +21,26 @@ glbs = [pathlib.Path(p) for p in argv[2:] if p != '--buildings']
 tmp = out_png.parent / '_tiles'
 tmp.mkdir(parents=True, exist_ok=True)
 
+def show_colours():
+    """Workbench draws a material's active picture, and an import leaves the last one active (a glow map draws a black
+    model): make it the one that feeds the base colour."""
+    for m in bpy.data.materials:
+        nt = m.node_tree
+        for n in (nt.nodes if nt else []):
+            links = n.inputs['Base Color'].links if n.bl_idname == 'ShaderNodeBsdfPrincipled' else []
+            for l in links:
+                src = l.from_node
+                while src.bl_idname != 'ShaderNodeTexImage':
+                    up = [k for i in src.inputs for k in i.links]
+                    if not up:
+                        break
+                    src = up[0].from_node
+                if src.bl_idname == 'ShaderNodeTexImage':
+                    for o in nt.nodes:
+                        o.select = False
+                    src.select = True
+                    nt.nodes.active = src
+
 
 def setup_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -70,6 +90,7 @@ rows = []
 for glb in glbs:
     sc = setup_scene()
     bpy.ops.import_scene.gltf(filepath=str(glb))
+    show_colours()
     meshes = [o for o in sc.objects if o.type == 'MESH']
     arm = next((o for o in sc.objects if o.type == 'ARMATURE'), None)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))

@@ -91,4 +91,5 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - One place per number: a pack's resource values and its lobby number wish are in its own `pack/pack.json`.
 - No parked branches: merge or drop. The worktree `dow4-factions-build` is the owner's, for art builds.
 - Art, textures and voices stay out of every repository; screenshots of the running game may go in `docs/`.
-- No releases until asked. The `v0.1.0` pre-release is older than everything on this page.
+- Releases when the owner asks. 0.2.0: `tools/package.sh` (all seven packs) and `tools/package_pack.py` (one zip per
+  faction), code and tables only; `package_pack.py --art` makes the full zips for this machine (`dist/local/`).
