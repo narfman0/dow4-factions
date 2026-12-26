@@ -33,9 +33,16 @@ change nothing before there are three or more matches per pack.
 
 ## Open, in the order to do it
 
-**1. The game PC.** Unreachable since about 17:50 on 2026-12-25, in the middle of a test run: the test copy of the
-plugin and two test settings are still on it. Put them back first (`tools/testrun.sh` restores on exit; the
-session's watcher script did the same). Then, on that machine:
+**1. The game PC.** Down since about 17:50 on 2026-12-25, in the middle of a test run, and it needs a repair by
+hand; treat it as gone until the owner says otherwise. Two consequences:
+
+- The test copy of the plugin and its config are still on it, and possibly a pending AutoPlay request (not known:
+  the machine went away mid-run). **The first thing to do when it runs again, before the game is started there:
+  `tools/host_restore.sh`.** A pending request would drive the game by itself at the next start.
+- Everything that needs eyes waits. Until then all testing is `tools/boxmatch.sh` on the second machine: AI,
+  resources, logs. It cannot show how anything looks, and only Ork-rules packs sit on the player's slot there.
+
+Waiting for that machine:
 
 - one showcase per pack with the current plugin, for pictures after the AI, resource and HUD changes;
 - one match with a pack on the player's slot for each donor, to look at the HUD: the tint rule was only run with
