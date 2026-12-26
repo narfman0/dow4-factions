@@ -244,11 +244,12 @@ picture. If the file is broken or has none of the idle or move clips it names, t
 A GLB material's normal, metallic-roughness and occlusion pictures are used too (`--maxmap 0` leaves them out).
 
 If you own Warhammer 40,000: Battlesector, one command makes stand-ins for every unit of a pack that has a match in it
-(so far 11 Tyranid units; the list is `tools/battlesector.json`):
+(so far 11 Tyranid, 16 Tau, 17 Sisters and 6 Khorne daemon models; the list is `tools/battlesector.json`). Tau, Sisters
+and Daemons of Khorne are DLC there: the files are installed either way, use only what you bought.
 
 ```bash
 pip install UnityPy numpy Pillow
-tools/pack_battlesector.py ../dow4-tyranids "<Steam>/steamapps/common/Warhammer 40000 Battlesector"
+tools/pack_battlesector.py ../dow4-tau "<Steam>/steamapps/common/Warhammer 40000 Battlesector"
 ```
 
 The pack's own models stay the default. The results land in `<pack repo>/out/override/models`; copy them to

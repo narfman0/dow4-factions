@@ -1,31 +1,77 @@
 {
- "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out.",
+ "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out; weapons = weapon slot number -> hand weapon prefab.",
  "tyr": {
   "faction": "tyranid",
   "_none": "No unit of that game fits zoanthrope, lictor, ravener, ripper_swarm or any building: those keep the pack's model.",
   "models": {
-   "termagant": { "prefab": "TyranidTermagantModel00", "scale": 0.8, "moveSpeed": 4.0,
-    "idle": ["idle_01", "idle_02", "idle_04"], "move": ["Move_06"], "melee": ["fend"], "fire": ["shoot_01"], "die": ["die"] },
-   "hormagaunt": { "prefab": "TyranidHormagauntModel00", "scale": 0.8, "moveSpeed": 3.6,
-    "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["move_01"], "melee": ["Melee_01", "Melee_02"], "die": ["die", "Die_01"] },
-   "genestealer": { "prefab": "TyranidGenestealerModel00", "scale": 1.05, "moveSpeed": 4.5,
-    "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["move_01"], "melee": ["melee_01", "fend"], "die": ["die"] },
-   "broodlord": { "prefab": "TyranidBroodlordModel00", "scale": 0.62, "moveSpeed": 4.5,
-    "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01", "Fend"], "die": ["Die_01"] },
-   "tyranid_warrior": { "prefab": "TyranidWarriorDevourerModel00", "scale": 1.03, "moveSpeed": 6.0,
-    "idle": ["idle"], "move": ["run_devourer"], "melee": ["weapon2_melee", "fend"], "fire": ["weapon1_devourer_1"], "die": ["die"] },
-   "gargoyle_tm05": { "prefab": "TyranidGargoyleModel00", "scale": 0.75, "lift": 1.2,
-    "idle": ["idle", "Idle_01"], "move": ["move"], "fire": ["weapon1_fleshborer_01"], "die": ["die_fall"] },
-   "spore_mines": { "prefab": "TyranidSporeMineModel00", "scale": 0.5, "lift": 2.3,
-    "idle": ["idle"], "move": ["move"], "die": ["TYR_SporeMine@die"] },
-   "biovore": { "prefab": "TyranidBiovoreModel00", "scale": 0.92, "moveSpeed": 1.5,
-    "idle": ["Idle_1", "Idle_2", "Idle_3"], "move": ["Move_Forward"], "melee": ["Fend"], "fire": ["SporeMineLauncher_Fire"], "die": ["Die"] },
-   "carnifex": { "prefab": "TyranidThornbackDevourerModel00", "scale": 1.05, "moveSpeed": 4.0,
-    "idle": ["idle", "idle_01", "idle_02"], "move": ["move"], "melee": ["weapon1_melee", "charge_attack"], "fire": ["Shoot"], "die": ["die"] },
-   "hive_tyrant": { "prefab": "TyranidHiveTyrantModel00", "scale": 0.7,
-    "idle": ["idle", "idle 1"], "move": ["move"], "melee": ["melee"], "fire": ["weapon1"], "die": ["die"] },
-   "trygon": { "prefab": "TyranidTrygonModel00", "scale": 0.86,
-    "idle": ["idle", "idle_01", "idle_02"], "move": ["Move_01"], "melee": ["melee", "fend"], "die": ["die"] }
+   "termagant": {"prefab": "TyranidTermagantModel00", "scale": 0.8, "moveSpeed": 4.0, "idle": ["idle_01", "idle_02", "idle_04"], "move": ["Move_06"], "melee": ["fend"], "fire": ["shoot_01"], "die": ["die"]},
+   "hormagaunt": {"prefab": "TyranidHormagauntModel00", "scale": 0.8, "moveSpeed": 3.6, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["move_01"], "melee": ["Melee_01", "Melee_02"], "die": ["die", "Die_01"]},
+   "genestealer": {"prefab": "TyranidGenestealerModel00", "scale": 1.05, "moveSpeed": 4.5, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["move_01"], "melee": ["melee_01", "fend"], "die": ["die"]},
+   "broodlord": {"prefab": "TyranidBroodlordModel00", "scale": 0.62, "moveSpeed": 4.5, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01", "Fend"], "die": ["Die_01"]},
+   "tyranid_warrior": {"prefab": "TyranidWarriorDevourerModel00", "scale": 1.03, "moveSpeed": 6.0, "idle": ["idle"], "move": ["run_devourer"], "melee": ["weapon2_melee", "fend"], "fire": ["weapon1_devourer_1"], "die": ["die"]},
+   "gargoyle_tm05": {"prefab": "TyranidGargoyleModel00", "scale": 0.75, "lift": 1.2, "idle": ["idle", "Idle_01"], "move": ["move"], "fire": ["weapon1_fleshborer_01"], "die": ["die_fall"]},
+   "spore_mines": {"prefab": "TyranidSporeMineModel00", "scale": 0.5, "lift": 2.3, "idle": ["idle"], "move": ["move"], "die": ["TYR_SporeMine@die"]},
+   "biovore": {"prefab": "TyranidBiovoreModel00", "scale": 0.92, "moveSpeed": 1.5, "idle": ["Idle_1", "Idle_2", "Idle_3"], "move": ["Move_Forward"], "melee": ["Fend"], "fire": ["SporeMineLauncher_Fire"], "die": ["Die"]},
+   "carnifex": {"prefab": "TyranidThornbackDevourerModel00", "scale": 1.05, "moveSpeed": 4.0, "idle": ["idle", "idle_01", "idle_02"], "move": ["move"], "melee": ["weapon1_melee", "charge_attack"], "fire": ["Shoot"], "die": ["die"]},
+   "hive_tyrant": {"prefab": "TyranidHiveTyrantModel00", "scale": 0.7, "idle": ["idle", "idle 1"], "move": ["move"], "melee": ["melee"], "fire": ["weapon1"], "die": ["die"]},
+   "trygon": {"prefab": "TyranidTrygonModel00", "scale": 0.86, "idle": ["idle", "idle_01", "idle_02"], "move": ["Move_01"], "melee": ["melee", "fend"], "die": ["die"]}
+  }
+ },
+ "tau": {
+  "faction": "tau",
+  "_none": "No unit of that game fits kroot, kroot_shaper, krootox, vespid, builder, overseer, sky_ray or any building.",
+  "models": {
+   "fire_warrior": {"prefab": "TauFireWarriorStrikeTeamRifleModel00", "scale": 1.2, "moveSpeed": 8.6, "weapons": {"1": "PulseRifle"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Fend_01"], "fire": ["Shoot_01", "Shoot_02"], "die": ["Die_01"]},
+   "fire_warrior_carbine": {"prefab": "TauFireWarriorStrikeTeamModel00", "scale": 1.2, "moveSpeed": 8.6, "weapons": {"1": "PulseCarbine"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Fend_01"], "fire": ["Shoot_01", "Shoot_02"], "die": ["Die_01"]},
+   "shasui": {"prefab": "TauCadreFirebladeModel00", "scale": 1.25, "moveSpeed": 9.2, "weapons": {"1": "FirebladePulseRifle"}, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Fend"], "fire": ["Shoot"], "die": ["Die"]},
+   "pathfinder": {"prefab": "TauPathfindersCarbineModel00", "scale": 1.2, "moveSpeed": 8.6, "weapons": {"1": "PulseCarbine"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Fend_01"], "fire": ["Shoot_01", "Shoot_02"], "die": ["Die_01"]},
+   "pathfinder_rail": {"prefab": "TauPathfindersModel00", "scale": 1.2, "moveSpeed": 8.6, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Fend_01"], "fire": ["Shoot_01", "Shoot_02"], "die": ["Die_01"]},
+   "crisis_suit": {"prefab": "TauCrisisBattlesuitModel00", "scale": 1.25, "moveSpeed": 5.6, "idle": ["Idle_02", "Idle_03"], "move": ["Run_01"], "melee": ["Fend_01"], "fire": ["BurstCannon_01"], "die": ["Die_01"]},
+   "crisis_suit_flamer": {"prefab": "TauCrisisBattlesuitFlamerModel00", "scale": 1.25, "moveSpeed": 5.6, "idle": ["Idle_02", "Idle_03"], "move": ["Run_01"], "melee": ["Fend_01"], "fire": ["Flamer_01"], "die": ["Die_01"]},
+   "broadside": {"prefab": "TauBroadsideBattlesuitModel00", "scale": 1.15, "moveSpeed": 2.1, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Fend_01"], "fire": ["HeavyRailRifle_01"], "die": ["Die_01"]},
+   "piranha": {"prefab": "TauPiranhaModel00", "scale": 0.9, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "fire": ["BurstCannon_01"], "die": ["DieGibs_01"], "lift": 1.0},
+   "piranha_fusion": {"prefab": "TauPiranhaFusionBlasterModel00", "scale": 0.9, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "fire": ["FusionBlaster_01"], "die": ["DieGibs_01"], "lift": 1.0},
+   "hammerhead": {"prefab": "TauHammerheadModel00", "scale": 0.75, "idle": ["Idle_01"], "move": ["Move_01"], "fire": ["Shoot_Railgun"], "die": ["Die"], "lift": 0.6},
+   "hammerhead_ion": {"prefab": "TauHammerheadIonCannonModel00", "scale": 0.75, "idle": ["Idle_01"], "move": ["Move_01"], "fire": ["Shoot_IonCannon_Delayed"], "die": ["Die"], "lift": 0.6},
+   "riptide": {"prefab": "TauRiptideBattlesuitModel00", "scale": 1.2, "moveSpeed": 7.4, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_02"], "melee": ["Fend"], "fire": ["Shoot_BurstCannon"], "die": ["Die"]},
+   "marker_drone": {"prefab": "TauMarkerDroneModel00", "scale": 0.8, "idle": ["Idle_01", "Idle_02"], "move": ["Idle_01"], "die": ["TauTacticalDroneDie"], "lift": 1.9},
+   "commander": {"prefab": "TauCommanderEnforcerModel00", "scale": 0.85, "moveSpeed": 10.8, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Fend"], "fire": ["Shoot_Gattling_02"], "die": ["Die_01"]},
+   "ethereal": {"prefab": "TauEtherealModel00", "scale": 1.0, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Melee_01", "Fend_01"], "fire": ["AbilityCast_01"], "die": ["Die_01"]}
+  }
+ },
+ "dae": {
+  "faction": "khornechaos",
+  "_none": "That game has Khorne's daemons only: every Tzeentch, Nurgle and Slaanesh model, slaughterer, brass_scorpion and the buildings keep the pack's model.",
+  "models": {
+   "bloodletter": {"prefab": "KhorneChaosBloodletterModel00", "scale": 0.95, "moveSpeed": 11.5, "weapons": {"1": "Hellblade"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_02", "Fend_01"], "die": ["Die_01", "Die_02", "Die_03"]},
+   "flesh_hound": {"prefab": "KhorneChaosFleshHoundModel00", "scale": 0.9, "moveSpeed": 10.9, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move"], "melee": ["Melee_03", "Melee_04"], "die": ["Die"]},
+   "alpha_hound": {"prefab": "KhorneChaosFleshHoundModel00", "scale": 1.55, "moveSpeed": 18.8, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move"], "melee": ["Melee_03", "Melee_04"], "die": ["Die"]},
+   "juggernaut": {"prefab": "KhorneChaosBloodcrusherModel00", "scale": 1.3, "moveSpeed": 7.0, "weapons": {"1": "BloodCrusherHellblade"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01"], "die": ["Die_01", "Die_02"]},
+   "soul_grinder": {"prefab": "KhorneChaosSoulGrinderModel00", "scale": 0.85, "moveSpeed": 2.6, "idle": ["Idle_01"], "move": ["Move_01"], "melee": ["Melee", "Melee_Crab_01", "Melee_Crab_02"], "fire": ["Shoot"], "die": ["Die"]},
+   "bloodthirster": {"prefab": "KhorneChaosBloodthirsterModel00", "scale": 0.72, "moveSpeed": 2.9, "weapons": {"1": "GreatAxeOfKhorne"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Walk_02"], "melee": ["Melee_01", "Fend_01"], "die": ["Die"]}
+  }
+ },
+ "sob": {
+  "faction": "adeptasororitas",
+  "_none": "No unit of that game fits mistress, legatine, confessor, living_saint, arch_angel, incarcerator or any building.",
+  "models": {
+   "battle_sister": {"prefab": "AdeptaSororitasBattleSisterModel00", "scale": 1.0, "moveSpeed": 6.0, "weapons": {"1": "GodwynDeazPatternBolter"}, "idle": ["idle", "idle_02", "idle_03"], "move": ["move"], "melee": ["fend_melee"], "fire": ["Shoot_01"], "die": ["die"]},
+   "flamer_sister": {"prefab": "AdeptaSororitasDominionModel00", "scale": 1.0, "moveSpeed": 4.8, "weapons": {"1": "AdeptaSororitasFlamer"}, "idle": ["idle", "idle_02", "idle_03"], "move": ["move_02"], "melee": ["fend"], "fire": ["Shoot_Flamer"], "die": ["die", "Die_02"]},
+   "melta_retributor": {"prefab": "AdeptaSororitasDominionModel00", "scale": 1.0, "moveSpeed": 4.8, "weapons": {"1": "AdeptaSororitasMeltagun"}, "idle": ["idle", "idle_02", "idle_03"], "move": ["move_02"], "melee": ["fend"], "fire": ["Shoot_MeltaGun"], "die": ["die", "Die_02"]},
+   "dominion": {"prefab": "AdeptaSororitasDominionModel00", "scale": 1.0, "moveSpeed": 4.8, "weapons": {"1": "DominionStormBolter"}, "idle": ["idle", "idle_02", "idle_03"], "move": ["move_02"], "melee": ["fend"], "fire": ["Shoot_01"], "die": ["die", "Die_02"]},
+   "retributor": {"prefab": "AdeptaSororitasRetributorModel00", "scale": 1.0, "moveSpeed": 4.5, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Fend"], "fire": ["Shoot_Bolter_01"], "die": ["Die"]},
+   "multimelta_retributor": {"prefab": "AdeptaSororitasRetributorMultimeltaModel00", "scale": 1.0, "moveSpeed": 4.5, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Fend"], "fire": ["Shoot_Melta"], "die": ["Die"]},
+   "superior": {"prefab": "AdeptaSororitasSisterSuperiorModel00", "scale": 1.0, "moveSpeed": 6.0, "weapons": {"1": "SisterSuperiorBoltgun", "2": "SisterSuperiorChainsword"}, "idle": ["idle", "idle_02_ssp", "idle_03_ssp"], "move": ["move"], "melee": ["melee_ssp"], "fire": ["Shoot_01_ssp"], "die": ["die", "Die_02"]},
+   "celestian": {"prefab": "AdeptaSororitasCelestianSacresantModel00", "scale": 1.0, "moveSpeed": 3.6, "weapons": {"1": "HallowedMace"}, "idle": ["Idle_01"], "move": ["Move_01"], "melee": ["Melee_01", "Melee_02", "Melee_03"], "fire": ["Shoot_01"], "die": ["Die"]},
+   "repentia": {"prefab": "AdeptaSororitasSisterRepentiaModel00", "scale": 1.0, "moveSpeed": 4.6, "weapons": {"1": "PenitentEviscerator"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01", "Melee_02", "Melee_03"], "die": ["Die"]},
+   "seraphim": {"prefab": "AdeptaSororitasSeraphimModel00", "scale": 1.0, "moveSpeed": 5.0, "weapons": {"1": "SeraphimBoltPistol", "2": "SeraphimBoltPistol"}, "idle": ["idle_02", "idle_03"], "move": ["move_02"], "melee": ["fend_meleeSerapham"], "fire": ["Shoot_01"], "die": ["Die_Ground"]},
+   "seraphim_superior": {"prefab": "AdeptaSororitasZephyrimModel00", "scale": 1.0, "moveSpeed": 5.1, "weapons": {"1": "ZephyrimPowerSword", "2": "ZephyrimBoltPistol"}, "idle": ["Idle1", "Idle2", "Idle3"], "move": ["Move_Forward"], "melee": ["PowerSword_Fire"], "fire": ["BoltPistol_Fire"], "die": ["Die1", "Die2"]},
+   "arcoflagellant": {"prefab": "AdeptaSororitasArcoFlagellantModel00", "scale": 1.0, "moveSpeed": 8.4, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01", "Melee_02"], "die": ["Die"]},
+   "penitent_engine": {"prefab": "AdeptaSororitasPenitentEngineModel00", "scale": 1.0, "moveSpeed": 8.7, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01", "Melee_02"], "fire": ["Fire"], "die": ["Die_01"]},
+   "immolator": {"prefab": "AdeptaSororitasImmolatorModel00", "scale": 0.9, "idle": ["Idle_01", "Idle_02"], "move": ["Move"], "fire": ["Fire_MainCannonsFlamer"], "die": ["Die"]},
+   "exorcist": {"prefab": "AdeptaSororitasExorcistModel00", "scale": 0.85, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "fire": ["Weapon1_Shoot"], "die": ["Die"]},
+   "canoness": {"prefab": "AdeptaSororitasCannonessModel00", "scale": 1.0, "moveSpeed": 4.5, "weapons": {"1": "BlessedBlade", "2": "CondemnorBoltgun"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01"], "fire": ["Shoot"], "die": ["Die_02"]},
+   "palatine": {"prefab": "AdeptaSororitasSeliciaModel00", "scale": 1.0, "moveSpeed": 4.5, "weapons": {"1": "Powersword", "2": "AdeptaSororitasPlasmaPistol"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01"], "fire": ["Shoot"], "die": ["Die_02"]}
   }
  }
 }

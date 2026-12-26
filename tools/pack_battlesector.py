@@ -51,7 +51,8 @@ def main():
     unknown = [m for m in want if m not in table["models"]]
     if unknown:
         sys.exit(f"not in tools/battlesector.json: {', '.join(unknown)}; it has: {', '.join(table['models'])}")
-    units = bs.prefabs(bs.load(a.game, table["faction"]))
+    env = bs.load(a.game, table["faction"])
+    units, arms = bs.prefabs(env), bs.weapons(env)
     bad = []
     for name in want:
         t = table["models"][name]
@@ -64,6 +65,13 @@ def main():
         missing = [c for c in clips if c not in prefab.clips]
         if missing:
             print(f"FAIL {name}: no clip {', '.join(missing)}; there are: {', '.join(prefab.clips)}")
+            bad.append(name)
+            continue
+        for slot, weapon in t.get("weapons", {}).items():
+            if weapon not in arms or int(slot) not in prefab.slots or not prefab.attach(int(slot), arms[weapon]):
+                missing.append(f"{weapon} on slot {slot}")
+        if missing:
+            print(f"FAIL {name}: cannot hang {', '.join(missing)}; slots {sorted(prefab.slots)}")
             bad.append(name)
             continue
         if a.dry:

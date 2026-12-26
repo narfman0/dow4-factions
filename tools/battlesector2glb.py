@@ -4,7 +4,7 @@
     battlesector2glb.py list <bundle or game folder> [--faction tyranid]
     battlesector2glb.py show <bundle or game folder> <prefab> [--faction tyranid]
     battlesector2glb.py convert <bundle or game folder> <prefab> <out.glb> [--faction tyranid]
-                        [--clips a,b] [--hide mesh,mesh] [--maxtex 2048] [--maxmap 1024]
+                        [--clips a,b] [--hide mesh,mesh] [--weapon 1=Powersword ...] [--maxtex 2048] [--maxmap 1024]
 
 <prefab> is a name `list` prints (TyranidHormagauntModel00). Nothing of that game is part of this repository, and
 what this writes is for your own machine only: do not pass it on. Read the game's licence (End Users Agreement.pdf
@@ -13,7 +13,8 @@ you run this is your decision.
 
 The GLB holds the prefab as the game shows it: every visible skinned mesh and rigid part at full detail, one skin,
 the clips of its animation controller at 30 fps, and per material the colour, normal, metallic-roughness and
-occlusion picture. A clip name used twice in the controller gets "#2", "#3" ... at the second and later clip.
+occlusion picture. Hand weapons are prefabs of their own that the game hangs on a unit's numbered weapon slots: `show`
+prints the slots and the weapons there are, --weapon puts one on. A clip name used twice in the controller gets "#2", "#3" ... at the second and later clip.
 
 Needs: pip install UnityPy numpy Pillow
 """
@@ -50,7 +51,11 @@ def find_bundle(path, faction):
 def load(path, faction):
     import UnityPy
     UnityPy.config.FALLBACK_UNITY_VERSION = UNITY
-    return UnityPy.load(find_bundle(path, faction))
+    main = find_bundle(path, faction)
+    # parts used by several factions (the Rhino hull, bolters, belt grenades) sit in other bundles beside it
+    more = ["allfactionsshared"] + (["imperiumshared", "bloodangels"] if faction == "adeptasororitas" else [])
+    shared = [os.path.join(os.path.dirname(main), f"faction-{n}_assets_all.bundle") for n in more]
+    return UnityPy.load(main, *[f for f in shared if os.path.exists(f)])
 
 
 def prefabs(env):
@@ -60,6 +65,12 @@ def prefabs(env):
         if m:
             out[m.group(1)] = env.container[k]
     return out
+
+
+def weapons(env):
+    """-> {name: prefab} of the hand weapons"""
+    return {k.rsplit("/", 1)[1][:-7]: env.container[k] for k in env.container.keys()
+            if "/Weapons/" in k and k.endswith(".prefab")}
 
 
 def components(go):
@@ -106,6 +117,7 @@ class Prefab:
         if not found:
             sys.exit("no animated model in this prefab")
         self.nodes, self.renderers = [], []
+        self.held = []  # (slot node, matrix below it, mesh, materials, name) of attached weapon parts
         # effects have animators of their own: take the one with the most bones under it
         best = None
         for t, a in found:
@@ -118,6 +130,19 @@ class Prefab:
         self.nodes[0].t, self.nodes[0].r, self.nodes[0].s = np.zeros(3), np.array([0, 0, 0, 1.0]), np.ones(3)
         self.index = {n.tid: i for i, n in enumerate(self.nodes)}
         self.by_hash = {zlib.crc32(n.path.encode()): i for i, n in enumerate(self.nodes)}
+        self.slots = {}
+        for c in components(obj.read()):
+            if c.type.name != "MonoBehaviour":
+                continue
+            try:
+                tree = c.deref().read_typetree()
+            except Exception:
+                continue
+            for ref in tree.get("weaponSlots") or []:
+                slot = c.assetsfile.objects[ref["m_PathID"]]
+                node = self.index.get(transform_of(slot.read().m_GameObject.read()).object_reader.path_id)
+                if node is not None:
+                    self.slots[slot.read_typetree()["weaponSlotNumber"]] = node
         self.clips = {}
         seen = set()
         for p in self.animator.m_Controller.read().m_AnimationClips:
@@ -154,6 +179,29 @@ class Prefab:
                     self.renderers.append((i, r))
         for ch in t.m_Children:
             self._walk(ch.read(), i, active)
+
+    def attach(self, number, weapon):
+        """Hang a weapon prefab's visible parts on weapon slot `number`."""
+        if number not in self.slots:
+            sys.exit(f"no weapon slot {number}; there are: {sorted(self.slots)}")
+        before = len(self.held)
+
+        def walk(t, m):
+            go = t.m_GameObject.read()
+            if not go.m_IsActive or re.match(r"(FX_|light|spark|effect|Quad|Basic_fire|Point Light)", go.m_Name, re.I):
+                return
+            p, q, s = t.m_LocalPosition, t.m_LocalRotation, t.m_LocalScale
+            m = m @ trs(np.array([-p.x, p.y, p.z]), np.array([q.x, -q.y, -q.z, q.w]), np.array([s.x, s.y, s.z]))
+            parts = {c.type.name: c for c in components(go)}
+            if "MeshRenderer" in parts and "MeshFilter" in parts:
+                r, f = parts["MeshRenderer"].read(), parts["MeshFilter"].read()
+                if r.m_Enabled and pid(f.m_Mesh):
+                    self.held.append((self.slots[number], m, f.m_Mesh, r.m_Materials, go.m_Name))
+            for ch in t.m_Children:
+                walk(ch.read(), m)
+
+        walk(transform_of(weapon.read()), np.eye(4))
+        return len(self.held) - before
 
     def world(self, i):
         m = np.eye(4)
@@ -375,6 +423,22 @@ class Glb:
             f.write(struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(self.b), b"BIN\0") + self.b)
 
 
+def in_place(prefab, tracks):
+    """Take the way a looping move clip travels out of it: DoW4 moves the unit, the clip only has to step."""
+    far = {}
+    for (path, kind), v in tracks.items():
+        node = prefab.by_hash.get(path)
+        if kind == 1 and node is not None and np.abs(v[-1] - v[0]).max() > 0.3:
+            far[node] = (path, kind)
+    for node, key in far.items():
+        up = prefab.nodes[node].parent
+        while up >= 0 and up not in far:
+            up = prefab.nodes[up].parent
+        if up < 0:  # the topmost node that travels; what hangs below it only follows
+            v = tracks[key]
+            tracks[key] = v - np.linspace(0, 1, len(v))[:, None] * (v[-1] - v[0])
+
+
 def convert(prefab, out, clips=None, hide=(), maxtex=2048, maxmap=1024):
     g = Glb()
     d = g.d
@@ -400,13 +464,27 @@ def convert(prefab, out, clips=None, hide=(), maxtex=2048, maxmap=1024):
 
     # every node of the hierarchy is a joint, so that no transform between bones is lost
     materials, tris, parts, box = {}, 0, [], []
-    for node, r in prefab.renderers:
-        name = prefab.nodes[node].name
-        ptr = r.m_Mesh if r.kind == "SkinnedMeshRenderer" else (r.filter.m_Mesh if r.filter else None)
+    todo = [(node, None, r.m_Mesh if r.kind == "SkinnedMeshRenderer" else (r.filter.m_Mesh if r.filter else None),
+             r.m_Materials, prefab.nodes[node].name, r) for node, r in prefab.renderers]
+    todo += [(node, m, ptr, mats, name, None) for node, m, ptr, mats, name in prefab.held]
+    for node, below, ptr, mats, name, r in todo:
         if name in hide or ptr is None or not pid(ptr):
             continue
-        pos, nrm, uv, jn, wt, subs, binds = read_mesh(ptr.read())
-        if r.kind == "SkinnedMeshRenderer" and jn is not None and len(r.m_Bones):
+        try:
+            mesh = ptr.read()
+        except Exception:  # shared props (a grenade on the belt) live in another bundle
+            print(f"warn: {name}: its mesh is in another bundle, left out", file=sys.stderr)
+            continue
+        if not sum(sm.indexCount for sm in mesh.m_SubMeshes):
+            continue
+        pos, nrm, uv, jn, wt, subs, binds = read_mesh(mesh)
+        if below is not None:  # a weapon part, put where it sits on its slot
+            pos = (pos @ below[:3, :3].T + below[:3, 3]).astype(np.float32)
+            nrm = nrm @ np.linalg.inv(below[:3, :3])
+            nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+            if np.linalg.det(below[:3, :3]) < 0:
+                subs = [i.reshape(-1, 3)[:, ::-1].reshape(-1) for i in subs]
+        if r is not None and r.kind == "SkinnedMeshRenderer" and jn is not None and len(r.m_Bones):
             table = np.zeros(max(len(binds), int(jn.max()) + 1), np.int64)
             for k in sorted(set(jn[wt > 0].tolist())):
                 bone = prefab.index.get(pid(r.m_Bones[k]))
@@ -420,11 +498,14 @@ def convert(prefab, out, clips=None, hide=(), maxtex=2048, maxmap=1024):
         at = {"POSITION": g.acc(pos, True), "NORMAL": g.acc(nrm.astype(np.float32)), "TEXCOORD_0": g.acc(uv),
               "JOINTS_0": g.acc(jn.astype(np.uint16)), "WEIGHTS_0": g.acc(wt.astype(np.float32))}
         prims = []
-        box += [pos[:, 1].min(), pos[:, 1].max()]
+        # the plugin sizes a model by its bind-pose box in model space, weapons included
+        w = prefab.world(node) if (r is None or r.kind != "SkinnedMeshRenderer") else None
+        y = pos[:, 1] if w is None else pos @ w[1, :3] + w[1, 3]
+        box += [y.min(), y.max()]
         for k, idx in enumerate(subs):
-            if not len(idx) or not len(r.m_Materials):
+            if not len(idx) or not len(mats):
                 continue
-            mp = r.m_Materials[min(k, len(r.m_Materials) - 1)]
+            mp = mats[min(k, len(mats) - 1)]
             if pid(mp) not in materials:
                 mat = mp.read()
                 pic = pictures(mat, maxtex, maxmap)
@@ -461,6 +542,8 @@ def convert(prefab, out, clips=None, hide=(), maxtex=2048, maxmap=1024):
         if c in missing:
             continue
         length, tracks = decode_clip(prefab.clips[c])
+        if re.match(r"(move|run|walk)", c, re.I):
+            in_place(prefab, tracks)
         an, times = {"name": c, "channels": [], "samplers": []}, {}
         for (path, kind), v in tracks.items():
             node = prefab.by_hash.get(path)
@@ -488,19 +571,30 @@ def main():
     ap.add_argument("--faction", default="tyranid")
     ap.add_argument("--clips", help="comma-separated; default: all")
     ap.add_argument("--hide", default="", help="comma-separated mesh names to leave out")
+    ap.add_argument("--weapon", action="append", default=[], metavar="SLOT=NAME")
     ap.add_argument("--maxtex", type=int, default=2048)
     ap.add_argument("--maxmap", type=int, default=1024)
     a = ap.parse_args()
-    units = prefabs(load(a.game, a.faction))
+    env = load(a.game, a.faction)
+    units = prefabs(env)
     if a.what == "list":
         print("\n".join(sorted(units)))
         return
     if a.prefab not in units:
         sys.exit(f"no prefab '{a.prefab}'; names: {', '.join(sorted(units))}")
     p = Prefab(units[a.prefab])
+    arms = weapons(env)
+    for w in a.weapon:
+        number, name = w.split("=", 1)
+        if name not in arms:
+            sys.exit(f"no weapon '{name}'; names: {', '.join(sorted(arms))}")
+        p.attach(int(number), arms[name])
     if a.what == "show":
         for i, r in p.renderers:
             print("mesh", p.nodes[i].name, r.kind)
+        for n, i in sorted(p.slots.items()):
+            print("weapon slot", n, "on", p.nodes[i].name)
+        print("weapons:", ", ".join(sorted(arms)))
         for n, c in p.clips.items():
             print("clip", n, f"{c.m_MuscleClip.m_StopTime - c.m_MuscleClip.m_StartTime:.2f} s")
         return
