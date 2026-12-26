@@ -167,7 +167,8 @@ namespace DoW4Factions
             if (_unitShader || _noUnitShader || Maps == null || Materials == null) return;
             try
             {
-                var unit = Mat.UnitMaterial(donor);
+                // a building's own material may be another shader: any unit material in memory will do
+                var unit = Mat.UnitMaterial(donor) ?? Mat.AnyUnitMaterial();
                 if (unit == null) return; // another donor may have one
                 Texture2D Tex(int i) => i >= 0 && i < _texes.Length ? _texes[i] : null;
                 int n = 0;
@@ -177,7 +178,7 @@ namespace DoW4Factions
                     mats[s] = Materials[s];
                     Texture2D c = Tex(Subs[s].tex), nm = Tex(Maps[s].normal), k = Tex(Maps[s].mask);
                     if (c == null || nm == null || k == null) continue;
-                    mats[s] = Mat.FromUnit(unit, c, nm, k);
+                    mats[s] = Mat.FromUnit(unit, c, nm, k, Textures[Subs[s].tex].name.EndsWith("|holes", StringComparison.Ordinal));
                     n++;
                 }
 
@@ -190,6 +191,26 @@ namespace DoW4Factions
                 _noUnitShader = true;
                 Plugin.Note($"material {Name}: unit shader not used: {e.Message}");
             }
+        }
+
+        /// <summary>A stored picture as a texture: DXT blocks as they are ("DDS ", tools/glb2tyrm.py), else a PNG.</summary>
+        static Texture2D Picture(byte[] b, bool linear)
+        {
+            if (b.Length > 128 && b[0] == 'D' && b[1] == 'D' && b[2] == 'S' && b[3] == ' ')
+            {
+                int h = BitConverter.ToInt32(b, 12), w = BitConverter.ToInt32(b, 16), mips = BitConverter.ToInt32(b, 28);
+                bool five = b[87] == '5'; // the format's name, "DXT1" or "DXT5"
+                var d = new Texture2D(w, h, five ? TextureFormat.DXT5 : TextureFormat.DXT1, mips > 1, linear);
+                var data = new byte[b.Length - 128];
+                Buffer.BlockCopy(b, 128, data, 0, data.Length);
+                d.LoadRawTextureData(data);
+                d.Apply(false, true);
+                return d;
+            }
+
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear);
+            ImageConversion.LoadImage(t, b, false);
+            return t;
         }
 
         /// <summary>Builds the Unity mesh and materials (main thread only).</summary>
@@ -228,8 +249,7 @@ namespace DoW4Factions
             var texes = new Texture2D[Textures.Count];
             for (int i = 0; i < Textures.Count; i++)
             {
-                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear.Contains(i));
-                ImageConversion.LoadImage(t, Textures[i].png, false);
+                var t = Picture(Textures[i].png, linear.Contains(i));
                 t.name = "tyr_" + Textures[i].name;
                 t.wrapMode = TextureWrapMode.Repeat;
                 t.anisoLevel = 4;
@@ -261,11 +281,7 @@ namespace DoW4Factions
                 if (mats == null) continue;
                 foreach (var m in mats)
                 {
-                    if (m == null || m.shader == null) continue;
-                    if (!m.HasProperty("_MODEL_STATE") || !m.HasProperty("_BaseColorMap") || !m.HasProperty("_NormalMap") || !m.HasProperty("_MaskMap")) continue;
-                    if (m.HasProperty("_SurfaceType") && m.GetFloat("_SurfaceType") > 0f) continue;
-                    if (m.IsKeywordEnabled("_PACKEDTEXTURES") || m.IsKeywordEnabled("_ALPHATEST_ON")) continue;
-                    if (m.GetTexture("_NormalMap") == null || m.GetTexture("_MaskMap") == null) continue;
+                    if (m == null || m.shader == null || !Usable(m)) continue;
                     return m;
                 }
             }
@@ -273,8 +289,37 @@ namespace DoW4Factions
             return null;
         }
 
-        /// <summary>A copy of a donor's unit material that shows other pictures; its burn, dissolve and glow are off.</summary>
-        public static Material FromUnit(Material unit, Texture2D baseColor, Texture2D normal, Texture2D mask)
+        static Material _any;
+        static float _anyNext;
+
+        /// <summary>A unit material from anywhere in memory (looked for every few seconds until one is there).</summary>
+        public static Material AnyUnitMaterial()
+        {
+            if (_any != null) return _any;
+            if (Time.realtimeSinceStartup < _anyNext) return null;
+            _anyNext = Time.realtimeSinceStartup + 5f;
+            foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<Material>()))
+            {
+                var m = o.TryCast<Material>();
+                if (m == null || m.shader == null || m.shader.name != "DoW/Models" || !Usable(m)) continue;
+                m = new Material(m) { name = "fac_any_unit", hideFlags = HideFlags.DontUnloadUnusedAsset };
+                return _any = m;
+            }
+
+            return null;
+        }
+
+        static bool Usable(Material m)
+        {
+            if (!m.HasProperty("_MODEL_STATE") || !m.HasProperty("_BaseColorMap") || !m.HasProperty("_NormalMap") || !m.HasProperty("_MaskMap")) return false;
+            if (m.HasProperty("_SurfaceType") && m.GetFloat("_SurfaceType") > 0f) return false;
+            if (m.IsKeywordEnabled("_PACKEDTEXTURES") || m.IsKeywordEnabled("_ALPHATEST_ON")) return false;
+            return m.GetTexture("_NormalMap") != null && m.GetTexture("_MaskMap") != null;
+        }
+
+        /// <summary>A copy of a donor's unit material that shows other pictures; its burn, dissolve and glow are off.
+        /// holes = the colour picture's transparency cuts holes (tools/glb2tyrm.py marks its name with "|holes").</summary>
+        public static Material FromUnit(Material unit, Texture2D baseColor, Texture2D normal, Texture2D mask, bool holes = false)
         {
             var m = new Material(unit) { name = "tyr_unit_mat" };
             m.SetTexture("_BaseColorMap", baseColor);
@@ -285,6 +330,14 @@ namespace DoW4Factions
             foreach (var k in new[] { "_Fresnel_Color", "_Emission_Color", "_DissolveColor" })
                 if (m.HasProperty(k)) m.SetColor(k, new Color(0f, 0f, 0f, 0f));
             if (m.HasProperty("_ColorTint")) m.SetColor("_ColorTint", new Color(1f, 1f, 1f, 0f));
+            if (holes)
+            {
+                m.EnableKeyword("_ALPHATEST_ON");
+                if (m.HasProperty("_AlphaCutoffEnable")) m.SetFloat("_AlphaCutoffEnable", 1f);
+                if (m.HasProperty("_ZTestGBuffer")) m.SetFloat("_ZTestGBuffer", 3f); // the depth pass has cut the holes already
+                m.renderQueue = 2450;
+            }
+
             m.hideFlags = HideFlags.DontUnloadUnusedAsset;
             return m;
         }

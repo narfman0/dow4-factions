@@ -46,6 +46,7 @@ for g in "$REPO"/out/glb/*.glb; do
   fi
   case "$n" in *_allparts) [ "${ALLPARTS:-0}" = 1 ] || continue ;; esac
   if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "${n%_allparts}"; then continue; fi
+  [ -f "$REPO/out/surface/$n.glb" ] && g="$REPO/out/surface/$n.glb"   # with its surface maps, if made
   case "$n" in bld_*) blds+=("$g") ;; *) units+=("$g") ;; esac
 done
 [ ${#dropped[@]} -eq 0 ] || echo "left out, no longer in pack/sources.json: ${dropped[*]}"

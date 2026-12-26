@@ -3,6 +3,8 @@
 
     pack_models.py <pack repo> [--force] [model ...]
 
+A model that has its surface maps (<repo>/out/surface/<name>.glb, tools/pack_surface.py) is built from that file.
+
 Reads <repo>/pack/mapping.json "models" (name -> {source, file, idle, move, melee, fire, die, ...}) and writes
 <repo>/out/models/<file or name>.tyrm from <repo>/out/glb/<source or name>.glb, keeping only the clips the
 mapping names (the runtime format stores every frame of every clip, so unused clips are dropped).
@@ -55,6 +57,19 @@ def stamp_for(spec, name, clips, src, version):
             "source": spec.get("source", name), "file": spec.get("file", name + ".tyrm"), "maxtex": spec.get("maxtex")}
 
 
+def surfaced(repo, name, glb):
+    """The model with its surface maps, None without one, "old" when the conversion has changed since."""
+    p = os.path.join(repo, "out", "surface", name)
+    if not (os.path.exists(p + ".glb") and os.path.exists(p + ".stamp") and os.path.exists(glb)):
+        return None
+    st = os.stat(glb)
+    try:
+        was = json.loads(open(p + ".stamp").read().split("\n")[0])["glb"]
+    except (ValueError, KeyError):
+        return "old"
+    return p + ".glb" if was == [st.st_size, st.st_mtime_ns] else "old"
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--force"]
     if not args:
@@ -72,6 +87,11 @@ def main():
             continue
         clips = clip_names(spec)
         src = os.path.join(repo, "out", "glb", spec.get("source", name) + ".glb")
+        made = surfaced(repo, spec.get("source", name), src)
+        if made == "old":
+            print(f"{name}: its surface maps are older than its conversion and are left out (run tools/pack_surface.py)")
+        elif made:
+            src = made
         dst = os.path.join(out, spec.get("file", name + ".tyrm"))
         if not os.path.exists(src):
             missing.append(name)
