@@ -2,7 +2,7 @@
 
 Written at the end of 2026-12-25. One page for picking the work up again: what is done, what was seen in the game,
 what is open and in which order. The same in pictures: <https://narfman0.github.io/scratchpad/pastes/2026-12-25-dow4-custom-factions-status.html>.
-Each faction's own state, with two screenshots, is in its repository's README.
+Each faction's own state, with its screenshots, is in its repository's README.
 
 ## Done and seen in the game
 
@@ -48,7 +48,15 @@ Waiting for that machine:
 - one match with a pack on the player's slot for each donor, to look at the HUD: the tint rule was only run with
   an Ork donor, on the second machine, where nothing can be judged by eye;
 - fast mode (`FAST=1 SPEED=5 tools/matchrun.sh`): three attempts, none finished;
-- new screenshots for the pack READMEs (theirs are from before the last fixes; the Tau one is from before its AI fix).
+- pictures the saved runs could not give for the pack READMEs. Each README's pictures are picked in its
+  `docs/shots.json` and built by `tools/readme_shots.py <pack repo>`; after a new run, change the run name there:
+  - a real fight: Tau (its picture shows one squad and a listening post, from before its AI fix), Chaos (few units
+    in view, from before the last AI fixes);
+  - models with no usable photo: Eldar Wraithguard; Dark Eldar Shredder Drone and Sybarite; Tau Kroot Shaper, Kroot
+    Shaping Centre and Orca Transport; Sisters Confessor and Plasma Generator; Inquisition Razorback and Land Raider;
+    Daemons Soul Grinder, Plaguebearers and Daemonettes; Chaos Icon Bearer and Vindicator. Mostly the photo camera
+    ended up inside or behind a wall, in every run: move their spawn spots before repeating the showcase;
+  - a base built in a match: the pictures at the top of the READMEs are showcase runs that place everything at once.
 
 **2. Nobody has played a faction by hand.** Everything is from AI matches and showcases. First thing to do with a
 person at the keyboard: build order, the resource meter filling, stratagem and ability names, voices.

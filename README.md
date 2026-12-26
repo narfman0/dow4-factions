@@ -12,6 +12,18 @@ sounds like its donor. Not done or not confirmed: stratagem and ability names on
 Marine and Adeptus Mechanicus rules, own faction resource, Necron donor.
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 
+## The factions
+
+| | |
+|---|---|
+| [![Tyranids](https://raw.githubusercontent.com/narfman0/dow4-tyranids/main/docs/hud.jpg)](https://github.com/narfman0/dow4-tyranids)<br>[Tyranids](https://github.com/narfman0/dow4-tyranids) | [![Eldar](https://raw.githubusercontent.com/narfman0/dow4-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-eldar)<br>[Eldar](https://github.com/narfman0/dow4-eldar) |
+| [![Dark Eldar](https://raw.githubusercontent.com/narfman0/dow4-dark-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-dark-eldar)<br>[Dark Eldar](https://github.com/narfman0/dow4-dark-eldar) | [![Tau Empire](https://raw.githubusercontent.com/narfman0/dow4-tau/main/docs/base.jpg)](https://github.com/narfman0/dow4-tau)<br>[Tau Empire](https://github.com/narfman0/dow4-tau) |
+| [![Sisters of Battle](https://raw.githubusercontent.com/narfman0/dow4-sisters/main/docs/base.jpg)](https://github.com/narfman0/dow4-sisters)<br>[Sisters of Battle](https://github.com/narfman0/dow4-sisters) | [![Inquisition](https://raw.githubusercontent.com/narfman0/dow4-inquisition/main/docs/base.jpg)](https://github.com/narfman0/dow4-inquisition)<br>[Inquisition](https://github.com/narfman0/dow4-inquisition) |
+| [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
+
+In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
+pictures and voices are not part of any of these repositories (see Art). The Tyranids are also a plugin of their own.
+
 ## How a pack works
 
 A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
