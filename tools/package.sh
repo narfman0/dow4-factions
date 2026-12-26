@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Make the release zip dist/DoW4Factions-<version>.zip. It unpacks into the game folder (next to DawnOfWar4.exe) and
 # holds BepInEx/plugins/DoW4Factions/: the plugin, NVorbis.dll and, under packs/<id>/, the data tables of every
-# sibling pack repo (../dow4-*/pack/*.json). Code and data tables only: models, pictures and audio are never packed.
+# sibling pack repo (../dow4-*/pack/*.json) but the Tyranids, which have a plugin and a download of their own. Code and data tables only: models, pictures and audio are never packed.
 # NOBUILD=1 packs the DLL already in build/ (a rebuild gives a different file, so a release is packed around the
 # DLL that was tested); DLL=<path> packs that exact file. PACKS="repo repo" overrides the pack list.
 set -euo pipefail
@@ -13,7 +13,11 @@ if ! grep -q "Version = \"$VERSION\"" "$ROOT/plugin/Plugin.cs"; then
 fi
 if [ "${NOBUILD:-0}" != 1 ] && [ -z "${DLL:-}" ]; then "$ROOT/tools/build.sh"; fi
 DLL=${DLL:-$ROOT/build/DoW4Factions/DoW4Factions.dll}
-PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do [ -f "$d" ] && dirname "$(dirname "$d")"; done | tr '\n' ' ')}
+PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do
+  r=$(dirname "$(dirname "$d")")
+  case "$r" in */dow4-tyranids) continue ;; esac   # its own plugin and download; both at once make the same identifiers
+  [ -d "$r/.git" ] && printf '%s ' "$r"            # not a git worktree of a pack
+done)}
 STAGE=$(mktemp -d)
 T="$STAGE/BepInEx/plugins/DoW4Factions"
 mkdir -p "$T/packs" "$ROOT/dist"
