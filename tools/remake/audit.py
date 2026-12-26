@@ -1,7 +1,8 @@
 # every remake: texture overlap, inside-out parts, clips against the mapping, movement per clip through the game's format, guns turned 90 degrees
 import sys,os,glob,json,re,subprocess
 import numpy as np
-C=os.path.expanduser('~/.cache/dow4-remake/'); WS=os.path.expanduser('~/workspace/')
+ONLY=sys.argv[1:]     # audit.py [race | race/model]...   default: every remake
+C=os.path.expanduser('~/.cache/dow4-remake/'); TMP=C+f'audit{os.getpid()}.tyrm'; WS=os.path.expanduser('~/workspace/')
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tyrm.py")).read().split("for p in sys.argv")[0])
 sys.path.insert(0,'tools'); import surface_glb
 def overlap(g):
@@ -31,11 +32,12 @@ def inside_out(g):
     bad=np.nonzero((vol<-1e-4)&(op==0))[0]; return len(bad),100*ar[bad].sum()/ar.sum()
 for j in sorted(glob.glob(WS+'dow4-*/out/remake/bld_*/report.json')):
     d=os.path.dirname(j); m=os.path.basename(d); race=j.split('/dow4-')[1].split('/')[0]
+    if ONLY and race not in ONLY and race+'/'+m not in ONLY: continue
     mp=json.loads(re.sub(r'^\s*//.*$','',open(f'{WS}dow4-{race}/pack/mapping.json').read(),flags=re.M))['models'][m]
     want=[c for k in ('idle','fire','move','melee','die') for c in mp.get(k,[])]; g=surface_glb.Glb(f'{d}/{m}.glb'); have=[a.get('name') for a in g.j.get('animations',[])]
     bad,ba=inside_out(g); line=f"{race:11} {m[4:]:18} overlap {overlap(g):.2f}% inside-out {bad} ({ba:.2f}%)"
     if have:
-        subprocess.run(['/usr/bin/python3','tools/glb2tyrm.py',f'{d}/{m}.glb',C+'a.tyrm'],capture_output=True); T=load(C+'a.tyrm')
+        subprocess.run(['/usr/bin/python3','tools/glb2tyrm.py',f'{d}/{m}.glb',TMP],capture_output=True); T=load(TMP)
         for c,f in T[5].items():
             V=[pose(T,x)[0] for x in f[::max(1,len(f)//24)]]; st=max(np.abs(b-a).max() for a,b in zip(V,V[1:])) if len(V)>1 else 0
             Q=f[:,:,3:7]; dots=np.abs((Q[1:]*Q[:-1]).sum(-1)); jump=np.degrees(2*np.arccos(np.clip(dots,0,1))).max() if len(f)>1 else 0
@@ -43,3 +45,4 @@ for j in sorted(glob.glob(WS+'dow4-*/out/remake/bld_*/report.json')):
         for a in mp.get('aim',[]):
             r,_=pose(T,next(iter(T[5].values()))[0],None); q,_=pose(T,next(iter(T[5].values()))[0],a['yaw']); s=np.abs(q-r).max(1)>.01; line+=f" | aim {a['yaw']}: {100*s.mean():.0f}% of vertices turn, z {q[s,1].min():.2f}..{q[s,1].max():.2f}"
     miss=[c for c in want if c not in have]; print(line,'| mapping clips missing:',miss or 'none',flush=True)
+if os.path.exists(TMP): os.remove(TMP)

@@ -32,7 +32,10 @@ so do not start your own Blender. Give build commands a timeout of 600 s.
   `close` view or a crop (vision_analyze `region`), or the universe's own logic.
 - Colours: match the old palette (materials `base` in sRGB 0-255). In the game brightness above ~180 burns out and below ~40
   is a black hole; the printed `COLOUR` 5/50/95 % should be near 40/80-120/165. Two to six materials, plus a glow where the old one glows.
-- 8,000-40,000 triangles for a building, 5,000-20,000 for a turret or post. The gate stops at 45,000. Spend them on what is
+- Triangles follow the game's OWN buildings (measured; those have no LODs either, and ours have none, so every triangle is drawn
+  at every distance). Stay under, and pass the limit to the gate, `K.finish(tris=(2000, LIMIT))`:
+  headquarters and production buildings 45,000; listening posts 30,000 (tier 2 35,000, tier 3 40,000); turrets 25,000;
+  generators and power nodes 15,000; cover, banners and other small pieces 12,000. A plain building may take far less. Spend them on what is
   seen from above; use low `n` for small round parts (8-12).
 - Box gate: each side of the box within 6 % of the old one. The game scales a model by its HEIGHT, so the highest point
   (often a thin spike) must stay as high. If the old box is set by a stray part, keep a part there.
@@ -71,6 +74,9 @@ kit.py is shared by eight workers: do NOT edit it. Missing helpers go in your co
 - Dark specks in a fast build are sampling noise and go away in the final one. Final builds take 4-5 minutes: run them as a
   background terminal command, one per command.
 - vision_analyze refuses a path after three looks: copy compare.jpg to a new name each round.
+
+- After the final build run `/usr/bin/python3 tools/remake/audit.py <race>/<model>`: overlap under 0.1 %, inside-out 0, small loop gap, and
+  for guns the share of vertices that turn. A clip the mapping names may be missing only if the old one moves nothing (say so).
 
 ## Rules
 
