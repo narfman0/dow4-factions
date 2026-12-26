@@ -105,7 +105,11 @@ namespace DoW4Factions
                     next[entity] = s;
                 }
 
-                if (Before.Count > watch.Length + 200) Before.Clear();
+                if (Before.Count > watch.Length + 200)
+                {
+                    Before.Clear();
+                    Keep.Clear();
+                }
             }
             catch (Exception e)
             {
@@ -159,6 +163,7 @@ namespace DoW4Factions
             cs.FillAllWeaponIdsInto(entity, WeaponIterationMode.SelfOnly, _ids, true);
             if (_ids.Count == 0) cs.FillAllWeaponIdsInto(entity, WeaponIterationMode.IncludeMembers, _ids, true);
             int n = _ids.Count;
+            bool firstRanged = true, main = false;
             for (int i = 0; i < n; i++)
             {
                 var w = cs.GetWeapon(_ids[i]);
@@ -172,23 +177,66 @@ namespace DoW4Factions
                     else s.Ranged = true;
                 }
 
-                // the target of the first weapon that has one; an attacking weapon's goes before an aiming one's
-                if (!melee && (!s.HasTarget || attacks))
+                // the first ranged weapon is the main gun; a special one that fires (an ability, a gun wagon's kannon) leads too
+                if (!melee)
                 {
-                    if (FirstTarget(w, out int id, out float x, out float y))
+                    bool ranged = (w.WeaponType & CombatInteractionType.Ranged) != 0;
+                    bool lead = ranged ? firstRanged : attacks && (w.WeaponType & CombatInteractionType.Special) != 0;
+                    if (FirstTarget(w, out int id, out float x, out float y) && (!s.HasTarget || lead && !main))
                     {
                         s.HasTarget = true;
                         s.Target = id;
                         s.X = x;
                         s.Y = y;
+                        main = lead;
                     }
+
+                    if (ranged) firstRanged = false;
                 }
 
                 if (Plugin.CensusOn && attacks && Told.Count < 60 && Told.Add(entity))
                     Plugin.Note($"weapons e{entity}: {n}, first attack by '{w.Identifier}' type {w.WeaponType} state {state} owner {w.OwningEntityId}, target {s.Target} at {s.X:0.0},{s.Y:0.0} ({s.HasTarget})");
             }
 
+            Steady(entity, ref s, main);
             return s;
+        }
+
+        struct Kept
+        {
+            public WeaponSnap S;
+            public int Left;     // ticks it still counts
+            public bool Main;
+        }
+
+        static readonly Dictionary<int, Kept> Keep = new Dictionary<int, Kept>(); // simulation thread only
+        const int MainTicks = 48, OtherTicks = 24; // 3 and 1.5 seconds
+
+        /// <summary>
+        /// Which target the guns turn to. A tank's small guns pick a new man up to 15 times a second; a turret that
+        /// followed each of them never came to rest on any. So the main gun leads: its target stands for 3 seconds after
+        /// it has none (between two shots), and another gun's target stands for 1.5 before the next one counts.
+        /// </summary>
+        static void Steady(int entity, ref WeaponSnap s, bool main)
+        {
+            bool had = Keep.TryGetValue(entity, out var k) && --k.Left >= 0;
+            if (s.HasTarget && (main || !had || !k.Main && k.S.Target == s.Target && s.Target > 0))
+            {
+                Keep[entity] = new Kept { S = s, Left = main ? MainTicks : had ? k.Left : OtherTicks, Main = main };
+                return;
+            }
+
+            if (!had)
+            {
+                Keep.Remove(entity);
+                return;
+            }
+
+            Keep[entity] = k;
+            s.HasTarget = true;
+            s.Target = k.S.Target;
+            s.X = k.S.X;
+            s.Y = k.S.Y;
         }
 
         internal static void Clear()
@@ -221,6 +269,7 @@ namespace DoW4Factions
         int _shots = -1;
         Vector3 _target;
         float _heldFrom = -1f;
+        int _last;
         bool _told;
         static int _tells;
         public int Parts => _parts.Count;
@@ -279,6 +328,8 @@ namespace DoW4Factions
             {
                 if (s.HasTarget && Where(inst, s, out var at))
                 {
+                    if (s.Target != _last) _heldFrom = -1f; // the check below waits until the guns had time for this one
+                    _last = s.Target;
                     _target = at;
                     _heldUntil = now + Hold;
                 }
@@ -291,7 +342,7 @@ namespace DoW4Factions
             if (!have) _heldFrom = -1f;
             else if (_heldFrom < 0f) _heldFrom = now;
             // once per model, when the guns have had time to come round: do they look at the target?
-            bool tell = Plugin.CensusOn && !_told && have && now - _heldFrom > 2.5f && _tells < 80;
+            bool tell = Plugin.CensusOn && !_told && have && now - _heldFrom > 1.3f && _tells < 80;
             _on = Mathf.MoveTowards(_on, have ? 1f : 0f, dt * 3f);
             if (_on <= 0f && !have) return; // the clip has the joints to itself
             var hold = inst.Holder.transform;
