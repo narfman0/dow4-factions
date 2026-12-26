@@ -36,7 +36,7 @@ BOX=${DOW4_BOX:-$HOME/dow4-test/box1}
 B=$BOX/game/DawnOfWar4/BepInEx
 P=$B/plugins/DoW4Factions
 MODS=${DOW4_MODS:-}
-if [ -z "$MODS" ]; then for m in "$ROOT/../dow4-mods" "$ROOT/../dow4-mods-fast"; do [ -x "$m/tools/boxrun.sh" ] && { MODS=$(cd "$m" && pwd); break; }; done; fi
+if [ -z "$MODS" ]; then for m in "$ROOT/../dow4-mods"; do [ -x "$m/tools/boxrun.sh" ] && { MODS=$(cd "$m" && pwd); break; }; done; fi
 [ -n "$MODS" ] || { echo "no dow4-mods checkout with tools/boxrun.sh next to this one (set DOW4_MODS)" >&2; exit 2; }
 MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
 SPEED=${SPEED:-5}; SECS=${SECS:-900}; MAXREAL=${MAXREAL:-900}; SHOT=${SHOT:-60}; ALLIES=${ALLIES:-4}; ENEMIES=${ENEMIES:-0}
