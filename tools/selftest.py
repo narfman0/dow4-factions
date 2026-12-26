@@ -1309,11 +1309,22 @@ def test_resource(tmp, repo, root):
     kept = json.load(open(copy))["resource"]
     open(pj, "w").write(before)
     check("pack_snapshot.py: a pack's own resource block is kept", rc == 0 and kept == {"name": "Own"} and "its own resource block kept" in out, out[-300:])
-    shipped = json.load(open(os.path.join(HERE, "resource_tables.json"), encoding="utf-8"))
+    # the numbers themselves live in each pack repository's pack.json (one place); checked when the repos are there
+    root = os.path.dirname(os.path.dirname(HERE))
     donors = {"dke": "Ork", "dae": "Ork", "tyr": "Ork", "eld": "SpaceMarine", "sob": "SpaceMarine", "inq": "SpaceMarine", "csm": "SpaceMarine", "tau": "AdeptusMechanicus"}
-    check("tools/resource_tables.json: a block for each of the seven packs and the Tyranids, none with a problem",
-          set(shipped) == set(donors) and all(pack_check.resource_problems(shipped[k], donors[k]) == [] for k in shipped),
-          {k: pack_check.resource_problems(shipped[k], donors[k]) for k in shipped if k in donors})
+    found = {}
+    for d in sorted(os.listdir(root)):
+        pj2 = os.path.join(root, d, "pack", "pack.json")
+        if d.startswith("dow4-") and os.path.isfile(pj2) and not os.path.isfile(os.path.join(root, d, ".git")):
+            try:
+                pk3 = json.loads("\n".join(l for l in open(pj2, encoding="utf-8").read().splitlines() if not l.lstrip().startswith("//")))
+            except ValueError:
+                continue
+            if pk3.get("id") in donors and "resource" in pk3:
+                found[pk3["id"]] = pack_check.resource_problems(pk3["resource"], donors[pk3["id"]])
+    if found:
+        check("pack repositories next to this one: every pack.json resource block is without a problem",
+              all(v == [] for v in found.values()), {k: v for k, v in found.items() if v})
 
 
 def main():

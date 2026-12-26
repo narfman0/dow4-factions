@@ -5,8 +5,8 @@
 
 For each pack repo (default: every sibling ../dow4-*/pack/pack.json) it writes <dest>/<repo name>/pack/ (a copy of
 the repo's pack/ folder) and <dest>/<repo name>/out (a link to the repo's out/, so built models, cards and audio are
-installed as usual), and puts the pack's block from the tables file (default tools/resource_tables.json: pack id ->
-"resource" block, the first tables of docs/resources.md) into the copy's pack.json when the pack has none of its own.
+installed as usual). A pack's resource numbers live in its own pack.json; with --tables <json> (pack id ->
+"resource" block) a block from that file is put into the copy's pack.json when the pack has none of its own.
 The result is what PACKS= of tools/matchrun.sh / tools/testrun.sh takes; the last line printed is that PACKS value.
 --donor-income overrides "donorIncome" in every block written (a run with the donor's income kept, for comparison).
 Nothing is written outside <dest>.
@@ -48,7 +48,8 @@ def main():
         root = os.path.dirname(os.path.dirname(HERE))
         repos = sorted(os.path.join(root, d) for d in os.listdir(root)
                        if d.startswith("dow4-") and os.path.isfile(os.path.join(root, d, "pack", "pack.json")))
-    tables = json.load(open(opt.get("--tables", os.path.join(HERE, "resource_tables.json")), encoding="utf-8"))
+    # the numbers live in each pack's own pack.json; --tables <json> (pack id -> block) is for trying other ones
+    tables = json.load(open(opt["--tables"], encoding="utf-8")) if "--tables" in opt else {}
     only = set(opt["--only"].split(",")) if "--only" in opt else None
     force = {"true": True, "false": False}.get(opt.get("--donor-income", "").lower())
     if "--donor-income" in opt and force is None:

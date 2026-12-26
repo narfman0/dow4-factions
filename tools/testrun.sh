@@ -19,8 +19,10 @@ export DOW4_HOST=${DOW4_HOST:-9900x}
 G=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx
 SSH="ssh -o BatchMode=yes $DOW4_HOST"
 P=$G/plugins/DoW4Factions
-# default packs: every sibling repo with a pack/pack.json, but not git worktrees of one (their .git is a file)
-PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do [ -f "$d" ] || continue; r=$(dirname "$(dirname "$d")"); [ -f "$r/.git" ] && continue; echo "$r"; done | tr '\n' ' ')}
+# default packs: every sibling repo with a pack/pack.json, but not git worktrees of one (their .git is a file) and
+# not dow4-tyranids: its pack makes the same _tyr_ ids as the standalone Tyranid plugin installed on the game host,
+# and the two clash. WITH_TYR_PACK=1 takes it in (set the standalone plugin aside first: dow4-tyranids tools/aside.sh).
+PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do [ -f "$d" ] || continue; r=$(dirname "$(dirname "$d")"); [ -f "$r/.git" ] && continue; [ "$(basename "$r")" = dow4-tyranids ] && [ "${WITH_TYR_PACK:-0}" != 1 ] && continue; echo "$r"; done | tr '\n' ' ')}
 
 # DRY=1: say what the run would do and stop before anything touches the game host (no ssh, no scp, no game)
 if [ "${DRY:-0}" = 1 ]; then

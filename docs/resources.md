@@ -233,7 +233,10 @@ reinforced), 6000 damage dealt, 1/4 point captured, buildings owned 1 headquarte
 | Chaos Space Marines | 10 x 0.03 + 1/3 x 0.2 + 1/4 x 0.15 + 1/10 x 0.4 = 0.44; capture 1/4 x 0.4 = 0.10; **0.54** |
 | Tau Empire | 0.10 + 4 pylons x 0.06 + hq 0.05 + 3 production x 0.03 = **0.48** |
 
-The JSON for each is in [requests.md](requests.md), batch 8, and in `tools/resource_tables.json`;
+Those were the first guesses. The numbers in use are in each pack repository's own `pack/pack.json` (`resource`),
+the one place they live: scaled after the AI matches of 2026-12-25 so a pack lands where its donor does at ten
+minutes (a stock Ork slot shows about 40 of 70 on its meter, a stock SpaceMarine slot holds about 7.5 command
+points; the meter shows about 2x what a Waaagh rule grants and 1.6x a command point rule, the skirmish bonus).
 `tools/pack_snapshot.py <dest> [<pack repo>...]` writes test copies of the packs with the blocks added, for the
 `PACKS=` of a test run. Two things the schema does not have and the first-guess
 table of the parity plan asked for: "research finished" (Inquisition; stood in for by a rate per research centre
