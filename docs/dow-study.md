@@ -86,12 +86,11 @@ Status words: **game** = seen in one of our runs; **dump** = checked in our Cpp2
 - **Lobby starts crash with the Tyranid plugin installed.** Vanilla Labyrinth 6P from the lobby died while loading with
   `DoW4Tyranids` installed (dow4-mods `diag/run42`, `run45`) and started fine without it (`run44`). Lobby starts of
   OrkTest with the plugin worked (`run38`, `run43`). Our earlier lobby runs (`run32`-`run35`, 12-17) predate both
-  Patch 2 and the plugin's install. Direct starts are not affected (`run39`). Cause not looked into. Recorded in
-  dow4-tyranids `notes/roadmap.md`.
+  Patch 2 and the plugin's install. Direct starts are not affected (`run39`). Fixed in 0.2.0
+  (both plugins): see the comment in `plugin/FactionList.cs`, `Arm`.
 
 ## Open
 
 - Merge branch `engine` batch 4 after its showcase test.
 - The Tyranid plugin's own `Units.cs` has the same gaps (projectile damage, AI rating, price and build time).
-- Tyranid lobby-start crash.
 - Effect of the Dominion setting on Necron income on 8-player maps.
