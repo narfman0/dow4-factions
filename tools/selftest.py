@@ -1327,6 +1327,77 @@ def test_resource(tmp, repo, root):
               all(v == [] for v in found.values()), {k: v for k, v in found.items() if v})
 
 
+def test_better_models(tmp):
+    """better_models.py on made-up Steam folders: finding the games, installing, keeping the player's files, removing."""
+    import better_models as bm
+    steam, second = os.path.join(tmp, "steam"), os.path.join(tmp, "second drive")
+    for d in (steam, second):
+        os.makedirs(os.path.join(d, "steamapps", "common"))
+    with open(os.path.join(steam, "steamapps", "libraryfolders.vdf"), "w") as f:
+        f.write('"libraryfolders"\n{\n "0" { "path" "%s" }\n "1" { "path" "%s" "apps" { "1295500" "1" } }\n}\n' % (steam, second.replace("\\", "\\\\")))
+
+    def app(lib, appid, folder, flags):
+        os.makedirs(os.path.join(lib, "steamapps", "common", folder), exist_ok=True)
+        with open(os.path.join(lib, "steamapps", f"appmanifest_{appid}.acf"), "w") as f:
+            f.write('"AppState"\n{\n "appid" "%s"\n "StateFlags" "%d"\n "installdir" "%s"\n}\n' % (appid, flags, folder))
+
+    app(steam, bm.DOW4, "DawnOfWar4", 4)
+    app(second, bm.BATTLESECTOR, "Warhammer 40000 Battlesector", 1026)
+    libs = bm.libraries(bm.steam_roots(steam))
+    check("better_models.py: finds the Steam library on another drive, and a game still downloading is not installed",
+          len(libs) == 2 and bm.find_app(libs, bm.BATTLESECTOR) == (None, "installing") and bm.find_app(libs, "1") == (None, "missing"), libs)
+    app(second, bm.BATTLESECTOR, "Warhammer 40000 Battlesector", 4)
+    game = bm.find_app(libs, bm.DOW4)[0]
+    plug = os.path.join(game, "DawnOfWar4", "BepInEx", "plugins")
+    check("better_models.py: finds the installed game; no target while the pack is not there",
+          bm.find_app(libs, bm.BATTLESECTOR)[1] == "installed" and bm.plugin_folders(game, "tau", {}) == [], game)
+    os.makedirs(os.path.join(plug, "DoW4Factions", "packs", "tyr"))
+    os.makedirs(os.path.join(plug, "DoW4Tyranids"))
+    to = bm.plugin_folders(game, "tyr", {"standalone": ["DoW4Tyranids"]})
+    check("better_models.py: the pack's folder and the standalone plugin's are both targets", len(to) == 2, to)
+
+    src, at = os.path.join(tmp, "made"), to[0]
+    os.makedirs(src)
+    os.makedirs(at)
+
+    def put(folder, name, text):
+        with open(os.path.join(folder, name), "w") as f:
+            f.write(text)
+
+    def get(name):
+        with open(os.path.join(at, name)) as f:
+            return f.read()
+
+    for m in ("a", "b"):
+        put(src, m + ".tyrm", "new " + m)
+        put(src, m + ".json", "{}")
+    put(at, "b.tyrm", "the player's own")
+    first = bm.install(src, at, ["a", "b"])
+    check("better_models.py: installs, and leaves an override of the player's own alone",
+          first == (1, ["b"]) and get("a.tyrm") == "new a" and get("b.tyrm") == "the player's own" and not os.path.exists(os.path.join(at, "b.json")), first)
+    put(src, "a.tyrm", "newer a")
+    again = bm.install(src, at, ["a"])
+    check("better_models.py: a second run replaces its own files", again == (1, []) and get("a.tyrm") == "newer a", again)
+    bm.install(src, at, ["b"], force=True)
+    put(at, "b.tyrm", "edited since")
+    gone = bm.remove(at)
+    check("better_models.py --remove: takes out its own files only, not one changed since",
+          gone == (3, ["b.tyrm"]) and os.listdir(at) == ["b.tyrm"], (gone, os.listdir(at)))
+
+    repo = os.path.join(tmp, "eldar-like")
+    os.makedirs(os.path.join(repo, "pack"))
+    put(os.path.join(repo, "pack"), "pack.json", '{"id": "nope", "name": "Nobody"}')
+    rc, out = run([sys.executable, os.path.join(HERE, "better_models.py"), repo, "--steam", steam])
+    check("better_models.py: a pack without better models says so and is no error", rc == 0 and "no better models known" in out, out[-300:])
+    put(os.path.join(repo, "pack"), "pack.json", '{"id": "tyr", "name": "Tyranids"}')
+    rc, out = run([sys.executable, os.path.join(HERE, "better_models.py"), repo, "--steam", steam, "--check"])
+    check("better_models.py --check: names both games and changes nothing", rc == 0 and "goes to:" in out and not os.path.exists(os.path.join(repo, "out")), out[-400:])
+    os.remove(os.path.join(second, "steamapps", f"appmanifest_{bm.BATTLESECTOR}.acf"))
+    rc, out = run([sys.executable, os.path.join(HERE, "better_models.py"), repo, "--steam", steam, "--yes"])
+    check("better_models.py: without Battlesector the pack's models stay, no error, and --yes does not start a download",
+          rc == 0 and "not installed in Steam" in out and "own models stay" in out, out[-400:])
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1347,6 +1418,7 @@ def main():
         test_resource(tmp, repo, root)
         black_repo = test_glb_black(tmp)
         test_batch4_tools(tmp, survey, repo, root, black_repo)
+        test_better_models(tmp)
         test_bake_blender(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -45,7 +45,7 @@ def main():
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
     out = a.out or os.path.join(repo, "out", "override", "models")
-    txt = re.sub(r"^\s*//.*$", "", open(os.path.join(repo, "pack", "mapping.json")).read(), flags=re.M)
+    txt = re.sub(r"^\s*//.*$", "", open(os.path.join(repo, "pack", "mapping.json"), encoding="utf-8").read(), flags=re.M)
     models = json.loads(txt)["models"]
     if a.model not in models:
         sys.exit(f"no model '{a.model}' in pack/mapping.json; names: {', '.join(sorted(models))}")

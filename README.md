@@ -256,20 +256,22 @@ picture. If the file is broken or has none of the idle or move clips it names, t
 `tools/pack_override.py <pack repo> <model> <your.glb>` makes the files. They are never part of a release.
 A GLB material's normal, metallic-roughness and occlusion pictures are used too (`--maxmap 0` leaves them out).
 
-If you own Warhammer 40,000: Battlesector, one command makes stand-ins for every unit of a pack that has a match in it
-(so far 11 Tyranid, 16 Tau, 17 Sisters and 6 Khorne daemon models; the list is `tools/battlesector.json`). Tau, Sisters
-and Daemons of Khorne are DLC there: the files are installed either way, use only what you bought.
+If you own Warhammer 40,000: Battlesector, the Tyranid, Tau, Sisters, Daemon and Chaos repositories each have a
+`better_models.py` that does this for every model with a match in that game (11, 16, 17, 6 and 1; the list is
+`tools/battlesector.json`):
 
 ```bash
-pip install UnityPy numpy Pillow
-tools/pack_battlesector.py ../dow4-tau "<Steam>/steamapps/common/Warhammer 40000 Battlesector"
+python ../dow4-tau/better_models.py            # find both games through Steam, ask, convert, install
+python ../dow4-tau/better_models.py --check    # only say what is there
+python ../dow4-tau/better_models.py --remove   # back to the pack's own models
 ```
 
-The pack's own models stay the default. The results land in `<pack repo>/out/override/models`; copy them to
-`packs/<id>/models/override/` in the game folder to use them, delete them there to go back. Nothing of that game is in
-this repository or in a release, and what the script makes must not be passed on. That game's licence (`End Users
+The work is in `tools/better_models.py <pack repo>`. The pack's own models stay the default, overrides you made yourself are
+left alone, and the Python packages it needs go into a folder of their own. Tau, Sisters and Daemons of Khorne are DLC
+there: the files are installed either way, so the script asks whether you own them. Nothing of that game is in this
+repository or in a release, and what the script makes must not be passed on. That game's licence (`End Users
 Agreement.pdf` in its folder, section 3.4) does not allow copying or reusing its content: read it and decide for
-yourself. `tools/battlesector2glb.py list|show|convert` handles single units.
+yourself. `tools/pack_battlesector.py` only converts, and `tools/battlesector2glb.py list|show|convert` handles single units.
 
 ## Build
 

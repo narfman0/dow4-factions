@@ -1,7 +1,8 @@
 {
- "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out; weapons = weapon slot number -> hand weapon prefab.",
+ "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out; weapons = weapon slot number -> hand weapon prefab. dlc = what the player must own besides the game. standalone = plugin folders of the pack's own plugin that read overrides too.",
  "tyr": {
   "faction": "tyranid",
+  "standalone": ["DoW4Tyranids"],
   "_none": "No unit of that game fits zoanthrope, lictor, ravener, ripper_swarm or any building: those keep the pack's model.",
   "models": {
    "termagant": {"prefab": "TyranidTermagantModel00", "scale": 0.8, "moveSpeed": 4.0, "idle": ["idle_01", "idle_02", "idle_04"], "move": ["Move_06"], "melee": ["fend"], "fire": ["shoot_01"], "die": ["die"]},
@@ -19,6 +20,7 @@
  },
  "tau": {
   "faction": "tau",
+  "dlc": {"name": "T'au", "app": 2583910},
   "_none": "No unit of that game fits kroot, kroot_shaper, krootox, vespid, builder, overseer, sky_ray or any building.",
   "models": {
    "fire_warrior": {"prefab": "TauFireWarriorStrikeTeamRifleModel00", "scale": 1.2, "moveSpeed": 8.6, "weapons": {"1": "PulseRifle"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Fend_01"], "fire": ["Shoot_01", "Shoot_02"], "die": ["Die_01"]},
@@ -41,6 +43,7 @@
  },
  "dae": {
   "faction": "khornechaos",
+  "dlc": {"name": "Daemons of Khorne", "app": 2199370},
   "_none": "That game has Khorne's daemons only: every Tzeentch, Nurgle and Slaanesh model, slaughterer, brass_scorpion and the buildings keep the pack's model.",
   "models": {
    "bloodletter": {"prefab": "KhorneChaosBloodletterModel00", "scale": 0.95, "moveSpeed": 11.5, "weapons": {"1": "Hellblade"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_02", "Fend_01"], "die": ["Die_01", "Die_02", "Die_03"]},
@@ -53,6 +56,7 @@
  },
  "sob": {
   "faction": "adeptasororitas",
+  "dlc": {"name": "Sisters of Battle", "app": 2011980},
   "_none": "No unit of that game fits mistress, legatine, confessor, living_saint, arch_angel, incarcerator or any building.",
   "models": {
    "battle_sister": {"prefab": "AdeptaSororitasBattleSisterModel00", "scale": 1.0, "moveSpeed": 6.0, "weapons": {"1": "GodwynDeazPatternBolter"}, "idle": ["idle", "idle_02", "idle_03"], "move": ["move"], "melee": ["fend_melee"], "fire": ["Shoot_01"], "die": ["die"]},
@@ -72,6 +76,14 @@
    "exorcist": {"prefab": "AdeptaSororitasExorcistModel00", "scale": 0.85, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "fire": ["Weapon1_Shoot"], "die": ["Die"]},
    "canoness": {"prefab": "AdeptaSororitasCannonessModel00", "scale": 1.0, "moveSpeed": 4.5, "weapons": {"1": "BlessedBlade", "2": "CondemnorBoltgun"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01"], "fire": ["Shoot"], "die": ["Die_02"]},
    "palatine": {"prefab": "AdeptaSororitasSeliciaModel00", "scale": 1.0, "moveSpeed": 4.5, "weapons": {"1": "Powersword", "2": "AdeptaSororitasPlasmaPistol"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01"], "fire": ["Shoot"], "die": ["Die_02"]}
+  }
+ },
+ "csm": {
+  "faction": "khornechaos",
+  "dlc": {"name": "Daemons of Khorne", "app": 2199370},
+  "_none": "Only the Daemon Prince: the Chaos Space Marines of that game are in another DLC (Black Legion), not looked at yet.",
+  "models": {
+   "daemon_prince": {"prefab": "KhorneChaosDaemonPrinceModel00", "scale": 0.8, "moveSpeed": 4.4, "weapons": {"2": "HellforgedSword"}, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Melee_01", "Melee_02"], "die": ["Die"]}
   }
  }
 }

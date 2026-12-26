@@ -2,7 +2,9 @@
 """Make better-looking local stand-ins for a pack's models from your own copy of Warhammer 40,000: Battlesector.
 
     pack_battlesector.py <pack repo> <Battlesector folder, or one faction bundle> [model ...]
-                         [--out DIR] [--maxtex 2048] [--maxmap 1024] [--dry]
+                         [--out DIR] [--maxtex 2048] [--maxmap 1024] [--dry] [--drop-glb]
+
+tools/better_models.py does all of this for a player: finds the games through Steam, runs this, installs the result.
 
 Without model names it makes every model tools/battlesector.json lists for the pack. The pack's own models stay the
 default: the results go to <repo>/out/override/models (git-ignored, refused by tools/package.sh) and only count once
@@ -29,7 +31,7 @@ KINDS = ("idle", "move", "melee", "fire", "die")
 
 
 def read(path):
-    return json.loads(re.sub(r"^\s*//.*$", "", open(path).read(), flags=re.M))
+    return json.loads(re.sub(r"^\s*//.*$", "", open(path, encoding="utf-8").read(), flags=re.M))
 
 
 def main():
@@ -40,6 +42,7 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--maxtex", type=int, default=2048)
     ap.add_argument("--maxmap", type=int, default=1024)
+    ap.add_argument("--drop-glb", action="store_true", help="do not keep the GLBs in <repo>/out/battlesector")
     ap.add_argument("--dry", action="store_true", help="check names against the game's files, write nothing")
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
@@ -89,11 +92,13 @@ def main():
         for k in KINDS:
             cmd += [f"--{k}={','.join(t.get(k, []))}"]
         r = subprocess.run(cmd, capture_output=True, text=True)
+        if a.drop_glb:
+            os.remove(glb)
         if r.returncode:
             print(f"FAIL {name}: {(r.stderr or r.stdout).strip()[-600:]}")
             bad.append(name)
         else:
-            print("ok   " + r.stdout.strip().splitlines()[0])
+            print("ok   " + r.stdout.strip().splitlines()[0], flush=True)
     if bad:
         sys.exit(f"{len(bad)} of {len(want)} failed: {', '.join(bad)}")
 
