@@ -14,9 +14,10 @@ top of it. Keys are tools/surface_glb.py's options without the dashes: {"organic
 The source's own shine and glow maps are read from the unpacked mod (env RSH: folders, separated by ':'; default the
 converter's DOWROOT and ../dow4-tyranids/src/ua/sga_rsh, the .rsh files of the base game's archives, which
 tools/sga_tool.py unpacks; without them metal and shine come from the colours alone).
-The old pictures are upscaled first (tools/upscale.py, needs `upscale.py --setup` once; without it, or with
-"surface": {"upscale": false}, they are used as they are).
-env: JOBS   models at a time (default 6; a 4096 px model takes about 5 GB of memory)      BLENDER, PY as in the other tools
+env: JOBS      models at a time (default 6)      BLENDER, PY as in the other tools
+     UPSCALE=1 upscale the old pictures first (tools/upscale.py, needs `upscale.py --setup` once). Off: compared in the
+               game it showed no gain for 60 % more texture data. "surface": {"upscale": true} does it for one model;
+               a 4096 px model then takes about 5 GB of memory
 """
 import concurrent.futures
 import json
@@ -60,9 +61,7 @@ def main():
     roots = rsh_roots()
     if not roots:
         print("note: no unpacked .rsh files found, metal and shine come from the colours alone")
-    sharp = upscale.available()
-    if not sharp:
-        print("note: no upscaler (tools/upscale.py --setup), the old pictures are used as they are")
+    sharp = os.environ.get("UPSCALE") == "1"
     ver, jobs, fresh, off, missing = version(), [], 0, 0, []
     for name, spec in src.get("models", {}).items():
         if only and name not in only:
@@ -80,7 +79,8 @@ def main():
             missing.append(name)
             continue
         opts = dict({"building": True} if name.startswith("bld_") else {}, **(whole or {}))
-        opts.setdefault("upscale", sharp)
+        if sharp:
+            opts.setdefault("upscale", True)
         opts.update(own if isinstance(own, dict) else {})
         if opts.get("building"):
             opts.pop("organic", None)
@@ -101,7 +101,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     # all pictures in one go: the program loads once, and the models' own runs then find them made
     todo = [im for _n, glb, *_r, f in jobs if "--upscale" in f for im in upscale.pictures_of(glb)]
-    print(f"upscaled {upscale.fill(todo)} pictures ({len(todo)} in use)", flush=True)
+    if todo:
+        print(f"upscaled {upscale.fill(todo)} pictures ({len(todo)} in use)", flush=True)
     n_jobs = max(1, int(os.environ.get("JOBS", "6")))
     env = dict(os.environ)
     env.setdefault("THREADS", str(max(2, (os.cpu_count() or 8) // n_jobs)))
