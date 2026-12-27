@@ -27,6 +27,9 @@ namespace DoW4Factions
         public bool Switched;
         /// <summary>The move last shown (kept: the donor object can go before or after its puppet).</summary>
         public SyncMoves.BakedClip Baked;
+        /// <summary>The corpse's own clip (most dying moves have one: it may be flung far), null while it is not known.</summary>
+        public SyncMoves.BakedClip CorpseBaked;
+        public int CorpseClipId;
         public readonly List<Renderer> CorpseHidden = new List<Renderer>();
         public UnityEngine.Vector3 SwitchAt;
         /// <summary>Where the unit stood last while it was in the fight. When we hear of the death the donor is back in the
@@ -122,6 +125,7 @@ namespace DoW4Factions
             if (play != null && play.Switched)
             {
                 play.Frame = Time.frameCount;
+                ReadClip(model, p, play);
                 return;
             }
 
@@ -165,6 +169,12 @@ namespace DoW4Factions
                 }
             }
 
+            ReadClip(model, p, play);
+        }
+
+        /// <summary>Which clip the puppet's model (the donor, later its corpse) plays, and how far it is.</summary>
+        static void ReadClip(IntPtr model, SyncPuppet p, SyncPlay play)
+        {
             var wa = *(IntPtr*)((byte*)model + OAnimator);
             if (wa == IntPtr.Zero) return;
             int clip = *(int*)((byte*)wa + OClipId);
@@ -350,6 +360,32 @@ namespace DoW4Factions
             Overlay.DeathAt(play.At);
         }
 
+        /// <summary>The clip and time to show on a dying model: the corpse's own clip once it plays one, else the rest of the move.</summary>
+        internal static BakedClip DeathClip(Instance g, SyncPlay play, float dt)
+        {
+            if (play.Switched && play.Fresh && play.Clip != null && play.Corpse != null && play.ClipId != play.CorpseClipId)
+            {
+                play.CorpseClipId = play.ClipId;
+                var an = play.Corpse.GetComponentInChildren<Animator>(true);
+                var b = an == null ? null : Bake(g, play.Clip, play.ClipId, RigOf(an));
+                if (Plugin.CensusOn && _corpseNotes++ < 40)
+                    Plugin.Note($"sync corpse clip {g.Spec.Name} e{g.Entity}: {play.Clip.name} at {play.T:0.00} of {play.Clip.length:0.00}s, {(b == null ? "NOT shown" : "shown")}");
+                if (b != null) play.CorpseBaked = b;
+            }
+
+            if (play.CorpseBaked == null)
+            {
+                g.T = Math.Min(g.T + dt * play.Rate, g.Sync.Clip.Length);
+                return g.Sync;
+            }
+
+            g.Sync = play.CorpseBaked;
+            g.T = play.Fresh ? Math.Min(play.T, g.Sync.Clip.Length) : Math.Min(g.T + dt * play.Rate, g.Sync.Clip.Length);
+            return g.Sync;
+        }
+
+        static int _corpseNotes;
+
         static void HideCorpse(SyncPlay play)
         {
             foreach (var r in play.Corpse.GetComponentsInChildren<Renderer>(true))
@@ -404,17 +440,26 @@ namespace DoW4Factions
         static readonly Dictionary<(int avatar, string model, float height), Turn> Turns = new Dictionary<(int, string, float), Turn>();
         static readonly Dictionary<int, DonorRig> Rigs = new Dictionary<int, DonorRig>();
 
+        /// <summary>The rig of a model, by its avatar (by its name when it has none); made once.</summary>
+        static int RigOf(Animator an)
+        {
+            if (an == null) return -1;
+            int id = an.avatar != null ? an.avatar.GetInstanceID() : an.gameObject.name.GetHashCode();
+            if (id == 0 || id == -1) id = 1;
+            if (!Rigs.ContainsKey(id)) Rigs[id] = DonorRig.Make(an);
+            return id;
+        }
+
         static BakedClip Bake(Instance inst, AnimationClip clip, int clipId)
         {
-            if (inst.DonorAvatar == 0)
-            {
-                var an = inst.Donor.GetComponentInChildren<Animator>(true);
-                inst.DonorAvatar = an == null || an.avatar == null ? -1 : an.avatar.GetInstanceID();
-                if (inst.DonorAvatar != -1 && !Rigs.ContainsKey(inst.DonorAvatar)) Rigs[inst.DonorAvatar] = DonorRig.Make(an);
-            }
+            if (inst.DonorAvatar == 0) inst.DonorAvatar = RigOf(inst.Donor.GetComponentInChildren<Animator>(true));
+            return Bake(inst, clip, clipId, inst.DonorAvatar);
+        }
 
-            if (inst.DonorAvatar == -1 || !Rigs.TryGetValue(inst.DonorAvatar, out var rig) || rig == null) return null;
-            var key = (inst.DonorAvatar, clipId, inst.Key ?? inst.Spec.Name, inst.Height);
+        static BakedClip Bake(Instance inst, AnimationClip clip, int clipId, int avatar)
+        {
+            if (avatar == -1 || !Rigs.TryGetValue(avatar, out var rig) || rig == null) return null;
+            var key = (avatar, clipId, inst.Key ?? inst.Spec.Name, inst.Height);
             if (Baked.TryGetValue(key, out var b)) return b;
             Shown++;
             float len = clip.length;

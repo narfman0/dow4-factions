@@ -99,7 +99,7 @@ namespace DoW4Factions
             _cam.Render();
             var pj = _inst.Joints[0].position;
             var hp = _inst.Holder.transform.position;
-            Plugin.Note($"film {_n:00}/{_f:000} t {_subject.T:0.00} of {(_inst.Sync == null ? "-" : _inst.Sync.Clip.Name)}: donor {(_inst.Root == null ? "-" : _inst.Root.position.ToString("F2"))} holder {hp.ToString("F2")} body off {new Vector2(pj.x - hp.x, pj.z - hp.z).magnitude:0.00}, cam at {_cam.transform.position.ToString("F1")}{(_inst.Ghost ? $", ghost, corpse {(_subject.Corpse == null ? "-" : _subject.Corpse.transform.position.ToString("F2"))} fresh {_subject.Fresh}" : "")}");
+            Plugin.Note($"film {_n:00}/{_f:000} t {(_inst.Ghost ? _inst.T : _subject.T):0.00} of {(_inst.Sync == null ? "-" : _inst.Sync.Clip.Name)}: donor {(_inst.Root == null ? "-" : _inst.Root.position.ToString("F2"))} holder {hp.ToString("F2")} body off {new Vector2(pj.x - hp.x, pj.z - hp.z).magnitude:0.00}, cam at {_cam.transform.position.ToString("F1")}{(_inst.Ghost ? $", ghost, corpse {(_subject.Corpse == null ? "-" : _subject.Corpse.transform.position.ToString("F2"))} fresh {_subject.Fresh}" : "")}");
             var prev = RenderTexture.active;
             RenderTexture.active = _rt;
             var tex = new Texture2D(_rt.width, _rt.height, TextureFormat.RGB24, false);

@@ -931,9 +931,9 @@ namespace DoW4Factions
                     if (g.Death != null)
                     {
                         SyncMoves.FollowCorpse(g, g.Death);
-                        g.T = Math.Min(g.T + dt * g.Death.Rate, g.Sync.Clip.Length);
-                        g.Sync.Need(g.T);
-                        Sample(g, g.Sync.Clip, g.T);
+                        var dc = SyncMoves.DeathClip(g, g.Death, dt);
+                        dc.Need(g.T);
+                        Sample(g, dc.Clip, g.T);
                         Apply(g, dt);
                         if (Plugin.CensusOn) NoteAround(g);
                     }
