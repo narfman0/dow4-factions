@@ -969,23 +969,21 @@ namespace DoW4Factions
         /// <summary>Test: which other visible objects lie at a sync death, 1 s and 3 s after it.</summary>
         static void NoteAround(Instance g)
         {
-            int step = g.GhostT > 3f ? 2 : g.GhostT > 1f ? 1 : 0;
-            if (step <= g.Logged2 || _aroundNotes >= 16) return;
+            int step = g.GhostT > 3f ? 3 : g.GhostT > 1f ? 2 : g.GhostT > 0.4f ? 1 : 0;
+            if (step <= g.Logged2 || _aroundNotes >= 24) return;
             g.Logged2 = step;
             _aroundNotes++;
             var at = g.Holder.transform.position;
             var names = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>(false))
             {
-                if (r == null || !r.enabled || r.forceRenderingOff) continue;
+                if (r == null || !r.enabled || (r.forceRenderingOff && step > 1)) continue;
                 var c = r.bounds.center - at;
                 if (c.x * c.x + c.z * c.z > 6f || r.bounds.size.magnitude > 8f) continue;
-                var root = r.transform;
-                while (root.parent != null && root.parent.parent != null) root = root.parent;
-                names.Add((root.parent == null ? "" : root.parent.name + "/") + root.name + ":" + r.name);
+                names.Add((r.forceRenderingOff ? "(off) " : "") + SyncMoves.Trail(r.transform));
             }
 
-            Plugin.Note($"around sync death {g.Spec.Name} e{g.Entity} after {step * 2 - 1} s: {string.Join(" | ", names)}");
+            Plugin.Note($"around sync death {g.Spec.Name} e{g.Entity} after {g.GhostT:0.0} s: {string.Join(" | ", names)}");
         }
 
         /// <summary>The game drops an Ork corpse/ragdoll where a donor died: hide those next to our dying Tyranids.</summary>

@@ -288,13 +288,31 @@ namespace DoW4Factions
             {
                 if (__result == null) return;
                 bool ours = root != null && OurDeath(root.position, 1.2f);
-                if (ours ? !DebrisHidden.Add(__result.Pointer) : !DebrisHidden.Remove(__result.Pointer)) return;
+                if (Plugin.CensusOn && _debrisNotes++ < 40)
+                    Plugin.Note($"sync debris {__result.name}: ours {ours}, on {(root == null ? "-" : Trail(root))} at {(root == null ? "-" : root.position.ToString("F2"))}");
+                // a piece used again for us may have been made visible in between: always set it when it is ours
+                if (ours) DebrisHidden.Add(__result.Pointer);
+                else if (!DebrisHidden.Remove(__result.Pointer)) return;
                 foreach (var x in __result.GetComponentsInChildren<Renderer>(true)) x.forceRenderingOff = ours;
             }
             catch (Exception e)
             {
                 if (_errors++ < 10) Plugin.Note("sync debris: " + e.Message);
             }
+        }
+
+        static int _debrisNotes;
+
+        internal static string Trail(Transform t)
+        {
+            var s = t.name;
+            for (int i = 0; i < 6 && t.parent != null; i++)
+            {
+                t = t.parent;
+                s = t.name + "/" + s;
+            }
+
+            return s;
         }
 
         /// <summary>Puts a dying model back where the unit fell, at its size (see SyncPlay.At).</summary>
