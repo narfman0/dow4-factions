@@ -351,6 +351,30 @@ pose. A model without a `fire` clip gets a short recoil with every attack. `tool
 built models and says which guns do not look ahead there; with `Census=true` the log has one `aim check` line per model
 with the angle between gun and target.
 
+### Colour schemes
+
+A pack army is drawn in its race's own colours, never in the paint of the faction it borrows its rules from. The first
+scheme of `pack/schemes.json` is the look the models were made in and the default; the others (eight per race, nine for
+the Tyranids) come from the source's team colour files. The player picks one in
+`BepInEx/config/narfman0.dow4.factions.cfg`, which lists the names after the first start with the plugin:
+
+```ini
+[Colours]
+tau = Vior'la
+eld = Biel-Tan, Saim-Hann
+```
+
+The second name is for other players of that faction in the same battle. A change counts from the next start of the game.
+
+`tools/pack_paint.py <pack repo> [model ...]` (last step of `pack_convert.sh` for a pack with a `pack/paint.json`;
+`PAINT=0` skips it) writes `schemes.json` and one `<model>.paint` beside every `.tyrm`, half a megabyte on average: the
+share each of the three colours has in every point of the model's colour picture. A converted model's shares are measured
+by converting it twice more with other team colours; for a remade building `paint.json` says which of its Blender
+materials stand for which colour. The plugin (`plugin/Paint.cs`, `Recolour.cs`) mixes the picture of another scheme when
+the model is first drawn, 10 to 80 ms each, and leaves the default untouched. `tools/paint_check.py <pack repo> [model ...]`
+runs that code without the game against the Python version. What the source never gave a team colour (most daemon
+flesh, a few buildings) looks the same in every scheme.
+
 ### Surface maps
 
 A converted model has a colour picture and nothing else. `tools/pack_surface.py <pack repo> [model ...]` (the last

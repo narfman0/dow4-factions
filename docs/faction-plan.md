@@ -129,8 +129,7 @@ It is the only machine with the game, it is the owner's desktop, and a run takes
 ## What will not be the faction's own
 
 Stated so "everything" is not over-read: rules, weapons and ability mechanics stay the donor's (own names and
-numbers on top); effects and weapon sounds stay the donor's; no team colours on pack models; tank turrets do not
-aim; single-player skirmish only. `docs/native-faction.md` has what the engine refuses.
+numbers on top); effects and weapon sounds stay the donor's; pack models take the race's own colour schemes, not the army painter's; single-player skirmish only. `docs/native-faction.md` has what the engine refuses.
 
 ## Open decisions (owner)
 

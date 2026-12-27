@@ -1398,6 +1398,33 @@ def test_better_models(tmp):
           rc == 0 and "not installed in Steam" in out and "own models stay" in out, out[-400:])
 
 
+def test_paint(tmp):
+    """tools/pack_paint.py: team colour files read and rewritten, and the mixing formula."""
+    try:
+        import numpy as np
+        import pack_paint
+    except (ImportError, SystemExit) as e:
+        print(f"skip the paint checks ({e})")
+        return
+    f, g = os.path.join(tmp, "a.teamcolour"), os.path.join(tmp, "b.teamcolour")
+    one = "\t%s = \r\n\t{\r\n\t\tb = %d,\r\n\t\tg = %d,\r\n\t\tr = %d,\r\n\t},\r\n"
+    open(f, "w", newline="").write('x = {\r\n\tforce_name = "Test Sept",\r\n' + one % ("Primary", 3, 2, 1) + one % ("Trim", 9, 8, 7) + one % ("Secondary", 6, 5, 4)
+                                   + one % ("Weapons", 12, 11, 10) + "}\r\n")
+    name, c = pack_paint.tc_read(f)
+    check("paint: a team colour file is read", (name, c) == ("Test Sept", {"Primary": [1, 2, 3], "Secondary": [4, 5, 6], "Trim": [7, 8, 9]}), str((name, c)))
+    pack_paint.pure_colours(f, g, True)
+    c = pack_paint.tc_read(g)[1]
+    check("paint: the measuring file has pure colours and keeps the rest", [c[k] for k in pack_paint.KEYS] == [[255, 0, 0], [0, 255, 0], [0, 0, 255]]
+          and "r = 10" in open(g).read(), str(c))
+    table = [{"primary": [100, 50, 0], "secondary": [0, 0, 0], "trim": [0, 0, 0]}, {"primary": [0, 50, 100], "secondary": [0, 0, 0], "trim": [0, 0, 0]}]
+    F, k = np.zeros((1, 2, 3), np.float32) + .4, np.zeros((1, 2, 3), np.float32)
+    k[0, 0, 0] = .5
+    out = pack_paint.recolour(F, k, table, 1)
+    check("paint: a share moves its point by the colour difference, no share leaves it", np.allclose(out[0, 0], [.4 - 50 / 255, .4, .4 + 50 / 255], atol=1e-3)
+          and np.allclose(out[0, 1], .4), str(out))
+    check("paint: the first scheme changes nothing", np.array_equal(pack_paint.recolour(F, k, table, 0), F))
+
+
 def test_surface(tmp):
     """Surface maps: the picture blocks in a .tyrm, the layout, and (with Blender) a whole model."""
     try:
@@ -1490,6 +1517,7 @@ def main():
         test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_better_models(tmp)
         test_bake_blender(tmp)
+        test_paint(tmp)
         test_surface(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

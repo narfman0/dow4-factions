@@ -25,6 +25,7 @@
 #      SURVEY    survey folder for borrowed-animation lookups (default: ../dow4-tyranids/out/ua-survey)
 #      PY        python with numpy + Pillow for the model build (default: python3)
 #      SURFACE=0 no surface maps (tools/pack_surface.py), the colour pictures alone
+#      PAINT=0   no colour schemes (tools/pack_paint.py)
 #      CONVERT   the converter to call (default: tools/convert_whm.sh)
 #      DOWROOT, BRES, BLENDER as in tools/convert_whm.sh
 # Look at every result before trusting it (tools/pack_sheet.sh): the converter reports success for models
@@ -137,4 +138,7 @@ if [ "${DRY:-0}" = 1 ]; then echo "dry run: $ok jobs ready ($fresh of them up to
 echo "converted $ok ($warned with converter warnings), up to date $fresh, failed $bad"
 # normal, metal, occlusion and glow maps for what was converted (tools/pack_surface.py; SURFACE=0 leaves the colour only)
 if [ "${SURFACE:-1}" = 1 ]; then "$PY" "$ROOT/tools/pack_surface.py" "$REPO" "$@"; fi
-"$PY" "$ROOT/tools/pack_models.py" "$REPO" "$@"
+"$PY" "$ROOT/tools/pack_models.py" "$REPO" "$@"; rc=$?
+# the shares of the army colours, for a pack that has its list (tools/pack_paint.py; PAINT=0 leaves them as they are)
+if [ "${PAINT:-1}" = 1 ] && [ -f "$REPO/pack/paint.json" ]; then "$PY" "$ROOT/tools/pack_paint.py" "$REPO" "$@" || rc=1; fi
+exit $rc

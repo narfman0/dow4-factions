@@ -18,7 +18,8 @@ Where the shares come from
                     red/green/blue and with all three black, differ by exactly those shares. tools/surface_glb.py --also
                     moves them into the model's layout; its light and shade are then put on them.
   remade building   its Blender materials: pack/paint.json {"buildings": {"hull": 0, "maroon": 1, "white": 2}} says which
-                    are primary, secondary, trim (tools/paint_zones.py paints them in the model's layout).
+                    are primary, secondary, trim (tools/paint_zones.py paints them in the model's layout);
+                    "only": {"bld_x": {"stone": null}} changes the list for one building.
 
 File: gzip of "PNT2", u32 length, DXT1 picture with its smaller sizes.
 Incremental like the other steps (record: out/paint/<model>.stamp). env: JOBS conversions at a time (default 4; each needs
@@ -138,6 +139,24 @@ def run(cmd, log, **kw):
     return r
 
 
+def art(repo):
+    """name, source .whm, team colour, options per model: pack/art.tsv, or the Tyranid repository's own older list."""
+    f = os.path.join(repo, "pack", "art.tsv")
+    if os.path.exists(f):
+        return [l.rstrip("\n").split("\t") for l in open(f) if l.strip()]
+    out, V = [], {}
+    for l in open(os.path.join(repo, "tools", "convert_all.sh")):
+        m = re.match(r'\s*([STR])=(\S+)$', l)
+        if m:
+            V[m[1]] = m[2]
+        m = re.match(r'\s*"(Tyranids_Art|UltimateApocalypse_THB) (\S+) (\S+)(?: (\S+))?"', l)
+        if m:
+            data = "Tyranids_Art/Data" if m[1] == "Tyranids_Art" else "UltimateApocalypse_THB/data"
+            rel = re.sub(r"\$([STR])\b", lambda x: V[x[1]], m[2])
+            out.append([m[3], os.path.join(SCR, "dowroot", data, rel), "", "--vis " + m[4] if m[4] else "", "old"])
+    return out
+
+
 def converted(repo, name, jobs, tc, tmp, bres, first):
     """Shares of a converted model."""
     row = jobs.get(name)
@@ -160,7 +179,11 @@ def converted(repo, name, jobs, tc, tmp, bres, first):
     for on in (True, False):
         t, g = os.path.join(tmp, f"{int(on)}.teamcolour"), os.path.join(tmp, f"{int(on)}.glb")
         pure_colours(tc, t, on)
-        r = run([os.path.join(HERE, "convert_whm.sh"), whm, g, t] + args, log, env=dict(os.environ, BRES=bres))
+        env = dict(os.environ, BRES=bres)
+        if row[-1] == "old":  # converted by that repository's own converter, through its own module chain
+            env.update(DOWROOT=os.path.join(SCR, "dowroot"), MODULE="Tyranids" if "/Tyranids_Art/" in whm else "UltimateApocalypse_THB",
+                       UA_CONVERT=os.path.join(repo, "tools", "ua_convert.py"))
+        r = run([os.path.join(HERE, "convert_whm.sh"), whm, g, t] + args, log, env=env)
         if "UA_CONVERT_OK" not in r.stdout + r.stderr or not os.path.exists(g):
             raise RuntimeError("conversion failed, see " + log)
         glbs.append(g)
@@ -189,10 +212,10 @@ def converted(repo, name, jobs, tc, tmp, bres, first):
     return F, k * gain[..., None], glow
 
 
-def building(repo, name, glb, cfg, tmp):
+def building(repo, name, glb, cfg, tmp, first):
     """Shares of a remade building."""
     zones = os.path.join(tmp, "zones.json")
-    json.dump(cfg["buildings"], open(zones, "w"))
+    json.dump({k: v for k, v in dict(cfg["buildings"], **cfg.get("only", {}).get(name, {})).items() if v is not None}, open(zones, "w"))
     F, glow = picture(glb)
     png, log = os.path.join(tmp, "zones.png"), os.path.join(tmp, "log.txt")
     blend = os.path.join(os.path.dirname(glb), name + ".blend")
@@ -205,7 +228,13 @@ def building(repo, name, glb, cfg, tmp):
     for i in range(3):
         on = z[..., i] > .9
         if on.any():
-            share[..., i] = z[..., i] * np.clip(BUILDING_GAIN * L / max(float(np.median(L[on])), .02), 0, 1)
+            k = np.clip(BUILDING_GAIN * L / max(float(np.median(L[on])), .02), 0, 1)
+            # never take more of the first scheme's colour away than the picture has: a red gone below nothing and
+            # clipped there leaves the new colour with too little red (grey came out cyan)
+            for c in range(3):
+                if first[i, c] > .2:
+                    k = np.minimum(k, F[..., c] / first[i, c])
+            share[..., i] = z[..., i] * k
     return F, share, glow
 
 
@@ -221,7 +250,7 @@ def main():
         return
     first = np.array([table[0][k] for k in ("primary", "secondary", "trim")], np.float32) / 255
     models = load_jsonc(os.path.join(repo, "pack", "mapping.json")).get("models", {})
-    rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(repo, "pack", "art.tsv")) if l.strip()]
+    rows = art(repo)
     jobs, new, tc = {r[0]: r for r in rows}, accepted(repo), tc_file(src["teamcolour"])
     out = os.path.join(repo, "out", "paint")
     os.makedirs(out, exist_ok=True)
@@ -238,7 +267,7 @@ def main():
             bad.append((name, "no finished model"))
             continue
         st = os.stat(look)
-        own = json.dumps(cfg.get("buildings")) if glb else hashlib.sha1("\t".join(jobs.get(s, [])).encode()).hexdigest()
+        own = json.dumps([2, cfg.get("buildings"), cfg.get("only", {}).get(name)]) if glb else hashlib.sha1("\t".join(jobs.get(s, [])).encode()).hexdigest()
         want = json.dumps({"paint": PAINT_VERSION, "glb": [st.st_size, st.st_mtime_ns], "job": own, "first": first.tolist()}, sort_keys=True)
         stamp = os.path.join(out, name + ".stamp")
         if not force and os.path.exists(dst) and os.path.exists(stamp) and open(stamp).read() == want:
@@ -258,7 +287,7 @@ def main():
             if glb:
                 if not cfg.get("buildings"):
                     raise RuntimeError('pack/paint.json has no "buildings"')
-                F, share, glow = building(repo, name, glb, cfg, tmp)
+                F, share, glow = building(repo, name, glb, cfg, tmp, first)
             else:
                 b = spare.pop()
                 try:
@@ -283,6 +312,8 @@ def main():
             print(line or f"FAILED {name}: {err}", flush=True)
             if err:
                 bad.append((name, err))
+    if not any(n_ == t[0] for n_, _ in bad for t in todo):
+        shutil.rmtree(work, ignore_errors=True)  # else the logs stay
     print(f"painted {len(todo) - sum(1 for n_, _ in bad if any(n_ == t[0] for t in todo))}, up to date {fresh}, failed {len(bad)}")
     sys.exit(1 if bad else 0)
 

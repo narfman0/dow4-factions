@@ -26,7 +26,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP = "BepInEx/plugins/DoW4Factions/"
 CODE = (".dll", ".json", ".md", "LICENSE")
-STORED = (".png", ".ogg", ".tyrm")  # packed already
+STORED = (".png", ".ogg", ".tyrm", ".paint")  # packed already
 
 
 def main():
@@ -51,7 +51,7 @@ def main():
         inside = f"{TOP}packs/{pack['id']}/"
         files[inside + "README.md"] = os.path.join(repo, "README.md")
         for p in glob.glob(os.path.join(repo, "pack", "*.json")):
-            if os.path.basename(p) != "sources.json":  # only the art tools read it
+            if os.path.basename(p) not in ("sources.json", "paint.json"):  # only the art tools read them
                 files[inside + os.path.basename(p)] = p
         if a.art:
             for kind in ("models", "cards", "audio"):
