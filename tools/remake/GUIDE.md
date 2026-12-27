@@ -78,6 +78,10 @@ kit.py is shared by eight workers: do NOT edit it. Missing helpers go in your co
 - After the final build run `/usr/bin/python3 tools/remake/audit.py <race>/<model>`: overlap under 0.1 %, inside-out 0, small loop gap, and
   for guns the share of vertices that turn. A clip the mapping names may be missing only if the old one moves nothing (say so).
 
+- Guns that hang under a bone between the yaw and the pitch bone (see the bone tree) need their mount or tower on that bone too, or they
+  swing off it in the idle clip; no gate notices.
+- A ring profile in `K.revolve` needs its first point again at the end as well as `caps=False`.
+
 ## Rules
 
 - Write only under `~/workspace/dow4-<race>/out/remake/`. Nothing there is ever committed: no git commands. Do not touch
