@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <!-- Saber's own reader, taken from the player's Mod Tools install (Steam app 3856330); never copied into this repo -->
+  <ItemGroup>
+    <Reference Include="Saber.Common"><HintPath>$(SaberTools)/Saber.Common.dll</HintPath></Reference>
+    <Reference Include="Saber.Format.FioSaveLoad"><HintPath>$(SaberTools)/Saber.Format.FioSaveLoad.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

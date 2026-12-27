@@ -280,7 +280,8 @@ A GLB material's normal, metallic-roughness and occlusion pictures are used too 
 
 If you own Warhammer 40,000: Battlesector, the Tyranid, Tau, Sisters, Daemon and Chaos repositories each have a
 `better_models.py` that does this for every model with a match in that game (11, 16, 17, 6 and 1; the list is
-`tools/battlesector.json`):
+`tools/battlesector.json`). The Tyranid Warrior comes from Warhammer 40,000: Space Marine 2 instead if you own that
+(`tools/sm2.json`; it also needs that game's free Mod Tools from Steam and the .NET 8 SDK):
 
 ```bash
 python ../dow4-tau/better_models.py            # find both games through Steam, ask, convert, install
@@ -294,6 +295,19 @@ there: the files are installed either way, so the script asks whether you own th
 repository or in a release, and what the script makes must not be passed on. That game's licence (`End Users
 Agreement.pdf` in its folder, section 3.4) does not allow copying or reusing its content: read it and decide for
 yourself. `tools/pack_battlesector.py` only converts, and `tools/battlesector2glb.py list|show|convert` handles single units.
+
+Space Marine 2 models are read with the converter and the clip reader from Saber's own Mod Tools, which stay in their
+folder: nothing of them or of the game is in this repository, and its licence does not allow taking the contents out
+either. `tools/sm2.py find|show|clips|export` handles single models, `tools/pack_sm2.py` a pack's. With twelve squads in a
+battle the Warrior (25,020 triangles, 103 bones) took about 8 microseconds per model and frame to pose, against 4 for
+Battlesector's (12,098 triangles, 64 bones). Running, standing and shooting have been seen in the game; melee and death
+only as converted.
+
+The Eldar repository has the same script for Dawn of War III: 13 of its 23 unit models (`tools/dow3.json`), taken from your
+own installed copy, Windows or Linux build. [Comparison shots](https://github.com/narfman0/dow4-eldar#better-models-if-you-own-dawn-of-war-iii). `tools/pack_dow3.py` only converts, `tools/dow3_glb.py list|show|convert`
+handles single units, `tools/dow3_files.py` reads that game's files. The same rules hold: nothing of that game is here, its
+[licence](https://store.steampowered.com/eula/285190_eula_1) (6(e)) does not allow copying, modifying or derivative works,
+so using it is your decision, and the results are for your machine only.
 
 ## Build
 
