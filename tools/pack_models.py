@@ -4,6 +4,9 @@
     pack_models.py <pack repo> [--force] [model ...]
 
 A model that has its surface maps (<repo>/out/surface/<name>.glb, tools/pack_surface.py) is built from that file.
+A model named in <repo>/out/remake/accepted.txt (one name per line, # = comment) is built from its remake,
+<repo>/out/remake/<name>/<name>.glb (tools/remake), once that is a final build without a failed gate. Take the name
+out and run this again: the old model is back.
 
 Reads <repo>/pack/mapping.json "models" (name -> {source, file, idle, move, melee, fire, die, ...}) and writes
 <repo>/out/models/<file or name>.tyrm from <repo>/out/glb/<source or name>.glb, keeping only the clips the
@@ -26,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLIP_KEYS = ("idle", "move", "melee", "fire", "die")
@@ -70,6 +74,36 @@ def surfaced(repo, name, glb):
     return p + ".glb" if was == [st.st_size, st.st_mtime_ns] else "old"
 
 
+def accepted(repo):
+    """Names of the models whose remake the owner has accepted."""
+    try:
+        lines = open(os.path.join(repo, "out", "remake", "accepted.txt"), encoding="utf-8").read().splitlines()
+    except FileNotFoundError:
+        return set()
+    return {x for x in (l.split("#")[0].strip() for l in lines) if x}
+
+
+def remade(repo, name):
+    """The finished remake of a model, or why there is none to use."""
+    d = os.path.join(repo, "out", "remake", name)
+    glb = os.path.join(d, name + ".glb")
+    try:
+        rep = json.load(open(os.path.join(d, "report.json")))
+    except (OSError, ValueError):
+        return None, "no report.json"
+    if not rep.get("final") or rep.get("failed"):
+        return None, "not a final build, or a gate failed"
+    return (glb, "") if os.path.exists(glb) else (None, "no GLB")
+
+
+def height_of(glb):
+    """The height the plugin sizes a model by (bounds of its rest pose), from a trial conversion."""
+    with tempfile.TemporaryDirectory() as tmp:
+        q = subprocess.run([sys.executable, os.path.join(HERE, "glb2tyrm.py"), glb, os.path.join(tmp, "x.tyrm"), "--no-clips", "--no-maps"],
+                           capture_output=True, text=True)
+        return json.loads(q.stdout.strip().splitlines()[-1])["height"] if q.returncode == 0 else 0.0
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--force"]
     if not args:
@@ -81,6 +115,10 @@ def main():
     out = os.path.join(repo, "out", "models")
     os.makedirs(out, exist_ok=True)
     version = tyrm_version()
+    new = accepted(repo)
+    for name in sorted(new - set(models)):
+        print(f"accepted.txt names '{name}', which is no model of this pack")
+    used = 0
     built, fresh, missing, failed, short = 0, 0, [], [], []
     for name, spec in models.items():
         if only and name not in only:
@@ -92,12 +130,23 @@ def main():
             print(f"{name}: its surface maps are older than its conversion and are left out (run tools/pack_surface.py)")
         elif made:
             src = made
+        tall = 0.0
+        if name in new:
+            glb, why = remade(repo, name)
+            if glb:
+                # its own rest pose may be higher or lower than the old one's: same scale as the old model all the same
+                tall = height_of(src) if os.path.exists(src) else 0.0
+                src, used = glb, used + 1
+            else:
+                print(f"{name}: accepted, but its remake cannot be used ({why}): the old model is built")
         dst = os.path.join(out, spec.get("file", name + ".tyrm"))
         if not os.path.exists(src):
             missing.append(name)
             continue
         stamp_path = os.path.join(repo, "out", "glb", name + ".tyrm.stamp")
         want = stamp_for(spec, name, clips, src, version)
+        if tall:
+            want["height"] = tall
         if not force and os.path.exists(dst) and os.path.exists(stamp_path):
             try:
                 was = json.load(open(stamp_path))
@@ -118,6 +167,8 @@ def main():
             cmd += ["--clip", c]
         if not clips:
             cmd.append("--no-clips")
+        if tall:
+            cmd += ["--height", str(tall)]
         if "maxtex" in spec:
             cmd += ["--maxtex", str(spec["maxtex"])]
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -139,7 +190,7 @@ def main():
         with open(stamp_path, "w") as f:
             json.dump(dict(want, written=written, missing=lost), f)
     print(f"built {built}, up to date {fresh}, missing GLB {len(missing)}, failed {len(failed)}, "
-          f"with clips not found {len(short)}")
+          f"with clips not found {len(short)}" + (f", remakes {used} of {len(new)}" if new else ""))
     if missing:
         print("missing:", " ".join(missing))
     if short:

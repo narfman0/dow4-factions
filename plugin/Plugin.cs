@@ -63,6 +63,13 @@ namespace DoW4Factions
                 if (int.TryParse(k, out var fv)) FactionList.TestForeign.Add(fv);
             Hud.TestForeign = Config.Bind("Test", "HudForeign", false, "Test: plant three images of a made-up other mod under the in-game HUD and log whether the recolour left them alone.").Value;
             Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
+            Paint.On = Config.Bind("Test", "Paint", true, "Pack models that have a .paint file take the army painter colours of their player.").Value;
+            foreach (var kv in Split(Config.Bind("Test", "SlotSchemes", "", "Test: slot:scheme pairs (2:mars): the paint scheme those battle slots get.").Value))
+            {
+                var sc = kv.Split(':');
+                if (sc.Length == 2 && int.TryParse(sc[0], out var ss)) Paint.Force[ss] = sc[1];
+            }
+
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
             PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;

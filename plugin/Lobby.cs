@@ -167,6 +167,7 @@ namespace DoW4Factions
                             NoAIFor(__4, s, id);
                     }
 
+                    if (Paint.Force.TryGetValue((int)id, out var scheme)) s.SetSchemeIdentifier = scheme;
                     Plugin.Note($"battle slot {id}: {s.ChosenFaction}, heroes [{(heroes == null ? "" : string.Join(",", ToList(heroes)))}], AI {s.AIType}{(pack != null ? ", PACK " + pack.Id : "")}; {Schemes(s)}");
                 }
             }
