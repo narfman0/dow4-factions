@@ -39,6 +39,8 @@ namespace DoW4Factions
 
         public Mesh Mesh;
         public Material[] Materials;
+        /// <summary>The pictures for army painter colours beside the .tyrm (Paint.cs), null when there are none.</summary>
+        public string PaintFile;
         Texture2D[] _texes;
         bool _unitShader, _noUnitShader;
         public int JointCount => JointNames.Length;
@@ -60,6 +62,8 @@ namespace DoW4Factions
             var ver = r.ReadUInt32();
             if (ver != 1) throw new InvalidDataException("tyrm version " + ver);
             var m = new TyrModel { Name = Path.GetFileNameWithoutExtension(path) };
+            var paint = Path.ChangeExtension(path, ".paint");
+            if (File.Exists(paint)) m.PaintFile = paint;
             int nj = (int)r.ReadUInt32();
             m.JointNames = new string[nj];
             m.Parents = new int[nj];
@@ -193,8 +197,17 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>The normal map of the first part that has one.</summary>
+        public Texture2D NormalPicture()
+        {
+            if (Maps != null && _texes != null)
+                foreach (var (n, _) in Maps)
+                    if (n >= 0 && n < _texes.Length) return _texes[n];
+            return null;
+        }
+
         /// <summary>A stored picture as a texture: DXT blocks as they are ("DDS ", tools/glb2tyrm.py), else a PNG.</summary>
-        static Texture2D Picture(byte[] b, bool linear)
+        internal static Texture2D Picture(byte[] b, bool linear)
         {
             if (b.Length > 128 && b[0] == 'D' && b[1] == 'D' && b[2] == 'S' && b[3] == ' ')
             {

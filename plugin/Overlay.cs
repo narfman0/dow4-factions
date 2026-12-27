@@ -490,7 +490,7 @@ namespace DoW4Factions
             var smr = skinGo.AddComponent<SkinnedMeshRenderer>();
             smr.sharedMesh = m.Mesh;
             m.UseUnitShader(go);
-            smr.sharedMaterials = m.Materials;
+            smr.sharedMaterials = Paint.For(m, go, slot) ?? m.Materials;
             smr.bones = inst.Joints;
             smr.rootBone = inst.Joints[0];
             smr.updateWhenOffscreen = true;
