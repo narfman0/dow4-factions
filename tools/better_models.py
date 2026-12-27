@@ -10,12 +10,13 @@ that runs this for its own pack; the pack's own models stay the default and noth
     --build-only        convert into <pack repo>/out/override/models, leave DoW4 alone
     --force             replace override files in DoW4 that this script did not put there
     --maxtex N          largest colour picture side (default 2048; 1024 needs about a quarter of the graphics memory)
-    --steam DIR, --battlesector DIR, --dow4 DIR    where to look, when Steam is not found by itself
+    --steam DIR, --battlesector DIR, --dow3 DIR, --dow4 DIR    where to look, when Steam is not found by itself
     --no-venv           use this Python as it is (needs UnityPy, numpy and Pillow)
 
-Source so far: Warhammer 40,000: Battlesector (tools/battlesector.json says which unit stands in for which model).
-Steam does not record on disk which DLC you own, and that game installs every faction's files, so the script asks.
-Its licence (End Users Agreement.pdf, section 3.4) does not allow copying or reusing its content: running this is your
+Sources: Warhammer 40,000: Battlesector (tools/battlesector.json says which unit stands in for which model) and Dawn of
+War III (tools/dow3.json). Steam does not record on disk which DLC you own, and Battlesector installs every faction's
+files, so the script asks. Neither game's licence (Battlesector: End Users Agreement.pdf, section 3.4; Dawn of War III:
+https://store.steampowered.com/eula/285190_eula_1, 6(e)) allows copying or reusing its content: running this is your
 decision, and what it makes must not be passed on. The script never starts a game.
 """
 import argparse
@@ -30,7 +31,13 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BATTLESECTOR, DOW4 = "1295500", "2272360"
+BATTLESECTOR, DOW3, DOW4 = "1295500", "285190", "2272360"
+SOURCES = [  # the first one whose table knows the pack is used
+    {"key": "battlesector", "app": BATTLESECTOR, "name": "Warhammer 40,000: Battlesector", "size": "27 GB",
+     "licence": "End Users Agreement.pdf in its folder, section 3.4"},
+    {"key": "dow3", "app": DOW3, "name": "Warhammer 40,000: Dawn of War III", "size": "31 GB",
+     "licence": "https://store.steampowered.com/eula/285190_eula_1, 6(e)"},
+]
 NEEDS = {"UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow"}
 MANIFEST = "_better_models.json"  # beside the overrides: the files this script put there, with their checksums
 
@@ -236,25 +243,25 @@ def ask(question, a):
     return input(question + " [y/N] ").strip().lower() in ("y", "yes")
 
 
-def get_battlesector(a, libs):
-    if a.battlesector:
-        return os.path.expanduser(a.battlesector)
-    folder, state = find_app(libs, BATTLESECTOR)
+def get_game(a, libs, source):
+    if getattr(a, source["key"]):
+        return os.path.expanduser(getattr(a, source["key"]))
+    folder, state = find_app(libs, source["app"])
     if folder or a.check:
         return folder
     if state == "missing":
-        print("Warhammer 40,000: Battlesector is not installed in Steam on this computer.")
-        # never part of --yes: a 27 GB download is asked for by itself
-        if not sys.stdin.isatty() or input("If you own it, open Steam's install window now (about 27 GB)? [y/N] ").strip().lower() not in ("y", "yes"):
+        print(f"{source['name']} is not installed in Steam on this computer.")
+        # never part of --yes: a download of this size is asked for by itself
+        if not sys.stdin.isatty() or input(f"If you own it, open Steam's install window now (about {source['size']})? [y/N] ").strip().lower() not in ("y", "yes"):
             return None
-        if not open_url(f"steam://install/{BATTLESECTOR}"):
+        if not open_url(f"steam://install/{source['app']}"):
             print("Could not open Steam; install the game there and run this again.")
             return None
     print("Waiting for Steam to finish installing it (Ctrl+C stops waiting; run this again later) ...", flush=True)
     try:
         while True:
             time.sleep(10)
-            folder, state = find_app(libraries(steam_roots(a.steam)), BATTLESECTOR)
+            folder, state = find_app(libraries(steam_roots(a.steam)), source["app"])
             if folder:
                 return folder
     except KeyboardInterrupt:
@@ -268,19 +275,22 @@ def main():
     for k in ("remove", "check", "yes", "build-only", "force", "no-venv"):
         ap.add_argument("--" + k, action="store_true")
     ap.add_argument("--maxtex", type=int, default=2048)
-    for k in ("steam", "battlesector", "dow4"):
+    for k in ("steam", "battlesector", "dow3", "dow4"):
         ap.add_argument("--" + k)
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
     pack = read_json(os.path.join(repo, "pack", "pack.json"))
     pid, name = pack["id"], pack.get("name", pack["id"])
-    table = read_json(os.path.join(HERE, "battlesector.json")).get(pid)
-    if not isinstance(table, dict):
+    for source in SOURCES:
+        table = read_json(os.path.join(HERE, source["key"] + ".json")).get(pid)
+        if isinstance(table, dict):
+            break
+    else:
         print(f"{name}: no better models known yet. The pack's own models stay.")
         return 0
 
     libs = libraries(steam_roots(a.steam))
-    if not libs and not (a.dow4 or a.battlesector):
+    if not libs and not (a.dow4 or getattr(a, source["key"])):
         sys.exit("Steam was not found; give its folder with --steam")
     dow4 = os.path.expanduser(a.dow4) if a.dow4 else find_app(libs, DOW4)[0]
     targets = plugin_folders(dow4, pid, table) if dow4 else []
@@ -294,10 +304,10 @@ def main():
         return 0
 
     dlc = table.get("dlc")
-    what = "Warhammer 40,000: Battlesector" + (f" and its DLC \"{dlc['name']}\"" if dlc else "")
-    game = get_battlesector(a, libs)
+    what = source["name"] + (f" and its DLC \"{dlc['name']}\"" if dlc else "")
+    game = get_game(a, libs, source)
     print(f"{name}: {len(table['models'])} better models are possible from {what}.")
-    print(f"  Battlesector:    {game or 'not installed'}")
+    print(f"  made from:       {game or 'not installed'}")
     print(f"  Dawn of War IV:  {dow4 or 'not found'}")
     for t in targets:
         print(f"  goes to:         {t}")
@@ -312,7 +322,7 @@ def main():
     if not a.build_only and not targets:
         sys.exit("Install the plugin and the pack first, or use --build-only to only convert the models.")
     print("\nThe models are made from your own copy, for this computer only: do not pass them on. That game's licence\n"
-          "(End Users Agreement.pdf in its folder, section 3.4) does not allow copying or reusing its content.")
+          f"({source['licence']}) does not allow copying or reusing its content.")
     if dlc:
         print(f"It installs the files of every DLC, bought or not. Go on only if you own \"{dlc['name']}\"\n"
               f"(https://store.steampowered.com/app/{dlc['app']}).")
@@ -322,7 +332,7 @@ def main():
 
     py = python_with_packages(a.no_venv)
     out = os.path.join(repo, "out", "override", "models")
-    r = subprocess.run([py, os.path.join(HERE, "pack_battlesector.py"), repo, game, "--maxtex", str(a.maxtex), "--drop-glb"])
+    r = subprocess.run([py, os.path.join(HERE, f"pack_{source['key']}.py"), repo, game, "--maxtex", str(a.maxtex), "--drop-glb"])
     made = [m for m in table["models"] if os.path.exists(os.path.join(out, m + ".tyrm"))]
     if r.returncode:
         sys.exit("Not every model could be made (see above); Dawn of War IV was not changed.")

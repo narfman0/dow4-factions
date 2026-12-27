@@ -295,6 +295,12 @@ repository or in a release, and what the script makes must not be passed on. Tha
 Agreement.pdf` in its folder, section 3.4) does not allow copying or reusing its content: read it and decide for
 yourself. `tools/pack_battlesector.py` only converts, and `tools/battlesector2glb.py list|show|convert` handles single units.
 
+The Eldar repository has the same script for Dawn of War III: 13 of its 23 unit models (`tools/dow3.json`), taken from your
+own installed copy, Windows or Linux build. `tools/pack_dow3.py` only converts, `tools/dow3_glb.py list|show|convert`
+handles single units, `tools/dow3_files.py` reads that game's files. The same rules hold: nothing of that game is here, its
+[licence](https://store.steampowered.com/eula/285190_eula_1) (6(e)) does not allow copying, modifying or derivative works,
+so using it is your decision, and the results are for your machine only.
+
 ## Build
 
 ```bash
