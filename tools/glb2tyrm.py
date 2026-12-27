@@ -185,6 +185,8 @@ def main():
     ap.add_argument("--maxmap", type=int, default=4096, help="largest side of normal and mask maps")
     ap.add_argument("--no-maps", action="store_true", help="colour pictures only")
     ap.add_argument("--png", action="store_true", help="keep every picture as PNG")
+    ap.add_argument("--height", type=float, default=0.0, help="write bounds this high instead of the model's own: the "
+                    "plugin sizes a model by them, and a remake must be drawn at its predecessor's scale")
     ap.add_argument("--keepall", action="store_true", help="keep joints that move no vertex")
     a = ap.parse_args()
     g = Glb(a.inp)
@@ -424,6 +426,8 @@ def main():
     drawn = np.unique(np.concatenate([idx for _, idx in subs])) if subs else np.arange(len(P))
     box = P[drawn] if len(drawn) else P
     bmin = box.min(0); bmax = box.max(0)
+    if a.height > 0:
+        bmax[1] = bmin[1] + a.height
     f = io.BytesIO()
     f.write(b"TYRM"); f.write(struct.pack("<I", 1))
     f.write(struct.pack("<I", len(jt)))
