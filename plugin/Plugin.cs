@@ -115,6 +115,15 @@ namespace DoW4Factions
                 SpawnTest.EnemyY = ey;
             }
 
+            var buy = Config.Bind("Test", "BuyUpgrade", "", "Test: unit id:upgrade id:unit id it becomes. The spawn slot's first unit of that id buys the upgrade the way a player does; the log says the price and what became of the unit.").Value.Split(':');
+            if (buy.Length == 3)
+            {
+                SpawnTest.BuyUnit = buy[0].Trim();
+                SpawnTest.BuyUpgrade = buy[1].Trim();
+                SpawnTest.BuyTarget = buy[2].Trim();
+            }
+
+            SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;
             var sp = Config.Bind("Test", "SpawnPos", "0;0", "Test: x;y map position.").Value.Split(';');
             if (sp.Length == 2)

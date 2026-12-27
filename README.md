@@ -224,6 +224,22 @@ Example (a made-up pack `tst` on Ork rules):
 }
 ```
 
+### Price of an upgrade (`units.json` `upgrades`)
+
+`cost` and `time` are multipliers on the donor upgrade's price and duration; the key is a prefix of the donor's upgrade
+id, the longest one that fits counts:
+
+```json
+"upgrades": {
+  "upg_ork_deffdread_melee": { "cost": 2.0, "time": 1.5 }
+}
+```
+
+An upgrade may turn the unit into another one (that one is the pack's own twin, with its `stats`, name and model). A unit
+that only exists through an upgrade has no build option, so its price is set here. To see it happen in a test, add
+`BuyUpgrade=<unit id>:<upgrade id>:<unit id it becomes>` (section `Test`) to a showcase: the unit buys it the way a player
+does, and the log says the price, the unit it became and that unit's health.
+
 ### A resource of its own (`pack.json` `resource`)
 
 A pack plays on its donor's faction resource: Waaagh on an Ork donor (the meter of seven letters, 0 to 70),

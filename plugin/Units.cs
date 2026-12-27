@@ -165,6 +165,18 @@ namespace DoW4Factions
 
                     p.StatRules.Sort((a, b) => b.prefix.Length.CompareTo(a.prefix.Length));
                 }
+
+                if (doc.RootElement.TryGetProperty("upgrades", out var upgrades))
+                {
+                    foreach (var e in upgrades.EnumerateObject())
+                    {
+                        var rule = new Spec();
+                        ReadStats(p, "upgrades " + e.Name, e.Value, rule);
+                        p.UpgradeRules.Add((e.Name, rule));
+                    }
+
+                    p.UpgradeRules.Sort((a, b) => b.prefix.Length.CompareTo(a.prefix.Length));
+                }
             }
             catch (Exception e)
             {
@@ -687,6 +699,30 @@ namespace DoW4Factions
 
             if (Math.Abs(spec.Time - 1f) >= 0.001f)
                 Note(twin, ScaleF(o, "OVERRIDE_KEY_Duration", "build time", ref time, spec.Time));
+        }
+
+        /// <summary>Upgrade twin: price and time by the pack's "upgrades" rule, in the clone's own data only.</summary>
+        internal static void PriceUpgrade(Pack pack, string donor, KingArt.Data.UpgradeData src, KingArt.Data.UpgradeData g)
+        {
+            Spec spec = null;
+            foreach (var (prefix, rule) in pack.UpgradeRules)
+                if (donor.StartsWith(prefix, StringComparison.Ordinal)) { spec = rule; break; }
+            var sim = g.SimulationData;
+            if (spec == null || sim == null) return;
+            if (src.SimulationData != null && src.SimulationData.Pointer == sim.Pointer)
+            {
+                Plugin.Note($"upgrade {g._identifier}: data shared with the donor, price left");
+                return;
+            }
+
+            ResourceCost[] cost = sim._upgradeCost, cached = sim._cachedCombinedUpgradeCosts;
+            float time = sim._upgradeTime, t0 = time;
+            var c0 = Cost(cost);
+            Price(spec, g._identifier, sim._skirmishOverrides, ref cost, ref time, ref cached);
+            sim._upgradeCost = cost;
+            sim._upgradeTime = time;
+            sim._cachedCombinedUpgradeCosts = cached;
+            Plugin.Note($"upgrade {g._identifier}: price {c0} -> {Cost(cost)}, time {t0:0.#} -> {time:0.#} s; in effect {Cost(sim.UpgradeCost)}, {sim.UpgradeTime:0.#} s");
         }
 
         /// <summary>
