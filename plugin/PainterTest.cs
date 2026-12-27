@@ -85,11 +85,79 @@ namespace DoW4Factions
             Shot(shot);
         }
 
-        /// <summary>Painter = all: every pack in turn, its first unit and its first building.</summary>
+        // The backdrop of the test copy comes without the exposure its missing scene sets: everything is white. A fixed
+        // exposure instead, the one of Evs whose picture of the first model is nearest to a middle grey.
+        static readonly float[] Evs = { 4f, 6f, 8f, 10f, 12f, 14f, 16f };
+        static UnityEngine.Rendering.HighDefinition.Exposure _exposure;
+        static float _bestEv = 10f, _bestOff = 9f;
+
+        static void Expose(float ev)
+        {
+            if (_exposure == null)
+            {
+                var go = new GameObject("painter_test_volume");
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                var v = go.AddComponent<UnityEngine.Rendering.Volume>();
+                v.isGlobal = true;
+                v.priority = 10000f;
+                var profile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+                _exposure = profile.Add(Il2CppInterop.Runtime.Il2CppType.Of<UnityEngine.Rendering.HighDefinition.Exposure>(), true).Cast<UnityEngine.Rendering.HighDefinition.Exposure>();
+                _exposure.mode.value = UnityEngine.Rendering.HighDefinition.ExposureMode.Fixed;
+                v.sharedProfile = profile;
+            }
+
+            _exposure.fixedExposure.value = ev;
+        }
+
+        static float Grey(string file)
+        {
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            ImageConversion.LoadImage(t, File.ReadAllBytes(file), false);
+            float sum = 0f;
+            for (int x = 0; x < 20; x++)
+                for (int y = 0; y < 20; y++)
+                {
+                    var c = t.GetPixel((int)(t.width * (0.4f + 0.02f * x)), (int)(t.height * (0.2f + 0.025f * y)));
+                    sum += (c.r + c.g + c.b) / 3f;
+                }
+
+            UnityEngine.Object.Destroy(t);
+            return sum / 400f;
+        }
+
+        /// <summary>Painter = all: finds the exposure, then every pack in turn, its first unit and its first building.</summary>
         static void Round(int n)
         {
             var vm = Painter.Vm;
-            int i = n / 4;
+            int sweep = Evs.Length * 2;
+            if (n < sweep)
+            {
+                if (n % 2 == 0) Expose(Evs[n / 2]);
+                else Shot("ev" + Evs[n / 2]);
+                Next(1.5f);
+                return;
+            }
+
+            if (n == sweep)
+            {
+                for (int k = 0; k < Evs.Length; k++)
+                {
+                    var file = Directory.GetFiles(Path.Combine(Plugin.Dir, "debug"), "painter_*_ev" + Evs[k] + ".png");
+                    if (file.Length == 0) continue;
+                    var g = Grey(file[0]);
+                    Plugin.Note($"painter test: exposure {Evs[k]}: grey {g:0.00}");
+                    if (Math.Abs(g - 0.4f) >= _bestOff) continue;
+                    _bestOff = Math.Abs(g - 0.4f);
+                    _bestEv = Evs[k];
+                }
+
+                Expose(_bestEv);
+                Next(1);
+                return;
+            }
+
+            n -= sweep + 1;
+            int i = n / 5;
             if (i >= Packs.All.Count)
             {
                 Plugin.Note("painter test: done");
@@ -98,8 +166,8 @@ namespace DoW4Factions
             }
 
             var p = Packs.All[i];
-            Next(n % 2 == 0 ? 9 : 2);
-            switch (n % 4)
+            Next(n % 5 == 0 || n % 5 == 2 ? 9 : 2);
+            switch (n % 5)
             {
                 case 0:
                     var list = Assets.Code.UI.com.kingart.dow.ui.ViewModels.ArmyPainterViewModel._armyPainterFactions._baseList;
@@ -111,10 +179,8 @@ namespace DoW4Factions
                     break;
                 case 1: Say(p.Id + "_unit"); break;
                 case 2: vm.OnSwitchUnitType(); break;
-                case 3:
-                    Say(p.Id + "_structure");
-                    vm.OnSwitchUnitType();
-                    break;
+                case 3: Say(p.Id + "_structure"); break;
+                case 4: vm.OnSwitchUnitType(); break;
             }
         }
 
