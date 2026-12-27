@@ -536,8 +536,9 @@ namespace DoW4Factions
                 var top = live.transform;
                 while (top.parent != null && !top.name.EndsWith("(Clone)", StringComparison.Ordinal)) top = top.parent;
                 string name = top.name.Replace("(Clone)", "").Trim();
-                foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>())
+                foreach (var ob in Resources.FindObjectsOfTypeAll(Il2CppType.Of<GameObject>()))
                 {
+                    var g = ob?.TryCast<GameObject>();
                     if (g == null || g.name != name || g.scene.IsValid()) continue;
                     var an = g.GetComponentInChildren<Animator>(true);
                     if (an == null) continue;
