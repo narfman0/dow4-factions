@@ -42,7 +42,7 @@ namespace DoW4Factions
                     var l = Place("Light").gameObject.AddComponent<Light>();
                     l.type = LightType.Directional;
                     l.transform.rotation = Quaternion.Euler(45f, 150f, 0f);
-                    l.intensity = 1500f;
+                    l.intensity = 12f;
                     _prepared = Time.realtimeSinceStartup;
                     Plugin.Note("painter test: stand-in for AP_Common made");
                 }
@@ -76,13 +76,46 @@ namespace DoW4Factions
             var vm = Painter.Vm;
             var pre = vm.SelectedPreset;
             var id = pre == null ? "-" : pre.SchemeData == null ? "?" : pre.SchemeData.Identifier;
-            return $"faction {vm.SelectedFaction?.Text} ({(int)vm.CurrentFaction}), scheme {id}, model {vm.SelectedModel}";
+            return $"buttons create {vm.CreateNewButton.IsVisible} advanced {vm.CreateNewAdvancedButton.IsVisible} edit {vm.EditExistingButton.IsVisible} delete {vm.DeleteButton.IsVisible}, faction {vm.SelectedFaction?.Text} ({(int)vm.CurrentFaction}), scheme {id}, model {vm.SelectedModel}";
         }
 
         static void Say(string shot)
         {
             Plugin.Note($"painter test: {shot}: {State()}, on stage {Preview.Now}");
             Shot(shot);
+        }
+
+        /// <summary>Painter = all: every pack in turn, its first unit and its first building.</summary>
+        static void Round(int n)
+        {
+            var vm = Painter.Vm;
+            int i = n / 4;
+            if (i >= Packs.All.Count)
+            {
+                Plugin.Note("painter test: done");
+                _step = -1;
+                return;
+            }
+
+            var p = Packs.All[i];
+            Next(n % 2 == 0 ? 9 : 2);
+            switch (n % 4)
+            {
+                case 0:
+                    var list = Assets.Code.UI.com.kingart.dow.ui.ViewModels.ArmyPainterViewModel._armyPainterFactions._baseList;
+                    int at = -1;
+                    for (int k = 0; k < list.Count; k++)
+                        if (list[k] == p.Enum) at = k;
+                    if (at < 0) Plugin.Note($"painter test: {p.Name} is NOT listed");
+                    else vm.SelectedFaction = vm.AvailableFactions[at];
+                    break;
+                case 1: Say(p.Id + "_unit"); break;
+                case 2: vm.OnSwitchUnitType(); break;
+                case 3:
+                    Say(p.Id + "_structure");
+                    vm.OnSwitchUnitType();
+                    break;
+            }
         }
 
         /// <summary>One action or one picture per call; pictures come a few seconds after the action before them.</summary>
@@ -149,7 +182,8 @@ namespace DoW4Factions
             if (now < _at) return;
             try
             {
-                var p = Packs.ById(PackId);
+                bool all = PackId == "all";
+                var p = all ? (Packs.All.Count > 0 ? Packs.All[0] : null) : Packs.ById(PackId);
                 var ui = ServiceLocator.GetService<KingArt.Ui.Public.Services.IUiStateMachine>();
                 if (p == null || ui == null) return;
                 switch (_step)
@@ -196,7 +230,8 @@ namespace DoW4Factions
                         Next(12);
                         break;
                     default:
-                        Walk(p, _step - 4);
+                        if (all) Round(_step - 4);
+                        else Walk(p, _step - 4);
                         break;
                 }
             }

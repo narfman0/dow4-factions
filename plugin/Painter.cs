@@ -141,6 +141,42 @@ namespace DoW4Factions
             return v;
         }
 
+        static bool BuiltIn(string identifier)
+        {
+            var p = Owner(identifier);
+            if (p == null) return false;
+            foreach (var s in p.Schemes)
+                if (IdOf(p, s) == identifier) return true;
+            return false;
+        }
+
+        /// <summary>RefreshButtonVisibility prefix. The painter takes a scheme that is based on another one for the player's own
+        /// and offers to edit and delete it: a pack's presets are based on a donor's, but are to be copied, as the game's are.</summary>
+        public static void Buttons(ArmyPainterViewModel __instance)
+        {
+            try
+            {
+                if (!__instance._selectedPresetIsRoot && BuiltIn(__instance.SelectedPreset?.SchemeData?.Identifier)) __instance.SelectedPresetIsRoot = true;
+            }
+            catch (Exception e)
+            {
+                Fail("buttons", e);
+            }
+        }
+
+        /// <summary>Its postfix: no advanced schemes for a pack (they paint the parts of the donor's models).</summary>
+        public static void ButtonsDone(ArmyPainterViewModel __instance)
+        {
+            try
+            {
+                if (Packs.ForFaction(__instance.CurrentFaction) != null) __instance.CreateNewAdvancedButton.IsVisible = false;
+            }
+            catch (Exception e)
+            {
+                Fail("buttons", e);
+            }
+        }
+
         /// <summary>The identifier of the scheme the pack's army wears now, for the painter to open on.</summary>
         internal static string ActiveId(ArmyPainterSchemeService svc, Pack p)
         {

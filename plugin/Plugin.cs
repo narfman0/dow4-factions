@@ -212,6 +212,7 @@ namespace DoW4Factions
                             && Hook(h, svc, "RefreshActiveScheme", typeof(Painter), prefix: nameof(Painter.RefreshActive))
                             && Hook(h, svc, "RefreshSavedSchemes", typeof(Painter), postfix: nameof(Painter.Saved))
                             && Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.ViewModels.ArmyPainter.ArmyPainterSchemeSharingModuleViewModel), "GenerateCodeAsync", typeof(Painter), prefix: nameof(Painter.Share))
+                            && Hook(h, vm, "RefreshButtonVisibility", typeof(Painter), prefix: nameof(Painter.Buttons), postfix: nameof(Painter.ButtonsDone))
                             && Hook(h, vm, "OnSimpleColorChanged", typeof(Painter), postfix: nameof(Painter.Edited))
                             && Hook(h, vm, "RefreshModelsForFaction", typeof(Painter), prefix: nameof(Painter.RefreshModels))
                             && Hook(h, vm, "TryAddArchetype", typeof(Painter), prefix: nameof(Painter.TryAddArchetype));
