@@ -1385,19 +1385,17 @@ def test_better_models(tmp):
           gone == (3, ["b.tyrm"]) and os.listdir(at) == ["b.tyrm"], (gone, os.listdir(at)))
 
     import types
-    opt = types.SimpleNamespace(sm2=None, sm2_tools=None, no_sm2=False)
-    none, nothing = bm.get_sm2(opt, libs, None), bm.get_sm2(opt, libs, {"models": {}})
-    app(second, bm.SM2, "Space Marine 2", 4)
-    half = bm.get_sm2(opt, libs, {"models": {}})
-    check("better_models.py: says what is missing for Space Marine 2, and nothing for a pack without a table for it",
-          none == (None, None) and nothing == (None, "not installed") and half[0] is None and "Mod Tools" in half[1], (none, nothing, half))
-    os.remove(os.path.join(second, "steamapps", f"appmanifest_{bm.SM2}.acf"))
+    half = bm.missing_for_sm2(types.SimpleNamespace(sm2_tools=None), libs)
+    check("better_models.py: says that Space Marine 2 needs its Mod Tools", half[0] is None and "Mod Tools" in half[1], half)
 
     repo = os.path.join(tmp, "eldar-like")
     os.makedirs(os.path.join(repo, "pack"))
     put(os.path.join(repo, "pack"), "pack.json", '{"id": "nope", "name": "Nobody"}')
     rc, out = run([sys.executable, os.path.join(HERE, "better_models.py"), repo, "--steam", steam])
     check("better_models.py: a pack without better models says so and is no error", rc == 0 and "no better models known" in out, out[-300:])
+    put(os.path.join(repo, "pack"), "pack.json", '{"id": "eld", "name": "Eldar"}')
+    rc, out = run([sys.executable, os.path.join(HERE, "better_models.py"), repo, "--steam", steam, "--check"])
+    check("better_models.py --check: Eldar come from Dawn of War III", rc == 0 and "Dawn of War III" in out and "banshee" in out, out[-400:])
     put(os.path.join(repo, "pack"), "pack.json", '{"id": "tyr", "name": "Tyranids"}')
     rc, out = run([sys.executable, os.path.join(HERE, "better_models.py"), repo, "--steam", steam, "--check"])
     check("better_models.py --check: names both games and changes nothing", rc == 0 and "goes to:" in out and not os.path.exists(os.path.join(repo, "out")), out[-400:])
@@ -1405,6 +1403,53 @@ def test_better_models(tmp):
     rc, out = run([sys.executable, os.path.join(HERE, "better_models.py"), repo, "--steam", steam, "--yes"])
     check("better_models.py: without Battlesector the pack's models stay, no error, and --yes does not start a download",
           rc == 0 and "not installed in Steam" in out and "own models stay" in out, out[-400:])
+
+
+def test_dow3():
+    """The Dawn of War III readers on made-up data: rotation packing, archive index, clip clean-up, colours, the table."""
+    try:
+        import numpy as np
+        import dow3_files as d3
+        import dow3_glb as dg
+    except ImportError as e:
+        print(f"skip Dawn of War III tools: {e}")
+        return
+    rng = np.random.default_rng(3)
+    q = rng.normal(size=(200, 4))
+    q /= np.linalg.norm(q, axis=1, keepdims=True)
+    packed = np.zeros((200, 3), "<u2")
+    for i, v in enumerate(q):
+        k = int(np.argmax(np.abs(v)))
+        a = [int(round(x * 0x3FFF * 2 ** 0.5)) + 0x3FFF for x in np.delete(v, k)]
+        packed[i] = a[0] | (k & 1) << 15, a[1] | (k >> 1) << 15, a[2] | (v[k] < 0) << 15
+    off = np.abs(dg.unpack_rotations(packed) - q).max()
+    check("dow3_glb.py: 48 bit rotations come back", off < 1e-3, off)
+
+    body = struct.pack("<4s4sIII", b"DATA", b"INFO", 1, 3, 2) + b"n\0" + b"abc"
+    b = b"Relic Chunky\r\n\x1a\0" + struct.pack("<II", 4, 1) + struct.pack("<4s4sIII", b"FOLD", b"MODL", 1, len(body), 0) + body
+    c = d3.chunky(b).first("INFO")
+    check("dow3_files.py: nested chunks", c is not None and c.name == "n" and c.data() == b"abc", c)
+
+    unit = dg.Unit.__new__(dg.Unit)
+    unit.bones = [("root", -1, np.eye(4), np.eye(4)), ("gun", 0, np.eye(4), np.eye(4))]
+    unit.index, unit.held = {"root": 0, "gun": 1}, {"gun"}
+    v = np.zeros((5, 2, 12))
+    v[:, 0, 2], v[:, 1, 0], v[:, 0, 1] = np.arange(5) * 2, [0, 0, 1, 5, 9], np.arange(5)
+    w = dg.settle(unit, ["root", "gun"], v)
+    check("dow3_glb.py: a death stays within 2 m, keeps its fall and its weapon",
+          abs(w[-1, 0, 2] - 2) < 1e-6 and (w[:, 0, 1] == v[:, 0, 1]).all() and not w[:, 1, 0].any(), w[-1])
+
+    px = np.array([[[0.0, 0.0, 0.5], [0.5, 0.0, 0.0], [0.4, 0.4, 0.4]]])
+    n = dg.swap_colours(px, [[200, 280, "808080"]])
+    check("dow3_glb.py: swap changes the hues named and no other",
+          n[0, 0, 0] == n[0, 0, 2] and (n[0, 1:] == px[0, 1:]).all(), n)
+
+    with open(os.path.join(HERE, "dow3.json"), encoding="utf-8") as f:
+        table = json.load(f)
+    odd = [f"{p}/{m}" for p, t in table.items() if isinstance(t, dict) for m, e in t["models"].items()
+           if not (e.get("idle") and e.get("die") and e["meshes"] and e["skeleton"] and 0.2 < e["scale"] < 3
+                   and all(len(c) == 6 for c in e.get("tint", {}).values()))]
+    check("dow3.json: every entry is complete", not odd, odd)
 
 
 def test_paint(tmp):
@@ -1525,6 +1570,7 @@ def main():
         black_repo = test_glb_black(tmp)
         test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_better_models(tmp)
+        test_dow3()
         test_bake_blender(tmp)
         test_paint(tmp)
         test_surface(tmp)
