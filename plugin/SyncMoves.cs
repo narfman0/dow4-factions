@@ -525,7 +525,33 @@ namespace DoW4Factions
 
             static DeoptFn _deopt;
 
+            /// <summary>The rig of a live model. A corpse has all its bones as Transforms, so a copy of a live one stands in the
+            /// pose it had at that moment, not in its rest pose: then the loaded prefab is copied instead. (The donor's rest pose
+            /// will not do: an Ork corpse rests with its arms 33 degrees off the Choppa Boy's.)</summary>
             public static DonorRig Make(Animator live)
+            {
+                var rig = MakeOf(live.gameObject);
+                if (rig == null || rig.Asymmetry() < 0.05f) return rig;
+                UnityEngine.Object.Destroy(rig.Root.gameObject);
+                var top = live.transform;
+                while (top.parent != null && !top.name.EndsWith("(Clone)", StringComparison.Ordinal)) top = top.parent;
+                string name = top.name.Replace("(Clone)", "").Trim();
+                foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>())
+                {
+                    if (g == null || g.name != name || g.scene.IsValid()) continue;
+                    var an = g.GetComponentInChildren<Animator>(true);
+                    if (an == null) continue;
+                    rig = MakeOf(an.gameObject);
+                    if (rig == null) continue;
+                    if (rig.Asymmetry() < 0.05f) return rig;
+                    UnityEngine.Object.Destroy(rig.Root.gameObject);
+                }
+
+                Plugin.Note($"sync rig {name}: no rest pose found, its clips are not shown");
+                return null;
+            }
+
+            static DonorRig MakeOf(GameObject live)
             {
                 GameObject park = null, copy = null;
                 try
@@ -534,8 +560,8 @@ namespace DoW4Factions
                     _deopt ??= IL2CPP.ResolveICall<DeoptFn>("UnityEngine.AnimatorUtility::DeoptimizeTransformHierarchy_Injected");
                     park = new GameObject("fac_sync_park");
                     park.SetActive(false);
-                    copy = UnityEngine.Object.Instantiate(live.gameObject, park.transform);
-                    copy.name = "fac_sync_rig_" + live.gameObject.name;
+                    copy = UnityEngine.Object.Instantiate(live, park.transform);
+                    copy.name = "fac_sync_rig_" + live.name;
                     foreach (var c in copy.GetComponentsInChildren<MonoBehaviour>(true))
                         if (c != null) UnityEngine.Object.DestroyImmediate(c);
                     foreach (var t in copy.GetComponentsInChildren<Transform>(true))
@@ -573,7 +599,7 @@ namespace DoW4Factions
                     }
 
                     if (missing.Length == 0) rig.Read(rig.Rot0, rig.Pos0);
-                    Plugin.Note($"sync rig {live.gameObject.name}: {n} bones" + (missing.Length > 0 ? ", no " + missing + ": its moves are not shown" : $", rest pose left/right off by {rig.Asymmetry():0.000} m, root motion was {was}"));
+                    Plugin.Note($"sync rig {live.name}: {n} bones" + (missing.Length > 0 ? ", no " + missing + ": its moves are not shown" : $", rest pose left/right off by {rig.Asymmetry():0.000} m, root motion was {was}"));
                     if (missing.Length == 0) return rig;
                     UnityEngine.Object.Destroy(copy);
                     return null;
