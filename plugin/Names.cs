@@ -159,6 +159,12 @@ namespace DoW4Factions
         {
             var key = __state;
             if (key == null || Packs.All.Count == 0) return;
+            if (Painter.Labels.TryGetValue(key, out var label))
+            {
+                __result = label;
+                return;
+            }
+
             try
             {
                 var own = Packs.OfKey(key);
@@ -230,6 +236,7 @@ namespace DoW4Factions
         /// <summary>Prefix wrapper that remembers the asked key for the postfix.</summary>
         public static void LocalizePre(ref string key, out string __state)
         {
+            if (key != null) key = Painter.TextKey(key);
             __state = key;
             LocalizeKey(ref key);
         }

@@ -64,6 +64,8 @@ namespace DoW4Factions
             Hud.TestForeign = Config.Bind("Test", "HudForeign", false, "Test: plant three images of a made-up other mod under the in-game HUD and log whether the recolour left them alone.").Value;
             Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
             Paint.On = Config.Bind("General", "FactionColours", true, "Pack armies are drawn in the colour scheme chosen under [Colours]. false = always the first scheme.").Value;
+            PainterTest.PackId = Config.Bind("Test", "Painter", "", "Test: pack id. Opens the Army Painter, picks that pack, walks through its schemes and sets one active, with pictures (debug/painter_*.png).").Value.Trim();
+            Painter.On = Config.Bind("General", "ArmyPainter", true, "The packs are entries of the game's Army Painter, with their own schemes. false = choose colours under [Colours] only.").Value;
             foreach (var kv in Split(Config.Bind("Test", "SlotSchemes", "", "Test: slot:scheme pairs (2:viorla): the colour scheme those battle slots get.").Value))
             {
                 var sc = kv.Split(':');
@@ -143,7 +145,13 @@ namespace DoW4Factions
             {
                 if (p.Schemes.Count == 0) continue;
                 var names = string.Join(", ", p.Schemes.ConvertAll(x => x.Name));
-                Paint.Configure(p, Config.Bind("Colours", p.Id, p.Schemes[0].Name, $"{p.Name}: the army's colours. One of: {names}. A second name after a comma is for other players of this faction (else {p.Schemes[0].Name}).").Value);
+                var entry = Config.Bind("Colours", p.Id, p.Schemes[0].Name, $"{p.Name}: the army's colours. One of: {names}. A second name after a comma is for other players of this faction (else {p.Schemes[0].Name}).");
+                Paint.Configure(p, entry.Value);
+                Painter.Keep[p.Id] = name =>
+                {
+                    int comma = entry.Value.IndexOf(',');
+                    entry.Value = name + (comma < 0 ? "" : entry.Value.Substring(comma));
+                };
             }
             Note($"packs: {Packs.All.Count}");
             foreach (var (slot, pack) in Pairs(slots))
@@ -181,6 +189,35 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "AsyncLoadImage", typeof(Cards), prefix: nameof(Cards.AsyncLoad));
             Hook(h, typeof(KingArt.Ui.Public.MVVM.DropdownImageBinding), "AsyncLoadCaptionImage", typeof(Cards), prefix: nameof(Cards.DropCaption));
             Hook(h, typeof(KingArt.Ui.Public.MVVM.DropdownImageBinding), "AsyncLoadImage", typeof(Cards), prefix: nameof(Cards.DropItem));
+            if (PainterTest.PackId.Length > 0)
+            {
+                var sm = typeof(Assets.Code.ArmyPainter.ArmyPainterSceneManager);
+                Hook(h, sm, "LoadSceneRoots", typeof(PainterTest), prefix: nameof(PainterTest.Roots));
+                Hook(h, sm, "PreloadArmyPainterScene", typeof(PainterTest), prefix: nameof(PainterTest.Scene));
+                Hook(h, sm, "LoadArmyPainterScene", typeof(PainterTest), prefix: nameof(PainterTest.Scene));
+            }
+
+            if (Painter.On)
+            {
+                // the profile guards first: without them the painter must not offer a pack
+                var prof = typeof(Assets.Code.UserProfile.UserProfileManager);
+                bool safe = Hook(h, prof, "SetArmyPainterScheme", typeof(Painter), prefix: nameof(Painter.Profile))
+                            & Hook(h, prof, "RemoveArmyPainterScheme", typeof(Painter), prefix: nameof(Painter.Profile))
+                            & Hook(h, prof, "UploadArmyPainterScheme", typeof(Painter), prefix: nameof(Painter.Upload));
+                var svc = typeof(Assets.Code.ArmyPainter.ArmyPainterSchemeService);
+                var vm = typeof(Assets.Code.UI.com.kingart.dow.ui.ViewModels.ArmyPainterViewModel);
+                safe = safe && Hook(h, svc, "SetActiveScheme", typeof(Painter), prefix: nameof(Painter.SetActive))
+                            && Hook(h, svc, "IsActiveScheme", typeof(Painter), prefix: nameof(Painter.IsActive))
+                            && Hook(h, svc, "ClearActiveScheme", typeof(Painter), prefix: nameof(Painter.ClearActive))
+                            && Hook(h, svc, "RefreshActiveScheme", typeof(Painter), prefix: nameof(Painter.RefreshActive))
+                            && Hook(h, svc, "RefreshSavedSchemes", typeof(Painter), postfix: nameof(Painter.Saved))
+                            && Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.ViewModels.ArmyPainter.ArmyPainterSchemeSharingModuleViewModel), "GenerateCodeAsync", typeof(Painter), prefix: nameof(Painter.Share))
+                            && Hook(h, vm, "RefreshModelsForFaction", typeof(Painter), prefix: nameof(Painter.RefreshModels))
+                            && Hook(h, vm, "TryAddArchetype", typeof(Painter), prefix: nameof(Painter.TryAddArchetype));
+                if (safe) Hook(h, vm, "Prepare", typeof(Painter), prefix: nameof(Painter.Prepare));
+                else Note("painter: not every hook is in place, so the packs are not offered there");
+            }
+
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
             Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));
@@ -198,7 +235,7 @@ namespace DoW4Factions
             }
         }
 
-        static void Hook(Harmony h, Type t, string method, Type cls, string prefix = null, string postfix = null)
+        static bool Hook(Harmony h, Type t, string method, Type cls, string prefix = null, string postfix = null)
         {
             try
             {
@@ -206,10 +243,12 @@ namespace DoW4Factions
                 h.Patch(m, prefix: prefix == null ? null : new HarmonyMethod(cls, prefix),
                     postfix: postfix == null ? null : new HarmonyMethod(cls, postfix));
                 Note("hooked " + t.Name + "." + method);
+                return true;
             }
             catch (Exception e)
             {
                 Note("could not hook " + t.Name + "." + method + ": " + e.Message);
+                return false;
             }
         }
 
@@ -250,6 +289,8 @@ namespace DoW4Factions
         /// <summary>Per-frame tick (application update).</summary>
         public static void Update()
         {
+            PainterTest.Tick();
+            Preview.Tick(UnityEngine.Time.deltaTime);
             if (Lobby.CurrentGame == null) return;
             if (!Packs.AnySlots)
             {
