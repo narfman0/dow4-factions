@@ -121,6 +121,13 @@ for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *
   for kv in "${ARGS[@]}"; do case "$kv" in Colours.*) k=${kv%%=*}; echo "${k#Colours.} = ${kv#*=}" ;; esac; done
 } > "$B/config/narfman0.dow4.factions.cfg"
 
+# SPIKE=<dir with a built probe plugin>: installed for this run only, with SPIKE_FLAGS (key=value ...); its log is fetched
+if [ -n "${SPIKE:-}" ]; then
+  trap 'kill $BOX_MARK 2>/dev/null; rm -rf "$B/plugins/DoW4SyncSpike" "$B/syncspike"' EXIT
+  mkdir -p "$B/plugins/DoW4SyncSpike" "$B/syncspike"; cp "$SPIKE/DoW4SyncSpike.dll" "$B/plugins/DoW4SyncSpike/"
+  printf '%s\n' ${SPIKE_FLAGS:-on=1} > "$B/syncspike/flags.txt"
+fi
+
 mkdir -p "$(dirname "$OUT")"; RUNLOG="${OUT%/}.boxmatch.log"
 if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$BOX/picture"; fi
 rm -rf "$HOME/dow4-test/runs/$NAME"   # else the shots of an earlier run of this name stay among the new ones
@@ -129,6 +136,7 @@ set +e
 set -e
 rm -rf "$OUT"; mkdir -p "$OUT/factions"
 rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; rsync -a "$P/debug/" "$OUT/factions/"; cp "$RUNLOG" "$OUT/matchrun.log"
+[ -z "${SPIKE:-}" ] || cp "$B/syncspike/spike.log" "$OUT/" || true
 printf '%s\n' "$REQ" > "$OUT/request.taken.json"
 echo "run exit $rc: $(grep -E '^(launch|quit) ' "$RUNLOG" | tr '\n' ' ') (log $OUT/matchrun.log)"
 if [ ! -s "$OUT/autoplay.log" ]; then
