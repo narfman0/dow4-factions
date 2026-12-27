@@ -42,7 +42,7 @@ namespace DoW4Factions
                     var l = Place("Light").gameObject.AddComponent<Light>();
                     l.type = LightType.Directional;
                     l.transform.rotation = Quaternion.Euler(45f, 150f, 0f);
-                    l.intensity = 20000f;
+                    l.intensity = 1500f;
                     _prepared = Time.realtimeSinceStartup;
                     Plugin.Note("painter test: stand-in for AP_Common made");
                 }
@@ -109,7 +109,11 @@ namespace DoW4Factions
                 case 11:
                     vm.CreateScheme();
                     break;
-                case 12: Say("new_scheme"); break;
+                case 12:
+                    Say("new_scheme");
+                    var slots = vm.ModifierInteractables;
+                    for (int i = 0; i < slots.Count; i++) Plugin.Note($"painter test: slot {i}: {slots[i].GetIl2CppType().FullName}");
+                    break;
                 case 13:
                     vm.OnSimpleColorChanged(new Color(0.8f, 0.05f, 0.55f, 1f), Assets.Code.UI.com.kingart.dow.ui.DataBindingItems.ArmyPainter.SimpleColorType.Primary);
                     break;
@@ -128,6 +132,10 @@ namespace DoW4Factions
                     break;
                 case 20:
                     Say("donor_again");
+                    break;
+                case 21: vm.OnSwitchUnitType(); break;
+                case 22:
+                    Say("donor_structure");
                     Plugin.Note("painter test: done");
                     _step = -1;
                     break;

@@ -95,31 +95,35 @@ namespace DoW4Factions
                 }
 
                 var d = new ArmyPainterSchemeData(root) { Identifier = id, Title = s.Name, BasedOnScheme = root.Identifier, Faction = p.Enum };
-                var used = new HashSet<string>(StringComparer.Ordinal);
-                Put(root, d, d.BaseValues.PrimaryColor, s.C, 0, used);
-                Put(root, d, d.BaseValues.SecondaryColor, s.C, 3, used);
-                Put(root, d, d.BaseValues.TertiaryColor, s.C, 6, used);
+                Put(d.BaseValues.PrimaryColor, s.C, 0);
+                Put(d.BaseValues.SecondaryColor, s.C, 3);
+                Put(d.BaseValues.TertiaryColor, s.C, 6);
                 all.Add(d);
             }
 
             return p.Schemes.Count;
         }
 
-        /// <summary>One of the three colours. They are usually links to a paint of the scheme (Primary, Secondary, ...): then
-        /// that paint gets the colour, so that editing it in the painter changes the army. Never a paint object that the
-        /// copy still shares with the donor's scheme.</summary>
-        static void Put(ArmyPainterSchemeData root, ArmyPainterSchemeData d, StructureColorData c, float[] v, int at, HashSet<string> used)
+        /// <summary>One of the three colours, as an override. The copy has colour objects of its own, the donor's scheme is not touched.</summary>
+        static void Put(StructureColorData c, float[] v, int at)
         {
-            var col = new Color(v[at], v[at + 1], v[at + 2], 1f);
-            c.OverrideColor = col;
+            c.OverrideColor = new Color(v[at], v[at + 1], v[at + 2], 1f);
             c.OverrideActive = true;
-            var link = c.MaterialLink;
-            if (string.IsNullOrEmpty(link) || (int)c.Source != 0) return;
-            var mat = d.BaseValues.GetBaseMaterial(link);
-            var from = root.BaseValues.GetBaseMaterial(link);
-            if (mat == null || (from != null && from.Pointer == mat.Pointer) || !used.Add(link)) return;
-            mat.Color = col;
-            c.OverrideActive = false;
+        }
+
+        /// <summary>The painter writes an edited colour to the paint the donor's scheme links it to, which an override hides:
+        /// for a pack the override is the colour, so the edit goes there too.</summary>
+        public static void Edited(ArmyPainterViewModel __instance, Color __0, Assets.Code.UI.com.kingart.dow.ui.DataBindingItems.ArmyPainter.SimpleColorType __1)
+        {
+            try
+            {
+                if (Packs.ForFaction(__instance.CurrentFaction) == null) return;
+                __instance._workingScheme?.BaseValues.SetOverrideStructureColor(__1, __0);
+            }
+            catch (Exception e)
+            {
+                Fail("edit", e);
+            }
         }
 
         internal static float[] ColoursOf(ArmyPainterSchemeData d)
@@ -135,6 +139,17 @@ namespace DoW4Factions
             }
 
             return v;
+        }
+
+        /// <summary>The identifier of the scheme the pack's army wears now, for the painter to open on.</summary>
+        internal static string ActiveId(ArmyPainterSchemeService svc, Pack p)
+        {
+            var mine = p.Mine ?? p.Schemes[0];
+            if (p.Schemes.Contains(mine)) return IdOf(p, mine);
+            var l = svc._customSchemes;
+            for (int i = 0; i < l.Count; i++)
+                if (l[i] != null && l[i].Faction == p.Enum && Paint.Hex(ColoursOf(l[i])) == Paint.Hex(mine.C)) return l[i].Identifier;
+            return IdOf(p, p.Schemes[0]);
         }
 
         static ArmyPainterSchemeData Custom(ArmyPainterSchemeService svc, string id)

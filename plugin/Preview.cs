@@ -15,7 +15,9 @@ namespace DoW4Factions
         static Texture2D _pic;
         static string _colours = "";
         static float _nextColours, _nextHide;
-        static int _errors;
+        static int _errors, _faction = -1;
+        static IntPtr _asked;
+        static float _wrongSince = -1f;
         internal static string Now => _inst == null ? "-" : _inst.Spec.Name + " " + _colours;
 
         static void DropPaint()
@@ -38,6 +40,39 @@ namespace DoW4Factions
             _colours = "";
         }
 
+        static void Follow(Assets.Code.UI.com.kingart.dow.ui.ViewModels.ArmyPainterViewModel vm, Pack p)
+        {
+            // a faction opens on the first scheme by name: go to the one the army wears
+            if (_faction != (int)p.Enum && !vm.InEditMode)
+            {
+                _faction = (int)p.Enum;
+                var id = Painter.ActiveId(vm.ArmyPainterSchemeService, p);
+                var row = vm.GetSchemeViewModel(id);
+                if (row != null && vm.SelectedPreset?.SchemeData?.Identifier != id) vm.SelectedPreset = row;
+            }
+
+            // the scheme a pack's are built on is a donor's: not a name to show
+            if (vm.ParentSchemeName != p.Name) vm.ParentSchemeName = p.Name;
+
+            // All models of a pack stand on the same donor puppet, so the game sees no new model to load when another one
+            // is picked, and keeps the old camera distance too: ask for it.
+            KingArt.Data.ArmyPainterArchetypeConfig want = null;
+            if (vm.SelectedModel == null || !vm._currentConfigDataDictionary.TryGetValue(vm.SelectedModel, out want) || want == null) return;
+            var have = vm.CurrentArchetypeConfig;
+            if (have != null && have.Pointer == want.Pointer)
+            {
+                _wrongSince = -1f;
+                _asked = IntPtr.Zero;
+                return;
+            }
+
+            var now = Time.realtimeSinceStartup;
+            if (_wrongSince < 0f) _wrongSince = now;
+            if (now < _wrongSince + 0.15f || _asked == want.Pointer) return;
+            _asked = want.Pointer;
+            vm._previewModelTask = vm.RefreshSubModel(true);
+        }
+
         internal static void Tick(float dt)
         {
             if (Painter.Vm == null || _errors > 5) return;
@@ -53,6 +88,8 @@ namespace DoW4Factions
                 }
 
                 var p = Packs.ForFaction(vm.CurrentFaction);
+                if (p != null) Follow(vm, p);
+                else _faction = -1;
                 var spec = p == null ? null : Painter.SpecOf(vm.CurrentArchetypeConfig);
                 if (spec != null) spec = p.Map.Loaded(spec.Name);
                 var go = t.gameObject;
