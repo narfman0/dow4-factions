@@ -1,0 +1,641 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Assets.Code.Gameplay.CombatDirector;
+using Il2CppInterop.Runtime;
+using KingArt.combatdirectordata;
+using UnityEngine;
+using Quaternion = System.Numerics.Quaternion;
+using Vector3 = System.Numerics.Vector3;
+
+namespace DoW4Factions
+{
+    /// <summary>What the Combat Director is playing on one pack model (docs/sync-kills.md).</summary>
+    internal sealed class SyncPlay
+    {
+        public Instance Inst;
+        public int Frame = -1;          // Time.frameCount of the last update
+        public int ActionUId = -1;
+        public string Action = "";
+        public CanDieType Die;
+        public int ClipId;
+        public AnimationClip Clip;
+        public float T, Rate = 1f;
+        /// <summary>The game replaced the donor by its animated corpse: our model goes on with the move on that object.</summary>
+        public GameObject Corpse;
+        public bool Switched;
+        /// <summary>The move last shown (kept: the donor object can go before or after its puppet).</summary>
+        public SyncMoves.BakedClip Baked;
+        public readonly List<Renderer> CorpseHidden = new List<Renderer>();
+        public UnityEngine.Vector3 SwitchAt;
+        public bool Fresh => Time.frameCount - Frame <= 2;
+    }
+
+    /// <summary>
+    /// Sync kills and the other paired melee moves on pack models. The simulation plays them with pack units already (they
+    /// ride a donor unit); this shows them: the donor's clip is sampled on a hidden copy of the donor with its full
+    /// skeleton and turned onto the pack model's own skeleton, frame by frame as needed, each frame once per model.
+    /// </summary>
+    internal static unsafe class SyncMoves
+    {
+        internal static bool On = true;
+        internal static readonly HashSet<string> PackIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // SyncPuppet: _model 0x28, _sharedState 0x48 (PlayingAction +0x100), _stateFlag 0x3C8. ModelInstance: _animator 0x50.
+        // WrappedAnimator: _currentlyPlayedClipInstanceId 0x50. Read raw: the interop getters box the whole state struct.
+        const int OModel = 0x28, OAction = 0x48 + 0x100, OFlag = 0x3C8, OAnimator = 0x50, OClipId = 0x50;
+
+        sealed class Puppet
+        {
+            public IntPtr Model;
+            public GameObject Go;
+            public SyncPlay Play;
+        }
+
+        static readonly Dictionary<IntPtr, Puppet> Puppets = new Dictionary<IntPtr, Puppet>();
+        static readonly Dictionary<IntPtr, SyncPlay> Plays = new Dictionary<IntPtr, SyncPlay>(); // by donor GameObject
+        static int _errors, _deathNotes, _changeNotes;
+        internal static int Shown, Deaths, FramesBaked;
+        static long _bakeTicks;
+
+        internal static string Status() =>
+            $"sync moves {Shown} deaths {Deaths} rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+
+        static float Travel()
+        {
+            float m = 0f;
+            foreach (var r in Rigs.Values)
+                if (r != null) m = Math.Max(m, r.MaxTravel);
+            return m;
+        }
+
+        /// <summary>SyncPuppet.UpdateFrame postfix (main thread, every puppet in a melee encounter, stock ones too).</summary>
+        public static void Frame(SyncPuppet __instance)
+        {
+            try
+            {
+                Look(__instance.Pointer, __instance);
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10) Plugin.Note("sync moves: " + e);
+            }
+        }
+
+        static void Look(IntPtr self, SyncPuppet p)
+        {
+            byte* o = (byte*)self;
+            var model = *(IntPtr*)(o + OModel);
+            if (!Puppets.TryGetValue(self, out var u)) Puppets[self] = u = new Puppet();
+            if (model == IntPtr.Zero)
+            {
+                u.Model = IntPtr.Zero;
+                u.Play = null;
+                return;
+            }
+
+            if (model != u.Model)
+            {
+                u.Model = model;
+                var t = p._model.transform;
+                u.Go = t == null ? null : t.gameObject;
+                if (Plugin.CensusOn && u.Play != null && _changeNotes++ < 40)
+                    Plugin.Note($"sync puppet of {u.Play.Inst.Spec.Name} e{u.Play.Inst.Entity}: model now {(u.Go == null ? "none" : u.Go.name)}, flags {*(int*)(o + OFlag)}, in {u.Play.Action} ({u.Play.Die}) at {u.Play.T:0.00}");
+                // the corpse takes the donor's place in the same puppet
+                if (u.Play != null && (*(int*)(o + OFlag) & 1) != 0 && u.Go != null && !u.Play.Switched)
+                {
+                    u.Play.Switched = true;
+                    u.Play.Corpse = u.Go;
+                    u.Play.SwitchAt = t.position;
+                    HideCorpse(u.Play);
+                }
+                else if (u.Play != null && !u.Play.Switched) u.Play = null;
+            }
+
+            if (u.Go == null) return;
+            var play = u.Play;
+            if (play != null && play.Switched)
+            {
+                play.Frame = Time.frameCount;
+                return;
+            }
+
+            if (play == null)
+            {
+                var inst = Overlay.Of(u.Go.Pointer);
+                if (inst == null || !Wants(inst)) return;
+                play = u.Play = new SyncPlay { Inst = inst };
+                Plays[u.Go.Pointer] = play;
+            }
+            else if (!ReferenceEquals(Overlay.Of(u.Go.Pointer), play.Inst))
+            {
+                u.Play = null; // the pooled model went to another entity
+                return;
+            }
+
+            play.Frame = Time.frameCount;
+            int uid = *(int*)(o + OAction + 16);
+            if (uid != play.ActionUId)
+            {
+                play.ActionUId = uid;
+                int id = *(int*)(o + OAction);
+                var bucket = *(IntPtr*)(o + OAction + 8);
+                play.Action = "";
+                play.Die = CanDieType.None;
+                if (bucket != IntPtr.Zero && id >= 0)
+                {
+                    var b = new ActionDataBucket(bucket);
+                    play.Action = b.Name[id];
+                    play.Die = b.CanDie[id];
+                    if (play.Die == CanDieType.Killing || play.Die == CanDieType.Dying) SyncFilm.Offer(play);
+                }
+            }
+
+            var wa = *(IntPtr*)((byte*)model + OAnimator);
+            if (wa == IntPtr.Zero) return;
+            int clip = *(int*)((byte*)wa + OClipId);
+            float now = (float)p._model.Animator.GetTime();
+            if (clip != play.ClipId)
+            {
+                play.ClipId = clip;
+                play.Clip = clip == 0 ? null : Resources.InstanceIDToObject(clip)?.TryCast<AnimationClip>();
+                play.Rate = 1f;
+            }
+            else
+            {
+                float dt = Time.deltaTime;
+                if (dt > 1e-4f && now > play.T) play.Rate = play.Rate * 0.8f + Math.Clamp((now - play.T) / dt, 0.3f, 3f) * 0.2f;
+            }
+
+            play.T = now;
+        }
+
+        static bool Wants(Instance inst) => On && inst.Vpc != null && PackIds.Contains(Packs.ForSlot(inst.Slot)?.Id ?? "") && Skeleton.For(inst.M) != null;
+
+        /// <summary>The move to show on this model now, null when it is not in one (or its skeleton is not known).</summary>
+        internal static BakedClip For(Instance inst, out SyncPlay play)
+        {
+            if (!Plays.TryGetValue(inst.Ptr, out play)) return null;
+            if (!ReferenceEquals(play.Inst, inst))
+            {
+                Plays.Remove(inst.Ptr);
+                return null;
+            }
+
+            // the frame of the hand-over: the donor object may still be there
+            if (play.Switched) return play.Baked;
+            if (!play.Fresh || play.Clip == null) return null;
+            return play.Baked = Bake(inst, play.Clip, play.ClipId);
+        }
+
+        /// <summary>The move this model died in, when it did: its clip goes on on the ghost. Asked once, at release.</summary>
+        internal static SyncPlay TakeDeath(Instance inst, bool entityAlive)
+        {
+            if (!Plays.TryGetValue(inst.Ptr, out var play) || !ReferenceEquals(play.Inst, inst)) return null;
+            Plays.Remove(inst.Ptr);
+            bool dead = play.Switched || !entityAlive;
+            bool take = dead && play.Baked != null && Time.frameCount - play.Frame <= 15 && (play.Switched || play.Die == CanDieType.Dying);
+            if (Plugin.CensusOn && (dead || play.Switched) && _deathNotes++ < 60)
+                Plugin.Note($"sync death {inst.Spec.Name} e{inst.Entity}: {(take ? "taken" : "not taken")}, {play.Action} ({play.Die}) at {play.T:0.00} of {(play.Baked == null ? 0f : play.Baked.Clip.Length):0.00}s, last seen {Time.frameCount - play.Frame} frames ago, corpse {(play.Corpse == null ? "none" : play.Corpse.name)}");
+            if (!take) return null;
+            Deaths++;
+            return play;
+        }
+
+        internal static void Forget(Instance inst)
+        {
+            if (Plays.TryGetValue(inst.Ptr, out var play) && ReferenceEquals(play.Inst, inst)) Plays.Remove(inst.Ptr);
+        }
+
+        /// <summary>Keeps a dying model on the game's corpse object while its puppet lives (the object carries the travel).</summary>
+        internal static void FollowCorpse(Instance g, SyncPlay play)
+        {
+            if (play.Corpse == null || !play.Fresh) return;
+            if (!play.Corpse.activeInHierarchy) return;
+            var t = play.Corpse.transform;
+            var q = t.rotation;
+            g.Holder.transform.SetPositionAndRotation(t.position + new UnityEngine.Vector3(0f, g.Spec.Lift, 0f), q * UnityEngine.Quaternion.Euler(0f, g.Spec.Yaw, 0f));
+            if (g.GhostT < 1.5f) HideCorpse(play);
+        }
+
+        static void HideCorpse(SyncPlay play)
+        {
+            foreach (var r in play.Corpse.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || r.forceRenderingOff) continue;
+                r.forceRenderingOff = true;
+                play.CorpseHidden.Add(r);
+            }
+        }
+
+        /// <summary>The corpse object goes back to the game's pool: it must be visible for the next one that gets it.</summary>
+        internal static void EndDeath(SyncPlay play)
+        {
+            foreach (var r in play.CorpseHidden)
+            {
+                try
+                {
+                    if (r != null) r.forceRenderingOff = false;
+                }
+                catch
+                {
+                }
+            }
+
+            play.CorpseHidden.Clear();
+        }
+
+        internal static void Clear()
+        {
+            Puppets.Clear();
+            Plays.Clear();
+            Baked.Clear();
+            Turns.Clear();
+            foreach (var r in Rigs.Values)
+            {
+                try
+                {
+                    if (r?.Root != null) UnityEngine.Object.Destroy(r.Root.gameObject);
+                }
+                catch
+                {
+                }
+            }
+
+            Rigs.Clear();
+        }
+
+        // ---------- clips turned onto a pack skeleton ----------
+        static readonly Dictionary<(int avatar, int clip, string model, float height), BakedClip> Baked = new Dictionary<(int, int, string, float), BakedClip>();
+        static readonly Dictionary<(int avatar, string model, float height), Turn> Turns = new Dictionary<(int, string, float), Turn>();
+        static readonly Dictionary<int, DonorRig> Rigs = new Dictionary<int, DonorRig>();
+
+        static BakedClip Bake(Instance inst, AnimationClip clip, int clipId)
+        {
+            if (inst.DonorAvatar == 0)
+            {
+                var an = inst.Donor.GetComponentInChildren<Animator>(true);
+                inst.DonorAvatar = an == null || an.avatar == null ? -1 : an.avatar.GetInstanceID();
+                if (inst.DonorAvatar != -1 && !Rigs.ContainsKey(inst.DonorAvatar)) Rigs[inst.DonorAvatar] = DonorRig.Make(an);
+            }
+
+            if (inst.DonorAvatar == -1 || !Rigs.TryGetValue(inst.DonorAvatar, out var rig) || rig == null) return null;
+            var key = (inst.DonorAvatar, clipId, inst.Key ?? inst.Spec.Name, inst.Height);
+            if (Baked.TryGetValue(key, out var b)) return b;
+            Shown++;
+            float len = clip.length;
+            int nj = inst.M.JointCount, frames = Math.Max(2, (int)Math.Ceiling(len * 30f) + 1);
+            var mk = (key.Item1, key.Item3, key.Item4);
+            if (!Turns.TryGetValue(mk, out var map)) Turns[mk] = map = Turn.For(inst, rig);
+            b = new BakedClip
+            {
+                Source = clip, Rig = rig, Map = map, Done = new bool[frames],
+                Clip = new Clip { Name = clip.name, Fps = 30f, Frames = frames, Loop = clip.isLooping, Data = new float[frames * nj * 10] },
+            };
+            if (b.Map == null) b = null;
+            Baked[key] = b;
+            return b;
+        }
+
+        internal sealed class BakedClip
+        {
+            public Clip Clip;
+            public AnimationClip Source;
+            public DonorRig Rig;
+            public Turn Map;
+            public bool[] Done;
+
+            /// <summary>Makes sure the two frames around a time are there.</summary>
+            public void Need(float t)
+            {
+                int i = (int)Math.Floor(t * Clip.Fps);
+                if (Clip.Loop) i = ((i % Clip.Frames) + Clip.Frames) % Clip.Frames;
+                i = Math.Clamp(i, 0, Clip.Frames - 1);
+                One(i);
+                One(i + 1 < Clip.Frames ? i + 1 : Clip.Loop ? 0 : i);
+            }
+
+            void One(int i)
+            {
+                if (Done[i]) return;
+                Done[i] = true;
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                Rig.Pose(Source, Math.Min(i / Clip.Fps, Source.length));
+                Map.Write(Rig, Clip.Data, i * Map.Joints * 10);
+                FramesBaked++;
+                _bakeTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+            }
+        }
+
+        /// <summary>A hidden copy of a donor model with every bone as a Transform. The game's models have theirs optimized away.</summary>
+        internal sealed class DonorRig
+        {
+            public Transform Root;
+            public Transform[] Bones; // by Role
+            public readonly Quaternion[] Rot0 = new Quaternion[Skeleton.Roles], Rot = new Quaternion[Skeleton.Roles];
+            public readonly Vector3[] Pos0 = new Vector3[Skeleton.Roles];
+            public Vector3 Hip;
+            /// <summary>The bone the clip's travel is on. The game puts the travel on the unit itself, so poses are read relative to it.</summary>
+            Transform _travel;
+            Quaternion _travelRest = Quaternion.Identity;
+            Vector3 _travelPos;
+            internal float MaxTravel;
+
+            [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+            delegate void DeoptFn(IntPtr go);
+
+            static DeoptFn _deopt;
+
+            public static DonorRig Make(Animator live)
+            {
+                GameObject park = null, copy = null;
+                try
+                {
+                    // stripped from the managed side, still in the engine
+                    _deopt ??= IL2CPP.ResolveICall<DeoptFn>("UnityEngine.AnimatorUtility::DeoptimizeTransformHierarchy_Injected");
+                    park = new GameObject("fac_sync_park");
+                    park.SetActive(false);
+                    copy = UnityEngine.Object.Instantiate(live.gameObject, park.transform);
+                    copy.name = "fac_sync_rig_" + live.gameObject.name;
+                    foreach (var c in copy.GetComponentsInChildren<MonoBehaviour>(true))
+                        if (c != null) UnityEngine.Object.DestroyImmediate(c);
+                    foreach (var t in copy.GetComponentsInChildren<Transform>(true))
+                        if (t != null && t.name.StartsWith("fac_", StringComparison.Ordinal) && t != copy.transform) UnityEngine.Object.DestroyImmediate(t.gameObject);
+                    _deopt(copy.m_CachedPtr);
+                    foreach (var c in copy.GetComponentsInChildren<Renderer>(true)) c.enabled = false;
+                    foreach (var c in copy.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                    foreach (var c in copy.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true)) c.enabled = false;
+                    var rig = new DonorRig { Root = copy.transform, Bones = new Transform[Skeleton.Roles] };
+                    var by = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
+                    int n = 0;
+                    foreach (var t in copy.GetComponentsInChildren<Transform>(true))
+                    {
+                        n++;
+                        by.TryAdd(t.name, t);
+                    }
+
+                    for (int r = 0; r < Skeleton.Roles; r++) by.TryGetValue(Skeleton.Donor[r], out rig.Bones[r]);
+                    var missing = rig.Missing();
+                    if (!by.TryGetValue("ROOT", out rig._travel)) missing = (missing + " ROOT").Trim();
+                    copy.transform.SetParent(null, false);
+                    copy.transform.SetPositionAndRotation(new UnityEngine.Vector3(0f, -500f, 0f), UnityEngine.Quaternion.identity);
+                    // on or off as the live donor had it at this moment: with it on the copy wanders off by itself, with it off
+                    // the travel stays on the ROOT bone, where Read takes it off. Always off, so it is always the same.
+                    var an = copy.GetComponent<Animator>();
+                    bool was = an.applyRootMotion;
+                    an.applyRootMotion = false;
+                    copy.SetActive(true);
+                    if (rig._travel != null)
+                    {
+                        var lq = rig._travel.rotation; // the copy stands at identity here
+                        rig._travelRest = new Quaternion(lq.x, lq.y, lq.z, lq.w);
+                        var lp = rig._travel.position - rig.Root.position;
+                        rig._travelPos = new Vector3(lp.x, lp.y, lp.z);
+                    }
+
+                    if (missing.Length == 0) rig.Read(rig.Rot0, rig.Pos0);
+                    Plugin.Note($"sync rig {live.gameObject.name}: {n} bones" + (missing.Length > 0 ? ", no " + missing + ": its moves are not shown" : $", rest pose left/right off by {rig.Asymmetry():0.000} m, root motion was {was}"));
+                    if (missing.Length == 0) return rig;
+                    UnityEngine.Object.Destroy(copy);
+                    return null;
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note("sync rig failed: " + e);
+                    if (copy != null) UnityEngine.Object.Destroy(copy);
+                    return null;
+                }
+                finally
+                {
+                    if (park != null) UnityEngine.Object.Destroy(park);
+                }
+            }
+
+            string Missing()
+            {
+                var l = new List<string>();
+                for (int r = 0; r < Skeleton.Roles; r++)
+                    if (Bones[r] == null) l.Add(Skeleton.Donor[r]);
+                return string.Join(" ", l);
+            }
+
+            /// <summary>A rest pose is mirrored; a leftover animation pose is not.</summary>
+            float Asymmetry()
+            {
+                float worst = 0f;
+                foreach (var (l, r) in new[] { (Skeleton.LHand, Skeleton.RHand), (Skeleton.LFoot, Skeleton.RFoot) })
+                    worst = Math.Max(worst, new Vector3(Pos0[l].X + Pos0[r].X, Pos0[l].Y - Pos0[r].Y, Pos0[l].Z - Pos0[r].Z).Length());
+                return worst;
+            }
+
+            void Read(Quaternion[] rot, Vector3[] pos)
+            {
+                var rp = _travel.position;
+                var rq = _travel.rotation;
+                var inv = _travelRest * Quaternion.Conjugate(new Quaternion(rq.x, rq.y, rq.z, rq.w));
+                MaxTravel = Math.Max(MaxTravel, (rp - Root.position).magnitude);
+                for (int r = 0; r < Skeleton.Roles; r++)
+                {
+                    var q = Bones[r].rotation;
+                    rot[r] = inv * new Quaternion(q.x, q.y, q.z, q.w);
+                    if (pos == null && r != Skeleton.Pelvis) continue;
+                    var p = Bones[r].position;
+                    var v = Vector3.Transform(new Vector3(p.x - rp.x, p.y - rp.y, p.z - rp.z), inv) + _travelPos;
+                    if (pos != null) pos[r] = v;
+                    if (r == Skeleton.Pelvis) Hip = v;
+                }
+            }
+
+            public void Pose(AnimationClip clip, float t)
+            {
+                clip.SampleAnimation(Root.gameObject, t);
+                Read(Rot, null);
+            }
+        }
+
+        /// <summary>
+        /// Turns donor poses into local joint poses of one pack model at one size: the model's bind pose is first turned
+        /// limb by limb to point like the donor's, then each bone takes the donor bone's rotation change since its rest
+        /// pose. Lengths stay the model's own; the hips move by the leg length ratio. The travel is the GameObject's.
+        /// </summary>
+        internal sealed class Turn
+        {
+            public int Joints;
+            int[] _parents, _role;
+            Quaternion[] _bind, _pre, _bindLocal, _rot;
+            Vector3[] _bindPos, _local, _pos;
+            float[] _rest;
+            Quaternion _invYaw;
+            float _hip;
+            int _pelvis;
+
+            public static Turn For(Instance inst, DonorRig rig)
+            {
+                var m = inst.M;
+                var role = Skeleton.For(m);
+                if (role == null) return null;
+                int nj = m.JointCount;
+                var t = new Turn
+                {
+                    Joints = nj, _parents = m.Parents, _role = role, _rest = m.Rest, _bind = new Quaternion[nj], _pre = new Quaternion[nj], _bindLocal = new Quaternion[nj],
+                    _rot = new Quaternion[nj], _bindPos = new Vector3[nj], _local = new Vector3[nj], _pos = new Vector3[nj],
+                };
+                for (int j = 0; j < nj; j++)
+                    if (!Bind(m.Bindposes[j], out t._bind[j], out t._bindPos[j]))
+                    {
+                        Plugin.Note($"sync moves: {inst.Spec.Name}: joint {m.JointNames[j]} has a scaled bind pose, its moves are not shown");
+                        return null;
+                    }
+
+                var yq = UnityEngine.Quaternion.Euler(0f, inst.Spec.Yaw, 0f);
+                var yaw = new Quaternion(yq.x, yq.y, yq.z, yq.w);
+                t._invYaw = Quaternion.Conjugate(yaw);
+                float s = m.Height > 0.01f ? inst.Height / m.Height : 1f;
+                var at = new int[Skeleton.Roles];
+                Array.Fill(at, -1);
+                for (int j = 0; j < nj; j++)
+                    if (role[j] >= 0) at[role[j]] = j;
+                Vector3 P(int r) => Vector3.Transform(t._bindPos[at[r]], yaw);
+                Vector3 Flat(Vector3 v) => new Vector3(v.X, 0f, v.Z);
+                var turn = Between(Flat(P(Skeleton.LThigh) - P(Skeleton.RThigh)), Flat(rig.Pos0[Skeleton.LThigh] - rig.Pos0[Skeleton.RThigh]));
+                var align = new Quaternion[Skeleton.Roles];
+                for (int r = 0; r < Skeleton.Roles; r++)
+                {
+                    align[r] = turn;
+                    int next = Skeleton.Next[r];
+                    if (at[r] < 0) continue;
+                    if (next >= 0 && at[next] >= 0)
+                        align[r] = Between(Vector3.Transform(P(next) - P(r), turn), rig.Pos0[next] - rig.Pos0[r]) * turn;
+                    else if (Skeleton.Like[r] >= 0 && at[Skeleton.Like[r]] >= 0) align[r] = align[Skeleton.Like[r]]; // hand as forearm, toe as foot
+                }
+
+                for (int j = 0; j < nj; j++)
+                {
+                    int p = m.Parents[j], r = role[j];
+                    var ip = p >= 0 ? Quaternion.Conjugate(t._bind[p]) : Quaternion.Identity;
+                    t._bindLocal[j] = ip * t._bind[j];
+                    t._local[j] = p >= 0 ? Vector3.Transform(t._bindPos[j] - t._bindPos[p], ip) : t._bindPos[j];
+                    // object space rotation = donor now * pre
+                    if (r >= 0) t._pre[j] = Quaternion.Conjugate(rig.Rot0[r]) * align[r] * yaw * t._bind[j];
+                }
+
+                float Leg(Func<int, Vector3> q) => (q(Skeleton.LThigh) - q(Skeleton.LCalf)).Length() + (q(Skeleton.LCalf) - q(Skeleton.LFoot)).Length();
+                float ratio = s * Leg(P) / Leg(r => rig.Pos0[r]);
+                t._hip = ratio / s;
+                t._pelvis = at[Skeleton.Pelvis];
+                Plugin.Note($"sync moves: {inst.Spec.Name} on {inst.Donor.name}: scale {s:0.000}, leg ratio {ratio:0.00}, first turned by {2f * Math.Acos(Math.Min(1f, Math.Abs(turn.W))) * 57.3f:0} degrees");
+                return t;
+            }
+
+            public void Write(DonorRig rig, float[] d, int at)
+            {
+                for (int j = 0; j < Joints; j++)
+                {
+                    int p = _parents[j], r = _role[j];
+                    _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * rig.Rot[r] * _pre[j]) : p >= 0 ? _rot[p] * _bindLocal[j] : _bind[j];
+                    _pos[j] = p >= 0 ? _pos[p] + Vector3.Transform(_local[j], _rot[p]) : _local[j];
+                }
+
+                var shift = Vector3.Transform(rig.Hip * _hip, _invYaw) - _pos[_pelvis];
+                for (int j = 0; j < Joints; j++)
+                {
+                    int p = _parents[j], o = at + j * 10;
+                    var q = p >= 0 ? Quaternion.Conjugate(_rot[p]) * _rot[j] : _rot[j];
+                    var v = p >= 0 ? _local[j] : _local[j] + shift;
+                    d[o] = v.X; d[o + 1] = v.Y; d[o + 2] = v.Z;
+                    d[o + 3] = q.X; d[o + 4] = q.Y; d[o + 5] = q.Z; d[o + 6] = q.W;
+                    d[o + 7] = _rest[j * 10 + 7]; d[o + 8] = _rest[j * 10 + 8]; d[o + 9] = _rest[j * 10 + 9];
+                }
+            }
+
+            /// <summary>Joint place and rotation in model space from its bind pose matrix (the inverse of a rigid one).</summary>
+            static bool Bind(UnityEngine.Matrix4x4 m, out Quaternion q, out Vector3 p)
+            {
+                // the rows of the matrix are the columns of its inverse; System.Numerics wants the basis vectors as rows
+                var x = new Vector3(m.m00, m.m01, m.m02);
+                var y = new Vector3(m.m10, m.m11, m.m12);
+                var z = new Vector3(m.m20, m.m21, m.m22);
+                q = Quaternion.Identity;
+                p = default;
+                if (Math.Abs(x.Length() - 1f) > 0.02f || Math.Abs(y.Length() - 1f) > 0.02f || Math.Abs(z.Length() - 1f) > 0.02f) return false;
+                if (Vector3.Dot(Vector3.Cross(x, y), z) < 0f) return false;
+                q = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(new System.Numerics.Matrix4x4(x.X, x.Y, x.Z, 0f, y.X, y.Y, y.Z, 0f, z.X, z.Y, z.Z, 0f, 0f, 0f, 0f, 1f)));
+                p = -(x * m.m03 + y * m.m13 + z * m.m23);
+                return true;
+            }
+
+            static Quaternion Between(Vector3 a, Vector3 b)
+            {
+                a = Vector3.Normalize(a);
+                b = Vector3.Normalize(b);
+                float c = Vector3.Dot(a, b);
+                if (c < -0.9999f) return Quaternion.CreateFromAxisAngle(Vector3.Normalize(Vector3.Cross(a, Math.Abs(a.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX)), (float)Math.PI);
+                var v = Vector3.Cross(a, b);
+                return Quaternion.Normalize(new Quaternion(v.X, v.Y, v.Z, 1f + c));
+            }
+        }
+    }
+
+    /// <summary>Which joint of a pack model is which body part, for the skeleton families the models come from.</summary>
+    internal static class Skeleton
+    {
+        internal const int Pelvis = 0, Neck = 4, Head = 5, LThigh = 10, LCalf = 11, LFoot = 12, LHand = 9, RHand = 17, RThigh = 18, RFoot = 20, Roles = 22;
+
+        /// <summary>Donor bones by role: pelvis, spine 1-3, neck, head, then left and right clavicle, upper arm, forearm, hand, thigh, calf, foot, toe.</summary>
+        internal static readonly string[] Donor =
+        {
+            "Hip_JNT", "spline01_JNT", "spline02_JNT", "spline03_JNT", "neck_JNT", "head_JNT",
+            "L_shoulder_JNT", "L_arm_JNT", "L_elbow_JNT", "L_hand_JNT", "L_leg_JNT", "L_knee_JNT", "L_ankle_JNT", "L_toe_JNT",
+            "R_shoulder_JNT", "R_arm_JNT", "R_elbow_JNT", "R_hand_JNT", "R_leg_JNT", "R_knee_JNT", "R_ankle_JNT", "R_toe_JNT",
+        };
+
+        /// <summary>The bone a limb bone points to; -1 = no direction of its own (trunk, hand, toe).</summary>
+        internal static readonly int[] Next = { -1, -1, -1, -1, -1, -1, 7, 8, 9, -1, 11, 12, 13, -1, 15, 16, 17, -1, 19, 20, 21, -1 };
+        internal static readonly int[] Like = { -1, -1, -1, -1, -1, -1, -1, -1, -1, 8, -1, -1, -1, 12, -1, -1, -1, 16, -1, -1, -1, 20 };
+
+        static readonly string[][] Families =
+        {
+            // 3ds Max Biped (Ultimate Apocalypse)
+            Sides("bip01 pelvis,bip01 spine,bip01 spine1,bip01 spine2,bip01 neck,bip01 head",
+                "bip01 # clavicle,bip01 # upperarm,bip01 # forearm,bip01 # hand,bip01 # thigh,bip01 # calf,bip01 # foot,bip01 # toe0", "l", "r"),
+            // Dawn of War III Eldar
+            Sides("root_m,spine1_m,,chest_m,neck_m,head_m", "scapula_#,shoulder_#,elbow_#,wrist_#,hip_#,knee_#,ankle_#,toes_#", "l", "r"),
+            // the Guardian stand-in
+            Sides("spine1_lorespelvis,spine1_loresspine1,spine1_loresspine2,spine1_loresspine3,head1_neck,head1_head",
+                "#arm1_hiresclavical,#arm1_hiresupperarm,#arm1_hireslowerarm,#arm1_hireshand,#leg1_loresupperleg,#leg1_loreslowerleg,#leg1_loresfoot,#leg1_lorestoe", "left", "right"),
+        };
+
+        static string[] Sides(string trunk, string limbs, string l, string r) =>
+            (trunk + "," + limbs.Replace("#", l) + "," + limbs.Replace("#", r)).Split(',');
+
+        static readonly Dictionary<TyrModel, int[]> Known = new Dictionary<TyrModel, int[]>();
+
+        /// <summary>Role per joint (-1 = follows its parent), null when the model is no humanoid of a known family.</summary>
+        internal static int[] For(TyrModel m)
+        {
+            if (m == null) return null;
+            if (Known.TryGetValue(m, out var role)) return role;
+            foreach (var f in Families)
+            {
+                var got = new int[m.JointCount];
+                var have = new bool[Roles];
+                for (int j = 0; j < got.Length; j++)
+                {
+                    got[j] = Array.FindIndex(f, n => n.Length > 0 && n.Equals(m.JointNames[j], StringComparison.OrdinalIgnoreCase));
+                    if (got[j] >= 0) have[got[j]] = true;
+                }
+
+                // hips, thighs, calves, feet, upper arms and forearms it must have; a missing neck, clavicle or toe is bridged
+                bool ok = true;
+                foreach (var r in new[] { 0, 7, 8, 10, 11, 12, 15, 16, 18, 19, 20 }) ok &= have[r];
+                if (!ok) continue;
+                role = got;
+                break;
+            }
+
+            Known[m] = role;
+            return role;
+        }
+    }
+}

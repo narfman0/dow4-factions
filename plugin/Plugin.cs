@@ -42,6 +42,9 @@ namespace DoW4Factions
             var enabled = Config.Bind("General", "Enabled", true, "Load faction packs.").Value;
             DonorEffects.On = Config.Bind("General", "HideDonorEffects", true, "Take the donor's status-effect visuals that are drawn from its hidden mesh (Waaagh! fire and the like) off units that have a pack model.").Value;
             Combat.On = Config.Bind("General", "AttackAnimations", true, "Commanders, vehicles and buildings with a pack model play their attack clips and turn their guns to the target (read from the simulation; they have no animation state of their own). false = they stand in their idle clip while they fight, as before 0.3.0.").Value;
+            SyncMoves.On = Config.Bind("General", "SyncMoves", true, "Paired melee moves and sync kills are shown on pack models: the donor's move is turned onto the model's own skeleton. false = they run or stand while the game plays the move.").Value;
+            foreach (var k in Split(Config.Bind("Test", "SyncMovesPacks", "eld,dke", "Test: packs that show paired melee moves (docs/sync-kills.md).").Value)) SyncMoves.PackIds.Add(k);
+            SyncFilm.Max = Config.Bind("Test", "SyncFilm", 0, "Test: films of killing and dying moves of pack units (debug/film_*.jpg), this many.").Value;
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
             var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
             Hive.Trace = Config.Bind("Test", "HiveTrace", false, "Test: log every twin copy (native crash hunting).").Value;
@@ -220,6 +223,7 @@ namespace DoW4Factions
                 else Note("painter: not every hook is in place, so the packs are not offered there");
             }
 
+            if (SyncMoves.On) Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), postfix: nameof(SyncMoves.Frame));
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
             Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));
@@ -319,7 +323,7 @@ namespace DoW4Factions
                     Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count}, dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
                                 $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} phases {Ai.PhasesSwapped} plots {Ai.PlotsMapped} whitelist {Whitelists.Added} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
-                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}");
+                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}, {SyncMoves.Status()}");
                     _ms = 0;
                     _lastTicks = _ticks;
                     // census: which pack models have been drawn so far, and the voice counters (every minute)

@@ -9,7 +9,7 @@ using Debug = UnityEngine.Debug;
 
 namespace DoW4Factions
 {
-    internal enum Anim { Idle, Move, Melee, Fire, Die }
+    internal enum Anim { Idle, Move, Melee, Fire, Die, Sync }
 
     /// <summary>A Tyranid model drawn over one unit model (the donor keeps running the game, hidden).</summary>
     internal sealed class Instance
@@ -63,6 +63,12 @@ namespace DoW4Factions
         public Aim Aim;
         /// <summary>No VisualPuppetController: its attacks are read from the simulation (Combat).</summary>
         public bool Watched;
+        /// <summary>The paired melee move being shown (SyncMoves), null otherwise.</summary>
+        public SyncMoves.BakedClip Sync;
+        /// <summary>The donor's avatar id for SyncMoves; 0 = not asked yet, -1 = none.</summary>
+        public int DonorAvatar;
+        /// <summary>Ghost of a model that died in such a move.</summary>
+        public SyncPlay Death;
     }
 
     /// <summary>
@@ -91,6 +97,7 @@ namespace DoW4Factions
 
         public static int Count => Instances.Count;
         internal static IEnumerable<Instance> All => Instances.Values;
+        internal static Instance Of(IntPtr donor) => Instances.TryGetValue(donor, out var i) ? i : null;
         internal static readonly List<GameObject> Pending = new List<GameObject>();
         static readonly List<GameObject> PendingNow = new List<GameObject>();
         internal static int Hooked, ScanFound;
@@ -390,6 +397,7 @@ namespace DoW4Factions
             HideCorpses();
             long t4 = Stopwatch.GetTimestamp();
             Photo();
+            SyncFilm.Tick(dt);
             Prof[0] += t1 - t0;
             Prof[1] += t2 - t1;
             Prof[2] += t3 - t2;
@@ -830,19 +838,33 @@ namespace DoW4Factions
             Instances.Remove(ptr);
             if (inst.Watched) Combat.Forget(inst.Entity);
             RestoreDonor(inst);
-            bool died = mayDie && inst.Holder != null && inst.Shown && !EntityAlive(inst);
-            if (died && inst.Spec.Die.Length > 0 && Ghosts.Count < 300)
+            var death = mayDie ? SyncMoves.TakeDeath(inst, EntityAlive(inst)) : null;
+            if (!mayDie) SyncMoves.Forget(inst);
+            bool died = mayDie && inst.Holder != null && inst.Shown && (death != null || !EntityAlive(inst));
+            if (died && (inst.Spec.Die.Length > 0 || death != null) && Ghosts.Count < 300)
             {
                 try
                 {
                     inst.Holder.transform.SetParent(null, true);
                     inst.Ghost = true;
                     inst.GhostT = 0f;
-                    Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
-                    inst.BlendT = 0f;
                     inst.State = Anim.Die;
-                    inst.Clip = Pick(inst, Anim.Die);
-                    inst.T = 0f;
+                    if (death != null)
+                    {
+                        // it dies in a paired move: that move goes on, on the game's corpse object
+                        inst.Death = death;
+                        inst.Sync = death.Baked;
+                        inst.T = death.T;
+                        inst.BlendT = Blend;
+                    }
+                    else
+                    {
+                        Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
+                        inst.BlendT = 0f;
+                        inst.Clip = Pick(inst, Anim.Die);
+                        inst.T = 0f;
+                    }
+
                     if (!inst.Holder.activeSelf) inst.Holder.SetActive(true);
                     Ghosts.Add(inst);
                     RecentDeaths.Add(inst.Holder.transform.position);
@@ -883,6 +905,7 @@ namespace DoW4Factions
             foreach (var b in Blanks.Values) RestoreDonor(b);
             Blanks.Clear();
             Combat.Clear();
+            SyncMoves.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
         }
@@ -897,12 +920,22 @@ namespace DoW4Factions
                 {
                     if (g.Holder == null || g.GhostT > 14f)
                     {
+                        if (g.Death != null) SyncMoves.EndDeath(g.Death);
                         if (g.Holder != null) UnityEngine.Object.Destroy(g.Holder);
                         Ghosts.RemoveAt(i);
                         continue;
                     }
 
-                    if (g.Clip != null)
+                    if (g.Death != null)
+                    {
+                        SyncMoves.FollowCorpse(g, g.Death);
+                        g.T = Math.Min(g.T + dt * g.Death.Rate, g.Sync.Clip.Length);
+                        g.Sync.Need(g.T);
+                        Sample(g, g.Sync.Clip, g.T);
+                        Apply(g, dt);
+                        if (g.GhostT > 5f && !g.Death.Fresh) SyncMoves.EndDeath(g.Death);
+                    }
+                    else if (g.Clip != null)
                     {
                         g.T += dt;
                         Sample(g, g.Clip, Math.Min(g.T, g.Clip.Length));
@@ -1165,7 +1198,15 @@ namespace DoW4Factions
             long d0 = Stopwatch.GetTimestamp();
             var a = Decide(inst, dt);
             Prof[5] += Stopwatch.GetTimestamp() - d0;
-            if (!vis) return;
+            // a paired melee move of the Combat Director goes over everything else
+            var sync = SyncMoves.For(inst, out var play);
+            if (sync != null) a = Anim.Sync;
+            if (!vis)
+            {
+                inst.Sync = sync;
+                return;
+            }
+
             if (_now >= inst.NextScan)
             {
                 inst.NextScan = _now + 0.5f;
@@ -1186,8 +1227,16 @@ namespace DoW4Factions
                 Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
                 inst.BlendT = inst.State < 0 ? Blend : 0f;
                 inst.State = a;
-                inst.Clip = Pick(inst, a);
+                if (sync == null) inst.Clip = Pick(inst, a);
                 inst.T = 0f;
+            }
+
+            // between two such moves the game cuts, their poses meet
+            inst.Sync = sync;
+            if (sync != null)
+            {
+                inst.Clip = sync.Clip;
+                inst.T = play.T;
             }
 
             var clip = inst.Clip;
@@ -1211,8 +1260,8 @@ namespace DoW4Factions
                 rate = inst.Speed > 0.3f ? Mathf.Clamp(inst.Speed / inst.Spec.MoveSpeed, 0.6f, 2.2f) : 1f;
             }
 
-            inst.T += dt * rate;
-            if (clip.Length > 0 && inst.T > clip.Length)
+            if (sync == null) inst.T += dt * rate;
+            if (sync == null && clip.Length > 0 && inst.T > clip.Length)
             {
                 if (a == Anim.Idle || a == Anim.Melee)
                 {
@@ -1244,11 +1293,12 @@ namespace DoW4Factions
             if (every > 1 && (inst.Skip % every) != 0) return;
             float step = inst.Acc;
             inst.Acc = 0f;
+            if (sync != null) sync.Need(inst.T);
             long s0 = Stopwatch.GetTimestamp();
             Sample(inst, clip, a == Anim.Die ? Math.Min(inst.T, clip.Length) : inst.T);
             long s1 = Stopwatch.GetTimestamp();
             Apply(inst, step);
-            if (inst.Aim != null && inst.BuildStart < 0f) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);
+            if (inst.Aim != null && inst.BuildStart < 0f && sync == null) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);
             Prof[6] += s1 - s0;
             Prof[7] += Stopwatch.GetTimestamp() - s1;
         }
@@ -1745,7 +1795,7 @@ namespace DoW4Factions
         /// Never a copy of the game camera's component: that brought motion blur into the pictures.
         /// Fields are written directly (no property or method of the component is called).
         /// </summary>
-        static void SharpPhotoCamera(GameObject camGo)
+        internal static void SharpPhotoCamera(GameObject camGo)
         {
             try
             {
