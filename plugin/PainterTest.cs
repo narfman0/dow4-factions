@@ -18,8 +18,21 @@ namespace DoW4Factions
         static float _at;
         static int _shots;
 
-        // The test copy has two of the game's biomes and lacks the one with the painter's scenes "AP_Common" (the places the
-        // models stand on) and "AP_Highland_master" (the default backdrop): stand-ins, only in this test.
+        // A test copy without all of the game's biomes lacks the painter's scenes "AP_Common" (the places the models stand on)
+        // and "AP_Highland_master" (the default backdrop): stand-ins then, only in this test. StageStandIn = true forces them.
+        internal static bool Forced;
+        internal static bool StandIn
+        {
+            get
+            {
+                if (Forced) return true;
+                var biomes = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "biomes"));
+                foreach (var b in new[] { "Highlands" })
+                    if (!Directory.Exists(Path.Combine(biomes, b))) return true;
+                return false;
+            }
+        }
+
         static float _prepared = -1f;
         const string Backdrop = "AP_HiveCity_master";
 
@@ -184,6 +197,110 @@ namespace DoW4Factions
             }
         }
 
+        // Painter = full: every model of every pack (and the first ones of the stock donors, to compare with), a picture and
+        // the part of the screen it takes up: the box of its renderers through the painter's camera, 0-1 across and up.
+        static int _fi, _phase, _k;
+        static readonly KingArt.BattleLib.Config.Faction[] Stock =
+        {
+            KingArt.BattleLib.Config.Faction.SpaceMarine, KingArt.BattleLib.Config.Faction.Ork, KingArt.BattleLib.Config.Faction.AdeptusMechanicus
+        };
+
+        static string Box()
+        {
+            var cam = Camera.main;
+            if (cam == null) return "no camera";
+            if (Preview.Body != null)
+                return !Preview.Measure(out var h, out var w, out var d, out var s) ? "not measured"
+                    : System.FormattableString.Invariant($"across {s.x:0.00} {s.y:0.00} up {s.z:0.00} {s.w:0.00} size {w:0.0} {h:0.0} {d:0.0} m away {(cam.transform.position - Preview.Body.transform.position).magnitude:0.0}");
+            var list = new System.Collections.Generic.List<Renderer>();
+            {
+                var m = Painter.Vm.ArmyPainterSceneManager?.Model;
+                if (m == null) return "no model";
+                foreach (var r in m.transform.GetComponentsInChildren<Renderer>(false))
+                    if (r.enabled && !r.forceRenderingOff && (r.TryCast<SkinnedMeshRenderer>() != null || r.TryCast<MeshRenderer>() != null)) list.Add(r);
+            }
+
+            if (list.Count == 0) return "no renderer";
+            var b = list[0].bounds;
+            foreach (var r in list) b.Encapsulate(r.bounds);
+            float x0 = 9f, x1 = -9f, y0 = 9f, y1 = -9f;
+            for (int i = 0; i < 8; i++)
+            {
+                var c = cam.WorldToViewportPoint(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z));
+                x0 = Math.Min(x0, c.x); x1 = Math.Max(x1, c.x); y0 = Math.Min(y0, c.y); y1 = Math.Max(y1, c.y);
+            }
+
+            return System.FormattableString.Invariant($"across {x0:0.00} {x1:0.00} up {y0:0.00} {y1:0.00} size {b.size.x:0.0} {b.size.y:0.0} {b.size.z:0.0} m away {(cam.transform.position - b.center).magnitude:0.0}");
+        }
+
+        static void Full()
+        {
+            var vm = Painter.Vm;
+            // Painter = full:sob,tau - only those (one run of the test copy lasts 15 minutes at most)
+            var only = PackId.Length > 5 ? "," + PackId.Substring(5) + "," : "";
+            while (only.Length > 0 && _phase == 0 && _fi < Stock.Length + Packs.All.Count &&
+                   (_fi < Stock.Length || !only.Contains("," + Packs.All[_fi - Stock.Length].Id + ","))) _fi++;
+            if (_fi >= Stock.Length + Packs.All.Count)
+            {
+                Plugin.Note("painter test: done");
+                _step = -1;
+                File.WriteAllText(Path.Combine(BepInEx.Paths.BepInExRootPath, "autoplay", "cmd", "painter_done.txt"), "quit");
+                return;
+            }
+
+            bool stock = _fi < Stock.Length;
+            var f = stock ? Stock[_fi] : Packs.All[_fi - Stock.Length].Enum;
+            var id = stock ? f.ToString() : Packs.All[_fi - Stock.Length].Id;
+            switch (_phase)
+            {
+                case 0:
+                    var list = Assets.Code.UI.com.kingart.dow.ui.ViewModels.ArmyPainterViewModel._armyPainterFactions._baseList;
+                    int at = -1;
+                    for (int k = 0; k < list.Count; k++)
+                        if (list[k] == f) at = k;
+                    if (at < 0)
+                    {
+                        Plugin.Note($"painter test: {id} is NOT listed");
+                        _fi++;
+                        return;
+                    }
+
+                    vm.SelectedFaction = vm.AvailableFactions[at];
+                    _k = 0;
+                    _phase = 1;
+                    Next(9);
+                    break;
+                case 1:
+                case 3:
+                    int all = vm._currentConfigDataDictionary.Count;
+                    if (_k == 0) Plugin.Note($"painter test: {id}: {all} {(_phase == 1 ? "units" : "structures")}");
+                    Plugin.Note($"painter test: view {id} {(_phase == 1 ? "unit" : "structure")} {_k} \"{vm.SelectedModel}\" [{Preview.Now}] {Box()}");
+                    Shot($"{id}_{(_phase == 1 ? "u" : "s")}{_k:00}");
+                    _k++;
+                    if (_k >= (stock ? Math.Min(8, all) : all)) _phase++;
+                    Next(0.4f);
+                    if (_phase == 1 || _phase == 3) _turn = true;
+                    break;
+                case 2:
+                case 4:
+                    vm.OnSwitchUnitType();
+                    _k = 0;
+                    if (_phase == 4)
+                    {
+                        _fi++;
+                        _phase = 0;
+                        Next(3);
+                        break;
+                    }
+
+                    _phase = 3;
+                    Next(9);
+                    break;
+            }
+        }
+
+        static bool _turn;
+
         /// <summary>One action or one picture per call; pictures come a few seconds after the action before them.</summary>
         static void Walk(Pack p, int n)
         {
@@ -248,7 +365,7 @@ namespace DoW4Factions
             if (now < _at) return;
             try
             {
-                bool all = PackId == "all";
+                bool full = PackId.StartsWith("full", StringComparison.Ordinal), all = full || PackId == "all";
                 var p = all ? (Packs.All.Count > 0 ? Packs.All[0] : null) : Packs.ById(PackId);
                 var ui = ServiceLocator.GetService<KingArt.Ui.Public.Services.IUiStateMachine>();
                 if (p == null || ui == null) return;
@@ -261,7 +378,7 @@ namespace DoW4Factions
                         break;
                     case 1:
                         // the game loads the painter's scene some time after the title screen; a player is never faster
-                        if ((_prepared < 0f || now < _prepared + 20f) && now < 150f) return;
+                        if (StandIn ? (_prepared < 0f || now < _prepared + 20f) && now < 150f : now < 60f) return;
                         Plugin.Note("painter test: " + ui.CurrentStateId + " -> ArmyPainter");
                         ui.NavigateToState("ArmyPainter", true, false, false, false,
                             (Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<KingArt.Ui.Public.States.IStatePayload>)null);
@@ -296,7 +413,17 @@ namespace DoW4Factions
                         Next(12);
                         break;
                     default:
-                        if (all) Round(_step - 4);
+                        if (full)
+                        {
+                            if (_turn)
+                            {
+                                _turn = false;
+                                Painter.Vm.NextUnit();
+                                Next(1.8f);
+                            }
+                            else Full();
+                        }
+                        else if (all) Round(_step - 4);
                         else Walk(p, _step - 4);
                         break;
                 }
