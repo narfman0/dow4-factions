@@ -3,7 +3,8 @@
 
     package_pack.py [--art] [--dll FILE] [pack repo ...]
 
-Default repos: every sibling pack but the Tyranids, which have a plugin and a download of their own. A zip unpacks into
+Default repos: every sibling pack but the Tyranids, which have a plugin and a download of their own (name the repo to
+pack them for this plugin; that zip and their own plugin must not be installed together). A zip unpacks into
 the game folder (next to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin and that one pack.
 Several can be unpacked over each other: the plugin in them is the same file and each pack has its own folder.
 
@@ -63,6 +64,8 @@ def main():
                     for n in names:
                         p = os.path.join(folder, n)
                         files[inside + kind + "/" + os.path.relpath(p, base).replace(os.sep, "/")] = p
+            for p in glob.glob(os.path.join(repo, "out", "hud", pack["id"], "*.png")):  # only some packs have their own
+                files[inside + "hud/" + os.path.basename(p)] = p
         else:
             bad = [n for n in files if not n.endswith(CODE)]
             if bad:

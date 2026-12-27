@@ -371,7 +371,7 @@ A pack army is drawn in its race's own colours, never in the paint of the factio
 scheme of `pack/schemes.json` is the look the models were made in and the default; the others (eight per race, nine for
 the Tyranids) come from the source's team colour files.
 
-**In the Army Painter** every pack is a faction of its own, with its schemes as presets and its own models on the stage.
+**In the Army Painter** every pack whose models are installed (see Art) is a faction of its own, with its schemes as presets and its own models on the stage.
 "Create basic user scheme" copies a preset; its three colours (primary, secondary, tertiary) can then be changed and
 saved, and the check mark makes a scheme the army's. Advanced schemes, decals, patterns and sharing codes are for the
 game's own factions only. The choice is kept in this plugin's config, not in the game's profile: the faction numbers of
