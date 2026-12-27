@@ -675,6 +675,9 @@ class Kit:
                             seen.add(g)
                             todo.append(g)
             if any(len(e.link_faces) != 2 for f in part for e in f.edges):
+                if any(len(e.link_faces) > 2 for f in part for e in f.edges):
+                    c = sum((f.calc_center_median() for f in part), Vector()) / len(part)
+                    print(f"NEW WARNING part of {len(part)} faces near {[round(x, 1) for x in c]} has edges shared by more than two faces: not checked for inside out")
                 continue                                        # open part: no inside
             o, vol = part[0].verts[0].co, 0.0
             for f in part:
