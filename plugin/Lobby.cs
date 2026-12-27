@@ -107,6 +107,7 @@ namespace DoW4Factions
                         // test: a donor-faction slot named in the config plays the pack
                         foreach (var p in Packs.All)
                             if (p.TestSlots.Contains(id) && s.ChosenFaction == p.Donor) pack = p;
+                        if (pack == null) pack = MissionPack(__1?.Identifier, id, s.ChosenFaction);
                     }
 
                     var heroes = s.ChosenHeroIdentifiers;
@@ -181,6 +182,28 @@ namespace DoW4Factions
 
             FactionList.Disarm();
             DataDump.Run();
+        }
+
+        /// <summary>
+        /// A scripted mission says which of its slots play a pack: AppDomain data "dow4.mission.packs", a
+        /// Dictionary&lt;string, string&gt; of scenario id -> "slot:pack,slot:pack", set by whatever plugin brings the mission.
+        /// The slot's faction in the scenario must be the pack's donor (the units and rules underneath are the donor's).
+        /// </summary>
+        static Pack MissionPack(string scenario, int slot, Faction faction)
+        {
+            if (scenario == null || !(AppDomain.CurrentDomain.GetData("dow4.mission.packs") is Dictionary<string, string> all)
+                || !all.TryGetValue(scenario, out var pairs)) return null;
+            foreach (var pair in pairs.Split(','))
+            {
+                var a = pair.Split(':');
+                if (a.Length != 2 || !int.TryParse(a[0], out var n) || n != slot) continue;
+                var p = Packs.ById(a[1]);
+                if (p == null) Plugin.Note($"mission {scenario}: slot {slot} wants pack {a[1]}, which is not installed; it stays {faction}");
+                else if (p.Donor != faction) Plugin.Note($"mission {scenario}: slot {slot} is {faction}, pack {p.Id} needs {p.Donor}; it stays {faction}");
+                else return p;
+            }
+
+            return null;
         }
 
         /// <summary>The slot's paint scheme and subfaction choices (a lobby faction the game does not know may leave them unset).</summary>
