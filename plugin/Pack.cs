@@ -33,6 +33,10 @@ namespace DoW4Factions
         /// <summary>The donor subfaction (chapter / clan / dynasty) a slot gets when the lobby left it empty
         /// (pack.json "subfaction"; default: the donor's stock one). Space Marine units need one to spawn.</summary>
         public string Subfaction;
+        /// <summary>schemes.json: the race's own colours; the first is what the models were made in. Mine/Theirs: the
+        /// player's choice for himself and for others who play this pack (null = the first).</summary>
+        public List<Scheme> Schemes = new List<Scheme>();
+        public Scheme Mine, Theirs;
         /// <summary>pack.json "hud": recolour of the donor's in-game HUD for this pack's player (null = donor HUD as it is).</summary>
         public HudSkin Hud;
         /// <summary>pack.json "resource": the pack's own name and income rule for the donor's faction resource
@@ -171,6 +175,15 @@ namespace DoW4Factions
                     p.DonorWord = p.DonorInfix.Trim('_');
                     p.Infix = "_" + p.Id + "_";
                     p.Subfaction = r.TryGetProperty("subfaction", out var sf) ? sf.GetString() : DefaultSubfaction(p.Donor);
+                    try
+                    {
+                        p.Schemes = Paint.Read(d);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note($"pack {p.Id}: schemes.json not used: {e.Message}");
+                    }
+
                     if (r.TryGetProperty("hud", out var hj))
                     {
                         var k = new HudSkin { Root = hj.TryGetProperty("root", out var hr) ? hr.GetString() : HudSkin.DefaultRoot(p.Donor) };

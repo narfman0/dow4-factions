@@ -63,8 +63,8 @@ namespace DoW4Factions
                 if (int.TryParse(k, out var fv)) FactionList.TestForeign.Add(fv);
             Hud.TestForeign = Config.Bind("Test", "HudForeign", false, "Test: plant three images of a made-up other mod under the in-game HUD and log whether the recolour left them alone.").Value;
             Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
-            Paint.On = Config.Bind("Test", "Paint", true, "Pack models that have a .paint file take the army painter colours of their player.").Value;
-            foreach (var kv in Split(Config.Bind("Test", "SlotSchemes", "", "Test: slot:scheme pairs (2:mars): the paint scheme those battle slots get.").Value))
+            Paint.On = Config.Bind("General", "FactionColours", true, "Pack armies are drawn in the colour scheme chosen under [Colours]. false = always the first scheme.").Value;
+            foreach (var kv in Split(Config.Bind("Test", "SlotSchemes", "", "Test: slot:scheme pairs (2:viorla): the colour scheme those battle slots get.").Value))
             {
                 var sc = kv.Split(':');
                 if (sc.Length == 2 && int.TryParse(sc[0], out var ss)) Paint.Force[ss] = sc[1];
@@ -139,6 +139,12 @@ namespace DoW4Factions
             Names.Init();
             Cards.Init();
             Packs.Load(Dir);
+            foreach (var p in Packs.All)
+            {
+                if (p.Schemes.Count == 0) continue;
+                var names = string.Join(", ", p.Schemes.ConvertAll(x => x.Name));
+                Paint.Configure(p, Config.Bind("Colours", p.Id, p.Schemes[0].Name, $"{p.Name}: the army's colours. One of: {names}. A second name after a comma is for other players of this faction (else {p.Schemes[0].Name}).").Value);
+            }
             Note($"packs: {Packs.All.Count}");
             foreach (var (slot, pack) in Pairs(slots))
             {

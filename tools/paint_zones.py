@@ -4,7 +4,7 @@
 
 The .blend is the one tools/remake/kit.py saves after unwrapping, so the picture fits the .glb built from it.
 zones.json: material name -> 0 (primary), 1 (secondary), 2 (tertiary); a material that is not named keeps its colours.
-Red, green and blue of the picture are the three zones, as in the game's own _ArmyPainter pictures.
+Red, green and blue of the picture are the three zones, for tools/pack_paint.py.
 """
 import json
 import sys

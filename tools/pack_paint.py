@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Colour presets for a pack: which part of every model takes which of the three army colours.
+
+    pack_paint.py <pack repo> [--force] [--schemes] [model ...]
+
+1. <repo>/pack/schemes.json: the race's own colour schemes, from the source's team colour files (--schemes: only this).
+   The first is the one the models were converted with (sources.json "teamcolour"), so it is the look they have.
+2. <repo>/out/models/<file>.paint beside every .tyrm: the shares picture. With F the model's colour picture and c0 the
+   first scheme, all as sRGB 0..1, the plugin (plugin/Paint.cs) shows
+
+       F + red * (primary - primary0) + green * (secondary - secondary0) + blue * (trim - trim0)
+
+   so the first scheme is the model as it is, to the bit, and no picture is made for it.
+
+Where the shares come from
+  converted model   the source adds up, per point, a fixed part and a share of each team colour (blender_dow's
+                    ApplyTeamcolor: OVERLAY per colour, then ADD). Two more conversions, with the three colours pure
+                    red/green/blue and with all three black, differ by exactly those shares. tools/surface_glb.py --also
+                    moves them into the model's layout; its light and shade are then put on them.
+  remade building   its Blender materials: pack/paint.json {"buildings": {"hull": 0, "maroon": 1, "white": 2}} says which
+                    are primary, secondary, trim (tools/paint_zones.py paints them in the model's layout).
+
+File: gzip of "PNT2", u32 length, DXT1 picture with its smaller sizes.
+Incremental like the other steps (record: out/paint/<model>.stamp). env: JOBS conversions at a time (default 4; each needs
+its own copy of the Blender user folder, made here), others as in tools/pack_convert.sh and tools/pack_surface.py.
+"""
+import concurrent.futures
+import gzip
+import glob
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from glb2tyrm import dds  # noqa: E402
+from pack_models import accepted, load_jsonc, remade  # noqa: E402
+from pack_surface import rsh_roots  # noqa: E402
+from surface_glb import BLENDER, Glb  # noqa: E402
+
+PAINT_VERSION = "1"
+LUM = np.array([.2126, .7152, .0722], np.float32)
+SCR = os.path.join(os.environ.get("DOW4_SCRATCH", os.path.expanduser("~/.hermes/cache/scratch")), "ua")
+TC_ROOT = os.environ.get("TC_ROOT", os.path.join(SCR, "survey/sga_art/art/team_colours"))
+UA_SRC = os.environ.get("UA_SRC", os.path.join(HERE, "../../dow4-tyranids/src/ua/extracted"))
+SURVEY = os.environ.get("SURVEY", os.path.join(HERE, "../../dow4-tyranids/out/ua-survey"))
+KEYS = ("Primary", "Secondary", "Trim")
+BUILDING_GAIN = .55  # how bright a zone's middle is against its scheme colour (T'au ochre 255,183,94 -> hull 142,101,56)
+
+
+def tc_file(rel):
+    for p in [os.path.join(TC_ROOT, rel)] + sorted(glob.glob(f"{UA_SRC}/*/*/[Dd]ata/art/team_colours/{rel}")):
+        if os.path.exists(p):
+            return os.path.realpath(p)
+    sys.exit("no team colour file " + rel)
+
+
+def tc_read(path):
+    s = open(path, encoding="latin-1", newline="").read()
+    r = {}
+    for k in KEYS:
+        m = re.search(r"\b%s\s*=\s*\{([^}]*)\}" % k, s)
+        v = dict(re.findall(r"([rgb])\s*=\s*([\d.]+)", m.group(1))) if m else {}
+        r[k] = [int(float(v.get(c, 128))) for c in "rgb"]
+    n = re.search(r'force_name\s*=\s*"([^"]*)"', s)
+    return n.group(1).strip() if n else "", r
+
+
+def schemes(repo, src):
+    first = src["teamcolour"]
+    main = tc_file(first)
+    cfg = os.path.join(repo, "pack", "paint.json")
+    cfg = load_jsonc(cfg) if os.path.exists(cfg) else {}
+    out, names = [], cfg.get("names", {})
+    files = [main] + sorted(p for p in glob.glob(os.path.join(os.path.dirname(main), "*.teamcolour")) if os.path.realpath(p) != main)
+    for p in files:
+        i = re.sub(r"[^a-z0-9]+", "", os.path.basename(p)[:-len(".teamcolour")].lower())
+        if i in cfg.get("skip", []):
+            continue
+        name, c = tc_read(p)
+        name = names.get(i) or (name if name and not name.startswith("$") else i.title())
+        out.append({"id": i, "name": name, "primary": c["Primary"], "secondary": c["Secondary"], "trim": c["Trim"]})
+    dst = os.path.join(repo, "pack", "schemes.json")
+    txt = "[\n" + ",\n".join("  " + json.dumps(x, ensure_ascii=False) for x in out) + "\n]\n"
+    if not os.path.exists(dst) or open(dst, encoding="utf-8").read() != txt:
+        open(dst, "w", encoding="utf-8").write(txt)
+    print(f"{len(out)} schemes: " + ", ".join(x["name"] for x in out))
+    return out, cfg
+
+
+def pure_colours(src, dst, on):
+    """The team colour file with the three colours pure red/green/blue, or black."""
+    s = open(src, encoding="latin-1", newline="").read()
+    for i, k in enumerate(KEYS):
+        v = [255 if on and j == i else 0 for j in range(3)]
+        s, n = re.subn(r"(\b%s\s*=\s*\{)[^}]*(\})" % k, lambda m: f"{m[1]}\r\n\t\tb = {v[2]},\r\n\t\tg = {v[1]},\r\n\t\tr = {v[0]},\r\n\t{m[2]}", s)
+        if n != 1:
+            sys.exit(f"{src}: {k} found {n} times")
+    open(dst, "w", encoding="latin-1", newline="").write(s)
+
+
+def picture(glb):
+    """A finished model's colour picture and its glow, 0..1."""
+    g = Glb(glb)
+    m = g.j["materials"][0]
+    f = lambda t, mode: None if t is None else np.asarray(g.picture(t["index"]).convert(mode), np.float32) / 255
+    return f(m["pbrMetallicRoughness"].get("baseColorTexture"), "RGB"), f(m.get("emissiveTexture"), "RGB")
+
+
+def layout(glb):
+    g = Glb(glb)
+    return np.concatenate([g.acc(p["attributes"]["TEXCOORD_0"]) for m in g.j["meshes"] for p in m["primitives"]])
+
+
+def write(path, share):
+    o = io.BytesIO()
+    Image.fromarray(np.clip(np.round(share * 255), 0, 255).astype(np.uint8), "RGB").save(o, "PNG", compress_level=1)
+    b = dds(o.getvalue(), False)
+    if b[:4] != b"DDS ":
+        sys.exit("the picture could not be packed (Pillow 11.2 or newer is needed)")
+    with gzip.open(path + ".tmp", "wb", 6) as f:
+        f.write(b"PNT2" + struct.pack("<I", len(b)) + b)
+    os.replace(path + ".tmp", path)
+
+
+def run(cmd, log, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    open(log, "a").write(r.stdout + r.stderr)
+    return r
+
+
+def converted(repo, name, jobs, tc, tmp, bres, first):
+    """Shares of a converted model."""
+    row = jobs.get(name)
+    if not row:
+        raise RuntimeError("not in pack/art.tsv")
+    whm, opts = row[1], (row[3] if len(row) > 3 else "").split()
+    args, it = [], iter(opts)
+    for o in it:
+        if o == "--job":
+            p = next(it)
+            args += ["--job", p if p.startswith("/") else os.path.join(repo, "pack", p)]
+        elif o == "--xref-auto":
+            q = subprocess.run([sys.executable, os.path.join(HERE, "xref_spec.py"), SURVEY, "art/ebps/" + whm.split("/art/ebps/")[1]], capture_output=True, text=True)
+            if q.returncode == 0 and q.stdout.strip():
+                args += ["--xref", q.stdout.strip()]
+        else:
+            args.append(o)
+    log = os.path.join(tmp, "log.txt")
+    glbs = []
+    for on in (True, False):
+        t, g = os.path.join(tmp, f"{int(on)}.teamcolour"), os.path.join(tmp, f"{int(on)}.glb")
+        pure_colours(tc, t, on)
+        r = run([os.path.join(HERE, "convert_whm.sh"), whm, g, t] + args, log, env=dict(os.environ, BRES=bres))
+        if "UA_CONVERT_OK" not in r.stdout + r.stderr or not os.path.exists(g):
+            raise RuntimeError("conversion failed, see " + log)
+        glbs.append(g)
+    base = os.path.join(repo, "out", "glb", name + ".glb")
+    done = os.path.join(repo, "out", "surface", name + ".glb")
+    opts = json.loads(open(done[:-4] + ".stamp").read().split("\n")[0])["opts"]
+    flags = []
+    for k, v in opts.items():
+        flags += ["--" + k] if v is True else [] if v is False else ["--" + k, str(v)]
+    for r_ in rsh_roots():
+        flags += ["--rsh", r_]
+    keep, again = os.path.join(tmp, "pics"), os.path.join(tmp, "again.glb")
+    r = run([sys.executable, os.path.join(HERE, "surface_glb.py"), base, again, "--keep", keep, "--also", glbs[0], "--also", glbs[1]] + flags, log)
+    if r.returncode:
+        raise RuntimeError("surface step failed, see " + log)
+    a, b = layout(done), layout(again)
+    if a.shape != b.shape or np.abs(a - b).max() > 1e-4:
+        raise RuntimeError("the layout is not the finished model's")
+    F, glow = picture(done)
+    P = np.asarray(Image.open(os.path.join(keep, "also_0.png")).convert("RGB"), np.float32) / 255
+    O = np.asarray(Image.open(os.path.join(keep, "also_1.png")).convert("RGB"), np.float32) / 255
+    k = np.clip(P - O, 0, 1)
+    k[k < .012] = 0
+    was = np.clip(O + k @ first, 0, 1)  # the picture before the surface step, first scheme
+    gain = np.clip((F @ LUM) / np.maximum(was @ LUM, .1), 0, 1.1)
+    return F, k * gain[..., None], glow
+
+
+def building(repo, name, glb, cfg, tmp):
+    """Shares of a remade building."""
+    zones = os.path.join(tmp, "zones.json")
+    json.dump(cfg["buildings"], open(zones, "w"))
+    F, glow = picture(glb)
+    png, log = os.path.join(tmp, "zones.png"), os.path.join(tmp, "log.txt")
+    blend = os.path.join(os.path.dirname(glb), name + ".blend")
+    run([BLENDER, "-b", "--factory-startup", blend, "--python", os.path.join(HERE, "paint_zones.py"), "--", png, str(F.shape[0]), zones], log,
+        env={"HOME": os.environ["HOME"], "PATH": "/usr/bin:/bin"})
+    if not os.path.exists(png):
+        raise RuntimeError("zones not painted, see " + log)
+    z = np.asarray(Image.open(png).convert("RGB"), np.float32) / 255
+    L, share = F @ LUM, np.zeros_like(z)
+    for i in range(3):
+        on = z[..., i] > .9
+        if on.any():
+            share[..., i] = z[..., i] * np.clip(BUILDING_GAIN * L / max(float(np.median(L[on])), .02), 0, 1)
+    return F, share, glow
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not args:
+        sys.exit(__doc__)
+    force = "--force" in sys.argv or os.environ.get("FORCE") == "1"
+    repo, only = os.path.abspath(os.path.expanduser(args[0])), set(args[1:])
+    src = load_jsonc(os.path.join(repo, "pack", "sources.json"))
+    table, cfg = schemes(repo, src)
+    if "--schemes" in sys.argv:
+        return
+    first = np.array([table[0][k] for k in ("primary", "secondary", "trim")], np.float32) / 255
+    models = load_jsonc(os.path.join(repo, "pack", "mapping.json")).get("models", {})
+    rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(repo, "pack", "art.tsv")) if l.strip()]
+    jobs, new, tc = {r[0]: r for r in rows}, accepted(repo), tc_file(src["teamcolour"])
+    out = os.path.join(repo, "out", "paint")
+    os.makedirs(out, exist_ok=True)
+    todo, fresh, bad = [], 0, []
+    for name, spec in models.items():
+        if only and name not in only:
+            continue
+        s, glb = spec.get("source", name), None
+        if name in new:
+            glb, _ = remade(repo, name)
+        look = glb or os.path.join(repo, "out", "surface", s + ".glb")
+        dst = os.path.join(repo, "out", "models", spec.get("file", name + ".tyrm"))[:-5] + ".paint"
+        if not os.path.exists(look):
+            bad.append((name, "no finished model"))
+            continue
+        st = os.stat(look)
+        own = json.dumps(cfg.get("buildings")) if glb else hashlib.sha1("\t".join(jobs.get(s, [])).encode()).hexdigest()
+        want = json.dumps({"paint": PAINT_VERSION, "glb": [st.st_size, st.st_mtime_ns], "job": own, "first": first.tolist()}, sort_keys=True)
+        stamp = os.path.join(out, name + ".stamp")
+        if not force and os.path.exists(dst) and os.path.exists(stamp) and open(stamp).read() == want:
+            fresh += 1
+            continue
+        todo.append((name, s, glb, dst, stamp, want))
+    n = max(1, int(os.environ.get("JOBS", "4")))
+    work = os.path.join(out, "work")
+    spare = [os.path.join(work, f"bres{i}") for i in range(n)]
+
+    def one(job):
+        name, s, glb, dst, stamp, want = job
+        tmp = os.path.join(work, name)
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp)
+        try:
+            if glb:
+                if not cfg.get("buildings"):
+                    raise RuntimeError('pack/paint.json has no "buildings"')
+                F, share, glow = building(repo, name, glb, cfg, tmp)
+            else:
+                b = spare.pop()
+                try:
+                    if not os.path.exists(b):
+                        shutil.copytree(os.path.join(SCR, "bres"), b, symlinks=True)
+                    F, share, glow = converted(repo, s, jobs, tc, tmp, b, first)
+                finally:
+                    spare.append(b)
+            if glow is not None:  # what shines by itself keeps its colour
+                g = np.asarray(Image.fromarray((glow.max(-1) * 255).astype(np.uint8)).resize(share.shape[1::-1]), np.float32) / 255
+                share = share * np.clip(1 - g * 4, 0, 1)[..., None]
+            write(dst, share)
+            open(stamp, "w").write(want)
+            sheet(os.path.join(out, name + ".jpg"), F, share, table)
+            shutil.rmtree(tmp, ignore_errors=True)
+            return name, "ok   %s: painted %s, %.1f MB" % (name, " ".join(f"{int((share[..., i] > .1).mean() * 100)}%" for i in range(3)), os.path.getsize(dst) / 1e6), None
+        except Exception as e:  # noqa: BLE001 one model must not end the run
+            return name, None, str(e)
+
+    with concurrent.futures.ThreadPoolExecutor(n) as ex:
+        for name, line, err in ex.map(one, todo):
+            print(line or f"FAILED {name}: {err}", flush=True)
+            if err:
+                bad.append((name, err))
+    print(f"painted {len(todo) - sum(1 for n_, _ in bad if any(n_ == t[0] for t in todo))}, up to date {fresh}, failed {len(bad)}")
+    sys.exit(1 if bad else 0)
+
+
+def recolour(F, share, table, k):
+    c = np.array([[t[x] for x in ("primary", "secondary", "trim")] for t in (table[0], table[k])], np.float32) / 255
+    return np.clip(knee(F + share @ (c[1] - c[0]), F), 0, 1)
+
+
+def knee(v, F):
+    """The light end pulled in like tools/surface_glb.py does, where a scheme goes beyond what the model had."""
+    top, was = v.max(-1, keepdims=True), F.max(-1, keepdims=True)
+    lim = np.maximum(.62, was)
+    return np.where(top > lim, v * (lim + (1 - lim) * .5 * (1 - np.exp(-(top - lim) / ((1 - lim) * .5 + 1e-3)))) / np.maximum(top, 1e-3), v)
+
+
+def sheet(path, F, share, table):
+    small = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).resize((384, 384), Image.BOX), np.float32) / 255
+    f, s = small(F), small(share)
+    im = [f, s] + [recolour(f, s, table, k) for k in range(1, min(len(table), 8))]
+    Image.fromarray((np.concatenate(im, 1) * 255).astype(np.uint8)).save(path, quality=88)
+
+
+if __name__ == "__main__":
+    main()

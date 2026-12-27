@@ -39,8 +39,9 @@ namespace DoW4Factions
 
         public Mesh Mesh;
         public Material[] Materials;
-        /// <summary>The pictures for army painter colours beside the .tyrm (Paint.cs), null when there are none.</summary>
+        /// <summary>The army colour shares beside the .tyrm (Paint.cs), null when there are none.</summary>
         public string PaintFile;
+        public string FilePath;
         Texture2D[] _texes;
         bool _unitShader, _noUnitShader;
         public int JointCount => JointNames.Length;
@@ -61,7 +62,7 @@ namespace DoW4Factions
             if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "TYRM") throw new InvalidDataException("not a tyrm file");
             var ver = r.ReadUInt32();
             if (ver != 1) throw new InvalidDataException("tyrm version " + ver);
-            var m = new TyrModel { Name = Path.GetFileNameWithoutExtension(path) };
+            var m = new TyrModel { Name = Path.GetFileNameWithoutExtension(path), FilePath = path };
             var paint = Path.ChangeExtension(path, ".paint");
             if (File.Exists(paint)) m.PaintFile = paint;
             int nj = (int)r.ReadUInt32();
@@ -197,13 +198,30 @@ namespace DoW4Factions
             }
         }
 
-        /// <summary>The normal map of the first part that has one.</summary>
-        public Texture2D NormalPicture()
+        /// <summary>A stored picture's bytes read from the file again (Build drops them); returns its name.</summary>
+        internal static string PictureBytes(string path, int index, out byte[] bytes)
         {
-            if (Maps != null && _texes != null)
-                foreach (var (n, _) in Maps)
-                    if (n >= 0 && n < _texes.Length) return _texes[n];
-            return null;
+            using var fs = File.OpenRead(path);
+            using var gz = new GZipStream(fs, CompressionMode.Decompress);
+            using var bs = new BufferedStream(gz, 1 << 16);
+            var r = new BinaryReader(bs);
+            r.ReadBytes(8);
+            int nj = (int)r.ReadUInt32();
+            for (int i = 0; i < nj; i++)
+            {
+                Str(r);
+                r.ReadBytes(44); // parent, rest pose
+            }
+
+            int nt = (int)r.ReadUInt32();
+            for (int i = 0; i < nt; i++)
+            {
+                var name = Str(r);
+                bytes = r.ReadBytes((int)r.ReadUInt32());
+                if (i == index) return name;
+            }
+
+            throw new InvalidDataException("no picture " + index);
         }
 
         /// <summary>A stored picture as a texture: DXT blocks as they are ("DDS ", tools/glb2tyrm.py), else a PNG.</summary>

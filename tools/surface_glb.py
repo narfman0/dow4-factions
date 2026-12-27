@@ -437,7 +437,11 @@ def main():
     ap.add_argument("--solid", action="store_true", help="no holes, whatever the old picture's transparency says")
     ap.add_argument("--upscale", action="store_true", help="use tools/upscale.py's versions of the old pictures (made when missing)")
     ap.add_argument("--keep", default=None, help="folder for the pictures as loose files (to look at)")
+    ap.add_argument("--also", action="append", default=[], help="the same model converted with other colours (repeatable): its colour "
+                    "picture is moved into this layout as it is and written to --keep as also_<n>.png (tools/pack_paint.py)")
     a = ap.parse_args()
+    if a.also and not a.keep:
+        ap.error("--also needs --keep")
     g = Glb(a.inp)
     j = g.j
     if "surface" in (j.get("asset", {}).get("extras") or {}):
@@ -572,6 +576,17 @@ def main():
                 v = v * (ramp(chroma, 0.6, 0.8) * ramp(top, 0.3, 0.6) * ~is_gold)[:, None]
                 trims.append(j["materials"][m].get("name"))
             glow[s] = v
+    moved = []
+    for path in a.also:
+        o = Glb(path)
+        if [m.get("name") for m in o.j.get("materials", [])] != [m.get("name") for m in j.get("materials", [])]:
+            sys.exit(f"{path}: other materials than {a.inp}")
+        c2 = np.zeros((len(ti), 3), np.float32)
+        for m in colours:
+            s = mt == m
+            t = (o.j["materials"][m] if m >= 0 else {}).get("pbrMetallicRoughness", {}).get("baseColorTexture")
+            c2[s] = colour[s][:, :3] if t is None else sample(np.asarray(o.picture(t["index"]).convert("RGB"), np.float32)[::-1] / 255, old_uv[s])
+        moved.append(c2)
     rgb = colour[:, :3]
     lum = rgb @ LUM
     weight = np.ones(len(lum), np.float32)
@@ -746,6 +761,8 @@ def main():
         os.makedirs(a.keep, exist_ok=True)
         for n, b in pics:
             open(os.path.join(a.keep, n + ".png"), "wb").write(b)
+        for n, c in enumerate(moved):
+            open(os.path.join(a.keep, f"also_{n}.png"), "wb").write(png(full(c)))
     j["images"], j["textures"] = [], []
     where = {}
     j["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
