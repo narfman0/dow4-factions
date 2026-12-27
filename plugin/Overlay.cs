@@ -440,30 +440,12 @@ namespace DoW4Factions
             return true;
         }
 
-        static Instance Create(GameObject go, EntityInfoComponent info, VisualPuppetController vpc, ModelSpec spec, string id, int slot, int entity)
+        /// <summary>The pack model's joints and mesh under a donor object; mats is asked after the model has its shader.</summary>
+        static void Skin(Instance inst, GameObject go, Func<Material[]> mats)
         {
-            var m = spec.Model;
-            var root = go.transform;
-            var inst = new Instance
-            {
-                Donor = go, Ptr = go.Pointer, Info = info, Vpc = vpc, Entity = entity, Slot = slot, Id = id, Spec = spec, M = m, Root = root,
-                Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position, Born = _now,
-            };
-            inst.Height = HeightFor(go, spec, id, slot, out inst.HeightProvisional);
-            // donor status effects that sample the hidden donor's mesh (Waaagh! fire and the like): off
-            if (DonorEffects.On)
-            {
-                try
-                {
-                    var mi = go.GetComponent<KingArt.Dow.Pool.ModelInstance>();
-                    if (mi != null && mi.Vfx != null) DonorEffects.FilterOf(mi.Vfx, Packs.ForSlot(slot));
-                }
-                catch (Exception e)
-                {
-                    Plugin.Note("overlay: donor effect filter: " + e.Message);
-                }
-            }
-
+            var spec = inst.Spec;
+            var m = inst.M;
+            var root = inst.Root;
             var holder = new GameObject("fac_overlay_" + spec.Name);
             holder.transform.SetParent(root, false);
             float s = m.Height > 0.01f ? inst.Height / m.Height : 1f;
@@ -490,7 +472,7 @@ namespace DoW4Factions
             var smr = skinGo.AddComponent<SkinnedMeshRenderer>();
             smr.sharedMesh = m.Mesh;
             m.UseUnitShader(go);
-            smr.sharedMaterials = Paint.For(m, Packs.ForSlot(slot), slot) ?? m.Materials;
+            smr.sharedMaterials = mats() ?? m.Materials;
             smr.bones = inst.Joints;
             smr.rootBone = inst.Joints[0];
             smr.updateWhenOffscreen = true;
@@ -512,6 +494,71 @@ namespace DoW4Factions
             inst.From = new float[nj * 10];
             inst.ScaleSet = new bool[nj];
             Array.Copy(m.Rest, inst.Pose, inst.Pose.Length);
+        }
+
+        /// <summary>A pack model over a donor object that belongs to no entity (the Army Painter's preview): idle only.</summary>
+        internal static Instance Stand(GameObject go, ModelSpec spec)
+        {
+            var inst = new Instance
+            {
+                Donor = go, Ptr = go.Pointer, Entity = -1, Slot = -1, Id = "painter", Spec = spec, M = spec.Model, Root = go.transform, Seed = 1,
+                Height = spec.Height > 0f ? spec.Height : spec.Model.Height,
+            };
+            Skin(inst, go, () => null);
+            inst.State = Anim.Idle;
+            inst.Clip = Pick(inst, Anim.Idle);
+            HideDonor(inst);
+            return inst;
+        }
+
+        internal static void StandTick(Instance inst, float dt, bool rehide)
+        {
+            if (rehide) HideDonor(inst);
+            if (inst.Clip == null) return;
+            inst.T += dt;
+            if (inst.Clip.Length > 0f && inst.T > inst.Clip.Length)
+            {
+                Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
+                inst.BlendT = 0f;
+                inst.Clip = Pick(inst, Anim.Idle) ?? inst.Clip;
+                inst.T = 0f;
+            }
+
+            Sample(inst, inst.Clip, inst.T);
+            Apply(inst, dt);
+        }
+
+        internal static void StandEnd(Instance inst)
+        {
+            RestoreDonor(inst);
+            if (inst.Holder != null) UnityEngine.Object.Destroy(inst.Holder);
+        }
+
+        static Instance Create(GameObject go, EntityInfoComponent info, VisualPuppetController vpc, ModelSpec spec, string id, int slot, int entity)
+        {
+            var m = spec.Model;
+            var root = go.transform;
+            var inst = new Instance
+            {
+                Donor = go, Ptr = go.Pointer, Info = info, Vpc = vpc, Entity = entity, Slot = slot, Id = id, Spec = spec, M = m, Root = root,
+                Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position, Born = _now,
+            };
+            inst.Height = HeightFor(go, spec, id, slot, out inst.HeightProvisional);
+            // donor status effects that sample the hidden donor's mesh (Waaagh! fire and the like): off
+            if (DonorEffects.On)
+            {
+                try
+                {
+                    var mi = go.GetComponent<KingArt.Dow.Pool.ModelInstance>();
+                    if (mi != null && mi.Vfx != null) DonorEffects.FilterOf(mi.Vfx, Packs.ForSlot(slot));
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note("overlay: donor effect filter: " + e.Message);
+                }
+            }
+
+            Skin(inst, go, () => Paint.For(m, Packs.ForSlot(slot), slot));
             var gn = go.name;
             // (an upgraded tier's "_buildup" object is the building itself: nothing to grow)
             if (id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_preview") || (gn.Contains("_buildup") && !OnePhaseObject(id))))
