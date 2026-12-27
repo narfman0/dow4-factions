@@ -267,6 +267,7 @@ namespace DoW4Factions
                 {
                     bool bld = spec.Name.StartsWith("bld_", StringComparison.OrdinalIgnoreCase);
                     if (bld != buildings || spec.Failed) continue;
+                    if (spec.Height > 0f && spec.Height < 0.2f) continue;   // an invisible marker (tyr bld_drop), nothing to look at
                     var key = p.Id + "_" + spec.Name;
                     if (!Copies.TryGetValue(key, out var c) || c == null)
                     {
