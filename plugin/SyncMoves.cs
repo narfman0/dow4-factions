@@ -702,7 +702,7 @@ namespace DoW4Factions
                 float ratio = s * Leg(P) / Leg(r => rig.Pos0[r]);
                 t._hip = ratio / s;
                 t._pelvis = at[Skeleton.Pelvis];
-                Plugin.Note($"sync moves: {inst.Spec.Name} on {inst.Donor.name}: scale {s:0.000}, leg ratio {ratio:0.00}, first turned by {2f * Math.Acos(Math.Min(1f, Math.Abs(turn.W))) * 57.3f:0} degrees");
+                Plugin.Note($"sync moves: {inst.Spec.Name} on {rig.Root.name}: scale {s:0.000}, leg ratio {ratio:0.00}, first turned by {2f * Math.Acos(Math.Min(1f, Math.Abs(turn.W))) * 57.3f:0} degrees");
                 return t;
             }
 
