@@ -89,7 +89,7 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - Beside another faction mod (none runs on this game build), and beside the standalone Tyranid plugin since the
   AI changes.
 - Save and load of a match with a faction resource.
-- The 13 Eldar stand-ins from Dawn of War III (`tools/dow3.json`) were each seen standing in the game; moving, attacking
+- The 13 Eldar stand-ins from Dawn of War III (`tools/dow3.json`) were loaded and drawn in the game and 11 seen standing there (not `phoenix_lord`, `autarch`); moving, attacking
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
 - `SlotLookups=all`.
 
