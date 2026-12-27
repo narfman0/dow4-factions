@@ -10,12 +10,15 @@ that runs this for its own pack; the pack's own models stay the default and noth
     --build-only        convert into <pack repo>/out/override/models, leave DoW4 alone
     --force             replace override files in DoW4 that this script did not put there
     --maxtex N          largest colour picture side (default 2048; 1024 needs about a quarter of the graphics memory)
-    --steam DIR, --battlesector DIR, --dow4 DIR    where to look, when Steam is not found by itself
+    --steam DIR, --battlesector DIR, --sm2 DIR, --sm2-tools DIR, --dow4 DIR    where to look, when Steam is not found
+    --no-sm2            leave Space Marine 2 out
     --no-venv           use this Python as it is (needs UnityPy, numpy and Pillow)
 
-Source so far: Warhammer 40,000: Battlesector (tools/battlesector.json says which unit stands in for which model).
+Sources: Warhammer 40,000: Battlesector (tools/battlesector.json says which unit stands in for which model) and
+Warhammer 40,000: Space Marine 2 (tools/sm2.json; needs its free Mod Tools and the .NET 8 SDK as well). One of them is
+enough; a model both can make comes from Space Marine 2.
 Steam does not record on disk which DLC you own, and that game installs every faction's files, so the script asks.
-Its licence (End Users Agreement.pdf, section 3.4) does not allow copying or reusing its content: running this is your
+Neither licence allows copying or reusing the game's content: running this is your
 decision, and what it makes must not be passed on. The script never starts a game.
 """
 import argparse
@@ -30,8 +33,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BATTLESECTOR, DOW4 = "1295500", "2272360"
-NEEDS = {"UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow"}
+BATTLESECTOR, DOW4, SM2, SM2_TOOLS = "1295500", "2272360", "2183900", "3856330"
+NEEDS = {"texture2ddecoder": "texture2ddecoder", "UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow"}
 MANIFEST = "_better_models.json"  # beside the overrides: the files this script put there, with their checksums
 
 
@@ -223,7 +226,7 @@ def python_with_packages(no_venv):
         if subprocess.run([sys.executable, "-m", "venv", env]).returncode or \
            subprocess.run([py, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"] + list(NEEDS.values())).returncode or \
            subprocess.run(test).returncode:
-            sys.exit("could not set the packages up; install them yourself (pip install UnityPy numpy Pillow) and use --no-venv")
+            sys.exit("could not set the packages up; install them yourself (pip install UnityPy numpy Pillow texture2ddecoder) and use --no-venv")
     return py
 
 
@@ -262,28 +265,49 @@ def get_battlesector(a, libs):
         return None
 
 
+def get_sm2(a, libs, table):
+    """-> (game folder, Mod Tools folder), or None and why not. Never offers the 100 GB download."""
+    if not table or a.no_sm2:
+        return None, None
+    game = os.path.expanduser(a.sm2) if a.sm2 else find_app(libs, SM2)[0]
+    tools = os.path.expanduser(a.sm2_tools) if a.sm2_tools else find_app(libs, SM2_TOOLS)[0]
+    if not game:
+        return None, "not installed"
+    if not tools:
+        return None, f"its Mod Tools are missing (free with the game: steam://install/{SM2_TOOLS})"
+    dotnet = shutil.which("dotnet") or os.path.expanduser("~/.dotnet/dotnet")
+    try:
+        sdks = subprocess.run([dotnet, "--list-sdks"], capture_output=True, text=True).stdout
+    except OSError:
+        sdks = ""
+    if not any(int(m) >= 8 for m in re.findall(r"^(\d+)\.", sdks, re.M)):
+        return None, "the .NET 8 SDK is missing (https://dotnet.microsoft.com/download/dotnet/8.0)"
+    return (game, tools), None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo")
-    for k in ("remove", "check", "yes", "build-only", "force", "no-venv"):
+    for k in ("remove", "check", "yes", "build-only", "force", "no-venv", "no-sm2"):
         ap.add_argument("--" + k, action="store_true")
     ap.add_argument("--maxtex", type=int, default=2048)
-    for k in ("steam", "battlesector", "dow4"):
+    for k in ("steam", "battlesector", "sm2", "sm2-tools", "dow4"):
         ap.add_argument("--" + k)
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
     pack = read_json(os.path.join(repo, "pack", "pack.json"))
     pid, name = pack["id"], pack.get("name", pack["id"])
     table = read_json(os.path.join(HERE, "battlesector.json")).get(pid)
-    if not isinstance(table, dict):
+    marine = read_json(os.path.join(HERE, "sm2.json")).get(pid)
+    if not isinstance(table, dict) and not isinstance(marine, dict):
         print(f"{name}: no better models known yet. The pack's own models stay.")
         return 0
 
     libs = libraries(steam_roots(a.steam))
-    if not libs and not (a.dow4 or a.battlesector):
+    if not libs and not (a.dow4 or a.battlesector or a.sm2):
         sys.exit("Steam was not found; give its folder with --steam")
     dow4 = os.path.expanduser(a.dow4) if a.dow4 else find_app(libs, DOW4)[0]
-    targets = plugin_folders(dow4, pid, table) if dow4 else []
+    targets = plugin_folders(dow4, pid, table or marine) if dow4 else []
 
     if a.remove:
         if not targets:
@@ -293,39 +317,65 @@ def main():
             print(f"{t}: {gone} files removed" + (f"; changed since and kept: {', '.join(kept)}" if kept else ""))
         return 0
 
-    dlc = table.get("dlc")
+    second, why = get_sm2(a, libs, marine)
+    dlc = table.get("dlc") if table else None
     what = "Warhammer 40,000: Battlesector" + (f" and its DLC \"{dlc['name']}\"" if dlc else "")
-    game = get_battlesector(a, libs)
-    print(f"{name}: {len(table['models'])} better models are possible from {what}.")
-    print(f"  Battlesector:    {game or 'not installed'}")
+    game = None
+    if table and not (second and set(table["models"]) <= set(marine["models"])):
+        # with Space Marine 2 at hand Battlesector is a bonus: use it when it is there, do not push its download
+        game = find_app(libs, BATTLESECTOR)[0] if second and not a.battlesector else get_battlesector(a, libs)
+    if marine:
+        print(f"{name}: {len(marine['models'])} better models are possible from Warhammer 40,000: Space Marine 2.")
+        print(f"  Space Marine 2:  {second[0] if second else why or 'left out'}")
+    if table:
+        print(f"{name}: {len(table['models'])} better models are possible from {what}.")
+        print(f"  Battlesector:    {game or 'not installed'}")
     print(f"  Dawn of War IV:  {dow4 or 'not found'}")
     for t in targets:
         print(f"  goes to:         {t}")
     if dow4 and not targets:
         print(f"  the {name} pack is not installed there yet (BepInEx/plugins/DoW4Factions/packs/{pid})")
     if a.check:
-        print("  models:          " + ", ".join(table["models"]))
+        if marine:
+            print("  Space Marine 2 models: " + ", ".join(marine["models"]))
+        if table:
+            print("  Battlesector models:   " + ", ".join(table["models"]))
         return 0
-    if not game:
+    if not game and not second:
         print("The pack's own models stay; nothing was changed.")
         return 0
     if not a.build_only and not targets:
         sys.exit("Install the plugin and the pack first, or use --build-only to only convert the models.")
-    print("\nThe models are made from your own copy, for this computer only: do not pass them on. That game's licence\n"
-          "(End Users Agreement.pdf in its folder, section 3.4) does not allow copying or reusing its content.")
-    if dlc:
-        print(f"It installs the files of every DLC, bought or not. Go on only if you own \"{dlc['name']}\"\n"
+    print("\nThe models are made from your own copy, for this computer only: do not pass them on. The games' licences\n"
+          "do not allow copying or reusing their content (Battlesector: End Users Agreement.pdf, section 3.4).")
+    if second and not ask("Do you own Warhammer 40,000: Space Marine 2, and do you want to use it?", a):
+        second = None
+    if game and dlc:
+        print(f"Battlesector installs the files of every DLC, bought or not. Go on only if you own \"{dlc['name']}\"\n"
               f"(https://store.steampowered.com/app/{dlc['app']}).")
-    if not ask(f"Do you own {what}, and do you want to go on?", a):
+    if game and not ask(f"Do you own {what}, and do you want to use it?", a):
+        game = None
+    if not game and not second:
         print("Nothing was changed.")
         return 0
 
     py = python_with_packages(a.no_venv)
     out = os.path.join(repo, "out", "override", "models")
-    r = subprocess.run([py, os.path.join(HERE, "pack_battlesector.py"), repo, game, "--maxtex", str(a.maxtex), "--drop-glb"])
-    made = [m for m in table["models"] if os.path.exists(os.path.join(out, m + ".tyrm"))]
-    if r.returncode:
-        sys.exit("Not every model could be made (see above); Dawn of War IV was not changed.")
+    jobs = []
+    if second:
+        jobs.append(("pack_sm2.py", second[0], list(marine["models"])))
+    if game:
+        rest = [m for m in table["models"] if not second or m not in marine["models"]]
+        jobs.append(("pack_battlesector.py", game, rest))
+    env = dict(os.environ, SM2_TOOLS=second[1]) if second else None
+    made = []
+    for script, folder, models in jobs:
+        if not models:
+            continue
+        r = subprocess.run([py, os.path.join(HERE, script), repo, folder] + models + ["--maxtex", str(a.maxtex), "--drop-glb"], env=env)
+        if r.returncode:
+            sys.exit("Not every model could be made (see above); Dawn of War IV was not changed.")
+        made += [m for m in models if os.path.exists(os.path.join(out, m + ".tyrm"))]
     if a.build_only:
         print(f"{len(made)} models are in {out}")
         return 0

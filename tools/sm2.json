@@ -1,0 +1,3 @@
+{
+ "_comment": "Which Space Marine 2 model stands in for which model of a pack (tools/pack_sm2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). tpl = model name; tris = wanted triangles, the nearest shipped detail level is taken (or lod = 0 full to 5); show = parts to use (characters are kits with alternatives: list them, sm2.py show prints all); scale = size against that game's own metres; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists). standalone = plugin folders of the pack's own plugin that read overrides too. A model listed here wins over tools/battlesector.json when both games are there."
+}

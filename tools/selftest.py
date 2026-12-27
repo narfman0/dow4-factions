@@ -1384,6 +1384,15 @@ def test_better_models(tmp):
     check("better_models.py --remove: takes out its own files only, not one changed since",
           gone == (3, ["b.tyrm"]) and os.listdir(at) == ["b.tyrm"], (gone, os.listdir(at)))
 
+    import types
+    opt = types.SimpleNamespace(sm2=None, sm2_tools=None, no_sm2=False)
+    none, nothing = bm.get_sm2(opt, libs, None), bm.get_sm2(opt, libs, {"models": {}})
+    app(second, bm.SM2, "Space Marine 2", 4)
+    half = bm.get_sm2(opt, libs, {"models": {}})
+    check("better_models.py: says what is missing for Space Marine 2, and nothing for a pack without a table for it",
+          none == (None, None) and nothing == (None, "not installed") and half[0] is None and "Mod Tools" in half[1], (none, nothing, half))
+    os.remove(os.path.join(second, "steamapps", f"appmanifest_{bm.SM2}.acf"))
+
     repo = os.path.join(tmp, "eldar-like")
     os.makedirs(os.path.join(repo, "pack"))
     put(os.path.join(repo, "pack"), "pack.json", '{"id": "nope", "name": "Nobody"}')
