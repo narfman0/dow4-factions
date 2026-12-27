@@ -116,7 +116,9 @@ for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *
   echo "[General]"; echo "Enabled = true"
   for kv in "${ARGS[@]}"; do case "$kv" in General.*) k=${kv%%=*}; echo "${k#General.} = ${kv#*=}" ;; esac; done
   echo "[Test]"
-  for kv in "${ARGS[@]}"; do case "$kv" in General.*) ;; *) echo "${kv%%=*} = ${kv#*=}" ;; esac; done
+  for kv in "${ARGS[@]}"; do case "$kv" in General.*|Colours.*) ;; *) echo "${kv%%=*} = ${kv#*=}" ;; esac; done
+  echo "[Colours]"
+  for kv in "${ARGS[@]}"; do case "$kv" in Colours.*) k=${kv%%=*}; echo "${k#Colours.} = ${kv#*=}" ;; esac; done
 } > "$B/config/narfman0.dow4.factions.cfg"
 
 mkdir -p "$(dirname "$OUT")"; RUNLOG="${OUT%/}.boxmatch.log"
