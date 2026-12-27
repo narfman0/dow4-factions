@@ -223,7 +223,13 @@ namespace DoW4Factions
                 else Note("painter: not every hook is in place, so the packs are not offered there");
             }
 
-            if (SyncMoves.On) Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), postfix: nameof(SyncMoves.Frame));
+            if (SyncMoves.On)
+            {
+                Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), postfix: nameof(SyncMoves.Frame));
+                Hook(h, typeof(Assets.Code.Destruction.CorpsesManager), "TrySpawn", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseSpawn));
+                Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnFragments", typeof(SyncMoves), prefix: nameof(SyncMoves.Fragments));
+                Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnDebris", typeof(SyncMoves), postfix: nameof(SyncMoves.Debris));
+            }
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
             Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));

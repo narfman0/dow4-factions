@@ -64,7 +64,7 @@ namespace DoW4Factions
         static long _bakeTicks;
 
         internal static string Status() =>
-            $"sync moves {Shown} deaths {Deaths} rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+            $"sync moves {Shown} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
 
         static float Travel()
         {
@@ -221,12 +221,89 @@ namespace DoW4Factions
             if (Plays.TryGetValue(inst.Ptr, out var play) && ReferenceEquals(play.Inst, inst)) Plays.Remove(inst.Ptr);
         }
 
+        // ---------- what the game leaves of the donor ----------
+        static readonly List<(SyncPlay play, float until)> Fallen = new List<(SyncPlay, float)>();
+        static readonly HashSet<IntPtr> DebrisHidden = new HashSet<IntPtr>();
+        internal static int CorpsesStopped, FragmentsStopped;
+
+        /// <summary>Did one of our models fall here in a paired move, just now or in the last seconds?</summary>
+        static bool OurDeath(UnityEngine.Vector3 at, float radius)
+        {
+            bool Near(SyncPlay p)
+            {
+                float x = p.At.x - at.x, z = p.At.z - at.z;
+                return x * x + z * z < radius * radius;
+            }
+
+            for (int i = Fallen.Count - 1; i >= 0; i--)
+            {
+                if (Time.time > Fallen[i].until) Fallen.RemoveAt(i);
+                else if (Near(Fallen[i].play)) return true;
+            }
+
+            foreach (var p in Plays.Values)
+                if (p.Die == CanDieType.Dying && p.Fresh && Near(p)) return true;
+            return false;
+        }
+
+        /// <summary>CorpsesManager.TrySpawn prefix: the donor's final corpse (entities, not GameObjects) is not laid on our model.
+        /// "Nothing spawned" is a normal answer there, the game has a chance and a limit for corpses.</summary>
+        public static bool CorpseSpawn(UnityEngine.Vector3 position, ref GameObject corpseGameObject, ref bool __result)
+        {
+            try
+            {
+                if (!OurDeath(position, 1.2f)) return true;
+                CorpsesStopped++;
+                corpseGameObject = null;
+                __result = false;
+                return false;
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10) Plugin.Note("sync corpse: " + e.Message);
+                return true;
+            }
+        }
+
+        /// <summary>VisualPuppetCorpseHelper.SpawnFragments prefix: no limbs of the donor fly off our model.</summary>
+        public static bool Fragments(Pose pose)
+        {
+            try
+            {
+                if (!OurDeath(pose.position, 1.2f)) return true;
+                FragmentsStopped++;
+                return false;
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10) Plugin.Note("sync fragments: " + e.Message);
+                return true;
+            }
+        }
+
+        /// <summary>VisualPuppetCorpseHelper.SpawnDebris postfix (armour pieces, pooled): unseen from our models, seen again for the next user.</summary>
+        public static void Debris(GameObject __result, Transform root)
+        {
+            try
+            {
+                if (__result == null) return;
+                bool ours = root != null && OurDeath(root.position, 1.2f);
+                if (ours ? !DebrisHidden.Add(__result.Pointer) : !DebrisHidden.Remove(__result.Pointer)) return;
+                foreach (var x in __result.GetComponentsInChildren<Renderer>(true)) x.forceRenderingOff = ours;
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10) Plugin.Note("sync debris: " + e.Message);
+            }
+        }
+
         /// <summary>Puts a dying model back where the unit fell, at its size (see SyncPlay.At).</summary>
         internal static void StartDeath(Instance g, SyncPlay play)
         {
             var h = g.Holder.transform;
             if (Plugin.CensusOn && _deathNotes++ < 60)
                 Plugin.Note($"sync death {g.Spec.Name} e{g.Entity}: holder was at {h.position.ToString("F2")} scale {h.lossyScale.x:0.000}, put to {play.At.ToString("F2")}");
+            Fallen.Add((play, Time.time + 8f));
             float s = g.M.Height > 0.01f ? g.Height / g.M.Height : 1f;
             h.localScale = play.Scale * s;
             Place(g, play);
@@ -244,7 +321,7 @@ namespace DoW4Factions
             if (!there || !play.Fresh)
             {
                 // back in the pool: the next user must see it. Left lying: it stays hidden under ours.
-                if (!there) EndDeath(play);
+                if (!there || (t.position - play.At).sqrMagnitude > 0.25f) EndDeath(play);
                 return;
             }
 
@@ -288,6 +365,8 @@ namespace DoW4Factions
             Plays.Clear();
             Baked.Clear();
             Turns.Clear();
+            Fallen.Clear();
+            DebrisHidden.Clear();
             foreach (var r in Rigs.Values)
             {
                 try
