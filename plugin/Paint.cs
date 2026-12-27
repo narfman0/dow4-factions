@@ -41,16 +41,11 @@ namespace DoW4Factions
             if (!On || m.PaintFile == null || m.Materials == null) return null;
             try
             {
-                var mi = donor.GetComponent<KingArt.Dow.Pool.ModelInstance>();
-                if (mi == null)
+                // ModelInstance is a pool wrapper, no component: ask with the battle slot, as the game's own code does
+                var id = new KingArt.BattleLib.Factions.ModelSchemeID((KingArt.BattleLib.Factions.BattleSlotId)slot, "");
+                if (!ArmyPainterSimpleColors.TryGet(id, true, out var c))
                 {
-                    Once("mi" + m.Name, $"{m.Name}: {donor.name} has no ModelInstance");
-                    return null;
-                }
-
-                if (!ArmyPainterSimpleColors.TryGet(mi.SchemeID, true, out var c))
-                {
-                    Once("sc" + m.Name + slot, $"{m.Name}: no scheme colours for slot {slot} ({mi.SchemeID.ToString()})");
+                    Once("sc" + m.Name + slot, $"{m.Name}: no scheme colours for slot {slot} ({id.ToString()})");
                     return null;
                 }
 
@@ -73,7 +68,7 @@ namespace DoW4Factions
                 mats = new Material[m.Materials.Length];
                 for (int i = 0; i < mats.Length; i++) mats[i] = mat;
                 Made[key] = mats;
-                Plugin.Note($"paint: {m.Name} slot {slot} scheme {mi.SchemeID.ToString()}: primary {Hex(c.Primary)} secondary {Hex(c.Secondary)} tertiary {Hex(c.Tertiary)}, shader '{like.shader.name}' of '{like.name}', keywords [{string.Join(" ", like.shaderKeywords)}]");
+                Plugin.Note($"paint: {m.Name} slot {slot} scheme {id.ToString()}: primary {Hex(c.Primary)} secondary {Hex(c.Secondary)} tertiary {Hex(c.Tertiary)}, shader '{like.shader.name}' of '{like.name}', keywords [{string.Join(" ", like.shaderKeywords)}]");
                 return mats;
             }
             catch (Exception e)
