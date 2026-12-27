@@ -390,8 +390,23 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
             while i is not None:
                 chain.append(i); i = parent.get(i)
             joints += [i for i in reversed(chain) if i not in joints]
+        source = joints
     else:
-        joints = g["skins"][skin]["joints"]
+        source = g["skins"][skin]["joints"]
+        used = set()                                     # only bones that carry something, and all bones above them:
+        for n in names:                                  # the skin leaves out some in between (the hips of a Warrior)
+            mesh, sk = mod.meshes[n]
+            if sk is None:
+                used.add(holder[n]); continue
+            for p in mesh["primitives"]:
+                j, wt = mod.acc(p["attributes"]["JOINTS_0"]), mod.acc(p["attributes"]["WEIGHTS_0"])
+                used |= {g["skins"][sk]["joints"][k] for k in np.unique(j[wt > 0])}
+        joints = []
+        for n in sorted(used):
+            chain = []
+            while n is not None and n not in joints:
+                chain.append(n); n = parent.get(n)
+            joints += reversed(chain)
     slot = {n: i for i, n in enumerate(joints)}
     rest = {}
     for i, n in enumerate(joints):
@@ -410,7 +425,9 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
     if skin is None:
         ibm = np.array([np.linalg.inv(world(i)).reshape(16) for i in joints], np.float32)
     else:
-        ibm = mod.acc(g["skins"][skin]["inverseBindMatrices"]).astype(np.float32)
+        own = dict(zip(source, mod.acc(g["skins"][skin]["inverseBindMatrices"])))
+        ibm = np.array([own[i] if i in own else np.linalg.inv(world(i)).reshape(16) for i in joints], np.float32)
+        remap = np.array([slot.get(i, 0) for i in source], np.uint16)
     w.j["skins"].append(dict(joints=list(range(len(joints))), inverseBindMatrices=w.acc(ibm, "MAT4")))
 
     groups, flipped, total, low, high = {}, 0, 0, 1e9, -1e9
@@ -421,13 +438,13 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
             carrier = holder[n]
             while carrier is not None and carrier not in slot: carrier = parent.get(carrier)
             if carrier is None: carrier = joints[0]
-        elif g["skins"][sk]["joints"] != joints:
+        elif g["skins"][sk]["joints"] != source:
             sys.exit(f"{n} hangs on another skeleton")
         for p in mesh["primitives"]:
             a = p["attributes"]
             pos, nor = mod.acc(a["POSITION"]).astype(np.float32), mod.acc(a["NORMAL"]).astype(np.float32)
             if carrier is None:
-                j, wt = mod.acc(a["JOINTS_0"]).astype(np.uint16), mod.acc(a["WEIGHTS_0"]).astype(np.float32)
+                j, wt = remap[mod.acc(a["JOINTS_0"])], mod.acc(a["WEIGHTS_0"]).astype(np.float32)
             else:
                 m = world(holder[n])
                 pos = (np.c_[pos, np.ones(len(pos))] @ m)[:, :3].astype(np.float32)
