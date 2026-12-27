@@ -75,7 +75,7 @@ kit.py is shared by eight workers: do NOT edit it. Missing helpers go in your co
   background terminal command, one per command.
 - vision_analyze refuses a path after three looks: copy compare.jpg to a new name each round.
 
-- After the final build run `/usr/bin/python3 tools/remake/audit.py <race>/<model>`: overlap under 0.1 %, inside-out 0, small loop gap, and
+- After the final build run `/usr/bin/python3 tools/remake/audit.py <race>/<model>` (from `dow4-factions-remake`): overlap under 0.1 %, inside-out 0, small loop gap, and
   for guns the share of vertices that turn. A clip the mapping names may be missing only if the old one moves nothing (say so).
 
 - Guns that hang under a bone between the yaw and the pitch bone (see the bone tree) need their mount or tower on that bone too, or they
