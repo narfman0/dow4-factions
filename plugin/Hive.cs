@@ -124,6 +124,7 @@ namespace DoW4Factions
                             break;
                         case UpgradeData g:
                             g._identifier = it.Twin;
+                            Units.PriceUpgrade(pack, it.Donor, (UpgradeData)it.Src, g);
                             break;
                         case ResearchData r:
                             r._identifier = it.Twin;
@@ -220,6 +221,8 @@ namespace DoW4Factions
                 }
             }
 
+            RepairUpgrades(pack, items);
+
             // drop the twins that did not make it
             Units.ReadBackPrices();
             int dropped = 0;
@@ -260,6 +263,52 @@ namespace DoW4Factions
                 {
                 }
             }
+        }
+
+        /// <summary>
+        /// Registering an upgrade makes the game fill the simulation's effects again from the authoring objects (the UnitData an
+        /// effect names), so an id rewritten in step 2 can be a donor id again: the upgraded unit then is the donor's, with the
+        /// donor's stats and name. Looked for and put right in the twin's own registered data; never in objects the donor uses.
+        /// </summary>
+        static void RepairUpgrades(Pack pack, List<Item> items)
+        {
+            int ups = 0, ids = 0, sharedUps = 0;
+            string first = null;
+            foreach (var it in items)
+            {
+                if (it.Kind != "upgrade" || it.Clone == null) continue;
+                try
+                {
+                    if (!UpgradeData.TryGetData(it.Twin, out var reg) || reg?.SimulationData == null) continue;
+                    var own = new Graph.Visitor { MaxDepth = 12 };
+                    Graph.Walk(reg.SimulationData, own);
+                    var donor = new Graph.Visitor { MaxDepth = 12 };
+                    var src = ((UpgradeData)it.Src).SimulationData;
+                    if (src != null) Graph.Walk(src, donor);
+                    if (own.Visited.Overlaps(donor.Visited))
+                    {
+                        sharedUps++;
+                        continue;
+                    }
+
+                    var fix = new Graph.Visitor
+                    {
+                        MaxDepth = 12,
+                        Text = s => pack.ToTwin.TryGetValue(s, out var t) ? t : s,
+                        Seen = (path, s) => { if (first == null && pack.ToTwin.ContainsKey(s)) first = it.Twin + path + " = " + s; }
+                    };
+                    Graph.Walk(reg.SimulationData, fix);
+                    if (fix.Changed == 0) continue;
+                    ups++;
+                    ids += fix.Changed;
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"hive {pack.Id}: upgrade {it.Twin} not checked after registration: {e.Message}");
+                }
+            }
+
+            Plugin.Note($"hive {pack.Id}: after registration {ups} upgrades named donor ids again, {ids} put right{(first != null ? " (first: " + first + ")" : "")}, {sharedUps} share data with the donor and were left");
         }
 
         static bool Registered(Item it)

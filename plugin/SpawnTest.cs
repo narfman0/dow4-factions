@@ -44,6 +44,9 @@ namespace DoW4Factions
             _census = false;
             _showPack = null;
             _reports = 0;
+            _bought = false;
+            _buyLooks = 0;
+            _nextBuyLook = 0f;
             _live = false;
             _wait = 0f;
             Roster.Clear();
@@ -833,6 +836,132 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>Config BuyUpgrade: "unit id:upgrade id". BuyAt seconds after the spawn the slot's first unit of that id
+        /// buys the upgrade through Game.StartUpgrade, the call behind the player's button (price and time included).</summary>
+        internal static string BuyUnit = "", BuyUpgrade = "";
+        internal static float BuyAt = 10f;
+        static bool _bought;
+        static int _buyLooks, _targets0;
+        static Dictionary<int, string> _before;
+
+        static string Health(int id)
+        {
+            var cs = KingArt.BattleLib.Battle.CombatSystem;
+            if (!cs.TryGetDamageModelId(id, out var dm)) return "none";
+            return $"{cs.GetCurrentHealth(dm):0} of {cs.GetMaxHealth(dm):0}";
+        }
+
+        /// <summary>Every unit of the slot: entity id -> what the simulation says it is, its members and its health.</summary>
+        static Dictionary<int, string> Members()
+        {
+            var r = new Dictionary<int, string>();
+            var es = KingArt.Entities.PuppetFactory.Instance.EntityService;
+            var ids = es.GetBattleSlotEntities((BattleSlotId)Slot, new Il2CppSystem.Nullable<KingArt.BattleLib.Entities.EntityType>(KingArt.BattleLib.Entities.EntityType.Unit));
+            for (int i = 0; ids != null && i < ids.Count; i++)
+            {
+                int id = ids[i];
+                var line = $"#{id} {es.GetEntityIdentifier(id)}";
+                if (KingArt.BattleLib.Battle.UnitSystem.TryGetMemberInfo(id, 0, out int member, out _, out string what)) line += $" of {what} #{member}";
+                try
+                {
+                    line += $", health {Health(id)}";
+                }
+                catch (Exception e)
+                {
+                    line += $", health not readable ({e.Message})";
+                }
+
+                r[id] = line;
+            }
+
+            return r;
+        }
+        static float _nextBuyLook;
+
+        static List<int> OfSlot(string id)
+        {
+            var r = new List<int>();
+            var es = KingArt.Entities.PuppetFactory.Instance.EntityService;
+            var ids = es.GetEntitiesOfIdentifier(id);
+            if (ids != null)
+                for (int i = 0; i < ids.Count; i++)
+                    if ((int)es.GetBattleSlotId(ids[i]) == Slot) r.Add(ids[i]);
+            return r;
+        }
+
+        static void Buy()
+        {
+            try
+            {
+                var us = KingArt.BattleLib.Battle.UpgradeSystem;
+                var slot = (BattleSlotId)Slot;
+                var units = OfSlot(BuyUnit);
+                if (units.Count == 0) { Plugin.Note($"buy upgrade: slot {Slot} has no {BuyUnit}"); return; }
+                if (!us.TryGetUpgradeOption(slot, BuyUpgrade, out var option) || option == null)
+                {
+                    Plugin.Note($"buy upgrade: slot {Slot} has no upgrade option {BuyUpgrade}");
+                    return;
+                }
+
+                var price = new List<string>();
+                var cost = option.UpgradeCost;
+                if (cost != null)
+                    for (int i = 0; i < cost.Length; i++) price.Add($"{cost[i].Amount:0.#} {cost[i].TypeOfResource}");
+                Plugin.Note($"buy upgrade: {BuyUpgrade} status {option.Status}, price {string.Join(" + ", price)}, time {option.UpgradeTime:0.#} s, slot tag '{option.SlotTag}'");
+                Graph.Walk(option.Data, new Graph.Visitor { Seen = (path, text) => { if (text.Length > 0) Plugin.Note($"buy upgrade: data {path} = {text}"); } });
+                _before = Members();
+                Plugin.Note("buy upgrade: before: " + string.Join("; ", _before.Values));
+                var slots = us.GetUpgradeSlots(units[0]);
+                for (int i = 0; slots != null && i < slots.Length; i++)
+                {
+                    bool has = false;
+                    for (int j = 0; j < slots[i].UpgradeOptions.Count; j++)
+                        if (slots[i].UpgradeOptions[j].Equals(option.ModelId)) has = true;
+                    Plugin.Note($"buy upgrade: unit {units[0]} upgrade slot {slots[i].Id} state {slots[i].SlotState}, {slots[i].UpgradeOptions.Count} options, offers it: {has}");
+                    if (!has) continue;
+                    Lobby.CurrentGame.StartUpgrade(units[0], slot, option.ModelId, slots[i].Id);
+                    Plugin.Note($"buy upgrade: asked for on unit {units[0]}");
+                    return;
+                }
+
+                Plugin.Note("buy upgrade: no upgrade slot of the unit offers it");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("buy upgrade failed: " + e.Message);
+            }
+        }
+
+        static void BuyLook()
+        {
+            try
+            {
+                KingArt.BattleLib.Upgrades.UpgradeSystem us = KingArt.BattleLib.Battle.UpgradeSystem;
+                var from = OfSlot(BuyUnit);
+                var to = OfSlot(BuyTarget);
+                Plugin.Note($"buy upgrade: {_t - At - BuyAt:0}s after: {BuyUnit} x{from.Count} [{string.Join(",", from)}]" +
+                            $"{(from.Count > 0 ? " upgrading " + us.HasUpgradeInProgress(from[0]) : "")}, {BuyTarget} x{to.Count} [{string.Join(",", to)}]");
+                if (_before != null)
+                    foreach (var kv in Members())
+                        // the game gives the replacement the old unit's number: a changed unit id counts as new too
+                        if (!_before.TryGetValue(kv.Key, out var was) || was.Split(' ')[1] != kv.Value.Split(' ')[1])
+                        {
+                            _before[kv.Key] = kv.Value;
+                            Plugin.Note("buy upgrade: NEW UNIT " + kv.Value);
+                        }
+
+                if (!_bought) _targets0 = to.Count;
+                else if (from.Count > 0 && to.Count == _targets0 && !us.HasUpgradeInProgress(from[0])) Buy();
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("buy upgrade look failed: " + e.Message);
+            }
+        }
+
+        /// <summary>Config BuyTarget: the unit id the upgrade should turn the unit into (counted in the log).</summary>
+        internal static string BuyTarget = "";
+
         public static void Tick(float dt)
         {
             if ((Units.Length == 0 && Structures.Length == 0 && !ShowcaseOn) || Lobby.CurrentGame == null) return;
@@ -859,6 +988,23 @@ namespace DoW4Factions
             {
                 _counted = true;
                 CountEntities();
+            }
+
+            if (_done && BuyUpgrade.Length > 0 && _t >= At + BuyAt)
+            {
+                if (!_bought)
+                {
+                    BuyLook();
+                    _bought = true;
+                    Buy();
+                    _nextBuyLook = _t + 5f;
+                }
+                else if (_buyLooks < 16 && _t >= _nextBuyLook)
+                {
+                    _buyLooks++;
+                    _nextBuyLook = _t + 5f;
+                    BuyLook();
+                }
             }
 
             if (_done && !_census && _t > At + 25f)
