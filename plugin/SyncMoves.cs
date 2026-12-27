@@ -536,15 +536,23 @@ namespace DoW4Factions
                 var top = live.transform;
                 while (top.parent != null && !top.name.EndsWith("(Clone)", StringComparison.Ordinal)) top = top.parent;
                 string name = top.name.Replace("(Clone)", "").Trim();
-                foreach (var ob in Resources.FindObjectsOfTypeAll(Il2CppType.Of<GameObject>()))
+                // Animators, not GameObjects: there are far fewer (going through every object froze the game for 0.7 s)
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                var all = Resources.FindObjectsOfTypeAll(Il2CppType.Of<Animator>());
+                foreach (var ob in all)
                 {
-                    var g = ob?.TryCast<GameObject>();
-                    if (g == null || g.name != name || g.scene.IsValid()) continue;
-                    var an = g.GetComponentInChildren<Animator>(true);
+                    var an = ob?.TryCast<Animator>();
                     if (an == null) continue;
-                    rig = MakeOf(an.gameObject);
+                    var go = an.gameObject;
+                    if (go.scene.IsValid() || an.transform.root.name != name) continue;
+                    rig = MakeOf(go);
                     if (rig == null) continue;
-                    if (rig.Asymmetry() < 0.05f) return rig;
+                    if (rig.Asymmetry() < 0.05f)
+                    {
+                        Plugin.Note($"sync rig {name}: prefab found among {all.Length} animators in {(System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0} ms");
+                        return rig;
+                    }
+
                     UnityEngine.Object.Destroy(rig.Root.gameObject);
                 }
 

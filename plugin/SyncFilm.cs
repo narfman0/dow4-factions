@@ -8,6 +8,7 @@ namespace DoW4Factions
     internal static class SyncFilm
     {
         internal static int Max;
+        internal static bool DeathsOnly;
         internal static float Step = 1f / 15f, Length = 3.2f;
         static SyncPlay _subject;
         static Instance _inst;
@@ -25,7 +26,7 @@ namespace DoW4Factions
         {
             if (_subject != null || _n >= Max || _rest > 0f || p.Inst == null || !p.Inst.Shown || p.Inst.Root == null) return;
             bool dies = p.Die == KingArt.combatdirectordata.CanDieType.Dying;
-            if (dies ? _deaths >= (Max + 1) / 2 : _kills >= Max / 2) return;
+            if (DeathsOnly ? !dies : dies ? _deaths >= (Max + 1) / 2 : _kills >= Max / 2) return;
             _dies = dies;
             if (dies) _deaths++;
             else _kills++;

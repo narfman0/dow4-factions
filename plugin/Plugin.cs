@@ -45,6 +45,7 @@ namespace DoW4Factions
             SyncMoves.On = Config.Bind("General", "SyncMoves", true, "Paired melee moves and sync kills are shown on pack models: the donor's move is turned onto the model's own skeleton. false = they run or stand while the game plays the move.").Value;
             foreach (var k in Split(Config.Bind("Test", "SyncMovesPacks", "eld,dke", "Test: packs that show paired melee moves (docs/sync-kills.md).").Value)) SyncMoves.PackIds.Add(k);
             SyncFilm.Max = Config.Bind("Test", "SyncFilm", 0, "Test: films of killing and dying moves of pack units (debug/film_*.jpg), this many.").Value;
+            SyncFilm.DeathsOnly = Config.Bind("Test", "SyncFilmDeaths", false, "Test: SyncFilm films only units that die in such a move.").Value;
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
             var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
             Hive.Trace = Config.Bind("Test", "HiveTrace", false, "Test: log every twin copy (native crash hunting).").Value;
