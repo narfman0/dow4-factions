@@ -1,0 +1,47 @@
+{
+ "_comment": "Which Space Marine 2 model stands in for which model of a pack (tools/pack_sm2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). tpl = model name; tris = wanted triangles, the nearest shipped detail level is taken (or lod = 0 full to 5); show = parts to use (characters are kits with alternatives: list them, sm2.py show prints all); scale = size against that game's own metres; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists). standalone = plugin folders of the pack's own plugin that read overrides too. A model listed here wins over tools/battlesector.json when both games are there.",
+ "tyr": {
+  "standalone": [
+   "DoW4Tyranids"
+  ],
+  "models": {
+   "tyranid_warrior": {
+    "tpl": "cc_warrior_ranged",
+    "tris": 25000,
+    "show": [
+     "warrior_ranged",
+     "Devourer",
+     "upper_hand_L_wrist",
+     "upper_hand_L_blade",
+     "upper_hand_R_wrist",
+     "upper_hand_R_blade",
+     "tail_01",
+     "chest_shell_02",
+     "back_shell_01",
+     "head_slab_03"
+    ],
+    "scale": 0.95,
+    "moveSpeed": 5.6,
+    "idle": [
+     "tw_ranged_assault_idle_v01_tyranid_warrior_range",
+     "tw_ranged_assault_peacefull_idle_v01_tyranid_warrior_range"
+    ],
+    "move": [
+     "tw_ranged_assault_run_fwd_v01_tyranid_warrior_range"
+    ],
+    "melee": [
+     "tw_ranged_assault_melee_attack_light_v01_tyranid_warrior_range",
+     "tw_ranged_assault_melee_combo_1_tyranid_warrior_range"
+    ],
+    "fire": [
+     "tw_ranged_assault_shoot_v01_tyranid_warrior_range"
+    ],
+    "die": [
+     "tyranid_warrior_range_front_death_v02_tyranid_warrior_range",
+     "tyranid_warrior_range_front_left_death_v01_tyranid_warrior_range",
+     "tyranid_warrior_range_death_back_v01_tyranid_warrior_range"
+    ]
+   }
+  }
+ }
+}

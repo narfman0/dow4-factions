@@ -10,13 +10,17 @@ that runs this for its own pack; the pack's own models stay the default and noth
     --build-only        convert into <pack repo>/out/override/models, leave DoW4 alone
     --force             replace override files in DoW4 that this script did not put there
     --maxtex N          largest colour picture side (default 2048; 1024 needs about a quarter of the graphics memory)
-    --steam DIR, --battlesector DIR, --dow3 DIR, --dow4 DIR    where to look, when Steam is not found by itself
-    --no-venv           use this Python as it is (needs UnityPy, numpy and Pillow)
+    --without KEY       leave a game out: sm2, battlesector or dow3 (may be given more than once)
+    --steam DIR, --battlesector DIR, --dow3 DIR, --sm2 DIR, --sm2-tools DIR, --dow4 DIR    where to look, when Steam is
+                        not found by itself
+    --no-venv           use this Python as it is (needs the packages in NEEDS)
 
-Sources: Warhammer 40,000: Battlesector (tools/battlesector.json says which unit stands in for which model) and Dawn of
-War III (tools/dow3.json). Steam does not record on disk which DLC you own, and Battlesector installs every faction's
-files, so the script asks. Neither game's licence (Battlesector: End Users Agreement.pdf, section 3.4; Dawn of War III:
-https://store.steampowered.com/eula/285190_eula_1, 6(e)) allows copying or reusing its content: running this is your
+Sources, each with a table that says which unit stands in for which model: Space Marine 2 (tools/sm2.json; needs its free
+Mod Tools and the .NET 8 SDK too), Warhammer 40,000: Battlesector (tools/battlesector.json) and Dawn of War III
+(tools/dow3.json). One is enough; a model that several can make comes from the first of them in this order.
+Steam does not record on disk which DLC you own, and Battlesector installs every faction's files, so the script asks. No
+licence of these games (Space Marine 2: its EULA in Steam; Battlesector: End Users Agreement.pdf, section 3.4; Dawn of War
+III: https://store.steampowered.com/eula/285190_eula_1, 6(e)) allows copying or reusing the content: running this is your
 decision, and what it makes must not be passed on. The script never starts a game.
 """
 import argparse
@@ -32,13 +36,15 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BATTLESECTOR, DOW3, DOW4 = "1295500", "285190", "2272360"
-SOURCES = [  # the first one whose table knows the pack is used
+SM2, SM2_TOOLS = "2183900", "3856330"
+SOURCES = [  # in this order: a model comes from the first game that is there and has it
+    {"key": "sm2", "app": SM2, "name": "Warhammer 40,000: Space Marine 2", "size": "100 GB", "licence": "its EULA in Steam"},
     {"key": "battlesector", "app": BATTLESECTOR, "name": "Warhammer 40,000: Battlesector", "size": "27 GB",
      "licence": "End Users Agreement.pdf in its folder, section 3.4"},
     {"key": "dow3", "app": DOW3, "name": "Warhammer 40,000: Dawn of War III", "size": "31 GB",
      "licence": "https://store.steampowered.com/eula/285190_eula_1, 6(e)"},
 ]
-NEEDS = {"UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow"}
+NEEDS = {"texture2ddecoder": "texture2ddecoder", "UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow"}
 MANIFEST = "_better_models.json"  # beside the overrides: the files this script put there, with their checksums
 
 
@@ -269,31 +275,48 @@ def get_game(a, libs, source):
         return None
 
 
+def missing_for_sm2(a, libs):
+    """Space Marine 2 needs more than the game. -> (its Mod Tools folder, None) or (None, what is missing)"""
+    tools = os.path.expanduser(a.sm2_tools) if a.sm2_tools else find_app(libs, SM2_TOOLS)[0]
+    if not tools:
+        return None, f"its Mod Tools are missing (free with the game: steam://install/{SM2_TOOLS})"
+    try:
+        sdks = subprocess.run([shutil.which("dotnet") or os.path.expanduser("~/.dotnet/dotnet"), "--list-sdks"],
+                              capture_output=True, text=True).stdout
+    except OSError:
+        sdks = ""
+    if not any(int(m) >= 8 for m in re.findall(r"^(\d+)\.", sdks, re.M)):
+        return None, "the .NET 8 SDK is missing (https://dotnet.microsoft.com/download/dotnet/8.0)"
+    return tools, None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo")
     for k in ("remove", "check", "yes", "build-only", "force", "no-venv"):
         ap.add_argument("--" + k, action="store_true")
     ap.add_argument("--maxtex", type=int, default=2048)
-    for k in ("steam", "battlesector", "dow3", "dow4"):
+    ap.add_argument("--without", action="append", default=[], choices=[s["key"] for s in SOURCES])
+    for k in ("steam", "battlesector", "dow3", "sm2", "sm2-tools", "dow4"):
         ap.add_argument("--" + k)
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
     pack = read_json(os.path.join(repo, "pack", "pack.json"))
     pid, name = pack["id"], pack.get("name", pack["id"])
+    found = []
     for source in SOURCES:
         table = read_json(os.path.join(HERE, source["key"] + ".json")).get(pid)
-        if isinstance(table, dict):
-            break
-    else:
+        if isinstance(table, dict) and source["key"] not in a.without:
+            found.append((source, table))
+    if not found:
         print(f"{name}: no better models known yet. The pack's own models stay.")
         return 0
 
     libs = libraries(steam_roots(a.steam))
-    if not libs and not (a.dow4 or getattr(a, source["key"])):
+    if not libs and not (a.dow4 or any(getattr(a, s["key"]) for s, _ in found)):
         sys.exit("Steam was not found; give its folder with --steam")
     dow4 = os.path.expanduser(a.dow4) if a.dow4 else find_app(libs, DOW4)[0]
-    targets = plugin_folders(dow4, pid, table) if dow4 else []
+    targets = plugin_folders(dow4, pid, {"standalone": sorted({n for _, x in found for n in x.get("standalone", [])})}) if dow4 else []
 
     if a.remove:
         if not targets:
@@ -303,39 +326,63 @@ def main():
             print(f"{t}: {gone} files removed" + (f"; changed since and kept: {', '.join(kept)}" if kept else ""))
         return 0
 
-    dlc = table.get("dlc")
-    what = source["name"] + (f" and its DLC \"{dlc['name']}\"" if dlc else "")
-    game = get_game(a, libs, source)
-    print(f"{name}: {len(table['models'])} better models are possible from {what}.")
-    print(f"  made from:       {game or 'not installed'}")
+    plan, tools, taken = [], None, set()  # plan: source, table, game folder, the models it makes
+    for source, table in found:
+        given = getattr(a, source["key"])
+        game, why = os.path.expanduser(given) if given else find_app(libs, source["app"])[0], "not installed"
+        if game and source["key"] == "sm2":
+            tools, why = missing_for_sm2(a, libs)
+            game = game if tools else None
+        if not game and not a.check and source is found[-1][0] and not plan:
+            game = get_game(a, libs, source)  # nothing else to work with: offer to install it
+        models = [m for m in table["models"] if m not in taken]
+        print(f"{name}: {len(table['models'])} better models are possible from {source['name']}: {game or why}")
+        if game and models:
+            plan.append((source, table, game, models))
+            taken.update(models)
     print(f"  Dawn of War IV:  {dow4 or 'not found'}")
     for t in targets:
         print(f"  goes to:         {t}")
     if dow4 and not targets:
         print(f"  the {name} pack is not installed there yet (BepInEx/plugins/DoW4Factions/packs/{pid})")
     if a.check:
-        print("  models:          " + ", ".join(table["models"]))
+        ready = {s["key"]: models for s, _, _, models in plan}
+        for source, table in found:
+            print(f"  {'from' if source['key'] in ready else 'possible from'} {source['name']}: "
+                  + ", ".join(ready.get(source["key"], table["models"])))
         return 0
-    if not game:
+    if not plan:
         print("The pack's own models stay; nothing was changed.")
         return 0
     if not a.build_only and not targets:
         sys.exit("Install the plugin and the pack first, or use --build-only to only convert the models.")
-    print("\nThe models are made from your own copy, for this computer only: do not pass them on. That game's licence\n"
-          f"({source['licence']}) does not allow copying or reusing its content.")
-    if dlc:
-        print(f"It installs the files of every DLC, bought or not. Go on only if you own \"{dlc['name']}\"\n"
-              f"(https://store.steampowered.com/app/{dlc['app']}).")
-    if not ask(f"Do you own {what}, and do you want to go on?", a):
+    print("\nThe models are made from your own copies, for this computer only: do not pass them on. The licences of these\n"
+          "games do not allow copying or reusing their content:")
+    for source, *_ in plan:
+        print(f"  {source['name']}: {source['licence']}")
+    agreed = []
+    for source, table, game, models in plan:
+        dlc = table.get("dlc")
+        if dlc:
+            print(f"{source['name']} installs the files of every DLC, bought or not. Go on only if you own \"{dlc['name']}\"\n"
+                  f"(https://store.steampowered.com/app/{dlc['app']}).")
+        own = source["name"] + (f" and its DLC \"{dlc['name']}\"" if dlc else "")
+        if ask(f"Do you own {own}, and do you want {len(models)} models from it?", a):
+            agreed.append((source, game, models))
+    if not agreed:
         print("Nothing was changed.")
         return 0
 
     py = python_with_packages(a.no_venv)
     out = os.path.join(repo, "out", "override", "models")
-    r = subprocess.run([py, os.path.join(HERE, f"pack_{source['key']}.py"), repo, game, "--maxtex", str(a.maxtex), "--drop-glb"])
-    made = [m for m in table["models"] if os.path.exists(os.path.join(out, m + ".tyrm"))]
-    if r.returncode:
-        sys.exit("Not every model could be made (see above); Dawn of War IV was not changed.")
+    env = dict(os.environ, SM2_TOOLS=tools) if tools else None
+    made = []
+    for source, game, models in agreed:
+        r = subprocess.run([py, os.path.join(HERE, f"pack_{source['key']}.py"), repo, game] + models
+                           + ["--maxtex", str(a.maxtex), "--drop-glb"], env=env)
+        if r.returncode:
+            sys.exit("Not every model could be made (see above); Dawn of War IV was not changed.")
+        made += [m for m in models if os.path.exists(os.path.join(out, m + ".tyrm"))]
     if a.build_only:
         print(f"{len(made)} models are in {out}")
         return 0

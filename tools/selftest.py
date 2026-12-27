@@ -1384,6 +1384,10 @@ def test_better_models(tmp):
     check("better_models.py --remove: takes out its own files only, not one changed since",
           gone == (3, ["b.tyrm"]) and os.listdir(at) == ["b.tyrm"], (gone, os.listdir(at)))
 
+    import types
+    half = bm.missing_for_sm2(types.SimpleNamespace(sm2_tools=None), libs)
+    check("better_models.py: says that Space Marine 2 needs its Mod Tools", half[0] is None and "Mod Tools" in half[1], half)
+
     repo = os.path.join(tmp, "eldar-like")
     os.makedirs(os.path.join(repo, "pack"))
     put(os.path.join(repo, "pack"), "pack.json", '{"id": "nope", "name": "Nobody"}')

@@ -250,7 +250,7 @@ namespace DoW4Factions
                     Plugin.Note($"pack in {Path.GetFileName(d)} not loaded: {e.Message}");
                 }
             }
-            Assign(new HashSet<int>(), "at load");
+            Assign(FactionList.TestForeign, "at load");   // empty but in a test
         }
 
         public static Pack ById(string id) => All.Find(p => p.Id == id);

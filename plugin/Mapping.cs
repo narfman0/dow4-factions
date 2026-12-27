@@ -349,7 +349,7 @@ namespace DoW4Factions
         }
 
         /// <summary>A model by name, loaded; null when it is not built or broken.</summary>
-        ModelSpec Loaded(string name)
+        internal ModelSpec Loaded(string name)
         {
             if (name == null || !Models.TryGetValue(name, out var spec) || spec.Failed) return null;
             while (spec.Model == null)

@@ -79,6 +79,57 @@ namespace DoW4Factions
             return b.ToString();
         }
 
+        static readonly System.Text.RegularExpressions.Regex Own = new System.Text.RegularExpressions.Regex(@"^(.*?)\s*#([0-9a-fA-F]{6})\s+#([0-9a-fA-F]{6})\s+#([0-9a-fA-F]{6})\s*$");
+
+        /// <summary>A scheme of the player's own, written "name #primary #secondary #trim"; null if it is not one.</summary>
+        internal static Scheme ReadOwn(string text)
+        {
+            var m = Own.Match(text ?? "");
+            if (!m.Success) return null;
+            var c = new float[9];
+            for (int i = 0; i < 9; i++) c[i] = Convert.ToInt32(m.Groups[2 + i / 3].Value.Substring(i % 3 * 2, 2), 16) / 255f;
+            return MakeOwn(m.Groups[1].Value.Trim(), c);
+        }
+
+        internal static Scheme MakeOwn(string name, float[] c) => new Scheme { Id = "own" + Hex(c).Replace("#", "").Replace(" ", ""), Name = name.Length > 0 ? name : "own colours", C = c };
+
+        internal static string Hex(float[] c)
+        {
+            var b = new StringBuilder();
+            for (int i = 0; i < 9; i++)
+            {
+                if (i % 3 == 0) b.Append(i == 0 ? "#" : " #");
+                b.Append(((int)Math.Round(Math.Clamp(c[i], 0f, 1f) * 255f)).ToString("X2"));
+            }
+
+            return b.ToString();
+        }
+
+        /// <summary>The model's materials with another colour picture (a copy; the picture stays the caller's).</summary>
+        static Material[] With(TyrModel m, Texture2D pic)
+        {
+            var mats = new Material[m.Materials.Length];
+            for (int i = 0; i < mats.Length; i++)
+            {
+                mats[i] = m.Materials[i];
+                if (m.Subs[i].tex != m.Subs[0].tex) continue;
+                mats[i] = new Material(m.Materials[i]) { hideFlags = HideFlags.DontUnloadUnusedAsset };
+                mats[i].SetTexture("_BaseColorMap", pic);
+            }
+
+            return mats;
+        }
+
+        /// <summary>Colours being edited: materials and picture that the caller destroys when the next ones are made.
+        /// Null when the model has nothing to recolour or these are its own colours.</summary>
+        internal static Material[] Live(TyrModel m, Pack p, float[] c, out Texture2D pic)
+        {
+            pic = null;
+            if (m.PaintFile == null || Hex(c) == Hex(p.Schemes[0].C)) return null;
+            pic = Mix(m, p.Schemes[0], new Scheme { Id = "live", Name = "live", C = c });
+            return With(m, pic);
+        }
+
         /// <summary>The [Colours] entry of a pack: "yours" or "yours, theirs".</summary>
         internal static void Configure(Pack p, string value)
         {
@@ -86,7 +137,7 @@ namespace DoW4Factions
             for (int i = 0; i < parts.Length && i < 2; i++)
             {
                 if (parts[i].Trim().Length == 0) continue;
-                var s = Find(p, parts[i]);
+                var s = Find(p, parts[i]) ?? ReadOwn(parts[i]);
                 if (s == null) Plugin.Note($"paint: {p.Name} has no colour scheme '{parts[i].Trim()}'; the first one is used");
                 else if (i == 0) p.Mine = s;
                 else p.Theirs = s;
@@ -130,15 +181,7 @@ namespace DoW4Factions
                     Plugin.Note($"paint: {p.Id}/{m.Name} in {s.Name}: {pic.width} px, {t0.ElapsedMilliseconds} ms");
                 }
 
-                var mats = new Material[m.Materials.Length];
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    mats[i] = m.Materials[i];
-                    if (m.Subs[i].tex != m.Subs[0].tex) continue;
-                    mats[i] = new Material(m.Materials[i]) { hideFlags = HideFlags.DontUnloadUnusedAsset };
-                    mats[i].SetTexture("_BaseColorMap", pic);
-                }
-
+                var mats = With(m, pic);
                 Made[key] = (m.Materials, mats);
                 return mats;
             }

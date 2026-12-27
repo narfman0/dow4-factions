@@ -11,3 +11,5 @@ dist/
 private/
 spikes/*/bin/
 spikes/*/obj/
+tools/sm2anim/bin/
+tools/sm2anim/obj/
