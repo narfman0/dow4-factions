@@ -69,6 +69,11 @@ class Paks:
         self.base = {}
         for n in self.where:
             self.base.setdefault(n.rsplit("/", 1)[-1], n)
+        self.mips = {}                                    # picture name -> its files, one per size
+        for n in self.where:
+            m = re.search(r"([^/]+)_\d+\.pct_mip$", n)
+            if m:
+                self.mips.setdefault(m.group(1), []).append(n)
 
     def read(self, name):
         """name: full path in a pak, or just the file name"""
@@ -105,6 +110,13 @@ def cmd_keep(pak, rx):
 
 # ---------------------------------------------------------------- tpl -> glTF by Saber's converter, then a clean read
 class Model:
+    @classmethod
+    def once(cls, tpl, paks, _seen={}):
+        """The same model for every unit that uses it: the converter needs a minute and a half for the Marines' parts"""
+        if tpl not in _seen:
+            _seen[tpl] = cls(tpl, paks)
+        return _seen[tpl]
+
     def __init__(self, tpl, paks):
         self.tmp = tempfile.TemporaryDirectory(prefix="sm2_")
         self.name = os.path.basename(tpl)[:-4] if tpl.endswith(".tpl") else tpl
@@ -151,6 +163,9 @@ class Model:
 
     def tris(self, name):
         return sum(self.g["accessors"][p["indices"]]["count"] // 3 for p in self.meshes[name][0]["primitives"])
+
+    def rest(self):
+        return {n["name"]: node_trs(n) for n in self.g["nodes"] if "name" in n}
 
     def pick(self, lod, show=(), hide=()):
         for s in list(show) + list(hide):
@@ -227,7 +242,7 @@ def picture(name, paks):
     if not kind:
         print(f"  {name}: picture format {fmt} not known"); return None
     # the sizes lie in <name>_N.pct_mip files, the largest file is the largest size; small pictures are one .pct file
-    mips = [n for n in paks.where if re.search(rf"(^|/){re.escape(name)}_\d+\.pct_mip$", n)]
+    mips = paks.mips.get(name)
     if mips:
         raw = paks.read(max(mips, key=lambda n: paks.where[n][1]))
     else:
@@ -245,7 +260,41 @@ def picture(name, paks):
     return Image.frombytes("RGBA", (w, h), getattr(td, "decode_" + kind)(raw, w, h), "raw", "BGRA")
 
 
-def material(tex, paks, maxtex, maxmap):
+def painted(d, mask, tint):
+    """Armour the game paints in the player's colours: its mask (r = plates, g = second colour, b = trim) says where.
+    tint = {"r": "rrggbb", ...}; the picture's own light and dark stays, so do scratches, where the mask is weak."""
+    a = np.asarray(d.convert("RGB"), np.float32) / 255
+    m = np.asarray(mask.convert("RGB").resize(d.size), np.float32) / 255
+    out, light = a.copy(), a.mean(-1)
+    for k, c in enumerate("rgb"):
+        if c not in tint or m[..., k].max() < 0.1:
+            continue
+        w = np.clip(m[..., k] * 1.5, 0, 1)
+        usual = float((light * w).sum() / max(w.sum(), 1e-6))
+        want = np.array([int(tint[c][i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
+        new = want * np.clip(light / max(usual, 0.02), 0.35, 2.2)[..., None] ** 0.8
+        out = out * (1 - w[..., None]) + new * w[..., None]
+    from PIL import Image
+    return Image.fromarray((np.clip(out, 0, 1) * 255).round().astype(np.uint8))
+
+
+def swapped(d, swap):
+    """swap = [[from hue, to hue, colour]]: paint of these hues (degrees) that is in the picture itself gets another colour"""
+    v = np.asarray(d.convert("RGB"), np.float32) / 255
+    top, low = v.max(-1), v.min(-1)
+    span = np.maximum(top - low, 1e-6)
+    r, g, b = (v[..., i] for i in range(3))
+    hue = 60 * np.where(top == r, ((g - b) / span) % 6, np.where(top == g, (b - r) / span + 2, (r - g) / span + 4))
+    for lo, hi, colour in swap:
+        want = np.array([int(colour[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
+        m = np.clip((span / np.maximum(top, 1e-6) - 0.2) / 0.2, 0, 1) * ((hue >= lo) & (hue <= hi))
+        usual = float((top * m).sum() / max(m.sum(), 1e-6))
+        v = v * (1 - m[..., None]) + m[..., None] * want * np.clip(top / max(usual, 0.02), 0.3, 2.2)[..., None]
+    from PIL import Image
+    return Image.fromarray((np.clip(v, 0, 1) * 255).round().astype(np.uint8))
+
+
+def material(tex, paks, maxtex, maxmap, tint=None, swap=()):
     """SM2 set -> glTF pictures: colour, normal (green flipped, z rebuilt), occlusion/roughness/metal"""
     from PIL import Image
 
@@ -256,6 +305,11 @@ def material(tex, paks, maxtex, maxmap):
     d = picture(tex, paks)
     if d is None:
         return out
+    mask = picture(tex + "_cc", paks) if tint else None
+    if mask is not None:
+        d = painted(d, mask, tint)
+    if swap:
+        d = swapped(d, swap)
     out["color"] = fit(d.convert("RGB"), maxtex)      # alpha is the skin glow mask on creatures, not a cut-out
     n = picture(tex + "_nm", paks)
     if n is not None:
@@ -301,7 +355,15 @@ def read_anim(path):
     return dict(frames=frames, names=names, fps=fps, pos=a[..., :3], rot=a[..., 3:], root=r, events=ev)
 
 
-def load_clips(names, paks, tmp):
+def speed(clip):
+    """how fast the clip's root travels over the ground, metres per second"""
+    if clip["root"] is None or clip["frames"] < 2:
+        return 0.0
+    d = clip["root"][-1, :3] - clip["root"][0, :3]
+    return float(math.hypot(d[0], d[2]) / ((clip["frames"] - 1) / clip["fps"]))
+
+
+def load_clips(names, paks, tmp, quiet=False):
     files = []
     for n in names:
         if os.path.exists(n):
@@ -314,9 +376,39 @@ def load_clips(names, paks, tmp):
     if not files:
         return {}
     r = dotnet(anim_tool(), "read", tmp, *files)
-    print(r.stdout.strip() or r.stderr.strip())
+    if not quiet or "FAIL" in r.stdout or r.stderr.strip():
+        print("\n".join(x for x in r.stdout.splitlines() if not quiet or "FAIL" in x) or r.stderr.strip())
     return {os.path.basename(f)[:-5]: read_anim(os.path.join(tmp, os.path.basename(f)[:-5] + ".anim"))
             for f in files if os.path.exists(os.path.join(tmp, os.path.basename(f)[:-5] + ".anim"))}
+
+
+def gripped(clip, live, bone, rest, parents, hand):
+    """A death clip lets go of the weapon and the game's physics takes it: keep it in the hand as in the first frame of live"""
+    def world(c, n, f):
+        t, q, s = rest[n]
+        if n in c["names"]:
+            i = c["names"].index(n)
+            t, q = c["pos"][f, i], c["rot"][f, i]
+        m = compose(t, q, s)
+        return m @ world(c, parents[n], f) if parents.get(n) in rest else m
+    if bone not in clip["names"]:
+        return
+    hold, i = world(live, bone, 0) @ np.linalg.inv(world(live, hand, 0)), clip["names"].index(bone)
+    for f in range(clip["frames"]):
+        clip["pos"][f, i], clip["rot"][f, i], _ = trs(hold @ world(clip, hand, f) @ np.linalg.inv(world(clip, parents[bone], f)))
+
+
+def borrow(clip, own, model):
+    """A clip of a relative (the Ravener's run for the Trygon): its turns, with this model's own bone lengths; the body's
+    height and travel are scaled by how high the two carry their CENTRE bone."""
+    k = float(np.linalg.norm(model["CENTRE"][0]) / np.linalg.norm(own["CENTRE"][0]))
+    keep = [i for i, n in enumerate(clip["names"]) if n in model and n in own]
+    c = dict(clip, names=[clip["names"][i] for i in keep], pos=clip["pos"][:, keep].copy(), rot=clip["rot"][:, keep].copy())
+    for i, n in enumerate(c["names"]):
+        c["pos"][:, i] = c["pos"][:, i] * k if n == "CENTRE" else model[n][0]
+    if clip["root"] is not None:
+        c["root"] = clip["root"].copy(); c["root"][:, :3] *= k
+    return c
 
 
 def handedness(clip, rest):
@@ -374,7 +466,31 @@ class Glb:
                     + struct.pack("<II", len(self.bin), 0x004E4942) + self.bin)
 
 
-def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
+def held(weapon, names):
+    """A weapon's parts as plain triangles in its own space (origin = the grip)"""
+    out = []
+    g, parent = weapon.g, {c: i for i, n in enumerate(weapon.g["nodes"]) for c in n.get("children", [])}
+    holder = {g["meshes"][n["mesh"]]["name"]: i for i, n in reversed(list(enumerate(g["nodes"]))) if "mesh" in n}
+
+    def world(i):
+        m = np.array(g["nodes"][i].get("matrix") or compose(*node_trs(g["nodes"][i])), float).reshape(4, 4)
+        return m @ world(parent[i]) if i in parent else m
+    for n in names:
+        mesh, sk = weapon.meshes[n]
+        m = np.eye(4) if sk is not None else world(holder[n])
+        m[:3, :3] /= np.linalg.norm(m[:3, :3], axis=1, keepdims=True)      # the chain axe's file says 100, for its own editor
+        for p in mesh["primitives"]:
+            a = p["attributes"]
+            pos = (np.c_[weapon.acc(a["POSITION"]), np.ones(g["accessors"][a["POSITION"]]["count"])] @ m)[:, :3]
+            nor = weapon.acc(a["NORMAL"]) @ np.linalg.inv(m[:3, :3]).T
+            out.append((pos, nor, weapon.acc(a["TEXCOORD_0"]).astype(np.float32), weapon.acc(p["indices"]).reshape(-1, 3).astype(np.uint32),
+                        weapon.texture(p["material"])))
+    return out
+
+
+def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap, weapons=(), tint=None, bones=None, swap=(), detail=0):
+    """weapons: (bone, Model, part names) each. bones: at most so many; the end bones that carry least go into their parents.
+    detail: pixels per metre of this model that are enough (0 = every picture as large as maxtex allows)"""
     g, w = mod.g, Glb()
     names = mod.pick(lod, show, hide)
     skin = next((mod.meshes[n][1] for n in names if mod.meshes[n][1] is not None), None)
@@ -383,6 +499,10 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
     for i, n in enumerate(g["nodes"]):
         if "mesh" in n and "skin" not in n:
             holder.setdefault(g["meshes"][n["mesh"]]["name"], i)
+    if skin is not None:                                 # the rigs hold the skeleton twice; weapon bones hang on the one that stays still
+        moving = {g["nodes"][i].get("name"): i for i in g["skins"][skin]["joints"]}
+        parent = {c: moving.get(g["nodes"][i].get("name"), i) if c not in moving.values() else i for c, i in parent.items()}
+    fold = {}
     if skin is None:                                     # vehicle, prop: one bone per part, so a turret can still turn
         joints = []
         for n in names:
@@ -393,8 +513,9 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
         source = joints
     else:
         source = g["skins"][skin]["joints"]
-        used = set()                                     # only bones that carry something, and all bones above them:
-        for n in names:                                  # the skin leaves out some in between (the hips of a Warrior)
+        used = {next(i for i, n in enumerate(g["nodes"]) if n.get("name") == bone) for bone, _, _ in weapons}
+        # only bones that carry something, and all bones above them: the skin leaves out some in between (the hips of a Warrior)
+        for n in names:
             mesh, sk = mod.meshes[n]
             if sk is None:
                 used.add(holder[n]); continue
@@ -407,7 +528,27 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
             while n is not None and n not in joints:
                 chain.append(n); n = parent.get(n)
             joints += reversed(chain)
+        if bones and len(joints) > bones:
+            load, kids = dict.fromkeys(joints, 0.0), {n: sum(parent.get(k) == n for k in joints) for n in joints}
+            for n in names:
+                mesh, sk = mod.meshes[n]
+                if sk is None:
+                    load[holder[n]] += 1e9; continue
+                for p in mesh["primitives"]:
+                    j, wt = mod.acc(p["attributes"]["JOINTS_0"]), mod.acc(p["attributes"]["WEIGHTS_0"])
+                    for k, x in enumerate(np.bincount(j.reshape(-1), wt.reshape(-1).astype(float), len(source))):
+                        if x: load[g["skins"][sk]["joints"][k]] += x
+            for bone, _, _ in weapons:
+                load[next(i for i, n in enumerate(g["nodes"]) if n.get("name") == bone)] += 1e9
+            while len(joints) > bones:
+                end = min((n for n in joints if not kids[n] and parent.get(n) in load), key=load.get)
+                up = parent[end]
+                fold[end] = up; load[up] += load.pop(end); kids[up] -= 1; joints.remove(end)
     slot = {n: i for i, n in enumerate(joints)}
+
+    def carried(n):
+        while n in fold: n = fold[n]
+        return slot.get(n, 0)
     rest = {}
     for i, n in enumerate(joints):
         t, q, s = node_trs(g["nodes"][n])
@@ -427,7 +568,7 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
     else:
         own = dict(zip(source, mod.acc(g["skins"][skin]["inverseBindMatrices"])))
         ibm = np.array([own[i] if i in own else np.linalg.inv(world(i)).reshape(16) for i in joints], np.float32)
-        remap = np.array([slot.get(i, 0) for i in source], np.uint16)
+        remap = np.array([carried(i) for i in source], np.uint16)
     w.j["skins"].append(dict(joints=list(range(len(joints))), inverseBindMatrices=w.acc(ibm, "MAT4")))
 
     groups, flipped, total, low, high = {}, 0, 0, 1e9, -1e9
@@ -459,13 +600,38 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap):
             total += len(f); low, high = min(low, pos[:, 1].min()), max(high, pos[:, 1].max())
             wt = wt / np.maximum(wt.sum(1, keepdims=True), 1e-9)
             groups.setdefault(mod.texture(p["material"]), []).append((pos, nor, mod.acc(a["TEXCOORD_0"]).astype(np.float32), j, wt, f))
+    for bone, weapon, parts in weapons:
+        at = next(i for i, n in enumerate(g["nodes"]) if n.get("name") == bone)
+        m = world(at)
+        for pos, nor, uv, f, tex in held(weapon, parts):
+            pos = (np.c_[pos, np.ones(len(pos))] @ m)[:, :3].astype(np.float32)
+            nor = nor @ np.linalg.inv(m[:3, :3]).T
+            nor = (nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)).astype(np.float32)
+            face = np.cross(pos[f[:, 1]] - pos[f[:, 0]], pos[f[:, 2]] - pos[f[:, 0]])
+            if np.sum(np.einsum("ij,ij->i", face, nor[f].sum(1)) < 0) > len(f) / 2:
+                f = f[:, ::-1]
+            j, wt = np.zeros((len(pos), 4), np.uint16), np.zeros((len(pos), 4), np.float32)
+            j[:, 0], wt[:, 0] = slot[at], 1
+            total += len(f)
+            groups.setdefault(tex, []).append((pos, nor, uv, j, wt, f))
     prims, sets, missing = [], {}, []
     for (tex, sub), ps in groups.items():
         base = np.cumsum([0] + [len(p[0]) for p in ps])
         cat = [np.concatenate([p[i] for p in ps]) for i in range(5)]
         f = np.concatenate([p[5] + b for p, b in zip(ps, base)]).astype(np.uint32).reshape(-1, 1)
         if tex not in sets:
-            m = material(tex, paks, maxtex, maxmap)
+            side = maxtex
+            if detail:                                   # as many pixels as the surface needs, not 2048 for every buckle
+                skin_, paper = 0.0, 0.0
+                for (other, _), qs in groups.items():
+                    for q in qs if other == tex else ():
+                        a, b, c = (q[0][q[5][:, k]] for k in range(3))
+                        skin_ += np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2
+                        a, b, c = (q[2][q[5][:, k]] for k in range(3))
+                        paper += np.abs((b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]).sum() / 2
+                if skin_ > 0 and paper > 0:
+                    side = int(np.clip(2 ** math.ceil(math.log2(detail * math.sqrt(skin_ / paper))), 128, maxtex))
+            m = material(tex, paks, side, min(maxmap, side), tint, swap)
             sets[tex] = {k: w.image(v) for k, v in m.items()}
             if not m: missing.append(tex)
         s, pbr = sets[tex], dict(metallicFactor=0.0, roughnessFactor=0.55)
@@ -570,7 +736,9 @@ def main():
     if a.cmd == "clips":
         with tempfile.TemporaryDirectory() as tmp:
             hits = sorted({n.rsplit("/", 1)[-1][:-5] for n in paks.where if n.endswith(".sani") and re.search(a.arg, n, re.I)})
-            for i in range(0, len(hits), 200): load_clips(hits[i:i + 200], paks, tmp)
+            for i in range(0, len(hits), 200):
+                for n, c in load_clips(hits[i:i + 200], paks, tmp, quiet=True).items():
+                    print(f"{n:70} {c['frames']:4} frames {(c['frames'] - 1) / c['fps']:5.2f} s {len(c['names']):4} bones  root moves {speed(c):5.2f} m/s")
         return
     mod = Model(os.path.expanduser(a.arg), paks)
     if a.cmd == "show":

@@ -1452,6 +1452,53 @@ def test_dow3():
     check("dow3.json: every entry is complete", not odd, odd)
 
 
+def test_sm2():
+    """Space Marine 2 as a source: the tables and the arithmetic, on made-up data (nothing of that game is needed)"""
+    try:
+        import numpy as np
+        from PIL import Image
+    except ImportError:
+        print("skip the sm2 checks (no numpy or Pillow in this python)")
+        return
+    import sm2
+    import sm2_swarm
+    with open(os.path.join(HERE, "sm2.json"), encoding="utf-8") as f:
+        table = json.load(f)
+    rows = {n: r for k, v in table.items() if k != "_comment" for n, r in v["models"].items()}
+    bad = [n for n, r in rows.items() if not all(r.get(k) for k in ("tpl", "scale", "idle", "move", "die"))
+           or not (r.get("tris") or "lod" in r or "swarm" in r)]
+    check("sm2.json: every model has a name, a size and clips to stand, move and die", rows and not bad, bad)
+    lost = [n for n, r in rows.items() for c in sum(r.get("borrow", {}).values(), []) if c not in sum((r.get(k, []) for k in ("idle", "move", "melee", "fire", "die")), [])]
+    lost += [n for n, r in rows.items() if "swarm" in r for k in ("idle", "move", "melee", "fire", "die") for c in r.get(k, []) if c not in r["swarm"]["clips"]]
+    check("sm2.json: borrowed clips are used, swarm clips are there", not lost, lost)
+
+    grey = Image.new("RGB", (8, 4), (100, 100, 100))
+    mask = Image.new("RGB", (8, 4))
+    mask.paste((255, 0, 0), (0, 0, 4, 4))
+    a = np.asarray(sm2.painted(grey, mask, {"r": "800000"}))
+    check("sm2: paint goes where the mask is and nowhere else", a[0, 0].tolist() == [128, 0, 0] and a[0, 7].tolist() == [100, 100, 100], a[0].tolist())
+    two = Image.new("RGB", (8, 4), (20, 60, 200))
+    two.paste((200, 60, 20), (4, 0, 8, 4))
+    a = np.asarray(sm2.swapped(two, [[180, 260, "202020"]]))
+    check("sm2: a hue in the picture is swapped, others stay", a[0, 0].tolist() == [32, 32, 32] and a[0, 7].tolist() == [200, 60, 20], a[0].tolist())
+
+    one, turn = np.ones(3), lambda deg: np.array([0, 0, np.sin(np.radians(deg) / 2), np.cos(np.radians(deg) / 2)])
+    rest = {"HANDR": (np.array([1.0, 0, 0]), turn(0), one), "GUN_ANIM": (np.zeros(3), turn(0), one), "Gun_pose": (np.zeros(3), turn(0), one)}
+    names = list(rest)
+    clip = lambda hand, gun: dict(names=names, frames=len(hand), pos=np.array([[h[0], [0, 0, 0], g] for h, g in zip(hand, gun)], float),
+                                  rot=np.array([[turn(h[1]), turn(0), turn(0)] for h in hand]))
+    live, dead = clip([([1, 0, 0], 0)], [[1, 0.5, 0]]), clip([([1, 0, 0], 0), ([0, 2, 0], 90)], [[9, 9, 9], [9, 9, 9]])
+    sm2.gripped(dead, live, "Gun_pose", rest, {"Gun_pose": "GUN_ANIM"}, "HANDR")
+    check("sm2: a dying model keeps its weapon in the hand", np.allclose(dead["pos"][:, 2], [[1, 0.5, 0], [-0.5, 2, 0]], atol=1e-6), dead["pos"][:, 2].tolist())
+
+    rng = np.random.default_rng(4)
+    body = rng.uniform(-1, 1, (40, 3))
+    frames = np.stack([np.where(np.arange(40)[:, None] < 20, body, body @ sm2.compose([0, 0, 0], turn(d), one)[:3, :3] + [3, 0, d / 90]) for d in (0, 30, 60, 90)])
+    frames[0] = np.where(np.arange(40)[:, None] < 20, body, body + [3, 0, 0])
+    r, t_, weight, err = sm2_swarm.skeleton(frames, 2, 8)
+    check("sm2_swarm: finds the two bones of a thing that moves in two parts", err < 1e-3 and np.allclose(weight.sum(1), 1, atol=1e-6), err)
+
+
 def test_paint(tmp):
     """tools/pack_paint.py: team colour files read and rewritten, and the mixing formula."""
     try:
@@ -1571,6 +1618,7 @@ def main():
         test_batch4_tools(tmp, survey, repo, root, black_repo)
         test_better_models(tmp)
         test_dow3()
+        test_sm2()
         test_bake_blender(tmp)
         test_paint(tmp)
         test_surface(tmp)

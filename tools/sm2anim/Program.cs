@@ -16,6 +16,14 @@ static class Program
     static void Trs(BinaryWriter w, Vector3 p, Quaternion q)
     { w.Write(p.X); w.Write(p.Y); w.Write(p.Z); w.Write(q.X); w.Write(q.Y); w.Write(q.Z); w.Write(q.W); }
 
+    static T[][] Unpack<T>(T[] rest, T[][] frames, ushort[] moving)
+    {
+        var all = rest.Select(r => Enumerable.Repeat(r, frames.Length).ToArray()).ToArray();
+        for (int m = 0; m < moving.Length; m++)
+            for (int f = 0; f < frames.Length; f++) all[moving[m]][f] = frames[f][m];
+        return all;
+    }
+
     static void Read(string path, string outDir)
     {
         var a = new SaberAnimation();
@@ -28,7 +36,11 @@ static class Program
             a.LoadData(r);
         }
         if (a.RegularAnimation == null) throw new Exception("no regular layer (additive only)");
-        var d = a.RegularAnimation.GetAnimationData();
+        // clips stored without quantisation: Saber's own unpacking has a loop that never runs, so it is done here
+        var d = a.RegularAnimation is SaberAnimation.AnimationOptimized o
+            ? new AnimationData(o.PositionFrames.Length, Unpack(o.FixedPositions, o.PositionFrames, o.AnimatedPositionsToRigMap),
+                                Unpack(o.FixedRotations, o.RotationFrames, o.AnimatedRotationsToRigMap), Array.Empty<float[]>())
+            : a.RegularAnimation.GetAnimationData();
         int n = a.TransformChannels.Length;
         var dst = Path.Combine(outDir, Path.GetFileNameWithoutExtension(path) + ".anim");
         using var w = new BinaryWriter(File.Create(dst));
