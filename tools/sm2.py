@@ -490,7 +490,7 @@ def held(weapon, names):
 
 def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap, weapons=(), tint=None, bones=None, swap=(), detail=0):
     """weapons: (bone, Model, part names) each. bones: at most so many; the end bones that carry least go into their parents.
-    detail: pixels per metre of this model that are enough (0 = every picture as large as maxtex allows)"""
+    detail: pixels over the height of the model that are enough (0 = every picture as large as maxtex allows)"""
     g, w = mod.g, Glb()
     names = mod.pick(lod, show, hide)
     skin = next((mod.meshes[n][1] for n in names if mod.meshes[n][1] is not None), None)
@@ -630,7 +630,7 @@ def export(mod, paks, out, lod, show, hide, clips, root, maxtex, maxmap, weapons
                         a, b, c = (q[2][q[5][:, k]] for k in range(3))
                         paper += np.abs((b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]).sum() / 2
                 if skin_ > 0 and paper > 0:
-                    side = int(np.clip(2 ** math.ceil(math.log2(detail * math.sqrt(skin_ / paper))), 128, maxtex))
+                    side = int(np.clip(2 ** math.ceil(math.log2(detail / max(high - low, 0.1) * math.sqrt(skin_ / paper))), 128, maxtex))
             m = material(tex, paks, side, min(maxmap, side), tint, swap)
             sets[tex] = {k: w.image(v) for k, v in m.items()}
             if not m: missing.append(tex)

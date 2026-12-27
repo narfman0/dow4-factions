@@ -280,8 +280,8 @@ A GLB material's normal, metallic-roughness and occlusion pictures are used too 
 
 If you own Warhammer 40,000: Battlesector, the Tyranid, Tau, Sisters, Daemon and Chaos repositories each have a
 `better_models.py` that does this for every model with a match in that game (11, 16, 17, 6 and 1; the list is
-`tools/battlesector.json`). The Tyranid Warrior comes from Warhammer 40,000: Space Marine 2 instead if you own that
-(`tools/sm2.json`; it also needs that game's free Mod Tools from Steam and the .NET 8 SDK):
+`tools/battlesector.json`). If you own Warhammer 40,000: Space Marine 2, 13 Tyranid, 8 Chaos and 1 Daemon models come from
+that instead (`tools/sm2.json`; it also needs that game's free Mod Tools from Steam and the .NET 8 SDK):
 
 ```bash
 python ../dow4-tau/better_models.py            # find both games through Steam, ask, convert, install
@@ -298,10 +298,18 @@ yourself. `tools/pack_battlesector.py` only converts, and `tools/battlesector2gl
 
 Space Marine 2 models are read with the converter and the clip reader from Saber's own Mod Tools, which stay in their
 folder: nothing of them or of the game is in this repository, and its licence does not allow taking the contents out
-either. `tools/sm2.py find|show|clips|export` handles single models, `tools/pack_sm2.py` a pack's. With twelve squads in a
-battle the Warrior (25,020 triangles, 103 bones) took about 8 microseconds per model and frame to pose, against 4 for
-Battlesector's (12,098 triangles, 64 bones). Running, standing and shooting have been seen in the game; melee and death
-only as converted.
+either. `tools/sm2.py index|find|show|clips|export` handles single models, `tools/pack_sm2.py` a pack's. What a row of
+`tools/sm2.json` can say:
+
+- **Parts:** characters there are kits; `show` picks the parts, `tris` the shipped detail level.
+- **Weapons:** separate models, put on a bone of the hand (`weapons`). A dying model keeps its weapon in the hand.
+- **Paint:** `tint` colours the armour that game paints by mask, `swap` a hue that is in the picture itself.
+- **Clips of a relative:** `borrow` (the Trygon has no crawl there and takes the Ravener's).
+- **Rippers:** they have no skeleton there, only a picture with the place of every vertex in every frame.
+  `tools/sm2_swarm.py` finds bones that move the same way and builds a swarm.
+
+Limits that keep it cheap: 120 bones a model (the end bones that carry least go into their parents), and pictures no larger
+than a model of 1,400 pixels height needs.
 
 The Eldar repository has the same script for Dawn of War III: 13 of its 23 unit models (`tools/dow3.json`), taken from your
 own installed copy, Windows or Linux build. [Comparison shots](https://github.com/narfman0/dow4-eldar#better-models-if-you-own-dawn-of-war-iii). `tools/pack_dow3.py` only converts, `tools/dow3_glb.py list|show|convert`

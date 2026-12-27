@@ -2,7 +2,7 @@
 """Make better-looking local stand-ins for a pack's models from your own copy of Warhammer 40,000: Space Marine 2.
 
     pack_sm2.py <pack repo> <Space Marine 2 folder> [model ...] [--out DIR] [--table FILE]
-                [--maxtex 2048] [--maxmap 1024] [--detail 500] [--dry] [--drop-glb]
+                [--maxtex 2048] [--maxmap 1024] [--detail 1400] [--dry] [--drop-glb]
 
 tools/better_models.py does all of this for a player. Without model names it makes every model tools/sm2.json lists for
 the pack. Results go to <repo>/out/override/models, see tools/pack_override.py.
@@ -74,7 +74,7 @@ def make(repo, name, t, paks, a, tmp):
     for bone, w in t.get("weapons", {}).items():
         gun = sm2.Model.once(w["tpl"], paks)
         arms.append((bone, gun, gun.pick(gun.nearest(w["tris"], w.get("show", []), w.get("hide", [])), w.get("show", []), w.get("hide", []))))
-    info = sm2.export(mod, paks, glb, lod, show, hide, got, False, a.maxtex, a.maxmap, arms, t.get("tint"), t.get("bones", 120), t.get("swap", ()), a.detail * t["scale"])
+    info = sm2.export(mod, paks, glb, lod, show, hide, got, False, a.maxtex, a.maxmap, arms, t.get("tint"), t.get("bones", 120), t.get("swap", ()), a.detail)
     return finish(repo, name, t, glb, info, got, a)
 
 
@@ -117,7 +117,7 @@ def main():
     ap.add_argument("--table", default=os.path.join(HERE, "sm2.json"))
     ap.add_argument("--maxtex", type=int, default=2048)
     ap.add_argument("--maxmap", type=int, default=1024)
-    ap.add_argument("--detail", type=int, default=500, help="pixels per metre in Dawn of War IV that are enough (0 = as large as --maxtex)")
+    ap.add_argument("--detail", type=int, default=1400, help="pixels over the height of a model that are enough (0 = as large as --maxtex)")
     ap.add_argument("--drop-glb", action="store_true", help="do not keep the GLBs in <repo>/out/sm2")
     ap.add_argument("--dry", action="store_true", help="check names against the game's files, write nothing")
     a = ap.parse_args()
