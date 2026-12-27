@@ -29,6 +29,10 @@ namespace DoW4Factions
         public SyncMoves.BakedClip Baked;
         public readonly List<Renderer> CorpseHidden = new List<Renderer>();
         public UnityEngine.Vector3 SwitchAt;
+        /// <summary>Where the unit stood last while it was in the fight. When we hear of the death the donor is back in the
+        /// game's pool: at 0,0,0 and scaled to nothing, with our model still on it.</summary>
+        public UnityEngine.Vector3 At, Scale = UnityEngine.Vector3.one;
+        public UnityEngine.Quaternion Rot = UnityEngine.Quaternion.identity;
         public bool Fresh => Time.frameCount - Frame <= 2;
     }
 
@@ -135,6 +139,15 @@ namespace DoW4Factions
             }
 
             play.Frame = Time.frameCount;
+            var gt = u.Go.transform;
+            var gs = gt.lossyScale;
+            if (gs.x > 0.01f && gt.position.sqrMagnitude > 0.01f)
+            {
+                play.At = gt.position;
+                play.Rot = gt.rotation;
+                play.Scale = gs;
+            }
+
             int uid = *(int*)(o + OAction + 16);
             if (uid != play.ActionUId)
             {
@@ -208,15 +221,38 @@ namespace DoW4Factions
             if (Plays.TryGetValue(inst.Ptr, out var play) && ReferenceEquals(play.Inst, inst)) Plays.Remove(inst.Ptr);
         }
 
+        /// <summary>Puts a dying model back where the unit fell, at its size (see SyncPlay.At).</summary>
+        internal static void StartDeath(Instance g, SyncPlay play)
+        {
+            var h = g.Holder.transform;
+            if (Plugin.CensusOn && _deathNotes++ < 60)
+                Plugin.Note($"sync death {g.Spec.Name} e{g.Entity}: holder was at {h.position.ToString("F2")} scale {h.lossyScale.x:0.000}, put to {play.At.ToString("F2")}");
+            float s = g.M.Height > 0.01f ? g.Height / g.M.Height : 1f;
+            h.localScale = play.Scale * s;
+            Place(g, play);
+        }
+
+        static void Place(Instance g, SyncPlay play) =>
+            g.Holder.transform.SetPositionAndRotation(play.At + new UnityEngine.Vector3(0f, g.Spec.Lift * play.Scale.y, 0f), play.Rot * UnityEngine.Quaternion.Euler(0f, g.Spec.Yaw, 0f));
+
         /// <summary>Keeps a dying model on the game's corpse object while its puppet lives (the object carries the travel).</summary>
         internal static void FollowCorpse(Instance g, SyncPlay play)
         {
-            if (play.Corpse == null || !play.Fresh) return;
-            if (!play.Corpse.activeInHierarchy) return;
+            if (play.Corpse == null) return;
             var t = play.Corpse.transform;
-            var q = t.rotation;
-            g.Holder.transform.SetPositionAndRotation(t.position + new UnityEngine.Vector3(0f, g.Spec.Lift, 0f), q * UnityEngine.Quaternion.Euler(0f, g.Spec.Yaw, 0f));
-            if (g.GhostT < 1.5f) HideCorpse(play);
+            bool there = play.Corpse.activeInHierarchy && t.position.sqrMagnitude > 0.01f;
+            if (!there || !play.Fresh)
+            {
+                // back in the pool: the next user must see it. Left lying: it stays hidden under ours.
+                if (!there) EndDeath(play);
+                return;
+            }
+
+            play.At = t.position;
+            play.Rot = t.rotation;
+            Place(g, play);
+            HideCorpse(play);
+            Overlay.DeathAt(play.At);
         }
 
         static void HideCorpse(SyncPlay play)

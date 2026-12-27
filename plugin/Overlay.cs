@@ -69,6 +69,7 @@ namespace DoW4Factions
         public int DonorAvatar;
         /// <summary>Ghost of a model that died in such a move.</summary>
         public SyncPlay Death;
+        public int Logged2;
     }
 
     /// <summary>
@@ -856,6 +857,7 @@ namespace DoW4Factions
                         inst.Sync = death.Baked;
                         inst.T = death.T;
                         inst.BlendT = Blend;
+                        SyncMoves.StartDeath(inst, death);
                     }
                     else
                     {
@@ -869,7 +871,7 @@ namespace DoW4Factions
                     Ghosts.Add(inst);
                     RecentDeaths.Add(inst.Holder.transform.position);
                     DeadEntities[inst.Entity] = _now + 3f;
-                    _corpseScanUntil = _now + 3f;
+                    _corpseScanUntil = _now + (death != null ? 6f : 3f);
                     return;
                 }
                 catch
@@ -933,7 +935,7 @@ namespace DoW4Factions
                         g.Sync.Need(g.T);
                         Sample(g, g.Sync.Clip, g.T);
                         Apply(g, dt);
-                        if (g.GhostT > 5f && !g.Death.Fresh) SyncMoves.EndDeath(g.Death);
+                        if (Plugin.CensusOn) NoteAround(g);
                     }
                     else if (g.Clip != null)
                     {
@@ -952,6 +954,38 @@ namespace DoW4Factions
                     Ghosts.RemoveAt(i);
                 }
             }
+        }
+
+        /// <summary>A sync death travels: the last place counts for hiding what the game leaves there.</summary>
+        internal static void DeathAt(Vector3 at)
+        {
+            foreach (var d in RecentDeaths)
+                if ((d - at).sqrMagnitude < 0.25f) return;
+            if (RecentDeaths.Count < 200) RecentDeaths.Add(at);
+        }
+
+        static int _aroundNotes;
+
+        /// <summary>Test: which other visible objects lie at a sync death, 1 s and 3 s after it.</summary>
+        static void NoteAround(Instance g)
+        {
+            int step = g.GhostT > 3f ? 2 : g.GhostT > 1f ? 1 : 0;
+            if (step <= g.Logged2 || _aroundNotes >= 16) return;
+            g.Logged2 = step;
+            _aroundNotes++;
+            var at = g.Holder.transform.position;
+            var names = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>(false))
+            {
+                if (r == null || !r.enabled || r.forceRenderingOff) continue;
+                var c = r.bounds.center - at;
+                if (c.x * c.x + c.z * c.z > 6f || r.bounds.size.magnitude > 8f) continue;
+                var root = r.transform;
+                while (root.parent != null && root.parent.parent != null) root = root.parent;
+                names.Add((root.parent == null ? "" : root.parent.name + "/") + root.name + ":" + r.name);
+            }
+
+            Plugin.Note($"around sync death {g.Spec.Name} e{g.Entity} after {step * 2 - 1} s: {string.Join(" | ", names)}");
         }
 
         /// <summary>The game drops an Ork corpse/ragdoll where a donor died: hide those next to our dying Tyranids.</summary>
