@@ -945,6 +945,7 @@ namespace DoW4Factions
                 Array.Fill(at, -1);
                 for (int j = 0; j < nj; j++)
                     if (role[j] >= 0) at[role[j]] = j;
+                t.Reference(inst, at);
                 Vector3 P(int r) => Vector3.Transform(t._bindPos[at[r]], yaw);
                 Vector3 Flat(Vector3 v) => new Vector3(v.X, 0f, v.Z);
                 var turn = Between(Flat(P(Skeleton.LThigh) - P(Skeleton.RThigh)), Flat(rig.Pos0[Skeleton.LThigh] - rig.Pos0[Skeleton.RThigh]));
@@ -959,18 +960,22 @@ namespace DoW4Factions
                     else if (Skeleton.Like[r] >= 0 && at[Skeleton.Like[r]] >= 0) align[r] = align[Skeleton.Like[r]]; // hand as forearm, toe as foot
                 }
 
+                // a hunched trunk, hips included, is laid down as one piece (joint by joint it tears round bodies)
                 float hunch = 0f;
-                Quaternion Straight(int r)
+                var straight = turn;
+                foreach (int top in new[] { Skeleton.Neck, 3, Skeleton.Head, 2, 1 })
                 {
-                    int next = r + 1;
-                    while (next <= Skeleton.Head && at[next] < 0) next++;
-                    if (next > Skeleton.Head) return turn;
-                    var own = Vector3.Transform(P(next) - P(r), turn);
-                    var don = rig.Pos0[next] - rig.Pos0[r];
-                    if (own.Length() < 1e-4f || don.Length() < 1e-4f) return turn;
-                    var q = Between(own, don);
-                    hunch = Math.Max(hunch, 2f * (float)Math.Acos(Math.Min(1f, Math.Abs(q.W))) * 57.3f);
-                    return q * turn;
+                    if (at[top] < 0) continue;
+                    var own = Vector3.Transform(P(top) - P(Skeleton.Pelvis), turn);
+                    var don = rig.Pos0[top] - rig.Pos0[Skeleton.Pelvis];
+                    if (own.Length() > 1e-4f && don.Length() > 1e-4f)
+                    {
+                        var q = Between(own, don);
+                        hunch = 2f * (float)Math.Acos(Math.Min(1f, Math.Abs(q.W))) * 57.3f;
+                        straight = q * turn;
+                    }
+
+                    break;
                 }
 
                 for (int j = 0; j < nj; j++)
@@ -980,7 +985,7 @@ namespace DoW4Factions
                     t._bindLocal[j] = ip * t._bind[j];
                     t._local[j] = p >= 0 ? Vector3.Transform(t._bindPos[j] - t._bindPos[p], ip) : t._bindPos[j];
                     // object space rotation = donor now * pre
-                    if (r >= 1 && r <= Skeleton.Neck) (t._preLie ??= new Quaternion[nj])[j] = Quaternion.Conjugate(rig.Rot0[r]) * Straight(r) * yaw * t._bind[j];
+                    if (r >= 0 && r <= Skeleton.Head) (t._preLie ??= new Quaternion[nj])[j] = Quaternion.Conjugate(rig.Rot0[r]) * straight * yaw * t._bind[j];
                     if (r >= 0) t._pre[j] = Quaternion.Conjugate(rig.Rot0[r]) * align[r] * yaw * t._bind[j];
                 }
 
@@ -993,6 +998,29 @@ namespace DoW4Factions
                 t._pelvis = at[Skeleton.Pelvis];
                 Plugin.Note($"sync moves: {inst.Spec.Name} on {rig.Root.name}: scale {s:0.000}, leg ratio {ratio:0.00}, back bent by {hunch:0} degrees, first turned by {2f * Math.Acos(Math.Min(1f, Math.Abs(turn.W))) * 57.3f:0} degrees");
                 return t;
+            }
+
+            /// <summary>
+            /// The assembled body all turns start from: the bind pose, unless that is no body. Some stand-ins were skinned part
+            /// by part in different places (their joints exist twice, "..__bind24"): the first idle frame serves for those.
+            /// (tools/sync_check.py measures all models for tears.)
+            /// </summary>
+            void Reference(Instance inst, int[] at)
+            {
+                var m = inst.M;
+                if (inst.Spec.Idle.Length == 0 || !m.Clips.TryGetValue(inst.Spec.Idle[0], out var idle)) return;
+                var rest = new Clip { Fps = 30f, Frames = 1, Data = m.Rest };
+                int off = 0;
+                foreach (int j in at)
+                {
+                    if (j < 0) continue;
+                    var (q, p) = At(rest, j);
+                    if ((p - _bindPos[j]).Length() > 0.02f * m.Height || Math.Abs(Quaternion.Dot(q, _bind[j])) < 0.9976f) off++; // 8 degrees
+                }
+
+                if (off == 0) return;
+                for (int j = 0; j < Joints; j++) (_bind[j], _bindPos[j]) = At(idle, j);
+                Plugin.Note($"sync moves: {inst.Spec.Name}: {off} joints stand elsewhere than their bind pose says, turned from the idle pose instead");
             }
 
             /// <summary>What no donor bone moves (fingers, a second pair of arms, a tail) is held as in the idle clip, not as in the bind pose.</summary>
@@ -1103,7 +1131,7 @@ namespace DoW4Factions
                 {
                     int w = _with[j], r = _role[j];
                     var pre = _pre[j];
-                    if (lie > 0f && _preLie != null && r >= 1 && r <= Skeleton.Neck) pre = Quaternion.Slerp(pre, _preLie[j], lie);
+                    if (lie > 0f && _preLie != null && r >= 0 && r <= Skeleton.Head) pre = Quaternion.Slerp(pre, _preLie[j], lie);
                     var local = lie > 0f && _lies[j] ? Quaternion.Slerp(_bindLocal[j], _localLie[j], lie) : _bindLocal[j];
                     _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * rig.Rot[r] * pre) : w >= 0 ? Quaternion.Normalize(_rot[w] * local) : _bind[j];
                     _pos[j] = w >= 0 ? _pos[w] + Vector3.Transform(_local[j], _rot[w]) : _local[j];
