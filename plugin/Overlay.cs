@@ -99,7 +99,14 @@ namespace DoW4Factions
         public static int Count => Instances.Count;
         internal static IEnumerable<Instance> All => Instances.Values;
         /// <summary>Test: the pack model nearest to a place, live or dying, for the log.</summary>
-        internal static string Nearest(Vector3 at)
+        internal static string Nearest(Vector3 at) => Nearest(at, out _);
+        internal static float NearestAt(Vector3 at)
+        {
+            Nearest(at, out float d);
+            return d;
+        }
+
+        static string Nearest(Vector3 at, out float metres)
         {
             Instance best = null;
             float d = 1e9f;
@@ -118,6 +125,7 @@ namespace DoW4Factions
                 if (x < d) { d = x; best = g; ghost = true; }
             }
 
+            metres = (float)Math.Sqrt(d);
             return best == null ? "no pack model" : $"nearest pack model {best.Spec.Name} e{best.Entity} {(ghost ? "dying" : "alive")} {Math.Sqrt(d):0.0} m";
         }
 

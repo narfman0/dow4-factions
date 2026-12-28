@@ -284,7 +284,7 @@ namespace DoW4Factions
             try
             {
                 bool ours = OurDeath(pose.position, 1.2f);
-                if (Plugin.CensusOn && _fragmentNotes++ < 60) Plugin.Note($"sync fragments: ours {ours}, at {pose.position.ToString("F2")}, {Overlay.Nearest(pose.position)}");
+                if (Plugin.CensusOn && Overlay.NearestAt(pose.position) < 6f && _fragmentNotes++ < 60) Plugin.Note($"sync fragments: ours {ours}, at {pose.position.ToString("F2")}, {Overlay.Nearest(pose.position)}");
                 if (!ours) return true;
                 FragmentsStopped++;
                 return false;
@@ -334,7 +334,7 @@ namespace DoW4Factions
                 // by the body the piece comes from: its hand may be 2 m from where the body stands
                 var body = root == null ? null : Body(root);
                 bool ours = body != null && (OurDeath(body.position, 1.2f) || Overlay.Of(body.gameObject.Pointer) != null);
-                if (Plugin.CensusOn && _debrisNotes++ < 120)
+                if (Plugin.CensusOn && body != null && Overlay.NearestAt(body.position) < 6f && _debrisNotes++ < 120)
                     Plugin.Note($"sync debris {__result.name}: ours {ours}, body {(body == null ? "-" : body.name + " at " + body.position.ToString("F2"))}, {Overlay.Nearest(body == null ? default : body.position)}");
                 // a piece used again for us may have been made visible in between: always set it when it is ours
                 if (ours) DebrisHidden.Add(__result.Pointer);
@@ -379,6 +379,7 @@ namespace DoW4Factions
             float s = g.M.Height > 0.01f ? g.Height / g.M.Height : 1f;
             h.localScale = play.Scale * s;
             Place(g, play);
+            SyncFilm.Died(play);
         }
 
         static void Place(Instance g, SyncPlay play) =>

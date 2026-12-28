@@ -42,6 +42,32 @@ namespace DoW4Factions
             Plugin.Note($"film {_n:00}: {_inst.Spec.Name} e{_inst.Entity} {p.Action} ({p.Die})");
         }
 
+        /// <summary>A unit has just died in a move. With DeathsOnly this goes before a film of one that is still alive.</summary>
+        internal static void Died(SyncPlay p)
+        {
+            if (!DeathsOnly || _deaths > Max || p.Inst?.Holder == null) return;
+            if (_subject != null)
+            {
+                if (ReferenceEquals(_subject, p) || _inst.Ghost) return;
+                foreach (var f in Directory.GetFiles(Plugin.DebugDir, $"film_{_n:00}_*.jpg")) File.Delete(f);
+                _n--;
+                _deaths--;
+            }
+            else if (_n >= Max) return;
+
+            _subject = p;
+            _inst = p.Inst;
+            _dies = true;
+            _deaths++;
+            _n++;
+            _f = 0;
+            _t = _next = 0f;
+            _dir = p.Rot * new Vector3((_n & 1) == 0 ? 1f : -1f, 0f, 0.35f);
+            _dir.y = 0f;
+            _dir = _dir.normalized;
+            Plugin.Note($"film {_n:00}: {_inst.Spec.Name} e{_inst.Entity} {p.Action} (dead)");
+        }
+
         internal static void Tick(float dt)
         {
             _rest -= dt;
