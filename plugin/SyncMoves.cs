@@ -722,6 +722,8 @@ namespace DoW4Factions
         {
             public int Joints;
             int[] _parents, _role;
+            /// <summary>What a joint moves with (its parent, but see Loose) and the order to go through them.</summary>
+            int[] _with, _order;
             Quaternion[] _bind, _pre, _bindLocal, _rot;
             Vector3[] _bindPos, _local, _pos;
             float[] _rest;
@@ -779,6 +781,7 @@ namespace DoW4Factions
                     if (r >= 0) t._pre[j] = Quaternion.Conjugate(rig.Rot0[r]) * align[r] * yaw * t._bind[j];
                 }
 
+                t.Loose(inst, at);
                 float Leg(Func<int, Vector3> q) => (q(Skeleton.LThigh) - q(Skeleton.LCalf)).Length() + (q(Skeleton.LCalf) - q(Skeleton.LFoot)).Length();
                 float ratio = s * Leg(P) / Leg(r => rig.Pos0[r]);
                 t._hip = ratio / s;
@@ -787,21 +790,96 @@ namespace DoW4Factions
                 return t;
             }
 
+            /// <summary>
+            /// Parts that hang on the skeleton's root beside the hips (skirts, capes, on some models the spine or a staff)
+            /// are moved by the model's own clips, not by the hips. Here they go with the hips, a weapon with the hand that
+            /// holds it in the idle clip.
+            /// </summary>
+            void Loose(Instance inst, int[] at)
+            {
+                var m = inst.M;
+                int nj = Joints, pelvis = at[Skeleton.Pelvis];
+                var above = new HashSet<int> { -1 };
+                for (int a = _parents[pelvis]; a >= 0; a = _parents[a]) above.Add(a);
+                _with = (int[])_parents.Clone();
+                var said = new List<string>();
+                for (int j = 0; j < nj; j++)
+                {
+                    if (j == pelvis || above.Contains(j) || !above.Contains(_parents[j])) continue;
+                    int w = pelvis;
+                    var (q, p) = (_bind[j], _bindPos[j]);
+                    var (wq, wp) = (_bind[w], _bindPos[w]);
+                    var n = m.JointNames[j];
+                    if (_role[j] < 0 && Array.Exists(Held, h => n.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0) && inst.Spec.Idle.Length > 0 && m.Clips.TryGetValue(inst.Spec.Idle[0], out var idle))
+                    {
+                        var (iq, ip) = At(idle, j);
+                        float best = 0.6f;
+                        foreach (int r in new[] { Skeleton.LHand, Skeleton.RHand })
+                        {
+                            if (at[r] < 0) continue;
+                            var (hq, hp) = At(idle, at[r]);
+                            if ((hp - ip).Length() >= best) continue;
+                            best = (hp - ip).Length();
+                            (w, q, p, wq, wp) = (at[r], iq, ip, hq, hp);
+                        }
+                    }
+
+                    _with[j] = w;
+                    var inv = Quaternion.Conjugate(wq);
+                    _bindLocal[j] = inv * q;
+                    _local[j] = Vector3.Transform(p - wp, inv);
+                    said.Add(n + " > " + m.JointNames[w]);
+                }
+
+                var order = new List<int>(nj);
+                var done = new bool[nj];
+                void Add(int j)
+                {
+                    if (j < 0 || done[j]) return;
+                    done[j] = true;
+                    Add(_with[j]);
+                    order.Add(j);
+                }
+
+                for (int j = 0; j < nj; j++) Add(j);
+                _order = order.ToArray();
+                if (said.Count > 0) Plugin.Note($"sync moves: {inst.Spec.Name}: loose parts {string.Join(", ", said)}");
+            }
+
+            static readonly string[] Held = { "staff", "glaive", "sword", "weapon", "axe", "blade", "spear", "mace", "hammer", "gun" };
+
+            /// <summary>A joint in model space in the first frame of a clip.</summary>
+            (Quaternion, Vector3) At(Clip c, int j)
+            {
+                var q = Quaternion.Identity;
+                var p = Vector3.Zero;
+                for (; j >= 0; j = _parents[j])
+                {
+                    int o = j * 10;
+                    var lq = Quaternion.Normalize(new Quaternion(c.Data[o + 3], c.Data[o + 4], c.Data[o + 5], c.Data[o + 6]));
+                    p = new Vector3(c.Data[o], c.Data[o + 1], c.Data[o + 2]) + Vector3.Transform(p, lq);
+                    q = lq * q;
+                }
+
+                return (q, p);
+            }
+
             public void Write(DonorRig rig, float[] d, int at)
             {
-                for (int j = 0; j < Joints; j++)
+                foreach (int j in _order)
                 {
-                    int p = _parents[j], r = _role[j];
-                    _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * rig.Rot[r] * _pre[j]) : p >= 0 ? _rot[p] * _bindLocal[j] : _bind[j];
-                    _pos[j] = p >= 0 ? _pos[p] + Vector3.Transform(_local[j], _rot[p]) : _local[j];
+                    int w = _with[j], r = _role[j];
+                    _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * rig.Rot[r] * _pre[j]) : w >= 0 ? Quaternion.Normalize(_rot[w] * _bindLocal[j]) : _bind[j];
+                    _pos[j] = w >= 0 ? _pos[w] + Vector3.Transform(_local[j], _rot[w]) : _local[j];
                 }
 
                 var shift = Vector3.Transform(rig.Hip * _hip, _invYaw) - _pos[_pelvis];
                 for (int j = 0; j < Joints; j++)
                 {
                     int p = _parents[j], o = at + j * 10;
-                    var q = p >= 0 ? Quaternion.Conjugate(_rot[p]) * _rot[j] : _rot[j];
-                    var v = p >= 0 ? _local[j] : _local[j] + shift;
+                    var inv = p >= 0 ? Quaternion.Conjugate(_rot[p]) : Quaternion.Identity;
+                    var q = inv * _rot[j];
+                    var v = p < 0 ? _pos[j] + shift : _with[j] == p ? _local[j] : Vector3.Transform(_pos[j] - _pos[p], inv);
                     d[o] = v.X; d[o + 1] = v.Y; d[o + 2] = v.Z;
                     d[o + 3] = q.X; d[o + 4] = q.Y; d[o + 5] = q.Z; d[o + 6] = q.W;
                     d[o + 7] = _rest[j * 10 + 7]; d[o + 8] = _rest[j * 10 + 8]; d[o + 9] = _rest[j * 10 + 9];
