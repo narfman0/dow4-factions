@@ -9,6 +9,9 @@ All rights stay with its authors:
 
 - **Ultimate Apocalypse** by the Ultimate Apocalypse mod team (https://www.moddb.com/mods/ultimate-apocalypse-mod): most units
   of all eight factions and many of their voices, with the work of the mods it carries.
+- **The four Chaos legions** (World Eaters, Death Guard, Thousand Sons, Emperor's Children; not released yet) and Abaddon in the Chaos
+  pack: models, animations and voices from the same Ultimate Apocalypse, Chaos Daemons mod and Dawn of War files as the Chaos and Daemon
+  packs. Angron is Ultimate Apocalypse's own model; Magnus, Mortarion and Fulgrim are its Daemon Princes of Tzeentch, Nurgle and Slaanesh.
 - **Tyranid Mod** v0.5b3 by the Tyranid Mod team (https://www.moddb.com/mods/tyranid-mod): most Tyranid units, and voices.
 - **Chaos Daemons mod** by its team, as carried by Ultimate Apocalypse: most Daemon models and voices.
 - **Warhammer 40,000: Dawn of War, Dark Crusade and Soulstorm** by Relic Entertainment (Soulstorm with Iron Lore): 37 units
@@ -17,6 +20,9 @@ All rights stay with its authors:
   One Eye by VOD, the Norn by Kaitech.
 - Most buildings were modelled again for this project after the ones in those games and mods.
 - The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
+
+Never part of a download: models a player makes from his own copy of Space Marine 2 or Battlesector, and the print kits this project
+rigged and animated for private use, among them Magnus the Red by SebTheis (Thingiverse 3102374, CC BY-NC-SA).
 
 If you made something in here and want it credited differently or taken out, open an issue at
 https://github.com/narfman0/dow4-factions/issues and it will be done.

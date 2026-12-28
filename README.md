@@ -27,6 +27,11 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Sisters of Battle](https://raw.githubusercontent.com/narfman0/dow4-sisters/main/docs/base.jpg)](https://github.com/narfman0/dow4-sisters)<br>[Sisters of Battle](https://github.com/narfman0/dow4-sisters) | [![Inquisition](https://raw.githubusercontent.com/narfman0/dow4-inquisition/main/docs/base.jpg)](https://github.com/narfman0/dow4-inquisition)<br>[Inquisition](https://github.com/narfman0/dow4-inquisition) |
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 
+**Built, not released yet:** four Chaos legions as factions of their own, on Space Marine rules: World Eaters (Angron), Death Guard
+(Mortarion), Thousand Sons (Magnus) and Emperor's Children (Fulgrim). Abaddon joins Chaos Space Marines with its next release. All five
+have won a test match with their leader on the field. In the packs Magnus, Mortarion and Fulgrim are stand-ins made from Ultimate
+Apocalypse's daemon princes. Where each model and animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
+
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
 pictures and voices are in the release zips, not in the repositories (see Art and [CREDITS.md](CREDITS.md)).
 
