@@ -237,6 +237,7 @@ namespace DoW4Factions
             if (SyncMoves.On)
             {
                 Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), prefix: nameof(SyncMoves.SyncBegin), postfix: nameof(SyncMoves.Frame));
+                Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "TrySpawnCorpse", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseBegin), postfix: nameof(SyncMoves.CorpseEnd));
                 Hook(h, typeof(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet), "SpawnCorpse", typeof(SyncMoves), prefix: nameof(SyncMoves.ReactionBegin), postfix: nameof(SyncMoves.ReactionEnd));
                 Hook(h, typeof(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet), "SetupAnimatedCorpseSpectacle", typeof(SyncMoves), prefix: nameof(SyncMoves.ReactionBegin), postfix: nameof(SyncMoves.ReactionEnd));
                 Hook(h, typeof(Assets.Code.Destruction.CorpsesManager), "TrySpawn", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseSpawn));

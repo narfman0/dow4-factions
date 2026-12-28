@@ -403,16 +403,25 @@ namespace DoW4Factions
 
             foreach (var p in Plays.Values)
                 if (p.Die == CanDieType.Dying && p.Fresh && Near(p)) return true;
-            return Overlay.DeadNear(at, radius);
+            return Overlay.DeadNear(at, radius) || Overlay.NearestAt(at) < 0.1f; // the very place of one of ours
         }
 
         // The game drops what is left of a unit from its puppet's own code: while that runs it is known whose it is.
-        // (SyncPuppet.Destroy does it too but starts with a short jump and cannot be hooked; that one goes by the place.)
-        static int _scope; // 1 = one of ours, -1 = not, 0 = not known
+        // (SyncPuppet.Destroy starts with a short jump and cannot be hooked: TrySpawnCorpse, which it calls, is.)
+        static int _scope, _outer; // 1 = one of ours, -1 = not, 0 = not known
         const int OSyncEntity = 0x70, OReactionEntity = 0x60;
 
         /// <summary>SyncPuppet.UpdateFrame prefix (its postfix is Frame).</summary>
         public static void SyncBegin(SyncPuppet __instance) => _scope = Overlay.Ours(*(int*)((byte*)__instance.Pointer + OSyncEntity)) ? 1 : -1;
+
+        /// <summary>SyncPuppet.TrySpawnCorpse, called from its UpdateFrame and from its Destroy.</summary>
+        public static void CorpseBegin(SyncPuppet __instance)
+        {
+            _outer = _scope;
+            SyncBegin(__instance);
+        }
+
+        public static void CorpseEnd() => _scope = _outer;
 
         /// <summary>ReactionVisualPuppet.SpawnCorpse and SetupAnimatedCorpseSpectacle: deaths outside a paired move.</summary>
         public static void ReactionBegin(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet __instance) => _scope = Overlay.Ours(*(int*)((byte*)__instance.Pointer + OReactionEntity)) ? 1 : -1;
@@ -901,11 +910,14 @@ namespace DoW4Factions
             /// <summary>What a joint moves with (its parent, but see Loose) and the order to go through them.</summary>
             int[] _with, _order;
             Quaternion[] _bind, _pre, _bindLocal, _rot;
+            /// <summary>The same for a donor that lies on the ground: a hunched back is straight then, a tail lies as in the die clip.</summary>
+            Quaternion[] _preLie, _localLie;
             Vector3[] _bindPos, _local, _pos;
             float[] _rest;
             Quaternion _invYaw;
             float _hip;
             int _pelvis;
+            bool[] _lies;
 
             public static Turn For(Instance inst, DonorRig rig)
             {
@@ -947,6 +959,20 @@ namespace DoW4Factions
                     else if (Skeleton.Like[r] >= 0 && at[Skeleton.Like[r]] >= 0) align[r] = align[Skeleton.Like[r]]; // hand as forearm, toe as foot
                 }
 
+                float hunch = 0f;
+                Quaternion Straight(int r)
+                {
+                    int next = r + 1;
+                    while (next <= Skeleton.Head && at[next] < 0) next++;
+                    if (next > Skeleton.Head) return turn;
+                    var own = Vector3.Transform(P(next) - P(r), turn);
+                    var don = rig.Pos0[next] - rig.Pos0[r];
+                    if (own.Length() < 1e-4f || don.Length() < 1e-4f) return turn;
+                    var q = Between(own, don);
+                    hunch = Math.Max(hunch, 2f * (float)Math.Acos(Math.Min(1f, Math.Abs(q.W))) * 57.3f);
+                    return q * turn;
+                }
+
                 for (int j = 0; j < nj; j++)
                 {
                     int p = m.Parents[j], r = role[j];
@@ -954,23 +980,29 @@ namespace DoW4Factions
                     t._bindLocal[j] = ip * t._bind[j];
                     t._local[j] = p >= 0 ? Vector3.Transform(t._bindPos[j] - t._bindPos[p], ip) : t._bindPos[j];
                     // object space rotation = donor now * pre
+                    if (r >= 1 && r <= Skeleton.Neck) (t._preLie ??= new Quaternion[nj])[j] = Quaternion.Conjugate(rig.Rot0[r]) * Straight(r) * yaw * t._bind[j];
                     if (r >= 0) t._pre[j] = Quaternion.Conjugate(rig.Rot0[r]) * align[r] * yaw * t._bind[j];
                 }
 
+                if (hunch < 25f) t._preLie = null; // a straight back needs none of it
                 t.Extra(inst);
                 t.Loose(inst, at);
                 float Leg(Func<int, Vector3> q) => (q(Skeleton.LThigh) - q(Skeleton.LCalf)).Length() + (at[Skeleton.LFoot] < 0 ? 0f : (q(Skeleton.LCalf) - q(Skeleton.LFoot)).Length());
                 float ratio = s * Leg(P) / Leg(r => rig.Pos0[r]);
                 t._hip = ratio / s;
                 t._pelvis = at[Skeleton.Pelvis];
-                Plugin.Note($"sync moves: {inst.Spec.Name} on {rig.Root.name}: scale {s:0.000}, leg ratio {ratio:0.00}, first turned by {2f * Math.Acos(Math.Min(1f, Math.Abs(turn.W))) * 57.3f:0} degrees");
+                Plugin.Note($"sync moves: {inst.Spec.Name} on {rig.Root.name}: scale {s:0.000}, leg ratio {ratio:0.00}, back bent by {hunch:0} degrees, first turned by {2f * Math.Acos(Math.Min(1f, Math.Abs(turn.W))) * 57.3f:0} degrees");
                 return t;
             }
 
             /// <summary>What no donor bone moves (fingers, a second pair of arms, a tail) is held as in the idle clip, not as in the bind pose.</summary>
             void Extra(Instance inst)
             {
+                _lies = new bool[Joints];
                 if (inst.Spec.Idle.Length == 0 || !inst.M.Clips.TryGetValue(inst.Spec.Idle[0], out var idle)) return;
+                Clip die = null;
+                foreach (var n in inst.Spec.Die)
+                    if (die == null && inst.M.Clips.TryGetValue(n, out var dc) && dc != null && dc.Frames > 1) die = dc;
                 var carries = new bool[Joints]; // has a mapped joint further out: part of the measured limb
                 for (int j = 0; j < Joints; j++)
                     if (_role[j] >= 0)
@@ -982,6 +1014,10 @@ namespace DoW4Factions
                     if (Math.Abs(idle.Data[o + 7] - 1f) > 0.02f || Math.Abs(_rest[o + 7] - 1f) > 0.02f) continue;
                     _bindLocal[j] = Quaternion.Normalize(new Quaternion(idle.Data[o + 3], idle.Data[o + 4], idle.Data[o + 5], idle.Data[o + 6]));
                     _local[j] = new Vector3(idle.Data[o], idle.Data[o + 1], idle.Data[o + 2]);
+                    if (die == null) continue;
+                    int e = (die.Frames - 1) * Joints * 10 + o;
+                    (_localLie ??= (Quaternion[])_bindLocal.Clone())[j] = Quaternion.Normalize(new Quaternion(die.Data[e + 3], die.Data[e + 4], die.Data[e + 5], die.Data[e + 6]));
+                    _lies[j] = true;
                 }
             }
 
@@ -1061,10 +1097,15 @@ namespace DoW4Factions
 
             public void Write(DonorRig rig, float[] d, int at)
             {
+                // how far down the donor is: 0 = on its feet (its hips above 3/4 of their standing height), 1 = on the ground
+                float lie = Math.Clamp((0.75f - rig.Hip.Y / rig.Pos0[Skeleton.Pelvis].Y) / 0.35f, 0f, 1f);
                 foreach (int j in _order)
                 {
                     int w = _with[j], r = _role[j];
-                    _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * rig.Rot[r] * _pre[j]) : w >= 0 ? Quaternion.Normalize(_rot[w] * _bindLocal[j]) : _bind[j];
+                    var pre = _pre[j];
+                    if (lie > 0f && _preLie != null && r >= 1 && r <= Skeleton.Neck) pre = Quaternion.Slerp(pre, _preLie[j], lie);
+                    var local = lie > 0f && _lies[j] ? Quaternion.Slerp(_bindLocal[j], _localLie[j], lie) : _bindLocal[j];
+                    _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * rig.Rot[r] * pre) : w >= 0 ? Quaternion.Normalize(_rot[w] * local) : _bind[j];
                     _pos[j] = w >= 0 ? _pos[w] + Vector3.Transform(_local[j], _rot[w]) : _local[j];
                 }
 
