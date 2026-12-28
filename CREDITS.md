@@ -13,6 +13,8 @@ All rights stay with its authors:
 - **Chaos Daemons mod** by its team, as carried by Ultimate Apocalypse: most Daemon models and voices.
 - **Warhammer 40,000: Dawn of War, Dark Crusade and Soulstorm** by Relic Entertainment (Soulstorm with Iron Lore): 37 units
   (Dark Eldar 14, Tau 12, Chaos 7, Eldar 3, Inquisition 1) and many of the Eldar, Dark Eldar, Tau, Sisters and Chaos voices.
+- **3D-print sculpts**, coloured, rigged and converted by this project: the Tyranid Zoanthrope / Neurothrope, Swarmlord and Old
+  One Eye by VOD, the Norn by Kaitech.
 - Most buildings were modelled again for this project after the ones in those games and mods.
 - The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
 
