@@ -18,6 +18,8 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | Old pictures upscaled before the surface maps, all eight factions | `tools/upscale.py`, `tools/pack_surface.py` | compared with 0.2.0 in the game: no visible gain, about 60 % more texture data. Off since then (`UPSCALE=1` turns it on) |
 | Fast AI match on a second machine | `tools/boxmatch.sh`, dow4-notes `guide/references/test-speed.md` | about 6 minutes a match |
 | Sync kills (paired melee moves) on every pack model, commanders and walkers included; deaths, and what the donor leaves behind | `plugin/SyncMoves.cs`, `plugin/CodiMoves.cs`, `tools/sync_check.py`, [sync-kills.md](sync-kills.md) | 2026-12-27/28, staged fights of all eight packs on film, no plugin fault; Tau, Eldar and Purifiers seen with few or no deaths; at most 0.55 ms a frame in a melee of 24 squads |
+| Four Chaos legions as factions of their own (World Eaters, Death Guard, Thousand Sons, Emperor's Children) and Abaddon in `dow4-chaos` | their pack repositories, [chaos-legions-plan.md](chaos-legions-plan.md) | 2026-12-28: every legion model photographed, one AI match won by each, not released, not played by hand |
+| A pack's commander is fielded by the AI also when no building of the donor makes him | `Hive.OfferHeroes`, `Graph.LoadData` | 2026-12-28: all five Chaos packs, Sisters, Tau, Dark Eldar, one match each |
 
 Known fault, only with locally built models: the Daemon warp gate (`bld_warpgate`, on `production3`) stood on a flat
 yellow sheet in one run (`bs4-dae`) and not in another (`sf4-dae`). The sheet is not in its model; cause not found.
