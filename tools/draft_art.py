@@ -12,6 +12,7 @@ Reads <repo>/pack/sources.json:
           "source": "<source model basename>",
           "donor": ["<donor stem>", ...],        donor units/buildings this model is drawn over (prefix keys)
           "keys": ["tls_bdg_dke_mekgun*", ...],  extra mapping "units" keys, written exactly as given
+          "race": "daemons",                     survey race of this model, when it is not the pack's own
           "building": false,
           "show": ["mesh", ...],                 export exactly these meshes
           "hide": ["mesh", ...],                 export everything but these (after "show" when both are given);
@@ -260,7 +261,13 @@ def main():
     pack = load_jsonc(os.path.join(repo, "pack", "pack.json"))
     src = load_jsonc(os.path.join(repo, "pack", "sources.json"))
     race, pid, word = src["race"], pack["id"], WORD[pack["donor"]]
-    automap = json.load(open(os.path.join(survey, "automap", race + ".json")))
+    maps = {}
+
+    def automaps(r):
+        if r not in maps:
+            maps[r] = json.load(open(os.path.join(survey, "automap", r + ".json")))
+        return maps[r]
+
     xpath = os.path.join(survey, "xrefs.json")
     xrefs = json.load(open(xpath)) if os.path.exists(xpath) else {}
     dest = out_dir or os.path.join(repo, "pack")
@@ -271,7 +278,8 @@ def main():
     models, units, jobs, notes, jobfiles = {}, {}, [], [], {}
     for name, spec in src["models"].items():
         base = spec["source"]
-        probe = os.path.join(survey, "probe", f"{race}__{base}.json")
+        mrace = spec.get("race", race)
+        probe = os.path.join(survey, "probe", f"{mrace}__{base}.json")
         if not os.path.exists(probe):
             notes.append(f"{name}: no probe for {base}")
             continue
@@ -279,7 +287,7 @@ def main():
         if not p.get("ok"):
             notes.append(f"{name}: {base} does not load ({str(p.get('error'))[:60]})")
             continue
-        am = automap.get(base, {})
+        am = automaps(mrace).get(base, {})
         # no "height": the plugin then draws the model as tall as the donor it stands on (times "fit", default 1).
         # The survey's height is the source model's own size in its own units, about twice a DoW4 infantryman.
         m = {"source": name}

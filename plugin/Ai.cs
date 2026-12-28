@@ -88,6 +88,7 @@ namespace DoW4Factions
             Pre(h, AccessTools.Method(typeof(SteeleAgent), "WantToBuild"), nameof(WantStele));
             Pre(h, AccessTools.Method(typeof(TemplateStructureSolver), "QueryLegalStatus"), nameof(LegalStatus));
             if (Plugin.CensusOn) Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "ExecuteBestPurchase"), nameof(Purchase));
+            if (Plugin.CensusOn) Post(h, AccessTools.Method(typeof(HeroAgent), "TrySetBestOption"), nameof(HeroAsked));
             if (Confirm || Plugin.CensusOn)
             {
                 Pre(h, AccessTools.Method(typeof(ConstructionScheduler), "HandleStructureSpawned"), nameof(SiteSpawning));
@@ -98,7 +99,58 @@ namespace DoW4Factions
                         $"{(BooksAlways ? ", books filed under donor ids too (AiBooks)" : "")}");
         }
 
+        static readonly Dictionary<int, (string text, int asked)> HeroSaid = new Dictionary<int, (string, int)>();
+
+        /// <summary>Census: why an AI slot buys its commander or not. The game's order (HeroAgent.TrySetBestOption): the
+        /// phase wants one, the cooldown is over, the slot does not own one yet, a building can make it.</summary>
+        public static void HeroAsked(HeroAgent __instance, bool __result)
+        {
+            try
+            {
+                var bb = __instance._blackBoard;
+                int slot = (int)bb.BattleSlotId;
+                var hero = __instance._heroToSpawn;
+                var options = new IL.List<KingArt.BattleLib.Production.ProductionOptionId>();
+                bool wants = bb.ShouldPurchaseHero, owns = hero != null && bb.OwnsUnit(hero, true), can = hero != null && __instance.CanProduceUnit(hero, options);
+                var text = $"hero {hero ?? "none"}: phase wants one {wants}, cooldown {(__instance._timer > 0 ? "running" : "over")}, already owned {owns}, can be made {can} ({options.Count} producers), chosen {__result}";
+                HeroSaid.TryGetValue(slot, out var last);
+                HeroSaid[slot] = (text, last.asked + 1);
+                if (text != last.text) Plugin.Note($"ai slot {slot} ({Packs.ForSlot(slot)?.Id ?? "stock"}): {text}; asked {last.asked + 1} times");
+                if (wants && !owns && !can && last.asked % 200 == 0) Plugin.Note($"ai slot {slot} ({Packs.ForSlot(slot)?.Id ?? "stock"}): {HeroOptions(bb, slot, hero)}");
+            }
+            catch (Exception e)
+            {
+                if (HeroSaid.TryAdd(-1, (null, 0))) Plugin.Note("hero trace: " + e);
+            }
+        }
+
         /// <summary>Does this pack's AI hold donor ids in its phase data (the fallback mode)?</summary>
+        /// <summary>Census: every production option of a slot's buildings, and what keeps the commander's from being used.</summary>
+        static string HeroOptions(Blackboard bb, int slot, string hero)
+        {
+            var ps = KingArt.BattleLib.Battle.ProductionSystem;
+            var found = new IL.List<KingArt.BattleLib.Production.ProductionOptionId>();
+            bb.FindProductionOptions(hero, found);
+            var sb = new StringBuilder($"{hero}: {found.Count} options found");
+            for (int i = 0; i < found.Count; i++)
+            {
+                var m = ps.GetProductionOption(found[i]);
+                sb.Append($" [{m.Identifier} status {m.Status} locked {m.LockedReason} condition {KingArt.BattleLib.Battle.ConditionSystem.IsConditionValid(m.ConditionsModelId)} allowed {Blackboard.AllowedToProduceUnit(m, bb.BattleSlotId)}]");
+            }
+
+            var all = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var kv in ps._entityIdToProducerId)
+            {
+                var p = ps.GetProductionProvider(kv.Value);
+                if (p == null || (int)p._battleSlotId != slot) continue;
+                var l = new IL.List<KingArt.BattleLib.Production.ProductionOptionId>();
+                ps.GetAvailableProductionOptionsFill(kv.Value, l);
+                for (int i = 0; i < l.Count; i++) { var m = ps.GetProductionOption(l[i]); all.Add($"{m.Identifier}:{m.Status}"); }
+            }
+
+            return sb.Append($"; the slot's buildings offer {all.Count}: {string.Join(" ", all)}").ToString();
+        }
+
         internal static bool DonorMode(Pack pack) => !Phases || pack.AiMode != Twin;
 
         static void Pre(Harmony h, MethodBase m, string name) => Patch(h, m, name, true);

@@ -290,6 +290,9 @@ namespace DoW4Factions
                 own = new List<string>(2);
                 Candidates(StripPuppetPrefixes(id), own);
                 if (own.Count > 0 && IsNoneName(own[0])) { names.AddRange(own); own = null; }
+                // A key that is the clone's whole name (csm_abaddon) is meant for that commander alone, so several
+                // commanders can share one donor and still look different.
+                else if (Exact.TryGetValue(StripPuppetPrefixes(id), out var whole)) names.Add(whole);
                 id = donorModel;
             }
 

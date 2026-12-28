@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using HarmonyLib;
 using KingArt.BattleLib.Factions;
 using KingArt.Data;
@@ -153,6 +154,18 @@ namespace DoW4Factions
                 Asset = a => a != null && twinOf.TryGetValue(a.Pointer, out var c) ? c : a,
                 MaxDepth = 12
             };
+            // commanders whose donor no building of the donor's faction builds (the primarch is a campaign unit)
+            var offered = new HashSet<string>(StringComparer.Ordinal);
+            var heroUnits = new Dictionary<string, UnitData>(StringComparer.Ordinal);
+            foreach (var it in items)
+            {
+                if (it.Src is StructureData from)
+                    foreach (var b in Units.Find<UnitBuildOptionData>(from.UnitySystemData))
+                        offered.Add(OptionUnit(b) ?? "");
+                if (it.Clone is UnitData hu && pack.HeroById.ContainsKey(it.Twin)) heroUnits[it.Twin] = hu;
+            }
+
+            var missing = pack.Heroes.Where(h => !offered.Contains(h.Donor) && heroUnits.ContainsKey(h.Id)).ToList();
             int shared = 0;
             foreach (var it in items)
             {
@@ -162,6 +175,7 @@ namespace DoW4Factions
                     if (Trace) Plugin.Note($"hive trace: walk {it.Kind} {it.Twin}");
                     v.Visited.Clear();
                     Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)it.Clone, v);
+                    if (it.Clone is StructureData made) OfferHeroes(pack, (StructureData)it.Src, made, v, missing, heroUnits);
                     shared += FixUp(pack, it);
                 }
                 catch (Exception e)
@@ -325,6 +339,44 @@ namespace DoW4Factions
             }
 
             return false;
+        }
+
+        static string OptionUnit(UnitBuildOptionData b) => b.Unit != null ? b.Unit._identifier : b.SimulationData?.UnitIdentifier;
+
+        /// <summary>
+        /// A commander no building offers could be picked in the lobby but never be made, by a player or the AI. So every
+        /// building twin that makes another commander of the pack gets a build option for him too: a copy of that
+        /// commander's (conditions, price, time; units.json `cost` and `time` of his own come on top), renamed to him.
+        /// </summary>
+        static void OfferHeroes(Pack pack, StructureData src, StructureData s, Graph.Visitor rewrite, List<Hero> missing, Dictionary<string, UnitData> units)
+        {
+            if (missing.Count == 0 || s.UnitySystemData?._list == null) return;
+            var like = Units.Find<UnitBuildOptionData>(s.UnitySystemData).FirstOrDefault(b => OptionUnit(b) is string id && pack.HeroById.ContainsKey(id));
+            if (like == null) return;
+            string likeId = OptionUnit(like);
+            foreach (var hero in missing)
+            {
+                var spare = (StructureData)Graph.Runtime(U.Instantiate(src));
+                rewrite.Visited.Clear();
+                Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)spare, rewrite);
+                foreach (var item in spare.UnitySystemData._list)
+                {
+                    var option = item?.TryCast<UnitBuildOptionData>();
+                    if (option == null || OptionUnit(option) != likeId) continue;
+                    var from = option.Unit;
+                    Graph.Walk(option, new Graph.Visitor
+                    {
+                        Text = x => x == likeId ? hero.Id : x,
+                        Asset = x => x != null && from != null && x.Pointer == from.Pointer ? units[hero.Id] : x,
+                        MaxDepth = 12
+                    });
+                    option.Unit = units[hero.Id];
+                    if (option.SimulationData != null) option.SimulationData.UnitIdentifier = hero.Id;
+                    s.UnitySystemData._list.Add(item);
+                    Plugin.Note($"hive {pack.Id}: {s._identifier} makes {hero.Id} too, like {likeId} (no building of {pack.Donor} makes {hero.Donor})");
+                    break;
+                }
+            }
         }
 
         /// <summary>Per-kind touches after the rewrite; returns how many system-data items are still shared with the donor (should be 0).</summary>
