@@ -135,6 +135,7 @@ namespace DoW4Factions
                 Num(sp[1], out SpawnTest.Y);
             }
 
+            CodiMoves.On = Config.Bind("Models", "MeleeStrikes", true, "Units in close combat play their own strike animation whenever the game has them strike. false: as before 0.4 (big units mostly stood there).").Value;
             SpawnTest.Showcase = Config.Bind("Test", "Showcase", "", "Test: pack id. For the slot playing that pack: its commanders, one unit per pack model and every building twin are spawned near slot 1's start SpawnAt seconds after the battle's first unit models appear and photographed one by one (debug/photo_NN_<pack>_<model>_<state>.png). Positions: StructPositions / UnitPositions, else rings around slot 1's headquarters.").Value.Trim();
             SpawnTest.ShowcaseOnly = Config.Bind("Test", "ShowcaseOnly", "", "Test: 'units' or 'buildings' to showcase only those.").Value.Trim().ToLowerInvariant();
             SpawnTest.ShowcaseAll = Config.Bind("Test", "ShowcaseAll", false, "Test: showcase every unit twin that has a pack model, not one per model.").Value;
@@ -233,6 +234,8 @@ namespace DoW4Factions
                 else Note("painter: not every hook is in place, so the packs are not offered there");
             }
 
+            if (CodiMoves.On) Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(CodiMoves), postfix: nameof(CodiMoves.Frame));
+            Hook(h, typeof(KingArt.UI.DataBindingItems.InGameHud.InfoCard.InfoCardViewModel), "RefreshPortraitData", typeof(Cards), postfix: nameof(Cards.Portrait));
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
             Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));

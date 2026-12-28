@@ -15,6 +15,9 @@ namespace DoW4Factions
         public float Yaw;             // degrees, extra turn so the model faces the puppet's forward
         public float Lift;            // metres above the donor's origin (flyers)
         public float MoveSpeed = 3f;  // puppet speed (m/s) at which the move clip plays at 1x
+        public float RunSpeed = 6f;   // the same for the "run" clips
+        public float MaxRate = 2.2f;  // the move clip is never played faster than this
+        public string[] Run = Array.Empty<string>();   // optional: another clip when the unit is fast
         public string[] Idle = Array.Empty<string>();
         public string[] Move = Array.Empty<string>();
         public string[] Melee = Array.Empty<string>();
@@ -101,6 +104,9 @@ namespace DoW4Factions
             if (v.TryGetProperty("yaw", out var y)) s.Yaw = y.GetSingle();
             if (v.TryGetProperty("lift", out var lf)) s.Lift = lf.GetSingle();
             if (v.TryGetProperty("moveSpeed", out var ms)) s.MoveSpeed = ms.GetSingle();
+            if (v.TryGetProperty("runSpeed", out var rs)) s.RunSpeed = rs.GetSingle();
+            if (v.TryGetProperty("maxRate", out var mr)) s.MaxRate = Math.Max(0.6f, mr.GetSingle());
+            Arr(v, "run", ref s.Run);
             Arr(v, "idle", ref s.Idle);
             Arr(v, "move", ref s.Move);
             Arr(v, "melee", ref s.Melee);

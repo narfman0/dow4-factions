@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using KingArt.Data;
 using KingArt.Ui.Public.MVVM;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,6 +35,111 @@ namespace DoW4Factions
         }
 
         internal static bool Has(Pack p, string model) => model != null && File.Exists(PathOf(p, model));
+
+        /// <summary>Picture for the unit panel: cards/cut/&lt;model&gt;.png (no background) or else the card.</summary>
+        internal static string CutKey(Pack p, string model) => p.CardPrefix + (Has(p, "cut/" + model) ? "cut/" + model : model);
+
+        /// <summary>
+        /// InfoCardViewModel.RefreshPortraitData postfix. The panel films the donor's own 3D portrait model, which no picture key
+        /// reaches, and it has nothing that draws CutOutImage. A unit of ours: no portrait, and our picture in its place.
+        /// </summary>
+        public static void Portrait(KingArt.UI.DataBindingItems.InGameHud.InfoCard.InfoCardViewModel __instance)
+        {
+            try
+            {
+                _panelKey = null;
+                var id = __instance._entityIdentifier;
+                if (!string.IsNullOrEmpty(id) && UnitData.TryGetData(id, out var u) && u != null)
+                    foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
+                    {
+                        var key = ui.CutOutImageIdentifier;
+                        if (string.IsNullOrEmpty(key)) continue;
+                        foreach (var p in Packs.All)
+                            if (key.StartsWith(p.CardPrefix, StringComparison.Ordinal)) _panelKey = key;
+                    }
+
+                if (_panelKey != null)
+                {
+                    __instance.PortraitData = null;
+                    if (Plugin.CensusOn && Logged.Add("panel " + id)) Plugin.Note($"unit panel {id}: {_panelKey}");
+                }
+
+                _panelNext = 0f;
+                PanelTick();
+            }
+            catch (Exception e)
+            {
+                if (_portraitErrors++ < 5) Plugin.Note("unit panel: " + e.Message);
+            }
+        }
+
+        sealed class Panel
+        {
+            public RawImage Frame;
+            public Image Ours;
+        }
+
+        static readonly List<Panel> Panels = new List<Panel>();
+        static string _panelKey;
+        static float _panelNext;
+
+        /// <summary>Puts the picture up or away; every frame, because the panel can be built after the unit was selected.</summary>
+        internal static void PanelTick()
+        {
+            if (_panelKey == null && Panels.Count == 0) return;
+            try
+            {
+                Panels.RemoveAll(p => p.Frame == null || p.Ours == null);
+                if (_panelKey != null && Panels.Count == 0 && Time.unscaledTime >= _panelNext)
+                {
+                    _panelNext = Time.unscaledTime + 1f;
+                    FindPanels();
+                }
+
+                var sprite = _panelKey == null ? null : For(_panelKey);
+                foreach (var p in Panels)
+                {
+                    if (p.Ours.gameObject.activeSelf != (sprite != null)) p.Ours.gameObject.SetActive(sprite != null);
+                    if (sprite != null && p.Ours.sprite != sprite) p.Ours.sprite = sprite;
+                }
+            }
+            catch (Exception e)
+            {
+                if (_portraitErrors++ < 5) Plugin.Note("unit panel: " + e.Message);
+            }
+        }
+
+        static void FindPanels()
+        {
+            foreach (var b in Resources.FindObjectsOfTypeAll<Assets.Code.UI.com.kingart.dow.ui.MVVM.ContextMenuAnimatedPortraitBinding>())
+            {
+                if (b == null || !b.gameObject.scene.IsValid()) continue;
+                var path = "";
+                for (var t = b.transform; t != null; t = t.parent) path = t.name + "/" + path;
+                var raw = b.TargetImage;
+                var r = raw == null ? null : raw.rectTransform;
+                if (Plugin.CensusOn && Logged.Add("frame " + path))
+                    Plugin.Note($"unit panel frame {path} {b.GetIl2CppType().Name} active {b.gameObject.activeInHierarchy} rect {(r == null ? "-" : r.rect.width.ToString("0") + "x" + r.rect.height.ToString("0"))}");
+                if (r == null || r.parent == null || b.GetIl2CppType().Name != "ContextMenuAnimatedPortraitBinding") continue;
+                var go = new GameObject("factions portrait");
+                var o = go.AddComponent<RectTransform>();
+                o.SetParent(r.parent, false);
+                o.anchorMin = r.anchorMin;
+                o.anchorMax = r.anchorMax;
+                o.pivot = r.pivot;
+                o.sizeDelta = r.sizeDelta;
+                o.anchoredPosition = r.anchoredPosition;
+                o.SetSiblingIndex(r.GetSiblingIndex() + 1);
+                var im = go.AddComponent<Image>();
+                im.raycastTarget = false;
+                im.preserveAspect = true;
+                im.maskable = raw.maskable;
+                go.SetActive(false);
+                Panels.Add(new Panel { Frame = raw, Ours = im });
+            }
+        }
+
+        static int _portraitErrors;
 
         static Sprite Get(Pack p, string model)
         {
