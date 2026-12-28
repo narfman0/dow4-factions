@@ -1,5 +1,8 @@
 # Parity plan: own resource for every faction, Tyranids and packs level
 
+> Since 2026-12-27 the standalone Tyranid plugin is dropped; the Tyranids exist only as a pack (section 3 is done). Kept as the
+> record of how that was planned.
+
 Owner's direction (2026-12-25): finish the open faults, then give every new faction a resource of its own, and bring
 the Tyranids and the seven packs up to the same level in both directions. Status: plan; nothing here is built yet
 unless a line says so. Read with [faction-plan.md](faction-plan.md), [native-faction.md](native-faction.md) and

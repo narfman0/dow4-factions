@@ -7,7 +7,6 @@
 # env: PACKS   pack repos to install, space-separated (default: every ../dow4-*/pack/pack.json);
 #              a pack repo holds pack/ (pack.json, mapping.json, units.json, names.json) and out/{models,cards}
 #      DOW4_HOST (default 9900x), KEEP=1 leaves the plugin installed, EXTRA (AutoPlay request fields, JSON object),
-#      WITH_TYRANIDS=1 also installs ../dow4-tyranids (its own plugin) for the run,
 #      WAIT=<seconds> wait this long for another test run on the host to finish (default 1500),
 #      DRY=1 print host, packs and config, then stop before any ssh/scp (nothing is installed, nothing runs),
 #      OVERRIDE=1 also installs each pack's local stand-in models and pictures, <repo>/out/override/{models,cards}
@@ -19,10 +18,8 @@ export DOW4_HOST=${DOW4_HOST:-9900x}
 G=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx
 SSH="ssh -o BatchMode=yes $DOW4_HOST"
 P=$G/plugins/DoW4Factions
-# default packs: every sibling repo with a pack/pack.json, but not git worktrees of one (their .git is a file) and
-# not dow4-tyranids: its pack makes the same _tyr_ ids as the standalone Tyranid plugin installed on the game host,
-# and the two clash. WITH_TYR_PACK=1 takes it in (set the standalone plugin aside first: dow4-tyranids tools/aside.sh).
-PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do [ -f "$d" ] || continue; r=$(dirname "$(dirname "$d")"); [ -f "$r/.git" ] && continue; [ "$(basename "$r")" = dow4-tyranids ] && [ "${WITH_TYR_PACK:-0}" != 1 ] && continue; echo "$r"; done | tr '\n' ' ')}
+# default packs: every sibling repo with a pack/pack.json, but not git worktrees of one (their .git is a file)
+PACKS=${PACKS:-$(for d in "$ROOT"/../dow4-*/pack/pack.json; do [ -f "$d" ] || continue; r=$(dirname "$(dirname "$d")"); [ -f "$r/.git" ] && continue; echo "$r"; done | tr '\n' ' ')}
 
 # DRY=1: say what the run would do and stop before anything touches the game host (no ssh, no scp, no game)
 if [ "${DRY:-0}" = 1 ]; then
@@ -44,6 +41,7 @@ while busy; do
 done
 [ "$t" -gt 0 ] && { echo "waited ${t}s for the host"; sleep 8; busy && { echo "host busy again"; exit 3; }; }
 
+$SSH "test -d ~/$G/plugins/DoW4Tyranids" && { echo "the dropped standalone Tyranid plugin (up to 0.2.0) is installed there and clashes with the pack: delete plugins/DoW4Tyranids first"; exit 4; }
 $SSH "rm -rf ~/$P; mkdir -p ~/$P/packs ~/$P/debug"
 scp -q "$ROOT/build/DoW4Factions/DoW4Factions.dll" "$ROOT/build/DoW4Factions/NVorbis.dll" "$DOW4_HOST:$P/"
 for repo in $PACKS; do
@@ -68,7 +66,6 @@ CFG=$(mktemp)
   for kv in "$@"; do case "$kv" in General.*) ;; *) echo "${kv%%=*} = ${kv#*=}" ;; esac; done
 } > "$CFG"
 scp -q "$CFG" "$DOW4_HOST:$G/config/narfman0.dow4.factions.cfg"; rm -f "$CFG"
-if [ "${WITH_TYRANIDS:-0}" = 1 ]; then ( cd "$ROOT/../dow4-tyranids" && bash tools/install.sh ) || echo "tyranids install failed"; fi
 # wake the screen and keep it awake (Steam waits at ShowInterstitials while the monitor is off)
 $SSH "P=\$(pgrep -u \$USER -x steam | head -1); [ -n \"\$P\" ] && eval \$(tr '\\0' '\\n' < /proc/\$P/environ | grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)=' | sed 's/^/export /') && (setsid nohup kde-inhibit --power --screenSaver sleep $((SECS + 900)) >/dev/null 2>&1 &) && kscreen-doctor --dpms on >/dev/null 2>&1" 2>/dev/null || true
 set +e
@@ -79,7 +76,6 @@ mkdir -p "$OUT/factions"
 rsync -a "$DOW4_HOST:$P/debug/" "$OUT/factions/" || true
 if [ "${KEEP:-0}" != 1 ]; then
   $SSH "rm -rf ~/$P ~/$G/config/narfman0.dow4.factions.cfg"
-  if [ "${WITH_TYRANIDS:-0}" = 1 ]; then ( cd "$ROOT/../dow4-tyranids" && bash tools/install.sh --remove ) || true; fi
 fi
 echo "--- factions.log (head)"; head -70 "$OUT/factions/factions.log" 2>/dev/null | cut -c1-260
 exit $rc

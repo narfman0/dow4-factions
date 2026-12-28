@@ -79,6 +79,8 @@ namespace DoW4Factions
 
         /// <summary>units.json "stats": donor id prefix -> multipliers for every donor unit starting with it (longest first).</summary>
         public readonly List<(string prefix, Units.Spec rule)> StatRules = new List<(string, Units.Spec)>();
+        /// <summary>units.json "upgrades": donor upgrade id prefix -> `cost` / `time` multipliers (longest first).</summary>
+        public readonly List<(string prefix, Units.Spec rule)> UpgradeRules = new List<(string, Units.Spec)>();
 
         /// <summary>The pack's own numbers for a donor unit: its units.json entry, else the first "stats" rule that fits.</summary>
         public Units.Spec SpecForDonor(string donor)

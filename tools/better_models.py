@@ -148,17 +148,16 @@ def open_url(url):
 
 
 # ------------------------------------------------------------------------------------------------ DoW4
-def plugin_folders(game, pack, table):
+def plugin_folders(game, pack):
     """Where the overrides of this pack go: every installed plugin that reads them."""
     out = []
     for sub in ("", "DawnOfWar4", os.path.join("DawnOfWar4", "DawnOfWar4")):
         plugins = os.path.join(game, sub, "BepInEx", "plugins")
         if not os.path.isdir(plugins):
             continue
-        for d in [os.path.join(plugins, "DoW4Factions", "packs", pack)] + \
-                 [os.path.join(plugins, n) for n in table.get("standalone", [])]:
-            if os.path.isdir(d):
-                out.append(os.path.join(d, "models", "override"))
+        d = os.path.join(plugins, "DoW4Factions", "packs", pack)
+        if os.path.isdir(d):
+            out.append(os.path.join(d, "models", "override"))
     return out
 
 
@@ -316,7 +315,7 @@ def main():
     if not libs and not (a.dow4 or any(getattr(a, s["key"]) for s, _ in found)):
         sys.exit("Steam was not found; give its folder with --steam")
     dow4 = os.path.expanduser(a.dow4) if a.dow4 else find_app(libs, DOW4)[0]
-    targets = plugin_folders(dow4, pid, {"standalone": sorted({n for _, x in found for n in x.get("standalone", [])})}) if dow4 else []
+    targets = plugin_folders(dow4, pid) if dow4 else []
 
     if a.remove:
         if not targets:

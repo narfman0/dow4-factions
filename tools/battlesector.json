@@ -1,8 +1,7 @@
 {
- "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out; weapons = weapon slot number -> hand weapon prefab. dlc = what the player must own besides the game. standalone = plugin folders of the pack's own plugin that read overrides too.",
+ "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out; weapons = weapon slot number -> hand weapon prefab. dlc = what the player must own besides the game.",
  "tyr": {
   "faction": "tyranid",
-  "standalone": ["DoW4Tyranids"],
   "_none": "No unit of that game fits zoanthrope, lictor, ravener, ripper_swarm or any building: those keep the pack's model.",
   "models": {
    "termagant": {"prefab": "TyranidTermagantModel00", "scale": 0.8, "moveSpeed": 4.0, "idle": ["idle_01", "idle_02", "idle_04"], "move": ["Move_06"], "melee": ["fend"], "fire": ["shoot_01"], "die": ["die"]},

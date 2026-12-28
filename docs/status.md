@@ -8,7 +8,7 @@ Each faction's own state, with its screenshots, is in its repository's README.
 
 | Thing | Where | Seen |
 |---|---|---|
-| Eight factions in the lobby (seven packs, Tyranids as a pack) | pack repositories, `plugin/Pack.cs`, `Lobby.cs` | showcases and AI matches, all won, no plugin fault |
+| Eight factions in the lobby | pack repositories, `plugin/Pack.cs`, `Lobby.cs` | showcases and AI matches, all won, no plugin fault |
 | Skirmish AI builds a normal base and army | `Ai.cs`, `Whitelists.cs`, `Units.cs` (`Book*`), `Hive.cs` (`SlotLookups`, `AiBuildConfirm`), [ai-ids.md](ai-ids.md) | every pack, one or more matches |
 | Own resource per faction | `Resource.cs`, each pack's `pack/pack.json` `resource`, [resources.md](resources.md) | one check match per pack with the values in use |
 | Lobby faction numbers handed out at run time | `Pack.cs` (`Packs.Assign`), `FactionList.cs`, README "Lobby faction values" | two runs: alone, and with numbers 30, 29, 27 taken by a simulated other mod |
@@ -82,13 +82,13 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - Objective texts name the donor ("Build a Thunderhawk Relay").
 - HUD tint: an element of another mod that uses one of the game's own sprites, or a plain panel a mod puts inside
   the donor's HUD object, cannot be told from the game's and is still shifted.
-- The Tyranid pack and the standalone Tyranid plugin define the same ids and must not be installed together.
-  `tools/testrun.sh` leaves the pack out unless `WITH_TYR_PACK=1`.
+- The standalone Tyranid plugin was dropped on 2026-12-27 (last release 0.2.0, code in dow4-tyranids at tag `v0.2.0`). It
+  defines the same ids as the Tyranid pack: where an old copy is installed (`plugins/DoW4Tyranids`, the game host has one),
+  delete it. `tools/testrun.sh` refuses to run beside it.
 
 **4. Never tried**
 
-- Beside another faction mod (none runs on this game build), and beside the standalone Tyranid plugin since the
-  AI changes.
+- Beside another faction mod (none runs on this game build).
 - Save and load of a match with a faction resource.
 - The 13 Eldar stand-ins from Dawn of War III (`tools/dow3.json`) were each seen standing in the game; moving, attacking
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
@@ -99,5 +99,6 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - One place per number: a pack's resource values and its lobby number wish are in its own `pack/pack.json`.
 - No parked branches: merge or drop. The worktree `dow4-factions-build` is the owner's, for art builds.
 - Art, textures and voices stay out of every repository; screenshots of the running game may go in `docs/`.
-- 0.2.0 is out since 2026-12-26 (pre-release, one per faction repository plus the seven-pack zip here). Releases when the owner asks: `tools/package.sh` (all seven packs) and `tools/package_pack.py` (one zip per
+- 0.3.0 is out since 2026-12-27 (pre-release, one per faction repository plus the eight-pack zip here), plugin DLL sha256
+  `7bf1696ce7a3e5f0`. Releases when the owner asks: `tools/package.sh` (all eight packs) and `tools/package_pack.py` (one zip per
   faction), code and tables only; `package_pack.py --art` makes the full zips for this machine (`dist/local/`).

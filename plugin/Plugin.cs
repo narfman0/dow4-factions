@@ -20,7 +20,7 @@ namespace DoW4Factions
     public sealed class Plugin : BasePlugin
     {
         public const string Id = "narfman0.dow4.factions";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
         internal static ManualLogSource Log;
         internal static string Dir, DebugDir;
         internal static bool CensusOn, PhotoMainCam, PhotoNoBlur = true;
@@ -69,6 +69,7 @@ namespace DoW4Factions
             Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
             Paint.On = Config.Bind("General", "FactionColours", true, "Pack armies are drawn in the colour scheme chosen under [Colours]. false = always the first scheme.").Value;
             PainterTest.PackId = Config.Bind("Test", "Painter", "", "Test: pack id. Opens the Army Painter, picks that pack, walks through its schemes and sets one active, with pictures (debug/painter_*.png).").Value.Trim();
+            PainterTest.Forced = Config.Bind("Test", "StageStandIn", false, "Test: the stand-in stage of the Army Painter even when the game has its own.").Value;
             Painter.On = Config.Bind("General", "ArmyPainter", true, "The packs are entries of the game's Army Painter, with their own schemes. false = choose colours under [Colours] only.").Value;
             foreach (var kv in Split(Config.Bind("Test", "SlotSchemes", "", "Test: slot:scheme pairs (2:viorla): the colour scheme those battle slots get.").Value))
             {
@@ -119,6 +120,15 @@ namespace DoW4Factions
                 SpawnTest.EnemyY = ey;
             }
 
+            var buy = Config.Bind("Test", "BuyUpgrade", "", "Test: unit id:upgrade id:unit id it becomes. The spawn slot's first unit of that id buys the upgrade the way a player does; the log says the price and what became of the unit.").Value.Split(':');
+            if (buy.Length == 3)
+            {
+                SpawnTest.BuyUnit = buy[0].Trim();
+                SpawnTest.BuyUpgrade = buy[1].Trim();
+                SpawnTest.BuyTarget = buy[2].Trim();
+            }
+
+            SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;
             var sp = Config.Bind("Test", "SpawnPos", "0;0", "Test: x;y map position.").Value.Split(';');
             if (sp.Length == 2)
@@ -193,7 +203,7 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "AsyncLoadImage", typeof(Cards), prefix: nameof(Cards.AsyncLoad));
             Hook(h, typeof(KingArt.Ui.Public.MVVM.DropdownImageBinding), "AsyncLoadCaptionImage", typeof(Cards), prefix: nameof(Cards.DropCaption));
             Hook(h, typeof(KingArt.Ui.Public.MVVM.DropdownImageBinding), "AsyncLoadImage", typeof(Cards), prefix: nameof(Cards.DropItem));
-            if (PainterTest.PackId.Length > 0)
+            if (PainterTest.PackId.Length > 0 && PainterTest.StandIn)
             {
                 var sm = typeof(Assets.Code.ArmyPainter.ArmyPainterSceneManager);
                 Hook(h, sm, "LoadSceneRoots", typeof(PainterTest), prefix: nameof(PainterTest.Roots));

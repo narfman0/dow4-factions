@@ -13,7 +13,7 @@ Art); without them a pack looks and sounds like its donor.
 
 Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mechanicus rules, saving and loading a
 match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
-one zip with all seven packs under this repository's Releases, or one zip per faction under each faction's own.
+one zip with all eight packs under this repository's Releases, or one zip per faction under each faction's own.
 
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 
@@ -27,7 +27,7 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
-pictures and voices are not part of any of these repositories (see Art). The Tyranids are also a plugin of their own.
+pictures and voices are not part of any of these repositories (see Art).
 
 ## How a pack works
 
@@ -224,6 +224,22 @@ Example (a made-up pack `tst` on Ork rules):
 }
 ```
 
+### Price of an upgrade (`units.json` `upgrades`)
+
+`cost` and `time` are multipliers on the donor upgrade's price and duration; the key is a prefix of the donor's upgrade
+id, the longest one that fits counts:
+
+```json
+"upgrades": {
+  "upg_ork_deffdread_melee": { "cost": 2.0, "time": 1.5 }
+}
+```
+
+An upgrade may turn the unit into another one (that one is the pack's own twin, with its `stats`, name and model). A unit
+that only exists through an upgrade has no build option, so its price is set here. To see it happen in a test, add
+`BuyUpgrade=<unit id>:<upgrade id>:<unit id it becomes>` (section `Test`) to a showcase: the unit buys it the way a player
+does, and the log says the price, the unit it became and that unit's health.
+
 ### A resource of its own (`pack.json` `resource`)
 
 A pack plays on its donor's faction resource: Waaagh on an Ork donor (the meter of seven letters, 0 to 70),
@@ -267,7 +283,7 @@ can be the pack's:
   feature.
 
 How each donor earns its resource in the game's code, which of it can be switched off per slot, the text keys and
-sprite names, and first tables for the seven packs: [docs/resources.md](docs/resources.md). Not yet run in the game.
+sprite names, and first tables for the packs: [docs/resources.md](docs/resources.md). Not yet run in the game.
 
 ### Your own models over a pack's
 
@@ -280,8 +296,8 @@ A GLB material's normal, metallic-roughness and occlusion pictures are used too 
 
 If you own Warhammer 40,000: Battlesector, the Tyranid, Tau, Sisters, Daemon and Chaos repositories each have a
 `better_models.py` that does this for every model with a match in that game (11, 16, 17, 6 and 1; the list is
-`tools/battlesector.json`). The Tyranid Warrior comes from Warhammer 40,000: Space Marine 2 instead if you own that
-(`tools/sm2.json`; it also needs that game's free Mod Tools from Steam and the .NET 8 SDK):
+`tools/battlesector.json`). If you own Warhammer 40,000: Space Marine 2, 13 Tyranid, 8 Chaos and 1 Daemon models come from
+that instead (`tools/sm2.json`; it also needs that game's free Mod Tools from Steam and the .NET 8 SDK):
 
 ```bash
 python ../dow4-tau/better_models.py            # find both games through Steam, ask, convert, install
@@ -298,10 +314,18 @@ yourself. `tools/pack_battlesector.py` only converts, and `tools/battlesector2gl
 
 Space Marine 2 models are read with the converter and the clip reader from Saber's own Mod Tools, which stay in their
 folder: nothing of them or of the game is in this repository, and its licence does not allow taking the contents out
-either. `tools/sm2.py find|show|clips|export` handles single models, `tools/pack_sm2.py` a pack's. With twelve squads in a
-battle the Warrior (25,020 triangles, 103 bones) took about 8 microseconds per model and frame to pose, against 4 for
-Battlesector's (12,098 triangles, 64 bones). Running, standing and shooting have been seen in the game; melee and death
-only as converted.
+either. `tools/sm2.py index|find|show|clips|export` handles single models, `tools/pack_sm2.py` a pack's. What a row of
+`tools/sm2.json` can say:
+
+- **Parts:** characters there are kits; `show` picks the parts, `tris` the shipped detail level.
+- **Weapons:** separate models, put on a bone of the hand (`weapons`). A dying model keeps its weapon in the hand.
+- **Paint:** `tint` colours the armour that game paints by mask, `swap` a hue that is in the picture itself.
+- **Clips of a relative:** `borrow` (the Trygon has no crawl there and takes the Ravener's).
+- **Rippers:** they have no skeleton there, only a picture with the place of every vertex in every frame.
+  `tools/sm2_swarm.py` finds bones that move the same way and builds a swarm.
+
+Limits that keep it cheap: 120 bones a model (the end bones that carry least go into their parents), and pictures no larger
+than a model of 1,400 pixels height needs.
 
 The Eldar repository has the same script for Dawn of War III: 13 of its 23 unit models (`tools/dow3.json`), taken from your
 own installed copy, Windows or Linux build. [Comparison shots](https://github.com/narfman0/dow4-eldar#better-models-if-you-own-dawn-of-war-iii). `tools/pack_dow3.py` only converts, `tools/dow3_glb.py list|show|convert`
@@ -371,7 +395,7 @@ A pack army is drawn in its race's own colours, never in the paint of the factio
 scheme of `pack/schemes.json` is the look the models were made in and the default; the others (eight per race, nine for
 the Tyranids) come from the source's team colour files.
 
-**In the Army Painter** every pack is a faction of its own, with its schemes as presets and its own models on the stage.
+**In the Army Painter** every pack whose models are installed (see Art) is a faction of its own, with its schemes as presets and its own models on the stage.
 "Create basic user scheme" copies a preset; its three colours (primary, secondary, tertiary) can then be changed and
 saved, and the check mark makes a scheme the army's. Advanced schemes, decals, patterns and sharing codes are for the
 game's own factions only. The choice is kept in this plugin's config, not in the game's profile: the faction numbers of

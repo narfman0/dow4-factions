@@ -54,6 +54,12 @@ namespace DoW4Factions
                 foreach (var p in Packs.All)
                 {
                     if (p.Enum == Packs.NoValue || p.Schemes.Count == 0) continue;
+                    if (!Paintable(p))
+                    {
+                        Plugin.Note($"painter: {p.Name} is not offered: no units and buildings with a .paint file are installed");
+                        continue;
+                    }
+
                     int n = Register(svc, p);
                     if (n == 0) continue;
                     if (!list.Contains(p.Enum)) list.Add(p.Enum);
@@ -64,6 +70,22 @@ namespace DoW4Factions
             {
                 Fail("open", e);
             }
+        }
+
+        /// <summary>Something to stand on the stage and take the colours, in both of the painter's lists. The published downloads
+        /// hold no models: such an army is drawn with the donor's, and a scheme chosen here would do nothing.</summary>
+        static bool Paintable(Pack p)
+        {
+            bool unit = false, building = false;
+            foreach (var s in p.Map.Models.Values)
+            {
+                if (!System.IO.File.Exists(System.IO.Path.ChangeExtension(System.IO.Path.Combine(p.Dir, "models", s.File), ".paint"))) continue;
+                if (s.Name.StartsWith("bld_", StringComparison.OrdinalIgnoreCase)) building = true;
+                else unit = true;
+                if (unit && building) return true;
+            }
+
+            return false;
         }
 
         static int Register(ArmyPainterSchemeService svc, Pack p)
@@ -245,6 +267,7 @@ namespace DoW4Factions
                 {
                     bool bld = spec.Name.StartsWith("bld_", StringComparison.OrdinalIgnoreCase);
                     if (bld != buildings || spec.Failed) continue;
+                    if (spec.Height > 0f && spec.Height < 0.2f) continue;   // an invisible marker (tyr bld_drop), nothing to look at
                     var key = p.Id + "_" + spec.Name;
                     if (!Copies.TryGetValue(key, out var c) || c == null)
                     {
