@@ -1313,7 +1313,6 @@ def test_resource(tmp, repo, root):
     check("pack_snapshot.py: a pack's own resource block is kept", rc == 0 and kept == {"name": "Own"} and "its own resource block kept" in out, out[-300:])
     # the numbers themselves live in each pack repository's pack.json (one place); checked when the repos are there
     root = os.path.dirname(os.path.dirname(HERE))
-    donors = {"dke": "Ork", "dae": "Ork", "tyr": "Ork", "eld": "SpaceMarine", "sob": "SpaceMarine", "inq": "SpaceMarine", "csm": "SpaceMarine", "tau": "AdeptusMechanicus"}
     found = {}
     for d in sorted(os.listdir(root)):
         pj2 = os.path.join(root, d, "pack", "pack.json")
@@ -1322,8 +1321,8 @@ def test_resource(tmp, repo, root):
                 pk3 = json.loads("\n".join(l for l in open(pj2, encoding="utf-8").read().splitlines() if not l.lstrip().startswith("//")))
             except ValueError:
                 continue
-            if pk3.get("id") in donors and "resource" in pk3:
-                found[pk3["id"]] = pack_check.resource_problems(pk3["resource"], donors[pk3["id"]])
+            if pk3.get("donor") and "resource" in pk3:
+                found[pk3["id"]] = pack_check.resource_problems(pk3["resource"], pk3["donor"])
     if found:
         check("pack repositories next to this one: every pack.json resource block is without a problem",
               all(v == [] for v in found.values()), {k: v for k, v in found.items() if v})

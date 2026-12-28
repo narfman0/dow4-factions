@@ -33,7 +33,7 @@ def roles(J):
         d = {}
         for j, x in enumerate(low):
             if x and x in f: d[f.index(x)] = j
-        if all(r in d for r in MUST): return d
+        if all(r in d for r in MUST) and (f[0] != 'centre' or all(r in d for r in (4, 9, 17))): return d
     n = ['_' + x.split(':')[-1] for x in low]; d = {}; used = set()
     def put(j, r):
         if j is not None and r not in d and j not in used: d[r] = j; used.add(j)
@@ -111,7 +111,7 @@ class Donor:
 def stands(M, at):
     J, B = M[0], M[4]; y = np.linalg.inv(B)[:, 1, 3]; h = np.sort(y)[int((len(y) - 1) * .98)] - min(0, y.min()); feet = 12 in at
     low = min(y[at[12 if feet else 11]], y[at[20 if feet and 20 in at else 19]])
-    return not any(j[0].lower().startswith('bip02 pelvis') for j in J) and y[at[10]] - y[at[11]] > .04 * h and low < (.3 if feet else .45) * h and y[at[0]] - low > .1 * h
+    return not any(j[0].lower().startswith('bip02 pelvis') or j[0] == 'DISC' for j in J) and y[at[10]] - y[at[11]] > .04 * h and low < (.3 if feet else .45) * h and y[at[0]] - low > .1 * h
 
 def turn(model, spec, d, pose, old=False):
     J, pos, bi, w, B, T, C = model; at = roles(J); nj = len(J); par = [j[1] for j in J]
@@ -187,8 +187,15 @@ def main():
     don = {'ork': Donor(G + 'orks/ork_choppaboy_choppa.glb'), 'spm': Donor(G + 'spacemarines/spm_asintercessor_chainswd.glb')}
     ps = {k: [('lying', d.pose('SE_1vs1_HI_KDb_oppB', 1)), ('falling', d.pose('SE_1vs1_HI_KDb_oppB', .35)), ('killing', d.pose('SE_1vs1_CF_KDb_oppA_var03', .4))] for k, d in don.items()}
     n = bad = 0
-    for r, k in (('eldar', 'spm'), ('dark-eldar', 'ork'), ('chaos', 'spm'), ('sisters', 'spm'), ('inquisition', 'spm'), ('daemons', 'ork'), ('tau', 'spm'), ('tyranids', 'ork')):
+    # every pack beside this checkout, by its folder's name (dow4-<name>); an unknown name is an error, not an empty result
+    packs = {}
+    for f in sorted(glob.glob(W + 'dow4-*/pack/pack.json')):
+        q = re.search(r'"donor"\s*:\s*"(\w+)"', open(f).read())
+        packs[f.split('/')[-3][5:]] = 'ork' if q and q[1] == 'Ork' else 'spm'
+    if set(a) - set(packs): sys.exit(f"no such pack: {sorted(set(a) - set(packs))}; there are {sorted(packs)}")
+    for r, k in packs.items():
         if a and r not in a: continue
+        own = []
         mp = json.load(open(W + f'dow4-{r}/pack/mapping.json'))['models']
         for q, t in (('out/models', ''), ('out/override/models', '*')):
             for m, spec in mp.items():
@@ -197,7 +204,8 @@ def main():
                 js = p[:-5] + '.json'
                 if t and os.path.exists(js): spec = {**spec, **json.load(open(js))}
                 M = load(p)
-                if not (g := roles(M[0])) or not stands(M, g): continue
+                if not (g := roles(M[0])) or not stands(M, g):
+                    own.append(m + t + ('' if g else ' (skeleton not known)') + ('' if spec.get('melee') else ' NO MELEE CLIP') + ('' if spec.get('die') else ' NO DIE CLIP')); continue
                 idle = next((M[6][c] for c in spec.get('idle', []) if c in M[6]), None)
                 if idle is None: print(r, m + t, 'no idle clip'); continue
                 J, pos, bi, w, B, T, C = M; v0 = skin(pos, bi, w, world(J, idle[0]), B); H = np.ptp(v0[:, 1])
@@ -209,5 +217,6 @@ def main():
                 torn = max(x[1] for x in out)
                 if torn > .5 or '-v' in sys.argv or '--all' in sys.argv:
                     bad += torn > .5; print(f"{r}/{m + t}: {off} joints off the bind pose, back bent {hunch:.0f}; " + ', '.join(f'{x[0]} {x[1]:.1f}% torn, worst {x[2]:.2f}, height {x[3]:.2f}' for x in out))
+        if own: print(f'{r}: own melee and die clips instead of paired moves: ' + ', '.join(own))
     print(n, 'models,', bad, 'torn (more than 0.5 % of the edges longer by 12 % of the height)')
 if __name__ == '__main__': main()

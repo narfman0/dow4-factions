@@ -4,7 +4,7 @@ A BepInEx plugin for Dawn of War IV single-player skirmish that loads **faction 
 extra entry in the lobby's faction list that plays on a stock faction's rules.
 
 Status: early, and nobody has played a faction by hand yet: everything below comes from matches between AI players
-and test runs on game Patch 2. Eight factions, on Space Marine, Ork and Adeptus Mechanicus rules, load from the lobby;
+and test runs on game Patch 2. Twelve factions, on Space Marine, Ork and Adeptus Mechanicus rules, load from the lobby;
 their AI builds a base and an army, and each has won its test matches. What a pack changes: its lobby entry,
 commanders, the names of units and buildings, unit numbers (squad size, health, speed, damage, cost), a resource of
 its own (name and how it is earned; it fills the stock faction's meter and pays for the same things) and the colour of
@@ -26,11 +26,13 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Dark Eldar](https://raw.githubusercontent.com/narfman0/dow4-dark-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-dark-eldar)<br>[Dark Eldar](https://github.com/narfman0/dow4-dark-eldar) | [![Tau Empire](https://raw.githubusercontent.com/narfman0/dow4-tau/main/docs/base.jpg)](https://github.com/narfman0/dow4-tau)<br>[Tau Empire](https://github.com/narfman0/dow4-tau) |
 | [![Sisters of Battle](https://raw.githubusercontent.com/narfman0/dow4-sisters/main/docs/base.jpg)](https://github.com/narfman0/dow4-sisters)<br>[Sisters of Battle](https://github.com/narfman0/dow4-sisters) | [![Inquisition](https://raw.githubusercontent.com/narfman0/dow4-inquisition/main/docs/base.jpg)](https://github.com/narfman0/dow4-inquisition)<br>[Inquisition](https://github.com/narfman0/dow4-inquisition) |
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
+| [![World Eaters](https://raw.githubusercontent.com/narfman0/dow4-world-eaters/main/docs/base.jpg)](https://github.com/narfman0/dow4-world-eaters)<br>[World Eaters](https://github.com/narfman0/dow4-world-eaters) (no release yet) | [![Death Guard](https://raw.githubusercontent.com/narfman0/dow4-death-guard/main/docs/base.jpg)](https://github.com/narfman0/dow4-death-guard)<br>[Death Guard](https://github.com/narfman0/dow4-death-guard) (no release yet) |
+| [![Thousand Sons](https://raw.githubusercontent.com/narfman0/dow4-thousand-sons/main/docs/base.jpg)](https://github.com/narfman0/dow4-thousand-sons)<br>[Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) (no release yet) | [![Emperor's Children](https://raw.githubusercontent.com/narfman0/dow4-emperors-children/main/docs/base.jpg)](https://github.com/narfman0/dow4-emperors-children)<br>[Emperor's Children](https://github.com/narfman0/dow4-emperors-children) (no release yet) |
 
-**Built, not released yet:** four Chaos legions as factions of their own, on Space Marine rules: World Eaters (Angron), Death Guard
-(Mortarion), Thousand Sons (Magnus) and Emperor's Children (Fulgrim). Abaddon joins Chaos Space Marines with its next release. All five
-have won a test match with their leader on the field. In the packs Magnus, Mortarion and Fulgrim are stand-ins made from Ultimate
-Apocalypse's daemon princes. Where each model and animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
+**No release yet:** World Eaters, Death Guard, Thousand Sons and Emperor's Children, on Space Marine rules, each with its primarch as
+a commander. Abaddon joins Chaos Space Marines with its next release. All five have won a test match with their leader on the field.
+In the packs Magnus, Mortarion and Fulgrim are stand-ins made from Ultimate Apocalypse's daemon princes. Where each model and
+animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
 
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
 pictures and voices are in the release zips, not in the repositories (see Art and [CREDITS.md](CREDITS.md)).

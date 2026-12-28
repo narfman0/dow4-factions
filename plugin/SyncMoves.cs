@@ -1300,6 +1300,10 @@ namespace DoW4Factions
                 "ads_zph_scapula_#,ads_zph_shoulder_#,ads_zph_elbow_#,ads_zph_wrist_#,ads_zph_hip_#,ads_zph_knee_#,ads_zph_ankle_#,ads_zph_toes_#", "l", "r"),
             // Dawn of War III Eldar
             Sides("root_m,spine1_m,,chest_m,neck_m,head_m", "scapula_#,shoulder_#,elbow_#,wrist_#,hip_#,knee_#,ankle_#,toes_#", "l", "r"),
+            // Space Marine 2 (walkers and birds are kept out in For)
+            Sides("centre,backdown,backmiddle,backup,neck,head", "clavicle#,arm1#,arm2#,hand#,leg1#,leg2#,foot1#,foot2#", "l", "r"),
+            // print kits rigged by this project (docs/chaos-legions-plan.md)
+            Sides("pelvis,spine,,chest,neck,head", ",uarm#,farm#,hand#,thigh#,calf#,foot#,", "l", "r"),
             // the Guardian stand-in
             Sides("spine1_lorespelvis,spine1_loresspine1,spine1_loresspine2,spine1_loresspine3,head1_neck,head1_head",
                 "#arm1_hiresclavical,#arm1_hiresupperarm,#arm1_hireslowerarm,#arm1_hireshand,#leg1_loresupperleg,#leg1_loreslowerleg,#leg1_loresfoot,#leg1_lorestoe", "left", "right"),
@@ -1327,6 +1331,8 @@ namespace DoW4Factions
 
                 bool ok = true;
                 foreach (var r in Must) ok &= have[r];
+                // these names are also those of a Helbrute without hands and of a Lord of Change with a neck of five bones
+                if (f[Pelvis] == "centre") ok &= have[Neck] && have[LHand] && have[RHand];
                 if (!ok) continue;
                 role = got;
                 break;
@@ -1419,7 +1425,7 @@ namespace DoW4Factions
             bool feet = at[LFoot] >= 0;
             float low = Math.Min(ys[at[feet ? LFoot : LCalf]], ys[at[feet ? RFoot : LCalf + 8]]);
             // a second set of hips: the mount it sits on
-            bool mount = Array.Exists(m.JointNames, n => n.StartsWith("bip02 pelvis", StringComparison.OrdinalIgnoreCase));
+            bool mount = Array.Exists(m.JointNames, n => n.StartsWith("bip02 pelvis", StringComparison.OrdinalIgnoreCase) || n == "DISC");
             bool ok = !mount && h > 0.01f && ys[at[LThigh]] - ys[at[LCalf]] > 0.04f * h && low < (feet ? 0.3f : 0.45f) * h && ys[at[Pelvis]] - low > 0.1f * h;
             if (!ok) Plugin.Note($"sync moves: {m.Name}: a humanoid that does not stand on its feet (lowest foot {low / h:0.00}, knee {(ys[at[LThigh]] - ys[at[LCalf]]) / h:0.00} below the hip, of its height{(mount ? ", a mount" : "")}): it plays its own clips");
             return ok;
