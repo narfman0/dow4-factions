@@ -641,7 +641,10 @@ namespace DoW4Factions
                         by.TryAdd(t.name, t);
                     }
 
-                    for (int r = 0; r < Skeleton.Roles; r++) by.TryGetValue(Skeleton.Donor[r], out rig.Bones[r]);
+                    for (int r = 0; r < Skeleton.Roles; r++)
+                        if (!by.TryGetValue(Skeleton.Donor[r], out rig.Bones[r]))
+                            foreach (var other in Skeleton.DonorToo[r].Split(','))
+                                if (other.Length > 0 && by.TryGetValue(other, out rig.Bones[r])) break;
                     var missing = rig.Missing();
                     if (!by.TryGetValue("ROOT", out rig._travel)) missing = (missing + " ROOT").Trim();
                     copy.transform.SetParent(null, false);
@@ -690,7 +693,7 @@ namespace DoW4Factions
             float Asymmetry()
             {
                 float worst = 0f;
-                foreach (var (l, r) in new[] { (Skeleton.LHand, Skeleton.RHand), (Skeleton.LFoot, Skeleton.RFoot) })
+                foreach (var (l, r) in new[] { (Skeleton.LForearm, Skeleton.RForearm), (Skeleton.LFoot, Skeleton.RFoot) })
                     worst = Math.Max(worst, new Vector3(Pos0[l].X + Pos0[r].X, Pos0[l].Y - Pos0[r].Y, Pos0[l].Z - Pos0[r].Z).Length());
                 return worst;
             }
@@ -924,7 +927,7 @@ namespace DoW4Factions
     /// <summary>Which joint of a pack model is which body part, for the skeleton families the models come from.</summary>
     internal static class Skeleton
     {
-        internal const int Pelvis = 0, Neck = 4, Head = 5, LThigh = 10, LCalf = 11, LFoot = 12, LHand = 9, RHand = 17, RThigh = 18, RFoot = 20, Roles = 22;
+        internal const int Pelvis = 0, Neck = 4, Head = 5, LThigh = 10, LCalf = 11, LFoot = 12, LForearm = 8, LHand = 9, RForearm = 16, RHand = 17, RThigh = 18, RFoot = 20, Roles = 22;
 
         /// <summary>Donor bones by role: pelvis, spine 1-3, neck, head, then left and right clavicle, upper arm, forearm, hand, thigh, calf, foot, toe.</summary>
         internal static readonly string[] Donor =
@@ -932,6 +935,14 @@ namespace DoW4Factions
             "Hip_JNT", "spline01_JNT", "spline02_JNT", "spline03_JNT", "neck_JNT", "head_JNT",
             "L_shoulder_JNT", "L_arm_JNT", "L_elbow_JNT", "L_hand_JNT", "L_leg_JNT", "L_knee_JNT", "L_ankle_JNT", "L_toe_JNT",
             "R_shoulder_JNT", "R_arm_JNT", "R_elbow_JNT", "R_hand_JNT", "R_leg_JNT", "R_knee_JNT", "R_ankle_JNT", "R_toe_JNT",
+        };
+
+        /// <summary>Other names for the same: the Sicarians (stilt legs, a blade or claw for a hand).</summary>
+        internal static readonly string[] DonorToo =
+        {
+            "", "spine01_JNT", "spine02_JNT", "spine03_JNT", "", "",
+            "", "", "", "L_bladehand_JNT,L_clawhand_JNT", "", "", "", "L_foot_JNT",
+            "", "", "", "R_bladehand_JNT,R_clawhand_JNT", "", "", "", "R_foot_JNT",
         };
 
         /// <summary>The bone a limb bone points to; -1 = no direction of its own (trunk, hand, toe).</summary>
