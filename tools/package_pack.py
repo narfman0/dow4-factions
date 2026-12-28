@@ -3,8 +3,7 @@
 
     package_pack.py [--art] [--dll FILE] [pack repo ...]
 
-Default repos: every sibling pack but the Tyranids, which have a plugin and a download of their own (name the repo to
-pack them for this plugin; that zip and their own plugin must not be installed together). A zip unpacks into
+Default repos: every sibling pack. A zip unpacks into
 the game folder (next to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin and that one pack.
 Several can be unpacked over each other: the plugin in them is the same file and each pack has its own folder.
 
@@ -26,7 +25,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP = "BepInEx/plugins/DoW4Factions/"
-CODE = (".dll", ".json", ".md", "LICENSE")
+CODE = (".dll", ".json", ".md", "LICENSE", "NVorbis-LICENSE.txt")
 STORED = (".png", ".ogg", ".tyrm", ".paint")  # packed already
 
 
@@ -40,15 +39,15 @@ def main():
     if f'Version = "{version}"' not in open(os.path.join(ROOT, "plugin", "Plugin.cs")).read():
         sys.exit("DoW4Factions.csproj and Plugin.Version in Plugin.cs name different versions: bump both")
     repos = a.repos or sorted(os.path.dirname(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "..", "dow4-*", "pack", "pack.json"))
-                              if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(p)), ".git"))
-                              and not os.path.dirname(os.path.dirname(p)).endswith("dow4-tyranids"))
+                              if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(p)), ".git")))
     for repo in repos:
         repo = os.path.realpath(repo)
         pack = json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(repo, "pack", "pack.json")).read(), flags=re.M))
         name = "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
         files = {TOP + "DoW4Factions.dll": a.dll,
                  TOP + "NVorbis.dll": os.path.join(ROOT, "build", "DoW4Factions", "NVorbis.dll"),
-                 TOP + "LICENSE": os.path.join(ROOT, "LICENSE"), TOP + "CREDITS.md": os.path.join(ROOT, "CREDITS.md")}
+                 TOP + "LICENSE": os.path.join(ROOT, "LICENSE"),
+                 TOP + "NVorbis-LICENSE.txt": os.path.join(ROOT, "docs", "licenses", "NVorbis-LICENSE.txt"), TOP + "CREDITS.md": os.path.join(ROOT, "CREDITS.md")}
         inside = f"{TOP}packs/{pack['id']}/"
         files[inside + "README.md"] = os.path.join(repo, "README.md")
         for p in glob.glob(os.path.join(repo, "pack", "*.json")):

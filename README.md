@@ -13,7 +13,7 @@ Art); without them a pack looks and sounds like its donor.
 
 Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mechanicus rules, saving and loading a
 match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
-one zip with all seven packs under this repository's Releases, or one zip per faction under each faction's own.
+one zip with all eight packs under this repository's Releases, or one zip per faction under each faction's own.
 
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 
@@ -27,7 +27,7 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
-pictures and voices are not part of any of these repositories (see Art). The Tyranids are also a plugin of their own.
+pictures and voices are not part of any of these repositories (see Art).
 
 ## How a pack works
 
@@ -283,7 +283,7 @@ can be the pack's:
   feature.
 
 How each donor earns its resource in the game's code, which of it can be switched off per slot, the text keys and
-sprite names, and first tables for the seven packs: [docs/resources.md](docs/resources.md). Not yet run in the game.
+sprite names, and first tables for the packs: [docs/resources.md](docs/resources.md). Not yet run in the game.
 
 ### Your own models over a pack's
 

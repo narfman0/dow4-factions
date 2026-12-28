@@ -1350,11 +1350,10 @@ def test_better_models(tmp):
     game = bm.find_app(libs, bm.DOW4)[0]
     plug = os.path.join(game, "DawnOfWar4", "BepInEx", "plugins")
     check("better_models.py: finds the installed game; no target while the pack is not there",
-          bm.find_app(libs, bm.BATTLESECTOR)[1] == "installed" and bm.plugin_folders(game, "tau", {}) == [], game)
+          bm.find_app(libs, bm.BATTLESECTOR)[1] == "installed" and bm.plugin_folders(game, "tau") == [], game)
     os.makedirs(os.path.join(plug, "DoW4Factions", "packs", "tyr"))
-    os.makedirs(os.path.join(plug, "DoW4Tyranids"))
-    to = bm.plugin_folders(game, "tyr", {"standalone": ["DoW4Tyranids"]})
-    check("better_models.py: the pack's folder and the standalone plugin's are both targets", len(to) == 2, to)
+    to = bm.plugin_folders(game, "tyr")
+    check("better_models.py: the installed pack's folder is the target", len(to) == 1, to)
 
     src, at = os.path.join(tmp, "made"), to[0]
     os.makedirs(src)

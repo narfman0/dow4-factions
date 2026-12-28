@@ -12,6 +12,7 @@ has; all rights to any such material stay with its authors.
 **Tools and libraries**
 - [blender_dow](https://github.com/amorgun/blender_dow) by amorgun: reading Dawn of War `.whm` models in Blender.
 - [Cpp2IL](https://github.com/SamboyCoding/Cpp2IL): reading the game's code.
+- [NVorbis](https://github.com/NVorbis/NVorbis) (MIT, `NVorbis-LICENSE.txt`): Ogg Vorbis decoding, shipped as `NVorbis.dll`.
 - DoW4 BepInEx Pack (Nexus Mods): the loader.
 
 Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV is by KING Art Games.
