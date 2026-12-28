@@ -55,9 +55,7 @@ namespace DoW4Factions
                     case OwnKind.Fall: return f * l;
                     case OwnKind.Lie: return l;
                     case OwnKind.GetUp: return (1f - f) * l;
-                    default:
-                        float t = T * (OwnLen > 0.05f ? Math.Clamp(l / OwnLen, 0.6f, 1.8f) : 1f);
-                        return l > 0.01f ? t % l : 0f;
+                    default: return 0f;
                 }
             }
         }
@@ -67,7 +65,7 @@ namespace DoW4Factions
         public bool DeathBlend;
     }
 
-    internal enum OwnKind { None, Strike, Fall, Lie, GetUp }
+    internal enum OwnKind { None, Fall, Lie, GetUp }
 
     /// <summary>
     /// Sync kills and the other paired melee moves on pack models. The simulation plays them with pack units already (they
@@ -280,8 +278,8 @@ namespace DoW4Factions
         internal static int OwnShown;
 
         /// <summary>
-        /// The model strikes while the donor fights, falls when the donor is knocked down, lies while it lies and gets up with
-        /// it; place and travel come from the unit as always. Null: the ordinary choice by speed (it stands, turns or walks).
+        /// The model falls when the donor is knocked down, lies while it lies and gets up with it; place and travel come from
+        /// the unit as always. Null for all else: CodiMoves times its strikes, or it stands, turns or walks.
         /// </summary>
         static BakedClip Own(Instance inst, SyncPlay play)
         {
@@ -290,28 +288,26 @@ namespace DoW4Factions
             play.OwnClipId = play.ClipId;
             play.OwnLen = play.Clip.length;
             var (d0, d1) = Down(inst, play);
-            var kind = d0 && d1 ? OwnKind.Lie : d1 ? OwnKind.Fall : d0 ? OwnKind.GetUp : OwnKind.Strike;
-            var a = play.Action;
-            if (kind == OwnKind.Strike && (a.Length == 0 || play.Clip.isLooping || a.Contains("idle") || a.StartsWith("Path", StringComparison.Ordinal) || a.StartsWith("Rot", StringComparison.Ordinal))) kind = OwnKind.None;
+            var kind = d0 && d1 ? OwnKind.Lie : d1 ? OwnKind.Fall : d0 ? OwnKind.GetUp : OwnKind.None;
             BakedClip b = null;
             if (kind != OwnKind.None)
             {
-                b = OwnClip(inst, kind == OwnKind.Strike ? Anim.Melee : Anim.Die);
+                b = OwnClip(inst);
                 if (b == null) kind = OwnKind.None;
                 else OwnShown++;
             }
 
             play.Kind = kind;
             if (Plugin.CensusOn && OwnNoted.Count < 80 && OwnNoted.Add(inst.Spec.Name + "/" + kind))
-                Plugin.Note($"sync own {inst.Spec.Name}: {kind} for {a} ({play.OwnLen:0.00}s) with {(b == null ? "-" : b.Clip.Name)}");
+                Plugin.Note($"sync own {inst.Spec.Name}: {kind} for {play.Action} ({play.OwnLen:0.00}s) with {(b == null ? "-" : b.Clip.Name)}");
             return b;
         }
 
-        /// <summary>A clip of the model's own for a state, null when it has none for just that state.</summary>
-        static BakedClip OwnClip(Instance inst, Anim a)
+        /// <summary>One of the model's own die clips, null when it has none.</summary>
+        static BakedClip OwnClip(Instance inst)
         {
-            if ((a == Anim.Melee ? inst.Spec.Melee : inst.Spec.Die).Length == 0) return null;
-            var c = Overlay.Pick(inst, a);
+            if (inst.Spec.Die.Length == 0) return null;
+            var c = Overlay.Pick(inst, Anim.Die);
             if (c == null || c.Length < 0.05f) return null;
             if (!OwnClips.TryGetValue(c, out var b)) OwnClips[c] = b = new BakedClip { Clip = c };
             return b;
@@ -361,7 +357,7 @@ namespace DoW4Factions
                 }
                 else
                 {
-                    var die = OwnClip(inst, Anim.Die);
+                    var die = OwnClip(inst);
                     if (die == null) return null;
                     play.Baked = die;
                     play.Kind = OwnKind.Fall;

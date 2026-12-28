@@ -128,6 +128,8 @@ namespace DoW4Factions
                 SpawnTest.BuyTarget = buy[2].Trim();
             }
 
+            UnitFilm.Spec = Config.Bind("Test", "UnitFilm", "", "Test: unit id=model|... Films these units of the spawn slot (they come from SpawnUnits, or from BuyUpgrade) walking and fighting, in real time: debug/uf_*.jpg.").Value.Trim();
+            UnitFilm.Foes = Split(Config.Bind("Test", "UnitFilmFoes", "", "Test: enemy unit ids spawned for every fight of UnitFilm (comma-separated).").Value);
             SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;
             var sp = Config.Bind("Test", "SpawnPos", "0;0", "Test: x;y map position.").Value.Split(';');
@@ -137,6 +139,7 @@ namespace DoW4Factions
                 Num(sp[1], out SpawnTest.Y);
             }
 
+            CodiMoves.On = Config.Bind("Models", "MeleeStrikes", true, "Units in close combat play their own strike animation whenever the game has them strike. false: as before 0.4 (big units mostly stood there).").Value;
             SpawnTest.Showcase = Config.Bind("Test", "Showcase", "", "Test: pack id. For the slot playing that pack: its commanders, one unit per pack model and every building twin are spawned near slot 1's start SpawnAt seconds after the battle's first unit models appear and photographed one by one (debug/photo_NN_<pack>_<model>_<state>.png). Positions: StructPositions / UnitPositions, else rings around slot 1's headquarters.").Value.Trim();
             SpawnTest.ShowcaseOnly = Config.Bind("Test", "ShowcaseOnly", "", "Test: 'units' or 'buildings' to showcase only those.").Value.Trim().ToLowerInvariant();
             SpawnTest.ShowcaseAll = Config.Bind("Test", "ShowcaseAll", false, "Test: showcase every unit twin that has a pack model, not one per model.").Value;
@@ -191,6 +194,7 @@ namespace DoW4Factions
             HookRefreshId(h);
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Combat.Install(h);
+            UnitFilm.Install(h);
             Units.Install(h);
             Hive.Install(h);
             Ai.Install(h);
@@ -245,6 +249,8 @@ namespace DoW4Factions
                 Hook(h, typeof(KingArt.Destruction.Public.DestructiblePartsVisibilityHandler), "SpawnCorpseFragment", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseLimb));
                 Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnDebris", typeof(SyncMoves), postfix: nameof(SyncMoves.Debris));
             }
+            if (CodiMoves.On) Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(CodiMoves), postfix: nameof(CodiMoves.Frame));
+            Hook(h, typeof(KingArt.UI.DataBindingItems.InGameHud.InfoCard.InfoCardViewModel), "RefreshPortraitData", typeof(Cards), postfix: nameof(Cards.Portrait));
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
             Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));

@@ -10,7 +10,7 @@ ROOT = os.path.abspath(os.path.expanduser(sys.argv[1])) if len(sys.argv) > 1 els
 TINT = tuple(int(x) for x in sys.argv[2].split(",")) if len(sys.argv) > 2 else (70, 28, 64)
 SRC = os.path.join(ROOT, "out", "portraits")
 DST = os.path.join(ROOT, "out", "cards")
-os.makedirs(DST, exist_ok=True)
+os.makedirs(os.path.join(DST, "cut"), exist_ok=True)
 S = 256
 
 
@@ -47,6 +47,10 @@ for f in sorted(glob.glob(os.path.join(SRC, "*.png"))):
     rgb = ImageEnhance.Brightness(crop.convert("RGB")).enhance(1.7)
     rgb = ImageEnhance.Contrast(rgb).enhance(1.15)
     crop = Image.merge("RGBA", (*rgb.split(), crop.getchannel("A")))
+    # the unit panel shows the creature without a background
+    big = im.crop((cx - side // 2, cy - side // 2, cx - side // 2 + side, cy - side // 2 + side)).resize((384, 384), Image.LANCZOS)
+    col = ImageEnhance.Contrast(ImageEnhance.Brightness(big.convert("RGB")).enhance(1.7)).enhance(1.15)
+    Image.merge("RGBA", (*col.split(), big.getchannel("A"))).save(os.path.join(DST, "cut", os.path.basename(f)))
     out = background(S, S)
     out.paste(crop, (0, 0), crop)
     out.save(os.path.join(DST, os.path.basename(f)))

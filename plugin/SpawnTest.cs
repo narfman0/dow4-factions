@@ -45,6 +45,7 @@ namespace DoW4Factions
             _showPack = null;
             _reports = 0;
             _bought = false;
+            UnitFilm.Reset();
             _buyLooks = 0;
             _nextBuyLook = 0f;
             _live = false;
@@ -844,7 +845,7 @@ namespace DoW4Factions
         static int _buyLooks, _targets0;
         static Dictionary<int, string> _before;
 
-        static string Health(int id)
+        internal static string Health(int id)
         {
             var cs = KingArt.BattleLib.Battle.CombatSystem;
             if (!cs.TryGetDamageModelId(id, out var dm)) return "none";
@@ -878,18 +879,20 @@ namespace DoW4Factions
         }
         static float _nextBuyLook;
 
-        static List<int> OfSlot(string id)
+        static List<int> OfSlot(string id) => OfSlot(id, Slot);
+
+        internal static List<int> OfSlot(string id, int slot)
         {
             var r = new List<int>();
             var es = KingArt.Entities.PuppetFactory.Instance.EntityService;
             var ids = es.GetEntitiesOfIdentifier(id);
             if (ids != null)
                 for (int i = 0; i < ids.Count; i++)
-                    if ((int)es.GetBattleSlotId(ids[i]) == Slot) r.Add(ids[i]);
+                    if ((int)es.GetBattleSlotId(ids[i]) == slot) r.Add(ids[i]);
             return r;
         }
 
-        static void Buy()
+        internal static void Buy()
         {
             try
             {
@@ -932,7 +935,7 @@ namespace DoW4Factions
             }
         }
 
-        static void BuyLook()
+        internal static void BuyLook()
         {
             try
             {
@@ -967,7 +970,7 @@ namespace DoW4Factions
             if ((Units.Length == 0 && Structures.Length == 0 && !ShowcaseOn) || Lobby.CurrentGame == null) return;
             // showcase: the clock (SpawnAt, EnemyAt) starts when the battle hands out its first unit models, not
             // when it is set up, so a slow load cannot make the spawns come too early
-            if (ShowcaseOn && !_live)
+            if ((ShowcaseOn || UnitFilm.On) && !_live)
             {
                 _wait += dt;
                 if (Overlay.Hooked == _hooked0 && _wait < 45f) return;
@@ -990,7 +993,8 @@ namespace DoW4Factions
                 CountEntities();
             }
 
-            if (_done && BuyUpgrade.Length > 0 && _t >= At + BuyAt)
+            if (_done) UnitFilm.Tick(dt, _t - At);
+            if (_done && BuyUpgrade.Length > 0 && !UnitFilm.On && _t >= At + BuyAt)
             {
                 if (!_bought)
                 {

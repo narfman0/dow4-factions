@@ -163,7 +163,7 @@ namespace DoW4Factions
                         Ai.Prepare(pack);
                         // showcase: no skirmish AI for the slot that is shown, so what is spawned for it stays where
                         // it is put (the AI takes every unit of its slot and walks it off, and builds)
-                        if (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase))
+                        if ((UnitFilm.On && id == SpawnTest.Slot) || (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase)))
                             NoAIFor(__4, s, id);
                     }
 
