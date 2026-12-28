@@ -20,6 +20,8 @@ A commander on a donor that rides (the Chaplain) counts as "anything else": seat
   refuses riders and spider legs. After a new model or family run `tools/sync_check.py`: it turns a fall and a kill onto every
   humanoid model offline and measures how far the skin is stretched. 150 models, 4 slightly over the limit (hoses, cloth).
 - **Bind pose.** Some stand-ins are skinned part by part in different places; their first idle frame serves as reference instead.
+- **Loose parts** on the skeleton's root (skirts, capes) go with the hips; a weapon there (staff, punisher) with the hand that is
+  nearer to it on average. Which is which is measured in the model's own clips (`Holder`), not read off the name.
 - **On the ground** a hunched back is laid down in one piece, spare arms lie as in the model's `die` clip, tails trail along the body.
 - **What the game leaves of the donor** (corpse, limbs, armour, weapons) is stopped by the entity whose puppet drops it, not by
   distance. Stock units keep their gore.
