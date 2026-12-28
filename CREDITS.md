@@ -3,8 +3,23 @@
 **Code** (plugin, tools, data tables): narfman0, MIT licence (see `LICENSE`). The plugin grew out of
 [dow4-tyranids](https://github.com/narfman0/dow4-tyranids).
 
-**No art or audio is part of this repository or its releases.** The tools convert files the user already
-has; all rights to any such material stay with its authors.
+**Art and audio.** This repository holds none. The release zips do (since 0.3.1): models, animations, textures, unit pictures
+and voices, converted for Dawn of War IV by this project's tools. None of it is ours, and the MIT licence does not cover it.
+All rights stay with its authors:
+
+- **Ultimate Apocalypse** by the Ultimate Apocalypse mod team (https://www.moddb.com/mods/ultimate-apocalypse-mod): most units
+  of all eight factions and many of their voices, with the work of the mods it carries.
+- **Tyranid Mod** v0.5b3 by the Tyranid Mod team (https://www.moddb.com/mods/tyranid-mod): most Tyranid units, and voices.
+- **Chaos Daemons mod** by its team, as carried by Ultimate Apocalypse: most Daemon models and voices.
+- **Warhammer 40,000: Dawn of War, Dark Crusade and Soulstorm** by Relic Entertainment (Soulstorm with Iron Lore): 37 units
+  (Dark Eldar 14, Tau 12, Chaos 7, Eldar 3, Inquisition 1) and many of the Eldar, Dark Eldar, Tau, Sisters and Chaos voices.
+- **3D-print sculpts**, coloured, rigged and converted by this project: the Tyranid Zoanthrope / Neurothrope, Swarmlord and Old
+  One Eye by VOD, the Norn by Kaitech.
+- Most buildings were modelled again for this project after the ones in those games and mods.
+- The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
+
+If you made something in here and want it credited differently or taken out, open an issue at
+https://github.com/narfman0/dow4-factions/issues and it will be done.
 
 **Prior art read while building this**
 - DoW4 ModKit by ToasterOven0714 (Nexus Mods): JSON faction packs; the pack-per-folder shape follows its idea.

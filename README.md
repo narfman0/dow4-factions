@@ -8,12 +8,13 @@ and test runs on game Patch 2. Eight factions, on Space Marine, Ork and Adeptus 
 their AI builds a base and an army, and each has won its test matches. What a pack changes: its lobby entry,
 commanders, the names of units and buildings, unit numbers (squad size, health, speed, damage, cost), a resource of
 its own (name and how it is earned; it fills the stock faction's meter and pays for the same things) and the colour of
-the in-game HUD. Own models, unit pictures and voices, as in the pictures below, need files you build yourself (see
-Art); without them a pack looks and sounds like its donor.
+the in-game HUD. The release zips also bring each faction's own models, unit pictures and voices, as in the pictures below;
+without them (a pack built from this repository alone) it looks and sounds like its donor.
 
 Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mechanicus rules, saving and loading a
 match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
-one zip with all eight packs under this repository's Releases, or one zip per faction under each faction's own.
+one zip per faction under the Releases of its own repository (links below), with this plugin inside; they go over each other, so
+take as many as you like. This repository's Releases hold the plugin alone, to update it without the art.
 
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 
@@ -27,7 +28,7 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
-pictures and voices are not part of any of these repositories (see Art).
+pictures and voices are in the release zips, not in the repositories (see Art and [CREDITS.md](CREDITS.md)).
 
 ## How a pack works
 
@@ -41,7 +42,7 @@ A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
 | `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. A key may give `"none"` instead of a model: that puppet is hidden and nothing is drawn in its place (`"tau_commander_escort*": "none"`: the two escort models of a commander cloned from a vehicle-with-escort unit, whose puppets are called `md_<unit id without unit_>_escort`). Keys are tried against a clone's own puppet name first, then against the donor model it was cloned from. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; `aim`: the guns that follow the target (see "Attacks and guns" below); size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
 | `voices.json` | which voice set (a folder of `audio/speech/`) answers for which units |
 | `sources.json` | for the art tools only: which of your source files each model is built from |
-| `models/`, `cards/`, `audio/` | built locally by the tools from art you own; never part of this repository |
+| `models/`, `cards/`, `audio/` | in the release zips, or built locally by the tools; never part of this repository |
 
 When a battle starts, every unit, building, build option, upgrade, research, stratagem and ability of the
 donor faction gets a twin with the pack's identifiers (`unit_spm_...` -> `unit_<id>_...`). A pack slot
@@ -361,9 +362,9 @@ tools/build.sh          # needs a .NET 9 SDK and the game's BepInEx core/interop
 
 ## Art
 
-This repository holds code and data tables only. Models, pictures and audio are not included and are not
-distributed with releases. The tools work on files you already have; what you build with them stays in each
-pack's `out/` folder on your machine (git-ignored) and `tools/package.sh` refuses to pack it.
+This repository holds code and data tables only. The release zips carry the built models, pictures and audio; whose work they
+are is in [CREDITS.md](CREDITS.md), and the MIT licence does not cover them. To build them yourself, the tools work on files you
+already have; the results go to each pack's `out/` folder (git-ignored), and `tools/package_pack.py` makes the zips from there.
 
 ```bash
 DRY=1 tools/pack_all.sh     # check that every model job finds its source files; builds nothing

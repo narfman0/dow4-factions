@@ -7,7 +7,7 @@
 tools/better_models.py does all of this for a player: finds the games through Steam, runs this, installs the result.
 
 Without model names it makes every model tools/battlesector.json lists for the pack. The pack's own models stay the
-default: the results go to <repo>/out/override/models (git-ignored, refused by tools/package.sh) and only count once
+default: the results go to <repo>/out/override/models (git-ignored, left out by tools/package_pack.py) and only count once
 you copy them to BepInEx/plugins/DoW4Factions/packs/<pack id>/models/override/ in the game folder. Delete them there
 and the pack's models are back.
 
