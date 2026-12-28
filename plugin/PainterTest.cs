@@ -377,8 +377,9 @@ namespace DoW4Factions
                         Next(25);
                         break;
                     case 1:
-                        // the game loads the painter's scene some time after the title screen; a player is never faster
-                        if (StandIn ? (_prepared < 0f || now < _prepared + 20f) && now < 150f : now < 60f) return;
+                        // The game loads the painter's three scenes after the title screen. Opened 11-16 s after it none of them ever came
+                        // and every picture was black, at 22-25 s one came, at 113 s all three did (runs painter6 to painter12).
+                        if (StandIn ? (_prepared < 0f || now < _prepared + 20f) && now < 150f : now < 180f) return;
                         Plugin.Note("painter test: " + ui.CurrentStateId + " -> ArmyPainter");
                         ui.NavigateToState("ArmyPainter", true, false, false, false,
                             (Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<KingArt.Ui.Public.States.IStatePayload>)null);

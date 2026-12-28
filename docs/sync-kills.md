@@ -172,3 +172,20 @@ moments, so against a stock victim they do not line up. For the second way, pack
 - Give a twin a richer set than its donor's: `CombatDirectorConfig` of another model with the same skeleton. Kill clips as an
   opener: Bladeguard 34, Assault Intercessor 11, Meganob 14, Choppa Boy 8, Intercessor 6, Skitarii Ranger 1.
 - `SignatureMelee` on more actions, or `PowerLevel` raised, for a commander or an elite that should finish enemies off.
+
+## The Chaos legions, 2026-12-28
+
+Staged melee (`tools/sync_fight.sh`, ids `wea dgu tso emc`), no plugin faults:
+
+| Pack | Paired moves in the winning fight | Deaths in a paired move, fight with weakened copies |
+|---|---|---|
+| World Eaters | 28 | 4 |
+| Death Guard | 45 | 5 |
+| Thousand Sons | 25 | 1; 12 with the Space Marine 2 models |
+| Emperor's Children | 33 | 6 |
+
+- Space Marine 2 skeletons and this project's own rigs (Magnus, Abaddon) are now known to `SyncMoves`. Before, those models fell back
+  to their own clips.
+- Tanks, dreadnoughts, daemon engines, beasts and riders have no humanoid skeleton: they strike and die with their own clips, as in the
+  other packs. `tools/sync_check.py <pack folder name>` lists them.
+- A fight without a single paired move proves nothing: look for `close combat` in the log first, the armies may never have met.
