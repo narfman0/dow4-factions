@@ -27,6 +27,7 @@ A commander on a donor that rides (the Chaplain) counts as "anything else": seat
   distance. Stock units keep their gore.
 - **Cost**, 24 squads in one melee (runs `pace-on`, `pace-off`): at most 0.55 ms a frame of 27 ms, no loss that stands out from
   the difference between two runs. The status line `pace:` (Census) has the figures of every run.
+- Staged fight of a pack: `tools/sync_fight.sh`; close-ups of its films: `tools/sync_film.py`.
 - Films: `Test/SyncFilm=<n>`, `Test/SyncFilmDeaths`; they land in the run's `factions/film_*.jpg`. Flat red and cyan patches in them
   are the game's outline of hidden units; only the film camera shows them.
 - Open: finishers of a faction's own (3 below).
