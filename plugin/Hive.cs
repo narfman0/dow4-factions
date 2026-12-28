@@ -343,7 +343,12 @@ namespace DoW4Factions
                     if (!Cards.Has(pack, card)) card = null;
                     foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
                     {
-                        if (card != null) ui.CardIdentifier = ui.CardSquareIdentifier = pack.CardPrefix + card;
+                        if (card != null)
+                        {
+                            ui.CardIdentifier = ui.CardSquareIdentifier = pack.CardPrefix + card;
+                            ui.CutOutImageIdentifier = Cards.CutKey(pack, card);
+                        }
+
                         ui.LocaKeyNameOverride = ui.LocaKeyDescriptionOverride = ui.LocaKeyRoleOverride = it.Twin;
                         ui._cachedLocaKeyName = ui._cachedLocaKeyDescription = ui._cachedLocaKeyRole = null;
                         ui.SubFactionOverrides?.Clear();

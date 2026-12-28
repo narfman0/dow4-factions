@@ -294,6 +294,24 @@ picture. If the file is broken or has none of the idle or move clips it names, t
 `tools/pack_override.py <pack repo> <model> <your.glb>` makes the files. They are never part of a release.
 A GLB material's normal, metallic-roughness and occlusion pictures are used too (`--maxmap 0` leaves them out).
 
+### Feet that keep up
+
+`moveSpeed` in `mapping.json` is the ground speed (m/s, at the model's size in the game) at which the `move` clip's feet do
+not slide; the clip is played faster or slower to match the unit, up to `maxRate` times (2.2 when not given). `run` names
+clips for a fast unit and `runSpeed` their ground speed. A clip loops when its name contains idle, move, run or walk. When no
+clip can keep up, lower the unit's `speed` in `units.json`.
+
+### Pictures
+
+`cards/<model>.png` is the unit's card. `cards/cut/<model>.png`, the same creature without a background, is shown in the
+panel of the selected unit, where the game would film the donor's own portrait; without it the card is used.
+`tools/pack_cards.sh` makes both.
+
+### Close combat
+
+The game's Combat Director decides who strikes when. `[Models] MeleeStrikes` (on) plays one of the model's `melee` clips for
+each strike, stretched to the time the game gives it.
+
 If you own Warhammer 40,000: Battlesector, the Tyranid, Tau, Sisters, Daemon and Chaos repositories each have a
 `better_models.py` that does this for every model with a match in that game (11, 16, 17, 6 and 1; the list is
 `tools/battlesector.json`). If you own Warhammer 40,000: Space Marine 2, 13 Tyranid, 8 Chaos and 1 Daemon models come from

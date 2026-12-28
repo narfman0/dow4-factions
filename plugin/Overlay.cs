@@ -63,6 +63,10 @@ namespace DoW4Factions
         public Aim Aim;
         /// <summary>No VisualPuppetController: its attacks are read from the simulation (Combat).</summary>
         public bool Watched;
+        /// <summary>The close combat action whose strike is being shown (CodiMoves).</summary>
+        public int StrikeUId = -1;
+        /// <summary>The fast move clips are in use (mapping.json "run").</summary>
+        public bool Running;
     }
 
     /// <summary>
@@ -91,6 +95,7 @@ namespace DoW4Factions
 
         public static int Count => Instances.Count;
         internal static IEnumerable<Instance> All => Instances.Values;
+        internal static Instance Of(IntPtr donor) => Instances.TryGetValue(donor, out var i) ? i : null;
         internal static readonly List<GameObject> Pending = new List<GameObject>();
         static readonly List<GameObject> PendingNow = new List<GameObject>();
         internal static int Hooked, ScanFound;
@@ -388,6 +393,7 @@ namespace DoW4Factions
             TickGhosts(dt);
             long t3 = Stopwatch.GetTimestamp();
             HideCorpses();
+            Cards.PanelTick();
             long t4 = Stopwatch.GetTimestamp();
             Photo();
             Prof[0] += t1 - t0;
@@ -883,6 +889,7 @@ namespace DoW4Factions
             foreach (var b in Blanks.Values) RestoreDonor(b);
             Blanks.Clear();
             Combat.Clear();
+            CodiMoves.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
         }
@@ -1035,6 +1042,14 @@ namespace DoW4Factions
                 inst.LastAttackKind = Anim.Melee;
             }
 
+            // close combat: what the director plays counts, the donor's layers and weapons say nothing meanwhile
+            var codi = CodiMoves.For(inst);
+            if (codi != null && inst.Spec.Melee.Length > 0)
+            {
+                if (codi.Strike) return Anim.Melee;
+                return inst.Speed > 1.5f ? Anim.Move : Anim.Idle;
+            }
+
             bool moving = cycle == 3 || cycle == 4 || cycle == 5 || (cycle < 0 && inst.Speed > 0.6f) || inst.Speed > 1.2f;
             if (_now - inst.LastAttack < 0.6f && inst.LastAttackKind == Anim.Melee) return Anim.Melee;
             // a hull without a move clip goes on firing while it drives
@@ -1122,7 +1137,7 @@ namespace DoW4Factions
         /// </summary>
         static Clip Pick(Instance inst, Anim a)
         {
-            var names = ClipsFor(inst.Spec, a);
+            var names = a == Anim.Move && inst.Running && inst.Spec.Run.Length > 0 ? inst.Spec.Run : ClipsFor(inst.Spec, a);
             for (int round = 0; round < 2; round++)
             {
                 if (names.Length > 0)
@@ -1145,6 +1160,15 @@ namespace DoW4Factions
             if (ClipNoted.Add(PhotoKey(inst) + "//" + a))
                 Plugin.Note($"model {PhotoKey(inst)}: no clip to play for {a} (mapping.json lists {names.Length} idle names, the model file has {inst.M.Clips.Count} clips): it stands in its bind pose");
             return null;
+        }
+
+        /// <summary>Another clip for the same state, blended in.</summary>
+        static void Restart(Instance inst, Anim a)
+        {
+            Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
+            inst.BlendT = 0f;
+            inst.Clip = Pick(inst, a) ?? inst.Clip;
+            inst.T = 0f;
         }
 
         static void Update(Instance inst, float dt)
@@ -1190,6 +1214,28 @@ namespace DoW4Factions
                 inst.T = 0f;
             }
 
+            // one blow after the other: each action starts its own
+            var strike = a == Anim.Melee ? CodiMoves.For(inst) : null;
+            if (strike != null && strike.Strike && strike.UId != inst.StrikeUId)
+            {
+                if (inst.T > 0f) Restart(inst, a);
+                inst.StrikeUId = strike.UId;
+            }
+
+            // a run is another clip than a walk (with some room between, so that it does not flicker)
+            if (a == Anim.Move && inst.Spec.Run.Length > 0)
+            {
+                float mid = (inst.Spec.MoveSpeed + inst.Spec.RunSpeed) * 0.5f * 1.3f;
+                bool run = inst.Speed > (inst.Running ? mid * 0.8f : mid);
+                if (run != inst.Running)
+                {
+                    inst.Running = run;
+                    float at = inst.Clip != null && inst.Clip.Length > 0f ? inst.T / inst.Clip.Length : 0f;
+                    Restart(inst, a);
+                    if (inst.Clip != null) inst.T = at * inst.Clip.Length;
+                }
+            }
+
             var clip = inst.Clip;
             if (clip == null)
             {
@@ -1208,7 +1254,12 @@ namespace DoW4Factions
             float rate = 1f;
             if (a == Anim.Move && inst.Spec.MoveSpeed > 0.01f)
             {
-                rate = inst.Speed > 0.3f ? Mathf.Clamp(inst.Speed / inst.Spec.MoveSpeed, 0.6f, 2.2f) : 1f;
+                float own = inst.Running && inst.Spec.Run.Length > 0 ? inst.Spec.RunSpeed : inst.Spec.MoveSpeed;
+                rate = inst.Speed > 0.3f ? Mathf.Clamp(inst.Speed / own, 0.6f, inst.Spec.MaxRate) : 1f;
+            }
+            else if (strike != null && strike.Strike && strike.Duration > 0.1f)
+            {
+                rate = Mathf.Clamp(clip.Length / strike.Duration, 0.6f, 2.2f);
             }
 
             inst.T += dt * rate;
@@ -1745,7 +1796,7 @@ namespace DoW4Factions
         /// Never a copy of the game camera's component: that brought motion blur into the pictures.
         /// Fields are written directly (no property or method of the component is called).
         /// </summary>
-        static void SharpPhotoCamera(GameObject camGo)
+        internal static void SharpPhotoCamera(GameObject camGo)
         {
             try
             {

@@ -1022,7 +1022,9 @@ def test_batch4_tools(tmp, survey, repo, root, black_repo):
             pim.save(os.path.join(ports, name + ".png"))
         rc, out = run([sys.executable, os.path.join(HERE, "make_cards.py"), repo])
         cards = sorted(os.listdir(os.path.join(repo, "out", "cards")))
-        check("make_cards: no card for a model sources.json dropped; its portrait stays", cards == ["walker.png"] and "typo.png" in out
+        check("make_cards: the unit panel's picture has no background",
+              Image.open(os.path.join(repo, "out", "cards", "cut", "walker.png")).getpixel((383, 383))[3] < 128)
+        check("make_cards: no card for a model sources.json dropped; its portrait stays", cards == ["cut", "walker.png"] and "typo.png" in out
               and os.path.exists(os.path.join(ports, "typo.png")), (cards, out))
 
     # pack_check: voice sets when no speech root is set
