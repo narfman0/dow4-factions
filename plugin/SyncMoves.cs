@@ -1168,14 +1168,14 @@ namespace DoW4Factions
                     return (float)Math.Sqrt(Math.Max(0f, sq / frames.Count - sum.LengthSquared()));
                 }
 
-                if (frames.Count == 0) return -1;
+                if (frames.Count == 0 || Spread(at[Skeleton.Pelvis]) < 0.1f * inst.M.Height) return -1;
                 int best = -1;
-                float least = Spread(at[Skeleton.Pelvis]); // steadier in a hand than at the hips
-                if (least < 0.1f * inst.M.Height) return -1;
+                float least = float.MaxValue; // the nearer one on average: some change hands in the middle of a blow
                 foreach (int r in new[] { Skeleton.LHand, Skeleton.RHand })
                 {
                     if (at[r] < 0) continue;
-                    float x = Spread(at[r]);
+                    float x = 0f;
+                    foreach (var f in frames) x += (At(f, j).Item2 - At(f, at[r]).Item2).Length();
                     if (x >= least) continue;
                     least = x;
                     best = at[r];
