@@ -1052,7 +1052,7 @@ namespace DoW4Factions
             /// <summary>
             /// Parts that hang on the skeleton's root beside the hips (skirts, capes, on some models the spine or a staff)
             /// are moved by the model's own clips, not by the hips. Here they go with the hips, a weapon with the hand that
-            /// holds it in the idle clip.
+            /// holds it (Holder).
             /// </summary>
             void Loose(Instance inst, int[] at)
             {
@@ -1069,18 +1069,12 @@ namespace DoW4Factions
                     var (q, p) = (_bind[j], _bindPos[j]);
                     var (wq, wp) = (_bind[w], _bindPos[w]);
                     var n = m.JointNames[j];
-                    if (_role[j] < 0 && Array.Exists(Held, h => n.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0) && inst.Spec.Idle.Length > 0 && m.Clips.TryGetValue(inst.Spec.Idle[0], out var idle))
+                    int hand = _role[j] < 0 ? Holder(inst, at, j) : -1;
+                    if (hand >= 0 && m.Clips.TryGetValue(inst.Spec.Idle[0], out var idle))
                     {
-                        var (iq, ip) = At(idle, j);
-                        float best = 0.6f;
-                        foreach (int r in new[] { Skeleton.LHand, Skeleton.RHand })
-                        {
-                            if (at[r] < 0) continue;
-                            var (hq, hp) = At(idle, at[r]);
-                            if ((hp - ip).Length() >= best) continue;
-                            best = (hp - ip).Length();
-                            (w, q, p, wq, wp) = (at[r], iq, ip, hq, hp);
-                        }
+                        w = hand;
+                        (q, p) = At(idle, j);
+                        (wq, wp) = At(idle, w);
                     }
 
                     _with[j] = w;
@@ -1138,7 +1132,57 @@ namespace DoW4Factions
                 }
             }
 
-            static readonly string[] Held = { "staff", "glaive", "sword", "weapon", "axe", "blade", "spear", "mace", "hammer", "gun" };
+            /// <summary>
+            /// The hand that holds a loose part, -1 when it hangs on the hips. Measured in the model's own clips: what hangs on
+            /// the hips stays within 6 % of the model's height of its place there (a cape), a held weapon wanders by 25 %.
+            /// </summary>
+            int Holder(Instance inst, int[] at, int j)
+            {
+                if (inst.Spec.Idle.Length == 0) return -1;
+                var frames = new List<Clip>();
+                foreach (var names in new[] { inst.Spec.Idle, inst.Spec.Melee })
+                    for (int n = 0; n < Math.Min(2, names.Length); n++)
+                        if (inst.M.Clips.TryGetValue(names[n], out var c) && c != null)
+                            for (int k = 0; k < 6; k++)
+                            {
+                                int f = (c.Frames - 1) * k / 5;
+                                var one = new float[Joints * 10];
+                                Array.Copy(c.Data, f * Joints * 10, one, 0, one.Length);
+                                frames.Add(new Clip { Fps = 30f, Frames = 1, Data = one });
+                            }
+
+                float Spread(int to)
+                {
+                    var sum = Vector3.Zero;
+                    float sq = 0f;
+                    foreach (var f in frames)
+                    {
+                        var (q, p) = At(f, j);
+                        var (hq, hp) = At(f, to);
+                        var v = Vector3.Transform(p - hp, Quaternion.Conjugate(hq));
+                        sum += v;
+                        sq += v.LengthSquared();
+                    }
+
+                    sum /= frames.Count;
+                    return (float)Math.Sqrt(Math.Max(0f, sq / frames.Count - sum.LengthSquared()));
+                }
+
+                if (frames.Count == 0) return -1;
+                int best = -1;
+                float least = Spread(at[Skeleton.Pelvis]); // steadier in a hand than at the hips
+                if (least < 0.1f * inst.M.Height) return -1;
+                foreach (int r in new[] { Skeleton.LHand, Skeleton.RHand })
+                {
+                    if (at[r] < 0) continue;
+                    float x = Spread(at[r]);
+                    if (x >= least) continue;
+                    least = x;
+                    best = at[r];
+                }
+
+                return best;
+            }
 
             /// <summary>A joint in model space in the first frame of a clip.</summary>
             (Quaternion, Vector3) At(Clip c, int j)
