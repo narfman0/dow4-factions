@@ -34,7 +34,8 @@ namespace DoW4Factions
 
         static List<Scene> _scenes;
         static int _i = -1, _n, _frames, _target = -1, _swapAt;
-        static float _s, _next, _wait, _nextOrder, _nextNote;
+        static float _s, _next, _wait, _nextOrder, _nextNote, _gone;
+        static int _downNote = -1;
         static bool _ready, _hud1, _hud2, _bought;
         static float _swapped;
         static Vector3 _look, _from;
@@ -190,6 +191,7 @@ namespace DoW4Factions
             _wait = 0f;
             _nextOrder = 0f;
             _nextNote = 0f;
+            _gone = 0f;
             _frames = 0;
             _ready = false;
             _target = -1;
@@ -204,6 +206,28 @@ namespace DoW4Factions
             var ids = SpawnTest.OfSlot(sc.Unit, SpawnTest.Slot);
             if (sc.Kind == "upgrade" && ids.Count == 0) ids = SpawnTest.OfSlot(SpawnTest.BuyTarget, SpawnTest.Slot);
             if (ids.Count == 0) ids = Drawn(sc.Model);
+            if (_ready && sc.Kind == "fight" && (ids.Count == 0 || _gone > 0f))
+            {
+                // it died in the scene: keep filming the place, for the death clip and what lies there after it
+                _s += dt;
+                if (_gone == 0f)
+                {
+                    _gone = _s;
+                    Plugin.Note($"unit film {_n:00}: {sc.Model} is gone from the simulation at {_s:0.0}s, model {(_inst == null ? "-" : _inst.State)}");
+                }
+
+                if (_s >= _next)
+                {
+                    _next = Math.Max(_next + Step, _s);
+                    Shoot(sc);
+                }
+
+                if (_s < _gone + 7f) return;
+                Plugin.Note($"unit film {_n:00} {sc.Kind} done: {_frames} frames in {_s:0.0} s, died at {_gone:0.0}s");
+                Next();
+                return;
+            }
+
             if (ids.Count == 0)
             {
                 Plugin.Note($"unit film: {sc.Kind} {sc.Unit}: no such unit, left out");
@@ -438,10 +462,20 @@ namespace DoW4Factions
 
             if (Camera.main != null) _cam.cullingMask = Camera.main.cullingMask;
             // the camera stands still and only turns after the unit
-            if (_inst != null && _inst.Holder != null)
+            // (a dead unit's model goes back to the pool, far away, or leaves in the game's own effect: no such jumps)
+            Instance aim = _inst;
+            foreach (var i in Overlay.All)
+                if (i.Downed && i.Slot == SpawnTest.Slot && i.Spec.Name == sc.Model) aim = i;
+            if (aim != null && aim.Holder != null)
             {
-                var want = _inst.Holder.transform.position + Vector3.up * (Math.Max(_inst.Height, 4.5f) * 0.45f);
-                _look = Vector3.Lerp(_look, want, sc.Kind == "walk" ? 0.25f : 0.08f);
+                var want = aim.Holder.transform.position + Vector3.up * (Math.Max(aim.Height, 4.5f) * (aim.Downed ? 0.15f : 0.45f));
+                if (aim.Downed && _gone > 0f && _downNote != _n)
+                {
+                    _downNote = _n;
+                    Plugin.Note($"unit film {_n:00}: the downed {sc.Model} lies at {aim.Holder.transform.position}, shown {aim.Shown}, the camera looks at {_look}");
+                }
+
+                if ((want - _look).magnitude < 8f || aim.Downed) _look = Vector3.Lerp(_look, want, sc.Kind == "walk" ? 0.25f : 0.08f);
             }
 
             _cam.transform.position = _from;

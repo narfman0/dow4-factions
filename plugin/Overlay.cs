@@ -57,6 +57,12 @@ namespace DoW4Factions
         public int Skip;
         public float Acc;
         public float GhostT;
+        /// <summary>A fallen commander waiting to be revived (the game's DownedHero, an entity and object of its own).</summary>
+        public bool Downed;
+        /// <summary>Where its death clip starts: the dying model it takes over from had come this far.</summary>
+        public float DownT;
+        /// <summary>That model, while it still plays a paired death.</summary>
+        public Instance DownAfter;
         /// <summary>Pack id + "/" + model name (pictures and reports are counted per pack and model).</summary>
         public string Key;
         /// <summary>Its guns, when mapping.json names them; null for most models.</summary>
@@ -630,6 +636,7 @@ namespace DoW4Factions
             }
 
             Entities.Add(entity);
+            if (IsDowned(entity)) GoDown(inst);
             inst.Aim = Aim.For(spec, m);
             if (vpc == null)
             {
@@ -894,7 +901,7 @@ namespace DoW4Factions
             RestoreDonor(inst);
             var death = mayDie ? SyncMoves.TakeDeath(inst, EntityAlive(inst)) : null;
             if (!mayDie) SyncMoves.Forget(inst);
-            bool died = mayDie && inst.Holder != null && inst.Shown && (death != null || !EntityAlive(inst));
+            bool died = mayDie && !inst.Downed && inst.Holder != null && inst.Shown && (death != null || !EntityAlive(inst));
             if (died && (inst.Spec.Die.Length > 0 || death != null) && Ghosts.Count < 300)
             {
                 try
@@ -971,6 +978,50 @@ namespace DoW4Factions
             CodiMoves.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
+        }
+
+        static bool IsDowned(int entity)
+        {
+            try
+            {
+                return KingArt.Entities.PuppetFactory.Instance.EntityService.GetEntityType(entity) == KingArt.BattleLib.Entities.EntityType.DownedHero;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The commander falls: the live unit's object goes, and one of a new entity lies there until he is revived. That one
+        /// goes on where the dying model was, which goes away; after a paired death only once that move has been shown.
+        /// </summary>
+        static void GoDown(Instance inst)
+        {
+            if (inst.Spec.Die.Length == 0) return;
+            inst.Downed = true;
+            Instance from = null;
+            foreach (var g in Ghosts)
+                if (g.Slot == inst.Slot && ReferenceEquals(g.Spec, inst.Spec) && g.GhostT < 2f && (from == null || g.GhostT < from.GhostT)) from = g;
+            if (from != null && from.Death != null)
+            {
+                inst.DownAfter = from;
+                inst.DownT = 999f;
+            }
+            else if (from != null)
+            {
+                inst.DownT = from.T;
+                DropGhost(from);
+            }
+
+            Plugin.Note($"downed hero {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: {(from == null ? "falls from the start" : from.Death != null ? "after the paired death of e" + from.Entity : $"goes on from e{from.Entity} at {inst.DownT:0.00} s")}");
+        }
+
+        static void DropGhost(Instance g)
+        {
+            Ghosts.Remove(g);
+            if (g.Death != null) SyncMoves.EndDeath(g.Death);
+            if (g.Holder != null) UnityEngine.Object.Destroy(g.Holder);
         }
 
         static void TickGhosts(float dt)
@@ -1299,6 +1350,17 @@ namespace DoW4Factions
                 vis = !Hidden(inst);
             }
 
+            if (inst.DownAfter != null)
+            {
+                if (Ghosts.Contains(inst.DownAfter) && inst.DownAfter.GhostT < 4f) vis = false;
+                else
+                {
+                    DropGhost(inst.DownAfter);
+                    inst.DownAfter = null;
+                    inst.NextVis = 0f;
+                }
+            }
+
             if (vis != inst.Shown)
             {
                 inst.Holder.SetActive(vis);
@@ -1306,10 +1368,11 @@ namespace DoW4Factions
             }
 
             long d0 = Stopwatch.GetTimestamp();
-            var a = Decide(inst, dt);
+            var a = inst.Downed ? Anim.Die : Decide(inst, dt);
             Prof[5] += Stopwatch.GetTimestamp() - d0;
             // a paired melee move of the Combat Director goes over everything else
-            var sync = SyncMoves.For(inst, out var play);
+            SyncPlay play = null;
+            var sync = inst.Downed ? null : SyncMoves.For(inst, out play);
             if (sync != null) a = Anim.Sync;
             if (!vis)
             {
@@ -1338,7 +1401,7 @@ namespace DoW4Factions
                 inst.BlendT = inst.State < 0 ? Blend : 0f;
                 inst.State = a;
                 if (sync == null) inst.Clip = Pick(inst, a);
-                inst.T = 0f;
+                inst.T = inst.Downed ? inst.DownT : 0f;
             }
 
             // between two such moves the game cuts, their poses meet; clips of the model's own do not
