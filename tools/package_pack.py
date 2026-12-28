@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The release zips: dist/DoW4<Name>-<version>.zip per faction and dist/DoW4Factions-<version>.zip with all of them.
 
-    package_pack.py [--tables] [--dll FILE] [pack repo ...]
+    package_pack.py [--tables] [--all] [--out DIR] [--dll FILE] [pack repo ...]
 
-Default repos: every sibling pack; the zip with all of them is only made then. A zip unpacks into the game folder (next
+Default repos: every sibling pack; the zip with all of them is made then, or with --all for the repos named. A zip unpacks into the game folder (next
 to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin and its packs, with their models, unit
 pictures, voices and HUD pictures (owner's decision, 2026-12-27; where they come from: CREDITS.md). Several can be
 unpacked over each other: the plugin in them is the same file and each pack has its own folder.
@@ -69,6 +69,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repos", nargs="*")
     ap.add_argument("--tables", action="store_true")
+    ap.add_argument("--all", action="store_true")
+    ap.add_argument("--out", help="folder for the zips instead of dist/")
     ap.add_argument("--dll", default=os.path.join(ROOT, "build", "DoW4Factions", "DoW4Factions.dll"))
     a = ap.parse_args()
     version = re.search(r"<Version>(.*?)</Version>", open(os.path.join(ROOT, "plugin", "DoW4Factions.csproj")).read()).group(1)
@@ -80,13 +82,13 @@ def main():
               TOP + "NVorbis.dll": os.path.join(ROOT, "build", "DoW4Factions", "NVorbis.dll"),
               TOP + "NVorbis-LICENSE.txt": os.path.join(ROOT, "docs", "licenses", "NVorbis-LICENSE.txt"),
               TOP + "LICENSE": os.path.join(ROOT, "LICENSE"), TOP + "CREDITS.md": os.path.join(ROOT, "CREDITS.md")}
-    dist = os.path.join(ROOT, "dist", *(["tables"] if a.tables else []))
+    dist = os.path.abspath(a.out) if a.out else os.path.join(ROOT, "dist", *(["tables"] if a.tables else []))
     every = dict(shared, **{TOP + "README.md": os.path.join(ROOT, "README.md")})
     for repo in repos:
         name, files = pack_files(os.path.realpath(repo), a.tables)
         write(os.path.join(dist, f"{name}-{version}.zip"), dict(shared, **files))
         every.update(files)
-    if not a.repos:
+    if a.all or not a.repos:
         write(os.path.join(dist, f"DoW4Factions-{version}.zip"), every)
     print("DLL sha256", hashlib.sha256(open(a.dll, "rb").read()).hexdigest()[:16])
 
