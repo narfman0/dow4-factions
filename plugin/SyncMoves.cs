@@ -218,7 +218,9 @@ namespace DoW4Factions
             if (!Plays.TryGetValue(inst.Ptr, out var play) || !ReferenceEquals(play.Inst, inst)) return null;
             Plays.Remove(inst.Ptr);
             bool dead = play.Switched || !entityAlive;
-            bool take = dead && play.Baked != null && Time.frameCount - play.Frame <= 15 && (play.Switched || play.Die == CanDieType.Dying);
+            // killed while it lay knocked down: it stays down (a "die" clip starts standing)
+            bool down = play.Action.EndsWith("_KDb_idle", StringComparison.Ordinal) || play.Action.EndsWith("_KDc_idle", StringComparison.Ordinal);
+            bool take = dead && play.Baked != null && Time.frameCount - play.Frame <= 15 && (play.Switched || play.Die == CanDieType.Dying || down);
             if (Plugin.CensusOn && (dead || play.Switched) && _deathNotes++ < 60)
                 Plugin.Note($"sync death {inst.Spec.Name} e{inst.Entity}: {(take ? "taken" : "not taken")}, {play.Action} ({play.Die}) at {play.T:0.00} of {(play.Baked == null ? 0f : play.Baked.Clip.Length):0.00}s, last seen {Time.frameCount - play.Frame} frames ago, corpse {(play.Corpse == null ? "none" : play.Corpse.name)}");
             if (!take) return null;
