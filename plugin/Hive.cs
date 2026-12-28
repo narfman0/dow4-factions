@@ -390,6 +390,7 @@ namespace DoW4Factions
                     var src = (UnitData)it.Src;
                     u.SpawnlordTags?.Clear(); // tag spawns pick donor ids; pack slots get translated
                     shared += Shared(src.UnitySystemData, u.UnitySystemData);
+                    DropCampaign(pack, u);
                     var spec = pack.SpecForDonor(it.Donor);
                     var card = spec?.Card ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
                     if (!Cards.Has(pack, card)) card = null;
@@ -444,6 +445,33 @@ namespace DoW4Factions
             }
 
             return shared;
+        }
+
+        static readonly System.Text.RegularExpressions.Regex Mission = new System.Text.RegularExpressions.Regex(@"_c\d\dm\d\d_");
+
+        /// <summary>
+        /// An ability made for one campaign mission (its id names it: abi_spm_primarch_c04m14_boost_allies) stayed on the
+        /// donor's skirmish unit. A twin does not get it. What it does is logged once, from the game's own data.
+        /// </summary>
+        static void DropCampaign(Pack pack, UnitData u)
+        {
+            var list = u.UnitySystemData?._list;
+            if (list == null) return;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var link = list[i]?.TryCast<AbilityLinkData>();
+                var id = link?.Ability?._identifier;
+                if (id == null || !Mission.IsMatch(id)) continue;
+                if (Plugin.CensusOn)
+                {
+                    var what = new List<string>();
+                    Graph.Walk(link.Ability, new Graph.Visitor { Seen = (p, x) => { if (x.Length > 0) what.Add(p + "=" + x); }, Value = (p, x) => what.Add(p + "=" + x), MaxDepth = 12 });
+                    Plugin.Note($"hive {pack.Id}: {id}: {string.Join(" ", what)}");
+                }
+
+                list.RemoveAt(i);
+                Plugin.Note($"hive {pack.Id}: {u._identifier} goes without {id} (made for a campaign mission)");
+            }
         }
 
         static int Shared(KingArt.ListWrapper.SystemDataList a, KingArt.ListWrapper.SystemDataList b)
