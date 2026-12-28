@@ -444,6 +444,7 @@ namespace DoW4Factions
             HideCorpses();
             long t4 = Stopwatch.GetTimestamp();
             Photo();
+            SyncMoves.Clock(Time.unscaledDeltaTime);
             SyncFilm.Tick(dt);
             Prof[0] += t1 - t0;
             Prof[1] += t2 - t1;

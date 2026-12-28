@@ -347,6 +347,7 @@ namespace DoW4Factions
                     _ms = 0;
                     _lastTicks = _ticks;
                     // census: which pack models have been drawn so far, and the voice counters (every minute)
+                    if (Plugin.CensusOn) Plugin.Note(SyncMoves.Pace());
                     if (Plugin.CensusOn && ++_statusN % 3 == 0)
                     {
                         foreach (var p in Packs.All)

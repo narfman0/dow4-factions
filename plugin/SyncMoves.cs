@@ -94,7 +94,31 @@ namespace DoW4Factions
         static readonly Dictionary<IntPtr, SyncPlay> Plays = new Dictionary<IntPtr, SyncPlay>(); // by donor GameObject
         static int _errors, _deathNotes, _changeNotes;
         internal static int Shown, Deaths, FramesBaked;
-        static long _bakeTicks;
+        static long _bakeTicks, _hookTicks, _bakeSeen;
+        static int _hookCalls, _frames, _slow;
+        static float _time, _worst;
+
+        /// <summary>Census: once a frame, for the frame times in the status line.</summary>
+        internal static void Clock(float dt)
+        {
+            _frames++;
+            _time += dt;
+            _worst = Math.Max(_worst, dt);
+            if (dt > 1f / 30f) _slow++;
+        }
+
+        /// <summary>Frame time of the game since the last call, and what this file took of it.</summary>
+        internal static string Pace()
+        {
+            if (_frames == 0) return "";
+            double ms = 1000.0 / System.Diagnostics.Stopwatch.Frequency / _frames;
+            var s = $"pace: {_frames} frames, {_time * 1000f / _frames:0.0} ms each ({_frames / Math.Max(_time, 1e-3f):0} fps), worst {_worst * 1000f:0} ms, {_slow} under 30 fps; melee puppets {(float)_hookCalls / _frames:0.0} a frame, following them {_hookTicks * ms:0.000} ms a frame, new poses {(_bakeTicks - _bakeSeen) * ms:0.000} ms a frame; pack models {Overlay.Count}";
+            _bakeSeen = _bakeTicks;
+            _hookTicks = 0;
+            _hookCalls = _frames = _slow = 0;
+            _time = _worst = 0f;
+            return s;
+        }
 
         internal static string Status() =>
             $"sync moves {Shown} own {OwnShown} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
@@ -111,6 +135,7 @@ namespace DoW4Factions
         public static void Frame(SyncPuppet __instance)
         {
             _scope = 0;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
                 Look(__instance.Pointer, __instance);
@@ -119,6 +144,9 @@ namespace DoW4Factions
             {
                 if (_errors++ < 10) Plugin.Note("sync moves: " + e);
             }
+
+            _hookTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+            _hookCalls++;
         }
 
         static void Look(IntPtr self, SyncPuppet p)
