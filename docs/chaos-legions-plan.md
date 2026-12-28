@@ -6,7 +6,7 @@ hand. Read with [faction-plan.md](faction-plan.md) and [status.md](status.md).
 
 | | Models seen in the game | AI match | Leader | Leader's model now | Local stand-in |
 |---|---|---|---|---|---|
-| Chaos (undivided) | 40 in the pack, tour not repeated since Abaddon | won, Abaddon fielded | Abaddon | UA Chaos lord with trophy rack and daemon sword | print kit, own rig and clips |
+| Chaos (undivided) | all 24 unit models photographed with Abaddon in the pack; its 15 buildings on 2026-12-26 | won, Abaddon fielded | Abaddon | UA Chaos lord with trophy rack and daemon sword | print kit, own rig and clips |
 | World Eaters | 37 of 37 | won | Angron | UA Angron | none |
 | Death Guard | 37 of 37 | won | Mortarion | UA Daemon Prince of Nurgle, **placeholder** | none, waits for a file |
 | Thousand Sons | 36 of 36 | won, Magnus fielded | Magnus | UA Daemon Prince of Tzeentch, **placeholder** | print kit, own rig and clips |
@@ -193,8 +193,10 @@ design with the remake kit, accepted one by one as before. Building overlays onl
    primarch: the AI fielded none in `v01-csm`, `x04-csm`, `v01-sob` and `x07-eld` (about 600 s) either, while the Ork and AdMech slots had
    theirs each time. A stock SpaceMarine AI does field one. Find out why the AI of SpaceMarine-donor packs does not, and call the
    primarch by hand once.
-3. **Balance.** The author of Nexus 89 reports a hidden aura on the Lion that doubles allies' health. Check the dump, and
-   leave it off the copies.
+3. **Balance.** Confirmed in the game's data: the Lion's skirmish unit carries `abi_spm_primarch_c04m14_boost_allies`, a passive buff on
+   the whole army of its slot, without range or end, made for one campaign mission. Copies go without it (`Hive.DropCampaign`, any ability
+   whose id names a mission). What the buff changes was not read; the author of Nexus 89 says it doubles allies' health. All five Chaos
+   packs won an AI match without it (2026-12-28).
 4. **Abilities** stay the donor's rules under new names. Flight is a move clip, not a real flying unit.
 5. **Lobby numbers**: 8 of 21 used (10-30); 12 fit.
 6. **Release size**: the all-in-one zip is already 1.9 GiB against GitHub's 2 GiB limit. Four more packs need a split (Chaos zip apart).
