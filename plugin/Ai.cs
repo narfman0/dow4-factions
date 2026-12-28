@@ -125,6 +125,21 @@ namespace DoW4Factions
         }
 
         /// <summary>Does this pack's AI hold donor ids in its phase data (the fallback mode)?</summary>
+        /// <summary>A condition's type and its plain fields (texts, numbers, switches), read through il2cpp reflection.</summary>
+        static string Describe(Il2CppSystem.Object data)
+        {
+            if (data == null) return "null";
+            var type = data.GetIl2CppType();
+            var sb = new StringBuilder(type.Name);
+            foreach (var f in type.GetFields((Il2CppSystem.Reflection.BindingFlags)(4 | 16 | 32)))
+            {
+                try { sb.Append($" {f.Name}={f.GetValue(data)?.ToString() ?? "null"}"); }
+                catch (Exception) { sb.Append($" {f.Name}=?"); }
+            }
+
+            return sb.ToString();
+        }
+
         /// <summary>Census: every production option of a slot's buildings, and what keeps the commander's from being used.</summary>
         static string HeroOptions(Blackboard bb, int slot, string hero)
         {
@@ -136,6 +151,8 @@ namespace DoW4Factions
             {
                 var m = ps.GetProductionOption(found[i]);
                 sb.Append($" [{m.Identifier} status {m.Status} locked {m.LockedReason} condition {KingArt.BattleLib.Battle.ConditionSystem.IsConditionValid(m.ConditionsModelId)} allowed {Blackboard.AllowedToProduceUnit(m, bb.BattleSlotId)}]");
+                var cm = KingArt.BattleLib.Battle.ConditionSystem.GetConditionsModel(m.ConditionsModelId);
+                for (int c = 0; cm?.Conditions != null && c < cm.Conditions.Length; c++) sb.Append($" {{{(cm.Conditions[c].IsValid ? "ok" : "FAILS")} {Describe(cm.Conditions[c].Condition)}}}");
             }
 
             var all = new SortedSet<string>(StringComparer.Ordinal);

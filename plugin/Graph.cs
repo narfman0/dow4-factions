@@ -38,10 +38,39 @@ namespace DoW4Factions
             internal readonly HashSet<IntPtr> Visited = new HashSet<IntPtr>();
         }
 
+        /// <summary>
+        /// The game's data classes are spread over several assemblies, and .NET loads one only when code here names a type of
+        /// it. An object of a class that is not loaded is walked as its base class, so its own fields are passed over: a
+        /// commander's build condition (IsHeroUnspawned) kept the donor commander's id and could never be met.
+        /// </summary>
+        static void LoadData()
+        {
+            var have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) have.Add(a.GetName().Name);
+            var loaded = new List<string>();
+            foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "interop"), "Dow4.Data.*.dll"))
+            {
+                var name = System.IO.Path.GetFileNameWithoutExtension(file);
+                if (have.Contains(name)) continue;
+                try
+                {
+                    Assembly.Load(new AssemblyName(name));
+                    loaded.Add(name);
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"data classes: {name} not loaded: {e.Message}");
+                }
+            }
+
+            Plugin.Note($"data classes: {loaded.Count} assemblies loaded for the id rewrite [{string.Join(" ", loaded)}]");
+        }
+
         static void Index()
         {
             if (_types != null) return;
             _types = new Dictionary<string, Type>(StringComparer.Ordinal);
+            LoadData();
             foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type[] ts;
