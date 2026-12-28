@@ -42,13 +42,13 @@ namespace DoW4Factions
             Plugin.Note($"film {_n:00}: {_inst.Spec.Name} e{_inst.Entity} {p.Action} ({p.Die})");
         }
 
-        /// <summary>A unit has just died in a move. With DeathsOnly this goes before a film of one that is still alive.</summary>
+        /// <summary>A unit has just died in a move. This goes before a film of one that may die but is still alive.</summary>
         internal static void Died(SyncPlay p)
         {
-            if (!DeathsOnly || _deaths > Max || p.Inst?.Holder == null) return;
+            if (_deaths >= Max || p.Inst?.Holder == null) return;
             if (_subject != null)
             {
-                if (ReferenceEquals(_subject, p) || _inst.Ghost) return;
+                if (ReferenceEquals(_subject, p) || _inst.Ghost || !_dies) return; // a film of a kill is finished first
                 foreach (var f in Directory.GetFiles(Plugin.DebugDir, $"film_{_n:00}_*.jpg")) File.Delete(f);
                 _n--;
                 _deaths--;
