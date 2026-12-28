@@ -234,6 +234,7 @@ namespace DoW4Factions
         // ---------- what the game leaves of the donor ----------
         static readonly List<(SyncPlay play, float until)> Fallen = new List<(SyncPlay, float)>();
         static readonly HashSet<IntPtr> DebrisHidden = new HashSet<IntPtr>();
+        static int _fragmentNotes;
         internal static int CorpsesStopped, FragmentsStopped, LimbsStopped;
 
         /// <summary>Did one of our models fall here in a paired move, just now or in the last seconds?</summary>
@@ -280,7 +281,9 @@ namespace DoW4Factions
         {
             try
             {
-                if (!OurDeath(pose.position, 1.2f)) return true;
+                bool ours = OurDeath(pose.position, 1.2f);
+                if (Plugin.CensusOn && _fragmentNotes++ < 60) Plugin.Note($"sync fragments: ours {ours}, at {pose.position.ToString("F2")}, {Overlay.Nearest(pose.position)}");
+                if (!ours) return true;
                 FragmentsStopped++;
                 return false;
             }
@@ -326,9 +329,11 @@ namespace DoW4Factions
             try
             {
                 if (__result == null) return;
-                bool ours = root != null && OurDeath(root.position, 1.2f);
-                if (Plugin.CensusOn && _debrisNotes++ < 40)
-                    Plugin.Note($"sync debris {__result.name}: ours {ours}, on {(root == null ? "-" : Trail(root))} at {(root == null ? "-" : root.position.ToString("F2"))}");
+                // by the body the piece comes from: its hand may be 2 m from where the body stands
+                var body = root == null ? null : Body(root);
+                bool ours = body != null && (OurDeath(body.position, 1.2f) || Overlay.Of(body.gameObject.Pointer) != null);
+                if (Plugin.CensusOn && _debrisNotes++ < 120)
+                    Plugin.Note($"sync debris {__result.name}: ours {ours}, body {(body == null ? "-" : body.name + " at " + body.position.ToString("F2"))}, {Overlay.Nearest(body == null ? default : body.position)}");
                 // a piece used again for us may have been made visible in between: always set it when it is ours
                 if (ours) DebrisHidden.Add(__result.Pointer);
                 else if (!DebrisHidden.Remove(__result.Pointer)) return;
@@ -341,6 +346,14 @@ namespace DoW4Factions
         }
 
         static int _debrisNotes;
+
+        /// <summary>The model object a bone belongs to: the first pooled one going up.</summary>
+        static Transform Body(Transform t)
+        {
+            while (t.parent != null && !t.name.EndsWith("(Clone)", StringComparison.Ordinal)) t = t.parent;
+            return t;
+        }
+
 
         internal static string Trail(Transform t)
         {

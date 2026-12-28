@@ -98,6 +98,29 @@ namespace DoW4Factions
 
         public static int Count => Instances.Count;
         internal static IEnumerable<Instance> All => Instances.Values;
+        /// <summary>Test: the pack model nearest to a place, live or dying, for the log.</summary>
+        internal static string Nearest(Vector3 at)
+        {
+            Instance best = null;
+            float d = 1e9f;
+            bool ghost = false;
+            foreach (var i in Instances.Values)
+            {
+                if (i.Vpc == null || i.Root == null) continue;
+                float x = (i.LastPos - at).sqrMagnitude;
+                if (x < d) { d = x; best = i; ghost = false; }
+            }
+
+            foreach (var g in Ghosts)
+            {
+                if (g.Holder == null) continue;
+                float x = (g.Holder.transform.position - at).sqrMagnitude;
+                if (x < d) { d = x; best = g; ghost = true; }
+            }
+
+            return best == null ? "no pack model" : $"nearest pack model {best.Spec.Name} e{best.Entity} {(ghost ? "dying" : "alive")} {Math.Sqrt(d):0.0} m";
+        }
+
         internal static Instance Of(IntPtr donor) => Instances.TryGetValue(donor, out var i) ? i : null;
         internal static readonly List<GameObject> Pending = new List<GameObject>();
         static readonly List<GameObject> PendingNow = new List<GameObject>();
