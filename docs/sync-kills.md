@@ -3,6 +3,25 @@
 Read from game Patch 2 (build 27447005) on 2026-12-27: the class dump, the method disassembly and the shipped data.
 A probe plugin (`spikes/synckill`) then checked the points marked "seen in the game"; the rest is read from code and data.
 
+## State (2026-12-27, evening, branch `synckill`, not merged)
+
+`plugin/SyncMoves.cs` does step 1 of "Integration" below: donor moves on our skeletons, live, and the death carried over to
+the game's corpse clip. `Test/SyncMovesPacks` lists the packs that have it.
+
+| Pack | On | Staged fights seen |
+|---|---|---|
+| eld, dke | yes | kills and deaths on film |
+| csm, sob | yes | kills and deaths on film |
+| inq | yes | kills and deaths on film, before the loose-parts fix (Purifier skirt); not rerun |
+| dae | yes | Bloodletter deaths on film after the loose-parts fix |
+| tau | no | Sicarian bone names added for the Kroot, checked offline only |
+| tyr | no | nothing yet; Genestealer, Hormagaunt, Broodlord lack 1 to 3 Biped bones, Termagant, Warrior and the local stand-ins have other skeletons |
+
+- Not run in the game yet: `Baked.Lying` (a unit killed on the ground, in whatever move, stays down) and the Sicarian names.
+  Runs `sync21-tau` and `sync21-dae` are meant to check them.
+- Open: a big melee's frame rate (only the cost per baked frame is known, about 0.1 ms), Tau and Tyranids, faction finishers.
+- Films: `Test/SyncFilm=<n>`, `Test/SyncFilmDeaths`; they land in the run's `factions/film_*.jpg`.
+
 ## The short version
 
 - A sync kill is not a special move. Close combat runs on one system, the **Combat Director** ("CoDi"), which plans a few
@@ -84,7 +103,7 @@ the exported GLBs that travel sits in the `ROOT` bone instead.
 Death: 1,066 of 1,479 dying clips swap the live model for an animated corpse (own prefab, own clip, limbs that come
 off) part way through, at half the clip on average (`SyncPuppet.SwitchToAnimatedCorpse`, `AnimatedDeathInfo.SwitchTime`).
 
-## What the packs do today
+## What the packs did before `SyncMoves.cs`
 
 `Overlay.Decide` reads `VisualPuppetController` weights and the object's speed. The first is not driven during an encounter, and
 the second says "moving" because root motion moves the object.
