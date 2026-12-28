@@ -37,7 +37,37 @@ namespace DoW4Factions
         public UnityEngine.Vector3 At, Scale = UnityEngine.Vector3.one;
         public UnityEngine.Quaternion Rot = UnityEngine.Quaternion.identity;
         public bool Fresh => Time.frameCount - Frame <= 2;
+
+        // a model whose skeleton is no humanoid plays clips of its own instead (SyncMoves.Own)
+        public OwnKind Kind;
+        public int OwnUId = -1, OwnClipId;
+        public float OwnLen;
+        public bool Own => Baked != null && Baked.Source == null;
+        /// <summary>Time in the shown clip: the donor's own time, or that fitted to the model's own clip.</summary>
+        public float ShowT
+        {
+            get
+            {
+                if (!Own) return T;
+                float l = Baked.Clip.Length, f = OwnLen > 0.05f ? Math.Clamp(T / OwnLen, 0f, 1f) : 1f;
+                switch (Kind)
+                {
+                    case OwnKind.Fall: return f * l;
+                    case OwnKind.Lie: return l;
+                    case OwnKind.GetUp: return (1f - f) * l;
+                    default:
+                        float t = T * (OwnLen > 0.05f ? Math.Clamp(l / OwnLen, 0.6f, 1.8f) : 1f);
+                        return l > 0.01f ? t % l : 0f;
+                }
+            }
+        }
+
+        /// <summary>The dying model starts here in its clip, goes on at this speed, and blends in when it is another clip.</summary>
+        public float DeathT, DeathRate = 1f;
+        public bool DeathBlend;
     }
+
+    internal enum OwnKind { None, Strike, Fall, Lie, GetUp }
 
     /// <summary>
     /// Sync kills and the other paired melee moves on pack models. The simulation plays them with pack units already (they
@@ -67,7 +97,7 @@ namespace DoW4Factions
         static long _bakeTicks;
 
         internal static string Status() =>
-            $"sync moves {Shown} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+            $"sync moves {Shown} own {OwnShown} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
 
         static float Travel()
         {
@@ -80,6 +110,7 @@ namespace DoW4Factions
         /// <summary>SyncPuppet.UpdateFrame postfix (main thread, every puppet in a melee encounter, stock ones too).</summary>
         public static void Frame(SyncPuppet __instance)
         {
+            _scope = 0;
             try
             {
                 Look(__instance.Pointer, __instance);
@@ -194,7 +225,9 @@ namespace DoW4Factions
             play.T = now;
         }
 
-        static bool Wants(Instance inst) => On && inst.Vpc != null && PackIds.Contains(Packs.ForSlot(inst.Slot)?.Id ?? "") && Skeleton.For(inst.M) != null;
+        /// <summary>Units of every kind: squads, commanders and walkers have such moves, buildings are only hit in them.</summary>
+        static bool Wants(Instance inst) => On && inst.M != null && inst.BuildStart < 0f && !inst.Id.StartsWith("bdg_", StringComparison.Ordinal)
+                                            && (PackIds.Contains("all") || PackIds.Contains(Packs.ForSlot(inst.Slot)?.Id ?? ""));
 
         /// <summary>The move to show on this model now, null when it is not in one (or its skeleton is not known).</summary>
         internal static BakedClip For(Instance inst, out SyncPlay play)
@@ -209,7 +242,72 @@ namespace DoW4Factions
             // the frame of the hand-over: the donor object may still be there
             if (play.Switched) return play.Baked;
             if (!play.Fresh || play.Clip == null) return null;
-            return play.Baked = Bake(inst, play.Clip, play.ClipId);
+            return play.Baked = Bake(inst, play.Clip, play.ClipId) ?? Own(inst, play);
+        }
+
+        // ---------- models without a humanoid skeleton: clips of their own ----------
+        static readonly Dictionary<Clip, BakedClip> OwnClips = new Dictionary<Clip, BakedClip>();
+        static readonly Dictionary<(int avatar, int clip), (bool start, bool end)> Downs = new Dictionary<(int, int), (bool, bool)>();
+        static readonly HashSet<string> OwnNoted = new HashSet<string>(StringComparer.Ordinal);
+        internal static int OwnShown;
+
+        /// <summary>
+        /// The model strikes while the donor fights, falls when the donor is knocked down, lies while it lies and gets up with
+        /// it; place and travel come from the unit as always. Null: the ordinary choice by speed (it stands, turns or walks).
+        /// </summary>
+        static BakedClip Own(Instance inst, SyncPlay play)
+        {
+            if (play.OwnUId == play.ActionUId && play.OwnClipId == play.ClipId) return play.Kind == OwnKind.None ? null : play.Baked;
+            play.OwnUId = play.ActionUId;
+            play.OwnClipId = play.ClipId;
+            play.OwnLen = play.Clip.length;
+            var (d0, d1) = Down(inst, play);
+            var kind = d0 && d1 ? OwnKind.Lie : d1 ? OwnKind.Fall : d0 ? OwnKind.GetUp : OwnKind.Strike;
+            var a = play.Action;
+            if (kind == OwnKind.Strike && (a.Length == 0 || play.Clip.isLooping || a.Contains("idle") || a.StartsWith("Path", StringComparison.Ordinal) || a.StartsWith("Rot", StringComparison.Ordinal))) kind = OwnKind.None;
+            BakedClip b = null;
+            if (kind != OwnKind.None)
+            {
+                b = OwnClip(inst, kind == OwnKind.Strike ? Anim.Melee : Anim.Die);
+                if (b == null) kind = OwnKind.None;
+                else OwnShown++;
+            }
+
+            play.Kind = kind;
+            if (Plugin.CensusOn && OwnNoted.Count < 80 && OwnNoted.Add(inst.Spec.Name + "/" + kind))
+                Plugin.Note($"sync own {inst.Spec.Name}: {kind} for {a} ({play.OwnLen:0.00}s) with {(b == null ? "-" : b.Clip.Name)}");
+            return b;
+        }
+
+        /// <summary>A clip of the model's own for a state, null when it has none for just that state.</summary>
+        static BakedClip OwnClip(Instance inst, Anim a)
+        {
+            if ((a == Anim.Melee ? inst.Spec.Melee : inst.Spec.Die).Length == 0) return null;
+            var c = Overlay.Pick(inst, a);
+            if (c == null || c.Length < 0.05f) return null;
+            if (!OwnClips.TryGetValue(c, out var b)) OwnClips[c] = b = new BakedClip { Clip = c };
+            return b;
+        }
+
+        /// <summary>Does the donor lie at the start and at the end of its clip? Read off its skeleton, by the name where that is not known.</summary>
+        static (bool, bool) Down(Instance inst, SyncPlay play)
+        {
+            if (inst.DonorAvatar == 0) inst.DonorAvatar = RigOf(inst.Donor.GetComponentInChildren<Animator>(true));
+            if (inst.DonorAvatar != -1 && Rigs.TryGetValue(inst.DonorAvatar, out var rig) && rig != null)
+            {
+                var key = (inst.DonorAvatar, play.ClipId);
+                if (!Downs.TryGetValue(key, out var d)) Downs[key] = d = (rig.Lying(play.Clip, 0f), rig.Lying(play.Clip, play.Clip.length));
+                return d;
+            }
+
+            var a = play.Action;
+            if (a.Contains("KDb_idle") || a.Contains("KDc_idle")) return (true, true);
+            if (a.Contains("KDb_TOhostile") || a.Contains("KDc_TOhostile")) return (true, false);
+            var w = a.Split('_');
+            int i = Array.FindIndex(w, x => x.Length == 4 && x[1] == 'v' && x[2] == 's');
+            if (i < 0 || i + 2 >= w.Length || a.Contains("_oppA")) return (false, false); // oppA: the attacker; KD in its name is its victim's
+            bool to = Array.Exists(w, x => x.StartsWith("TOKD", StringComparison.Ordinal)), other = !to && Array.Exists(w, x => x.StartsWith("TO", StringComparison.Ordinal));
+            return (w[i + 1].StartsWith("KD", StringComparison.Ordinal), to || (!other && w[i + 2].StartsWith("KD", StringComparison.Ordinal)));
         }
 
         /// <summary>The move this model died in, when it did: its clip goes on on the ghost. Asked once, at release.</summary>
@@ -219,11 +317,31 @@ namespace DoW4Factions
             Plays.Remove(inst.Ptr);
             bool dead = play.Switched || !entityAlive;
             // killed while it lay on the ground, in whatever move: it stays down (a "die" clip starts standing)
-            bool down = dead && play.Baked != null && play.Baked.Lying(play.T);
-            bool take = dead && play.Baked != null && Time.frameCount - play.Frame <= 15 && (play.Switched || play.Die == CanDieType.Dying || down);
+            bool down = dead && play.Baked != null && (play.Own ? play.Kind == OwnKind.Lie || (play.Kind == OwnKind.Fall && play.T > play.OwnLen * 0.6f) : play.Baked.Lying(play.T));
+            bool own = play.Baked == null && dead && inst.Spec.Die.Length > 0; // a fallback model that stood or walked just now
+            bool take = dead && (play.Baked != null || own) && Time.frameCount - play.Frame <= 15 && (play.Switched || play.Die == CanDieType.Dying || down);
             if (Plugin.CensusOn && (dead || play.Switched) && _deathNotes++ < 60)
                 Plugin.Note($"sync death {inst.Spec.Name} e{inst.Entity}: {(take ? "taken" : "not taken")}, {play.Action} ({play.Die}) at {play.T:0.00} of {(play.Baked == null ? 0f : play.Baked.Clip.Length):0.00}s, last seen {Time.frameCount - play.Frame} frames ago, corpse {(play.Corpse == null ? "none" : play.Corpse.name)}");
             if (!take) return null;
+            play.DeathT = play.T;
+            if (play.Own || play.Baked == null)
+            {
+                if (play.Own && (play.Kind == OwnKind.Fall || play.Kind == OwnKind.Lie))
+                {
+                    play.DeathT = play.ShowT;
+                    if (play.Kind == OwnKind.Fall && play.OwnLen > 0.05f) play.DeathRate = Math.Clamp(play.Baked.Clip.Length / play.OwnLen, 0.5f, 3f);
+                }
+                else
+                {
+                    var die = OwnClip(inst, Anim.Die);
+                    if (die == null) return null;
+                    play.Baked = die;
+                    play.Kind = OwnKind.Fall;
+                    play.DeathT = 0f;
+                    play.DeathBlend = true;
+                }
+            }
+
             Deaths++;
             return play;
         }
@@ -248,6 +366,7 @@ namespace DoW4Factions
                 return x * x + z * z < radius * radius;
             }
 
+            if (_scope != 0) return _scope > 0;
             for (int i = Fallen.Count - 1; i >= 0; i--)
             {
                 if (Time.time > Fallen[i].until) Fallen.RemoveAt(i);
@@ -256,9 +375,20 @@ namespace DoW4Factions
 
             foreach (var p in Plays.Values)
                 if (p.Die == CanDieType.Dying && p.Fresh && Near(p)) return true;
-            // any other death: the game drops the pieces exactly where the unit stands (a stock unit is never that close)
-            return Overlay.NearestAt(at) < 0.3f;
+            return Overlay.DeadNear(at, radius);
         }
+
+        // The game drops what is left of a unit from its puppet's own code: while that runs it is known whose it is.
+        // (SyncPuppet.Destroy does it too but starts with a short jump and cannot be hooked; that one goes by the place.)
+        static int _scope; // 1 = one of ours, -1 = not, 0 = not known
+        const int OSyncEntity = 0x70, OReactionEntity = 0x60;
+
+        /// <summary>SyncPuppet.UpdateFrame prefix (its postfix is Frame).</summary>
+        public static void SyncBegin(SyncPuppet __instance) => _scope = Overlay.Ours(*(int*)((byte*)__instance.Pointer + OSyncEntity)) ? 1 : -1;
+
+        /// <summary>ReactionVisualPuppet.SpawnCorpse and SetupAnimatedCorpseSpectacle: deaths outside a paired move.</summary>
+        public static void ReactionBegin(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet __instance) => _scope = Overlay.Ours(*(int*)((byte*)__instance.Pointer + OReactionEntity)) ? 1 : -1;
+        public static void ReactionEnd() => _scope = 0;
 
         /// <summary>CorpsesManager.TrySpawn prefix: the donor's final corpse (entities, not GameObjects) is not laid on our model.
         /// "Nothing spawned" is a normal answer there, the game has a chance and a limit for corpses.</summary>
@@ -285,7 +415,7 @@ namespace DoW4Factions
             try
             {
                 bool ours = OurDeath(pose.position, 1.2f);
-                if (Plugin.CensusOn && Overlay.NearestAt(pose.position) < 6f && _fragmentNotes++ < 60) Plugin.Note($"sync fragments: ours {ours}, at {pose.position.ToString("F2")}, {Overlay.Nearest(pose.position)}");
+                if (Plugin.CensusOn && Overlay.NearestAt(pose.position) < 6f && _fragmentNotes++ < 60) Plugin.Note($"sync fragments: ours {ours} (scope {_scope}), at {pose.position.ToString("F2")}, {Overlay.Nearest(pose.position)}");
                 if (!ours) return true;
                 FragmentsStopped++;
                 return false;
@@ -336,7 +466,7 @@ namespace DoW4Factions
                 var body = root == null ? null : Body(root);
                 bool ours = body != null && (OurDeath(body.position, 1.2f) || Overlay.Of(body.gameObject.Pointer) != null);
                 if (Plugin.CensusOn && body != null && Overlay.NearestAt(body.position) < 6f && _debrisNotes++ < 120)
-                    Plugin.Note($"sync debris {__result.name}: ours {ours}, body {(body == null ? "-" : body.name + " at " + body.position.ToString("F2"))}, {Overlay.Nearest(body == null ? default : body.position)}");
+                    Plugin.Note($"sync debris {__result.name}: ours {ours} (scope {_scope}), body {(body == null ? "-" : body.name + " at " + body.position.ToString("F2"))}, {Overlay.Nearest(body == null ? default : body.position)}");
                 // a piece used again for us may have been made visible in between: always set it when it is ours
                 if (ours) DebrisHidden.Add(__result.Pointer);
                 else if (!DebrisHidden.Remove(__result.Pointer)) return;
@@ -409,7 +539,7 @@ namespace DoW4Factions
         /// <summary>The clip and time to show on a dying model: the corpse's own clip once it plays one, else the rest of the move.</summary>
         internal static BakedClip DeathClip(Instance g, SyncPlay play, float dt)
         {
-            if (play.Switched && play.Fresh && play.Clip != null && play.Corpse != null && play.ClipId != play.CorpseClipId)
+            if (!play.Own && play.Switched && play.Fresh && play.Clip != null && play.Corpse != null && play.ClipId != play.CorpseClipId)
             {
                 play.CorpseClipId = play.ClipId;
                 var an = play.Corpse.GetComponentInChildren<Animator>(true);
@@ -421,7 +551,7 @@ namespace DoW4Factions
 
             if (play.CorpseBaked == null)
             {
-                g.T = Math.Min(g.T + dt * play.Rate, g.Sync.Clip.Length);
+                g.T = Math.Min(g.T + dt * (play.Own ? play.DeathRate : play.Rate), g.Sync.Clip.Length);
                 return g.Sync;
             }
 
@@ -464,6 +594,8 @@ namespace DoW4Factions
             Puppets.Clear();
             Plays.Clear();
             Baked.Clear();
+            OwnClips.Clear();
+            Downs.Clear();
             Turns.Clear();
             Fallen.Clear();
             DebrisHidden.Clear();
@@ -533,13 +665,13 @@ namespace DoW4Factions
             /// <summary>Are the hips below half their standing height at this time?</summary>
             public bool Lying(float t)
             {
-                Rig.Pose(Source, Math.Clamp(t, 0f, Source.length));
-                return Rig.Hip.Y < Rig.Pos0[Skeleton.Pelvis].Y * 0.5f;
+                return Rig.Lying(Source, Math.Clamp(t, 0f, Source.length));
             }
 
             /// <summary>Makes sure the two frames around a time are there.</summary>
             public void Need(float t)
             {
+                if (Source == null) return; // a clip of the model's own
                 int i = (int)Math.Floor(t * Clip.Fps);
                 if (Clip.Loop) i = ((i % Clip.Frames) + Clip.Frames) % Clip.Frames;
                 i = Math.Clamp(i, 0, Clip.Frames - 1);
@@ -716,6 +848,12 @@ namespace DoW4Factions
                 }
             }
 
+            public bool Lying(AnimationClip clip, float t)
+            {
+                Pose(clip, t);
+                return Hip.Y < Pos0[Skeleton.Pelvis].Y * 0.5f;
+            }
+
             public void Pose(AnimationClip clip, float t)
             {
                 clip.SampleAnimation(Root.gameObject, t);
@@ -791,13 +929,32 @@ namespace DoW4Factions
                     if (r >= 0) t._pre[j] = Quaternion.Conjugate(rig.Rot0[r]) * align[r] * yaw * t._bind[j];
                 }
 
+                t.Extra(inst);
                 t.Loose(inst, at);
-                float Leg(Func<int, Vector3> q) => (q(Skeleton.LThigh) - q(Skeleton.LCalf)).Length() + (q(Skeleton.LCalf) - q(Skeleton.LFoot)).Length();
+                float Leg(Func<int, Vector3> q) => (q(Skeleton.LThigh) - q(Skeleton.LCalf)).Length() + (at[Skeleton.LFoot] < 0 ? 0f : (q(Skeleton.LCalf) - q(Skeleton.LFoot)).Length());
                 float ratio = s * Leg(P) / Leg(r => rig.Pos0[r]);
                 t._hip = ratio / s;
                 t._pelvis = at[Skeleton.Pelvis];
                 Plugin.Note($"sync moves: {inst.Spec.Name} on {rig.Root.name}: scale {s:0.000}, leg ratio {ratio:0.00}, first turned by {2f * Math.Acos(Math.Min(1f, Math.Abs(turn.W))) * 57.3f:0} degrees");
                 return t;
+            }
+
+            /// <summary>What no donor bone moves (fingers, a second pair of arms, a tail) is held as in the idle clip, not as in the bind pose.</summary>
+            void Extra(Instance inst)
+            {
+                if (inst.Spec.Idle.Length == 0 || !inst.M.Clips.TryGetValue(inst.Spec.Idle[0], out var idle)) return;
+                var carries = new bool[Joints]; // has a mapped joint further out: part of the measured limb
+                for (int j = 0; j < Joints; j++)
+                    if (_role[j] >= 0)
+                        for (int a = _parents[j]; a >= 0; a = _parents[a]) carries[a] = true;
+                for (int j = 0; j < Joints; j++)
+                {
+                    if (_role[j] >= 0 || carries[j] || _parents[j] < 0) continue;
+                    int o = j * 10;
+                    if (Math.Abs(idle.Data[o + 7] - 1f) > 0.02f || Math.Abs(_rest[o + 7] - 1f) > 0.02f) continue;
+                    _bindLocal[j] = Quaternion.Normalize(new Quaternion(idle.Data[o + 3], idle.Data[o + 4], idle.Data[o + 5], idle.Data[o + 6]));
+                    _local[j] = new Vector3(idle.Data[o], idle.Data[o + 1], idle.Data[o + 2]);
+                }
             }
 
             /// <summary>
@@ -951,9 +1108,22 @@ namespace DoW4Factions
 
         static readonly string[][] Families =
         {
-            // 3ds Max Biped (Ultimate Apocalypse)
+            // 3ds Max Biped (Ultimate Apocalypse) with arms of other names: Possessed (claw and tentacle), Blue Horror
+            ("bip01 pelvis,bip01 spine,bip01 spine1,bip01 spine2,bip01 neck,bone_mutant_head,bip01 l clavicle,bone_tentacle_l01,bone_tentacle_l02,bone_tentacle_l03,bip01 l thigh,bip01 l calf,bip01 l foot,bip01 l toe0,"
+                + "bip01 r clavicle,bone_upperclaw_r,bone_lowerclaw_r,bone_clawhand_r,bip01 r thigh,bip01 r calf,bip01 r foot,bip01 r toe0").Split(','),
+            Sides("bip01 pelvis,bip01 spine,bip01 spine1,bip01 spine2,bip01 neck,bip01 head", ",bone_#_upperarm,bone_#_forearm,bone_#_hand,bip01 # thigh,bip01 # calf,bip01 # foot,bip01 # toe0", "l", "r"),
+            // 3ds Max Biped, plain; then with the hips on the root (Pathfinder)
             Sides("bip01 pelvis,bip01 spine,bip01 spine1,bip01 spine2,bip01 neck,bip01 head",
                 "bip01 # clavicle,bip01 # upperarm,bip01 # forearm,bip01 # hand,bip01 # thigh,bip01 # calf,bip01 # foot,bip01 # toe0", "l", "r"),
+            Sides("bip01,bip01 spine,bip01 spine1,bip01 spine2,bip01 neck,bip01 head", "bip01 # clavicle,bip01 # upperarm,bip01 # forearm,bip01 # hand,bip01 # thigh,bip01 # calf,bip01 # foot,bip01 # toe0", "l", "r"),
+            // Dark Eldar Slave; Haemonculus and Wrack
+            Sides("ts_pelvis,ts_spine_1,,ts_spine_2,ts_neck,ts_head", "ts_shoulder_#,ts_upperarm_#,ts_lowerarm_#,ts_hand_#,ts_upperleg_#,ts_lowerleg_#,ts_foot_#,ts_toe_#", "l", "r"),
+            Sides("hmc_pelvis,hmc_spine_1,,hmc_spine_2,hmc_neck,hmc_head", "hmc_shoulder_#,hmc_upperarm_#,hmc_lowerarm_#,hmc_hand_#,hmc_upperleg_#,hmc_lowerleg_#,hmc_foot_#,hmc_toe_#", "l", "r"),
+            // Tyranid Warrior
+            Sides("warrior_pelvis,warrior_spine 01,,warrior_spine 02,warrior_neck,warrior_head", ",warrior_armmain# 01,warrior_armmain# 02,warrior_armmain# 03,warrior_leg# 01,warrior_leg# 02,warrior_leg# foot,", "l", "r"),
+            // the Seraphim Superior stand-in
+            Sides("ads_zph_rootshjnt,ads_zph_spine1_m,ads_zph_spine1part1_m,ads_zph_spine_02shjnt,ads_zph_neck_m,ads_zph_head_m",
+                "ads_zph_scapula_#,ads_zph_shoulder_#,ads_zph_elbow_#,ads_zph_wrist_#,ads_zph_hip_#,ads_zph_knee_#,ads_zph_ankle_#,ads_zph_toes_#", "l", "r"),
             // Dawn of War III Eldar
             Sides("root_m,spine1_m,,chest_m,neck_m,head_m", "scapula_#,shoulder_#,elbow_#,wrist_#,hip_#,knee_#,ankle_#,toes_#", "l", "r"),
             // the Guardian stand-in
@@ -981,16 +1151,105 @@ namespace DoW4Factions
                     if (got[j] >= 0) have[got[j]] = true;
                 }
 
-                // hips, thighs, calves, feet, upper arms and forearms it must have; a missing neck, clavicle or toe is bridged
                 bool ok = true;
-                foreach (var r in new[] { 0, 7, 8, 10, 11, 12, 15, 16, 18, 19, 20 }) ok &= have[r];
+                foreach (var r in Must) ok &= have[r];
                 if (!ok) continue;
                 role = got;
                 break;
             }
 
+            role ??= ShJnt(m);
+            if (role != null && !Stands(m, role)) role = null;
             Known[m] = role;
             return role;
         }
+
+        static readonly System.Text.RegularExpressions.Regex
+            Limb = new System.Text.RegularExpressions.Regex(@"_(l|r|left|right)_?(top_?arms(?:_melee)?|upperarms|big_arm|frontarms|mid_arms|arms?)_(clavicle|shoulder|elbow1?|wrist)shjnt$"),
+            Leg = new System.Text.RegularExpressions.Regex(@"_(l|r|left|right)_?legs?_(hip|knee1?|ankle|ball)shjnt$"),
+            Trunk = new System.Text.RegularExpressions.Regex(@"_spine_(top|\d\d|\d\d_\d\d)shjnt$");
+        // of several pairs of arms the first of these fights
+        static readonly string[] Pairs = { "toparms", "top_arms_melee", "upperarms", "big_arm", "frontarms", "mid_arms", "arms", "arm" };
+
+        /// <summary>The Battlesector and Space Marine 2 stand-ins: "&lt;model&gt;_l_arms_ElbowSHJnt", one scheme with a different prefix on each.</summary>
+        static int[] ShJnt(TyrModel m)
+        {
+            int nj = m.JointCount;
+            var n = new string[nj];
+            for (int j = 0; j < nj; j++) n[j] = "_" + m.JointNames[j].Substring(m.JointNames[j].LastIndexOf(':') + 1).ToLowerInvariant();
+            int root = Array.FindIndex(n, x => x.EndsWith("_rootshjnt", StringComparison.Ordinal));
+            if (root < 0) return null;
+            var role = new int[nj];
+            Array.Fill(role, -1);
+            var have = new bool[Roles];
+            void Set(int j, int r)
+            {
+                if (j < 0 || have[r] || role[j] >= 0) return;
+                role[j] = r;
+                have[r] = true;
+            }
+
+            Set(root, Pelvis);
+            int pair = Array.FindIndex(Pairs, p => Array.Exists(n, x => Limb.Match(x) is var k && k.Success && k.Groups[2].Value == p));
+            var spine = new List<int>();
+            for (int j = 0; j < nj; j++)
+            {
+                var a = Limb.Match(n[j]);
+                if (a.Success && a.Groups[2].Value == Pairs[pair])
+                    Set(j, (a.Groups[1].Value[0] == 'l' ? 6 : 14) + (a.Groups[3].Value[0] switch { 'c' => 0, 's' => 1, 'e' => 2, _ => 3 }));
+                var l = Leg.Match(n[j]);
+                if (l.Success) Set(j, (l.Groups[1].Value[0] == 'l' ? 10 : 18) + (l.Groups[2].Value[0] switch { 'h' => 0, 'k' => 1, 'a' => 2, _ => 3 }));
+                if (Trunk.IsMatch(n[j])) spine.Add(j);
+            }
+
+            if (spine.Count > 0) Set(spine[0], 1);
+            if (spine.Count > 1) Set(spine[^1], 3);
+            if (spine.Count > 2) Set(spine[spine.Count / 2], 2);
+            int Named(params string[] ends)
+            {
+                foreach (var e in ends)
+                {
+                    int j = Array.FindIndex(n, x => x.EndsWith(e, StringComparison.Ordinal));
+                    if (j >= 0) return j;
+                }
+
+                return -1;
+            }
+
+            Set(Named("_neck_01_01shjnt", "_neck_auxshjnt"), Neck);
+            Set(Named("_head_auxshjnt", "_head_01_01shjnt", "_neck_01_02shjnt"), Head);
+            foreach (var r in Must)
+                if (!have[r]) return null;
+            return role;
+        }
+
+        /// <summary>
+        /// A person on its own two feet? A rider, a tank's crew or something on a disc has the bones too, but only the
+        /// figure on top would be thrown about; and a walker on spider legs has its knees above its hips.
+        /// </summary>
+        static bool Stands(TyrModel m, int[] role)
+        {
+            var at = new int[Roles];
+            Array.Fill(at, -1);
+            var ys = new float[m.JointCount];
+            for (int j = 0; j < m.JointCount; j++)
+            {
+                if (role[j] >= 0) at[role[j]] = j;
+                var b = m.Bindposes[j];
+                ys[j] = -(b.m01 * b.m03 + b.m11 * b.m13 + b.m21 * b.m23) / Math.Max(1e-6f, b.m01 * b.m01 + b.m11 * b.m11 + b.m21 * b.m21);
+            }
+
+            var sorted = (float[])ys.Clone();
+            Array.Sort(sorted);
+            float h = sorted[(int)((sorted.Length - 1) * 0.98f)] - Math.Min(0f, sorted[0]);
+            bool feet = at[LFoot] >= 0;
+            float low = Math.Min(ys[at[feet ? LFoot : LCalf]], ys[at[feet ? RFoot : LCalf + 8]]);
+            bool ok = h > 0.01f && ys[at[LThigh]] - ys[at[LCalf]] > 0.04f * h && low < (feet ? 0.3f : 0.45f) * h && ys[at[Pelvis]] - low > 0.1f * h;
+            if (!ok) Plugin.Note($"sync moves: {m.Name}: a humanoid that does not stand on its feet (lowest foot {low / h:0.00}, knee {(ys[at[LThigh]] - ys[at[LCalf]]) / h:0.00} below the hip, of its height): it plays its own clips");
+            return ok;
+        }
+
+        // hips, thighs, calves and upper arms it must have; the rest is bridged
+        static readonly int[] Must = { 0, 7, 10, 11, 15, 18, 19 };
     }
 }

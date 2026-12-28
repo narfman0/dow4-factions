@@ -129,6 +129,21 @@ namespace DoW4Factions
             return best == null ? "no pack model" : $"nearest pack model {best.Spec.Name} e{best.Entity} {(ghost ? "dying" : "alive")} {Math.Sqrt(d):0.0} m";
         }
 
+        /// <summary>Entities that have had an overlay in this battle: what the game leaves of their donors is ours.</summary>
+        static readonly HashSet<int> Entities = new HashSet<int>();
+        internal static bool Ours(int entity) => Entities.Contains(entity);
+
+        /// <summary>Does one of our models die at this place (its unit is gone, or it lies there already)?</summary>
+        internal static bool DeadNear(Vector3 at, float radius)
+        {
+            float r2 = radius * radius;
+            foreach (var i in Instances.Values)
+                if (i.BuildStart < 0f && i.Root != null && (i.LastPos - at).sqrMagnitude < r2 && !EntityAlive(i)) return true;
+            foreach (var g in Ghosts)
+                if (g.Holder != null && g.GhostT < 9f && (g.Holder.transform.position - at).sqrMagnitude < r2) return true;
+            return false;
+        }
+
         internal static Instance Of(IntPtr donor) => Instances.TryGetValue(donor, out var i) ? i : null;
         internal static readonly List<GameObject> Pending = new List<GameObject>();
         static readonly List<GameObject> PendingNow = new List<GameObject>();
@@ -608,6 +623,7 @@ namespace DoW4Factions
                 Grow(inst);
             }
 
+            Entities.Add(entity);
             inst.Aim = Aim.For(spec, m);
             if (vpc == null)
             {
@@ -886,8 +902,14 @@ namespace DoW4Factions
                         // it dies in a paired move: that move goes on, on the game's corpse object
                         inst.Death = death;
                         inst.Sync = death.Baked;
-                        inst.T = death.T;
+                        inst.T = death.DeathT;
                         inst.BlendT = Blend;
+                        if (death.DeathBlend)
+                        {
+                            Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
+                            inst.BlendT = 0f;
+                        }
+
                         SyncMoves.StartDeath(inst, death);
                     }
                     else
@@ -939,6 +961,7 @@ namespace DoW4Factions
             Blanks.Clear();
             Combat.Clear();
             SyncMoves.Clear();
+            Entities.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
         }
@@ -1216,7 +1239,7 @@ namespace DoW4Factions
         /// of the state's names in the file the idle clips are tried, so only a model without any usable clip
         /// stays in the bind pose.
         /// </summary>
-        static Clip Pick(Instance inst, Anim a)
+        internal static Clip Pick(Instance inst, Anim a)
         {
             var names = ClipsFor(inst.Spec, a);
             for (int round = 0; round < 2; round++)
@@ -1294,12 +1317,18 @@ namespace DoW4Factions
                 inst.T = 0f;
             }
 
-            // between two such moves the game cuts, their poses meet
+            // between two such moves the game cuts, their poses meet; clips of the model's own do not
+            if (sync != null && play.Own && inst.Sync != null && !ReferenceEquals(sync, inst.Sync))
+            {
+                Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
+                inst.BlendT = 0f;
+            }
+
             inst.Sync = sync;
             if (sync != null)
             {
                 inst.Clip = sync.Clip;
-                inst.T = play.T;
+                inst.T = play.ShowT;
             }
 
             var clip = inst.Clip;

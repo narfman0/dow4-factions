@@ -43,7 +43,7 @@ namespace DoW4Factions
             DonorEffects.On = Config.Bind("General", "HideDonorEffects", true, "Take the donor's status-effect visuals that are drawn from its hidden mesh (Waaagh! fire and the like) off units that have a pack model.").Value;
             Combat.On = Config.Bind("General", "AttackAnimations", true, "Commanders, vehicles and buildings with a pack model play their attack clips and turn their guns to the target (read from the simulation; they have no animation state of their own). false = they stand in their idle clip while they fight, as before 0.3.0.").Value;
             SyncMoves.On = Config.Bind("General", "SyncMoves", true, "Paired melee moves and sync kills are shown on pack models: the donor's move is turned onto the model's own skeleton. false = they run or stand while the game plays the move.").Value;
-            foreach (var k in Split(Config.Bind("Test", "SyncMovesPacks", "eld,dke,csm,sob,inq,dae", "Test: packs that show paired melee moves (docs/sync-kills.md).").Value)) SyncMoves.PackIds.Add(k);
+            foreach (var k in Split(Config.Bind("Test", "SyncMovesPacks", "all", "Test: packs that show paired melee moves, all or a list of pack ids (docs/sync-kills.md).").Value)) SyncMoves.PackIds.Add(k);
             SyncFilm.Max = Config.Bind("Test", "SyncFilm", 0, "Test: films of killing and dying moves of pack units (debug/film_*.jpg), this many.").Value;
             SyncFilm.DeathsOnly = Config.Bind("Test", "SyncFilmDeaths", false, "Test: SyncFilm films only units that die in such a move.").Value;
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
@@ -236,7 +236,9 @@ namespace DoW4Factions
 
             if (SyncMoves.On)
             {
-                Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), postfix: nameof(SyncMoves.Frame));
+                Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), prefix: nameof(SyncMoves.SyncBegin), postfix: nameof(SyncMoves.Frame));
+                Hook(h, typeof(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet), "SpawnCorpse", typeof(SyncMoves), prefix: nameof(SyncMoves.ReactionBegin), postfix: nameof(SyncMoves.ReactionEnd));
+                Hook(h, typeof(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet), "SetupAnimatedCorpseSpectacle", typeof(SyncMoves), prefix: nameof(SyncMoves.ReactionBegin), postfix: nameof(SyncMoves.ReactionEnd));
                 Hook(h, typeof(Assets.Code.Destruction.CorpsesManager), "TrySpawn", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseSpawn));
                 Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnFragments", typeof(SyncMoves), prefix: nameof(SyncMoves.Fragments));
                 Hook(h, typeof(KingArt.Destruction.Public.DestructiblePartsVisibilityHandler), "SpawnCorpseFragment", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseLimb));
