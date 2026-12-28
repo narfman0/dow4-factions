@@ -3,24 +3,31 @@
 Read from game Patch 2 (build 27447005) on 2026-12-27: the class dump, the method disassembly and the shipped data.
 A probe plugin (`spikes/synckill`) then checked the points marked "seen in the game"; the rest is read from code and data.
 
-## State (2026-12-27, evening, branch `synckill`, not merged)
+## State (2026-12-27)
 
-`plugin/SyncMoves.cs` does step 1 of "Integration" below: donor moves on our skeletons, live, and the death carried over to
-the game's corpse clip. `Test/SyncMovesPacks` lists the packs that have it.
+On for all eight packs, commanders and walkers included (`[General] SyncMoves`, on; `[Test] SyncMovesPacks` limits it to some
+packs for comparison). Two files share the work:
 
-| Pack | On | Staged fights seen |
+| What the model is | What it shows | Where |
 |---|---|---|
-| eld, dke | yes | kills and deaths on film |
-| csm, sob | yes | kills and deaths on film |
-| inq | yes | kills and deaths on film, before the loose-parts fix (Purifier skirt); not rerun |
-| dae | yes | Bloodletter deaths on film after the loose-parts fix |
-| tau | no | Sicarian bone names added for the Kroot, checked offline only |
-| tyr | no | nothing yet; Genestealer, Hormagaunt, Broodlord lack 1 to 3 Biped bones, Termagant, Warrior and the local stand-ins have other skeletons |
+| a humanoid that stands on its feet | the donor's own paired moves, turned onto its skeleton; the death goes on in the game's corpse clip | `plugin/SyncMoves.cs` |
+| anything else (beasts, walkers, riders, floaters) | a `melee` clip of its own for each strike | `plugin/CodiMoves.cs` |
+| the same, knocked down | its own `die` clip: falls with the donor, lies while it lies, gets up with it | `plugin/SyncMoves.cs` (`Own`) |
 
-- Not run in the game yet: `Baked.Lying` (a unit killed on the ground, in whatever move, stays down) and the Sicarian names.
-  Runs `sync21-tau` and `sync21-dae` are meant to check them.
-- Open: a big melee's frame rate (only the cost per baked frame is known, about 0.1 ms), Tau and Tyranids, faction finishers.
-- Films: `Test/SyncFilm=<n>`, `Test/SyncFilmDeaths`; they land in the run's `factions/film_*.jpg`.
+A commander on a donor that rides (the Chaplain) counts as "anything else": seated moves would be wrong on a walking model.
+
+- **Skeletons.** `Skeleton.Families` names them, `ShJnt` reads the Battlesector and Space Marine 2 stand-ins by pattern, `Stands`
+  refuses riders and spider legs. After a new model or family run `tools/sync_check.py`: it turns a fall and a kill onto every
+  humanoid model offline and measures how far the skin is stretched. 150 models, 4 slightly over the limit (hoses, cloth).
+- **Bind pose.** Some stand-ins are skinned part by part in different places; their first idle frame serves as reference instead.
+- **On the ground** a hunched back is laid down in one piece, spare arms lie as in the model's `die` clip, tails trail along the body.
+- **What the game leaves of the donor** (corpse, limbs, armour, weapons) is stopped by the entity whose puppet drops it, not by
+  distance. Stock units keep their gore.
+- **Cost**, 24 squads in one melee (runs `pace-on`, `pace-off`): at most 0.55 ms a frame of 27 ms, no loss that stands out from
+  the difference between two runs. The status line `pace:` (Census) has the figures of every run.
+- Films: `Test/SyncFilm=<n>`, `Test/SyncFilmDeaths`; they land in the run's `factions/film_*.jpg`. Flat red and cyan patches in them
+  are the game's outline of hidden units; only the film camera shows them.
+- Open: finishers of a faction's own (3 below).
 
 ## The short version
 
@@ -117,6 +124,8 @@ Seen in the game (2026-12-27, runs `sync1-dke` and `sync1-eld`, about three minu
 
 ## Integration
 
+Steps 1 and 2 are done, 3 and 4 are not.
+
 ### 1. Play the donor's choreography on our models (the main step)
 
 `spikes/synckill/retarget.py` does it offline. The model's bind pose is turned limb by limb to point like the donor's, then each
@@ -138,10 +147,10 @@ donor model is enough. Never do it to the live donor. Nothing of the game has to
 Death: when the game swaps in its corpse, keep our model, play the victim clip to its end, then leave it lying. No
 second `die` clip.
 
-### 2. Models without a Biped (Tyranids, daemon beasts, walkers)
+### 2. Models without a humanoid skeleton (some Tyranids, daemon beasts, walkers)
 
-Follow the travel, face the partner, and fit an own clip to the action by role: `Killing` a strike, `Dying` a fall, `KD*` lying,
-else melee; stretched to the action's `Duration`. Coarser, but in the right place at the right time.
+They follow the travel and fit an own clip to the action: a strike, a fall, lying, getting up; stretched to the action's
+`Duration`. Coarser, but in the right place at the right time.
 
 ### 3. Faction finishers
 
