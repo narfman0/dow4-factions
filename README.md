@@ -13,7 +13,8 @@ without them (a pack built from this repository alone) it looks and sounds like 
 
 Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mechanicus rules, saving and loading a
 match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
-one zip with all eight packs under this repository's Releases, or one zip per faction under each faction's own.
+one zip per faction under the Releases of its own repository (links below), with this plugin inside; they go over each other, so
+take as many as you like. This repository's Releases hold the plugin alone, to update it without the art.
 
 Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
 

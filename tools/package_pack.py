@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""The release zips: dist/DoW4<Name>-<version>.zip per faction and dist/DoW4Factions-<version>.zip with all of them.
+"""The release zips: dist/DoW4<Name>-<version>.zip per faction and dist/DoW4Factions-<version>.zip, the plugin alone.
 
     package_pack.py [--tables] [--all] [--out DIR] [--dll FILE] [pack repo ...]
 
-Default repos: every sibling pack; the zip with all of them is made then, or with --all for the repos named. A zip unpacks into the game folder (next
+Default repos: every sibling pack; the plugin alone (to update it without the art) is packed then too. A faction's zip unpacks into the game folder (next
 to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin and its packs, with their models, unit
 pictures, voices and HUD pictures (owner's decision, 2026-12-27; where they come from: CREDITS.md). Several can be
 unpacked over each other: the plugin in them is the same file and each pack has its own folder.
 
 Never packed: stand-ins made from other games by better_models.py (the "override" folders).
+--all also makes DoW4Factions-<version>-all.zip with every pack: one file to test them together, not for a release (GitHub
+takes less than 2 GiB a file).
 --tables leaves the art out: dist/tables/, to test what the plugin does without models.
 
 Nothing is rebuilt: the DLL is the one in build/ (or --dll), so what was tested is what is packed.
@@ -88,8 +90,10 @@ def main():
         name, files = pack_files(os.path.realpath(repo), a.tables)
         write(os.path.join(dist, f"{name}-{version}.zip"), dict(shared, **files))
         every.update(files)
-    if a.all or not a.repos:
-        write(os.path.join(dist, f"DoW4Factions-{version}.zip"), every)
+    if a.all:
+        write(os.path.join(dist, f"DoW4Factions-{version}-all.zip"), every)
+    if not a.repos:
+        write(os.path.join(dist, f"DoW4Factions-{version}.zip"), dict(shared, **{TOP + "README.md": os.path.join(ROOT, "README.md")}))
     print("DLL sha256", hashlib.sha256(open(a.dll, "rb").read()).hexdigest()[:16])
 
 
