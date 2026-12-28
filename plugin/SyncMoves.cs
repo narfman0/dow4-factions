@@ -67,7 +67,7 @@ namespace DoW4Factions
         static long _bakeTicks;
 
         internal static string Status() =>
-            $"sync moves {Shown} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+            $"sync moves {Shown} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
 
         static float Travel()
         {
@@ -234,7 +234,7 @@ namespace DoW4Factions
         // ---------- what the game leaves of the donor ----------
         static readonly List<(SyncPlay play, float until)> Fallen = new List<(SyncPlay, float)>();
         static readonly HashSet<IntPtr> DebrisHidden = new HashSet<IntPtr>();
-        internal static int CorpsesStopped, FragmentsStopped;
+        internal static int CorpsesStopped, FragmentsStopped, LimbsStopped;
 
         /// <summary>Did one of our models fall here in a paired move, just now or in the last seconds?</summary>
         static bool OurDeath(UnityEngine.Vector3 at, float radius)
@@ -289,6 +289,35 @@ namespace DoW4Factions
                 if (_errors++ < 10) Plugin.Note("sync fragments: " + e.Message);
                 return true;
             }
+        }
+
+        /// <summary>DestructiblePartsVisibilityHandler.SpawnCorpseFragment prefix: the limbs a corpse loses while its clip plays, a
+        /// frame or more after the switch. The handler sits on the corpse, so ours is known by the object, not by the place.</summary>
+        public static bool CorpseLimb(KingArt.Destruction.Public.DestructiblePartsVisibilityHandler __instance)
+        {
+            try
+            {
+                var t = __instance.transform;
+                foreach (var (play, _) in Fallen)
+                    if (play.Corpse != null && play.Fresh && t.IsChildOf(play.Corpse.transform))
+                    {
+                        LimbsStopped++;
+                        return false;
+                    }
+
+                foreach (var play in Plays.Values)
+                    if (play.Switched && play.Corpse != null && play.Fresh && t.IsChildOf(play.Corpse.transform))
+                    {
+                        LimbsStopped++;
+                        return false;
+                    }
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10) Plugin.Note("sync limb: " + e.Message);
+            }
+
+            return true;
         }
 
         /// <summary>VisualPuppetCorpseHelper.SpawnDebris postfix (armour pieces, pooled): unseen from our models, seen again for the next user.</summary>

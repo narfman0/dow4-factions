@@ -229,6 +229,7 @@ namespace DoW4Factions
                 Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), postfix: nameof(SyncMoves.Frame));
                 Hook(h, typeof(Assets.Code.Destruction.CorpsesManager), "TrySpawn", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseSpawn));
                 Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnFragments", typeof(SyncMoves), prefix: nameof(SyncMoves.Fragments));
+                Hook(h, typeof(KingArt.Destruction.Public.DestructiblePartsVisibilityHandler), "SpawnCorpseFragment", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseLimb));
                 Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnDebris", typeof(SyncMoves), postfix: nameof(SyncMoves.Debris));
             }
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
