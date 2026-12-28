@@ -8,10 +8,12 @@ For packs that share a race's buildings (the Chaos legions take those of dow4-ch
 a link to the .blend, which tools/pack_paint.py needs) and lists the model in <to>/out/remake/accepted.txt.
 
 The colour is moved the way the plugin moves it in the game (plugin/Paint.cs): with F the colour picture and the
-shares picture of <from>/out/paint/<model>.jpg, as sRGB 0..1,
+shares picture packed in <from>/out/models/<model>.paint (out/paint/<model>.jpg is only a preview strip), as sRGB 0..1,
     F + red * (primary - primary0) + green * (secondary - secondary0) + blue * (trim - trim0)
-where 0 is the first scheme of <from>/pack/schemes.json and the others are the first scheme of <to>.
+where 0 is the first scheme of <from>/pack/schemes.json and the others are the first scheme of <to>; the light end is
+pulled in as in tools/pack_paint.py (knee).
 """
+import gzip
 import io
 import json
 import os
@@ -22,6 +24,9 @@ import sys
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pack_paint import knee  # noqa: E402
 
 
 def jsonc(path):
@@ -43,6 +48,14 @@ def write_glb(path, doc, blob):
         f.write(struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
 
+def shares_of(path):
+    """The shares picture of a .paint file: gzip of "PNT2", length, DDS with the bottom row first."""
+    b = gzip.open(path).read()
+    if b[:4] != b"PNT2":
+        raise ValueError("not a paint file of this version")
+    return Image.open(io.BytesIO(b[8:])).convert("RGB").transpose(Image.FLIP_TOP_BOTTOM)
+
+
 def recolour(doc, blob, shares, delta):
     """The GLB with every base colour picture moved; other pictures and the mesh stay byte for byte."""
     images = set()
@@ -60,7 +73,7 @@ def recolour(doc, blob, shares, delta):
         alpha = im.getchannel("A") if "A" in im.getbands() else None
         f = np.asarray(im.convert("RGB"), np.float32) / 255
         s = np.asarray(shares.convert("RGB").resize(im.size, Image.BILINEAR), np.float32) / 255
-        out = Image.fromarray((np.clip(f + s @ delta, 0, 1) * 255 + .5).astype(np.uint8))
+        out = Image.fromarray((np.clip(knee(f + s @ delta, f), 0, 1) * 255 + .5).astype(np.uint8))
         if alpha is not None:
             out.putalpha(alpha)
         buf = io.BytesIO()
@@ -91,7 +104,7 @@ def main():
     for n in names:
         sd, dd = (os.path.join(r, "out", "remake", n) for r in (src, dst))
         try:
-            shares = Image.open(os.path.join(src, "out", "paint", n + ".jpg"))
+            shares = shares_of(os.path.join(src, "out", "models", n + ".paint"))
             doc, blob = recolour(*read_glb(os.path.join(sd, n + ".glb")), shares, delta)
             os.makedirs(dd, exist_ok=True)
             write_glb(os.path.join(dd, n + ".glb"), doc, blob)
