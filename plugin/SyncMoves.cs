@@ -239,7 +239,7 @@ namespace DoW4Factions
         static int _fragmentNotes;
         internal static int CorpsesStopped, FragmentsStopped, LimbsStopped;
 
-        /// <summary>Did one of our models fall here in a paired move, just now or in the last seconds?</summary>
+        /// <summary>Did one of our models fall here: in a paired move, just now or in the last seconds, or in any other way?</summary>
         static bool OurDeath(UnityEngine.Vector3 at, float radius)
         {
             bool Near(SyncPlay p)
@@ -256,7 +256,8 @@ namespace DoW4Factions
 
             foreach (var p in Plays.Values)
                 if (p.Die == CanDieType.Dying && p.Fresh && Near(p)) return true;
-            return false;
+            // any other death: the game drops the pieces exactly where the unit stands (a stock unit is never that close)
+            return Overlay.NearestAt(at) < 0.3f;
         }
 
         /// <summary>CorpsesManager.TrySpawn prefix: the donor's final corpse (entities, not GameObjects) is not laid on our model.
