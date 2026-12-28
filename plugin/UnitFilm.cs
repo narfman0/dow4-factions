@@ -136,6 +136,16 @@ namespace DoW4Factions
             return null;
         }
 
+        /// <summary>A unit that is one vehicle (the primarch) is not listed under its unit id: found by the model drawn for it.</summary>
+        static List<int> Drawn(string model)
+        {
+            var r = new List<int>();
+            if (model.Length == 0) return r;
+            foreach (var i in Overlay.All)
+                if (i.Slot == SpawnTest.Slot && i.Holder != null && i.Spec.Name == model && KingArt.BattleLib.Battle.UnitSystem.TryGetUnit(i.Entity, out int unit) && !r.Contains(unit)) r.Add(unit);
+            return r;
+        }
+
         static List<int> FoesAlive()
         {
             var r = new List<int>();
@@ -193,6 +203,7 @@ namespace DoW4Factions
         {
             var ids = SpawnTest.OfSlot(sc.Unit, SpawnTest.Slot);
             if (sc.Kind == "upgrade" && ids.Count == 0) ids = SpawnTest.OfSlot(SpawnTest.BuyTarget, SpawnTest.Slot);
+            if (ids.Count == 0) ids = Drawn(sc.Model);
             if (ids.Count == 0)
             {
                 Plugin.Note($"unit film: {sc.Kind} {sc.Unit}: no such unit, left out");
