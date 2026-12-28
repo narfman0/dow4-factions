@@ -36,8 +36,7 @@ is, shows it, and says how to install plugin + pack.
 
 The art build is not run by the coordinator or by any worker. Workers prepare the tables it reads and review what
 it produced (render sheets, logs, game screenshots), then hand the owner the exact rebuild command for what
-changed (`tools/pack_convert.sh <repo> <model> ...`). Built art never enters a repository; `tools/package.sh`
-refuses it.
+changed (`tools/pack_convert.sh <repo> <model> ...`). Built art never enters a repository.
 
 Workers do not touch `9900x`, do not edit `dow4-factions/plugin/` unless they are the engine worker, do not touch
 another faction's repository, and commit with explicit paths. What a faction needs from the plugin goes into
