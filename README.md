@@ -310,8 +310,10 @@ panel of the selected unit, where the game would film the donor's own portrait; 
 
 ### Close combat
 
-The game's Combat Director decides who strikes when. `[Models] MeleeStrikes` (on) plays one of the model's `melee` clips for
-each strike, stretched to the time the game gives it.
+The game's Combat Director decides who strikes when, and pairs fighters for kills, knockdowns and clashes. `[General] SyncMoves`
+(on) shows these paired moves on every pack model with a humanoid skeleton. For the others `[Models] MeleeStrikes` (on) plays one
+of the model's `melee` clips for each strike, stretched to the time the game gives it. After adding a model run
+`tools/sync_check.py`; how it all works is in [docs/sync-kills.md](docs/sync-kills.md).
 
 If you own Warhammer 40,000: Battlesector, the Tyranid, Tau, Sisters, Daemon and Chaos repositories each have a
 `better_models.py` that does this for every model with a match in that game (11, 16, 17, 6 and 1; the list is

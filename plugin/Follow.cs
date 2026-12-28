@@ -32,7 +32,7 @@ namespace DoW4Factions
 
         public static void Tick(float dt)
         {
-            if (!On || Lobby.CurrentGame == null) return;
+            if (!On || Lobby.CurrentGame == null || SyncFilm.Busy) return;
             _t += dt;
             if (_fixAt > 0f && _t >= _fixAt)
             {

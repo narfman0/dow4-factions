@@ -17,6 +17,7 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | Commanders, vehicles and buildings play attack clips; guns turn to their target | `plugin/Combat.cs`, mapping `"aim"`, `tools/aim_check.py` | one staged fight per faction (2026-12-26), no plugin fault; every gun that reported had 0 degrees error or its target outside its arc (the Hammerhead turret, 28 degrees off at first, followed its small guns; now the main gun leads); the Eldar run and the Daemons and Tyranids have no angle on record |
 | Old pictures upscaled before the surface maps, all eight factions | `tools/upscale.py`, `tools/pack_surface.py` | compared with 0.2.0 in the game: no visible gain, about 60 % more texture data. Off since then (`UPSCALE=1` turns it on) |
 | Fast AI match on a second machine | `tools/boxmatch.sh`, dow4-notes `guide/references/test-speed.md` | about 6 minutes a match |
+| Sync kills (paired melee moves) on every pack model, commanders and walkers included; deaths, and what the donor leaves behind | `plugin/SyncMoves.cs`, `plugin/CodiMoves.cs`, `tools/sync_check.py`, [sync-kills.md](sync-kills.md) | 2026-12-27/28, staged fights of all eight packs on film, no plugin fault; Tau, Eldar and Purifiers seen with few or no deaths; at most 0.55 ms a frame in a melee of 24 squads |
 
 Known fault, only with locally built models: the Daemon warp gate (`bld_warpgate`, on `production3`) stood on a flat
 yellow sheet in one run (`bs4-dae`) and not in another (`sf4-dae`). The sheet is not in its model; cause not found.

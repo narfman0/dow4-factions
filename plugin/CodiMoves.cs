@@ -24,6 +24,7 @@ namespace DoW4Factions
     /// weapons' states say that it strikes (the overlay saw a unit that stands or shuffles). This reads the action the director
     /// plays on the donor, so the overlay can show one of the model's own melee clips for as long as that action takes.
     /// Coarser than the donor's own choreography, but it works on every skeleton: beasts, walkers, vehicles with arms.
+    /// It serves where SyncMoves has nothing to show: models that are no humanoids, and with [General] SyncMoves off.
     /// </summary>
     internal static unsafe class CodiMoves
     {
@@ -111,7 +112,7 @@ namespace DoW4Factions
         }
 
         /// <summary>
-        /// oppA starts an exchange, oppB takes it (docs/sync-kills.md of branch synckill). A clash between two that are already
+        /// oppA starts an exchange, oppB takes it (docs/sync-kills.md). A clash between two that are already
         /// locked together is a blow from both sides unless this one goes down in it.
         /// </summary>
         static bool IsStrike(ActionType type, string name, CanDieType die)

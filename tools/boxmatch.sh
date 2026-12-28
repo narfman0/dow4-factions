@@ -23,6 +23,7 @@
 #      ALLIES / ENEMIES  AI levels as in matchrun.sh         FOLLOW=0  no Follow camera
 #      DOW4_BOX the sandbox (default ~/dow4-test/box1)       DOW4_MODS  the dow4-mods checkout with tools/boxrun.sh
 #      PICTURE  "1920x1080 medium": size and quality of this run's picture (default 1280x720 low)
+#      OVERRIDE=1  also the packs' local stand-in models (out/override)
 #      DRY=1    print what would run, run nothing
 # One sandbox = one run at a time: the script waits while another boxrun/boxmatch is going.
 # NEVER leave a normal (online) Steam running on this machine while tests run on the player's machine: that Steam
@@ -30,7 +31,7 @@
 # the isolated Steam itself when no Steam runs, and refuses when a Steam with a network runs.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-[ $# -ge 2 ] || { sed -n '2,28p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,29p' "$0"; exit 2; }
 ID=$1; OUT=$2; shift 2
 case "$ID" in *[!a-z0-9]*|'') echo "pack id must be lower-case letters and digits, got '$ID'" >&2; exit 2 ;; esac
 PY=/usr/bin/python3; [ -x "$PY" ] || PY=python3
@@ -109,6 +110,10 @@ for repo in $PACKS; do
   for k in models cards audio; do
     if [ -d "$repo/out/$k" ]; then rsync -aL --delete "$repo/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
   done
+  # OVERRIDE=1: the local stand-in models too (tools/pack_override.py), as in testrun.sh
+  if [ "${OVERRIDE:-0}" = 1 ]; then for k in models cards; do
+    if [ -d "$repo/out/override/$k" ]; then mkdir -p "$P/packs/$id/$k/override"; rsync -aL "$repo/out/override/$k/" "$P/packs/$id/$k/override/"; fi
+  done; fi
   echo "pack $id from $repo"
 done
 for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *) rm -rf "$d" ;; esac; done
@@ -121,6 +126,13 @@ for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *
   for kv in "${ARGS[@]}"; do case "$kv" in Colours.*) k=${kv%%=*}; echo "${k#Colours.} = ${kv#*=}" ;; esac; done
 } > "$B/config/narfman0.dow4.factions.cfg"
 
+# SPIKE=<dir with a built probe plugin>: installed for this run only, with SPIKE_FLAGS (key=value ...); its log is fetched
+if [ -n "${SPIKE:-}" ]; then
+  trap 'kill $BOX_MARK 2>/dev/null; rm -rf "$B/plugins/DoW4SyncSpike" "$B/syncspike"' EXIT
+  mkdir -p "$B/plugins/DoW4SyncSpike" "$B/syncspike"; cp "$SPIKE/DoW4SyncSpike.dll" "$B/plugins/DoW4SyncSpike/"
+  printf '%s\n' ${SPIKE_FLAGS:-on=1} > "$B/syncspike/flags.txt"
+fi
+
 mkdir -p "$(dirname "$OUT")"; RUNLOG="${OUT%/}.boxmatch.log"
 if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$BOX/picture"; fi
 rm -rf "$HOME/dow4-test/runs/$NAME"   # else the shots of an earlier run of this name stay among the new ones
@@ -129,6 +141,7 @@ set +e
 set -e
 rm -rf "$OUT"; mkdir -p "$OUT/factions"
 rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; rsync -a "$P/debug/" "$OUT/factions/"; cp "$RUNLOG" "$OUT/matchrun.log"
+[ -z "${SPIKE:-}" ] || cp "$B/syncspike/spike.log" "$OUT/" || true
 printf '%s\n' "$REQ" > "$OUT/request.taken.json"
 echo "run exit $rc: $(grep -E '^(launch|quit) ' "$RUNLOG" | tr '\n' ' ') (log $OUT/matchrun.log)"
 if [ ! -s "$OUT/autoplay.log" ]; then
