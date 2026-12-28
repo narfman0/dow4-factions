@@ -218,8 +218,8 @@ namespace DoW4Factions
             if (!Plays.TryGetValue(inst.Ptr, out var play) || !ReferenceEquals(play.Inst, inst)) return null;
             Plays.Remove(inst.Ptr);
             bool dead = play.Switched || !entityAlive;
-            // killed while it lay knocked down: it stays down (a "die" clip starts standing)
-            bool down = play.Action.EndsWith("_KDb_idle", StringComparison.Ordinal) || play.Action.EndsWith("_KDc_idle", StringComparison.Ordinal);
+            // killed while it lay on the ground, in whatever move: it stays down (a "die" clip starts standing)
+            bool down = dead && play.Baked != null && play.Baked.Lying(play.T);
             bool take = dead && play.Baked != null && Time.frameCount - play.Frame <= 15 && (play.Switched || play.Die == CanDieType.Dying || down);
             if (Plugin.CensusOn && (dead || play.Switched) && _deathNotes++ < 60)
                 Plugin.Note($"sync death {inst.Spec.Name} e{inst.Entity}: {(take ? "taken" : "not taken")}, {play.Action} ({play.Die}) at {play.T:0.00} of {(play.Baked == null ? 0f : play.Baked.Clip.Length):0.00}s, last seen {Time.frameCount - play.Frame} frames ago, corpse {(play.Corpse == null ? "none" : play.Corpse.name)}");
@@ -529,6 +529,13 @@ namespace DoW4Factions
             public DonorRig Rig;
             public Turn Map;
             public bool[] Done;
+
+            /// <summary>Are the hips below half their standing height at this time?</summary>
+            public bool Lying(float t)
+            {
+                Rig.Pose(Source, Math.Clamp(t, 0f, Source.length));
+                return Rig.Hip.Y < Rig.Pos0[Skeleton.Pelvis].Y * 0.5f;
+            }
 
             /// <summary>Makes sure the two frames around a time are there.</summary>
             public void Need(float t)
