@@ -124,6 +124,8 @@ namespace DoW4Factions
                 SpawnTest.BuyTarget = buy[2].Trim();
             }
 
+            UnitFilm.Spec = Config.Bind("Test", "UnitFilm", "", "Test: unit id=model|... Films these units of the spawn slot (they come from SpawnUnits, or from BuyUpgrade) walking and fighting, in real time: debug/uf_*.jpg.").Value.Trim();
+            UnitFilm.Foes = Split(Config.Bind("Test", "UnitFilmFoes", "", "Test: enemy unit ids spawned for every fight of UnitFilm (comma-separated).").Value);
             SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;
             var sp = Config.Bind("Test", "SpawnPos", "0;0", "Test: x;y map position.").Value.Split(';');
@@ -187,6 +189,7 @@ namespace DoW4Factions
             HookRefreshId(h);
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Combat.Install(h);
+            UnitFilm.Install(h);
             Units.Install(h);
             Hive.Install(h);
             Ai.Install(h);

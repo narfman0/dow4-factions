@@ -1745,7 +1745,7 @@ namespace DoW4Factions
         /// Never a copy of the game camera's component: that brought motion blur into the pictures.
         /// Fields are written directly (no property or method of the component is called).
         /// </summary>
-        static void SharpPhotoCamera(GameObject camGo)
+        internal static void SharpPhotoCamera(GameObject camGo)
         {
             try
             {
