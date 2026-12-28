@@ -1502,6 +1502,7 @@ namespace DoW4Factions
             if (sync != null) sync.Need(inst.T);
             long s0 = Stopwatch.GetTimestamp();
             Sample(inst, clip, a == Anim.Die ? Math.Min(inst.T, clip.Length) : inst.T);
+            if (inst.Downed) inst.M.RestOnFloor(inst.Pose, clip, Math.Min(inst.T, clip.Length));
             long s1 = Stopwatch.GetTimestamp();
             Apply(inst, step);
             if (inst.Aim != null && inst.BuildStart < 0f && sync == null) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);

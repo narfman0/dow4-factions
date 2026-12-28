@@ -23,6 +23,7 @@ Reads <repo>/pack/sources.json:
                                                  rule; the path is part of the model's stamp, so changing it
                                                  converts that model again)
           "args": "--allparts 0",                any other converter options, one string split on blanks
+                                                 ("--borrow <sibling model>=<clip,clip>": clips of a model in the same folder)
           "mapping": { "fit": 1.15, "idle": [...] } } } }     hand corrections to the drafted mapping entry
 and the survey made by ua_roster.py / ua_probe.py / ua_survey_report.py (probe/<race>__<source>.json for the file
 path, automap/<race>.json for clip names). Writes

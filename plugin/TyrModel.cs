@@ -16,6 +16,7 @@ namespace DoW4Factions
         public int Frames;
         public bool Loop;
         public float[] Data; // Frames * Joints * 10
+        public float[] Floor; // per frame, the lowest point of the body: TyrModel.FloorOf
         public float Length => Frames <= 1 ? 0f : (Frames - 1) / Fps;
     }
 
@@ -245,6 +246,65 @@ namespace DoW4Factions
         }
 
         /// <summary>Builds the Unity mesh and materials (main thread only).</summary>
+        /// <summary>
+        /// Moves a pose up or down so that a fallen body lies on the floor. Demons that die in the air fall through the floor
+        /// in their source games, or stop above it; a commander has to lie there until he is revived.
+        /// </summary>
+        public void RestOnFloor(float[] pose, Clip c, float t)
+        {
+            if (c.Floor == null) c.Floor = FloorOf(c);
+            int last = c.Floor.Length - 1;
+            if (last < 0) return;
+            float f = Math.Clamp(t * c.Fps, 0f, last);
+            int i = (int)f, k = Math.Min(i + 1, last);
+            float low = c.Floor[i] + (c.Floor[k] - c.Floor[i]) * (f - i);
+            float up = Math.Max(0f, -low);
+            if (c.Floor[last] > 0.05f * Height) up -= c.Floor[last] * (last == 0 ? 1f : f / last); // ends in the air: down with it on the way
+            for (int j = 0; j < JointCount; j++)
+                if (Parents[j] < 0) pose[j * 10 + 1] += up;
+        }
+
+        /// <summary>The lowest point of the body in every frame of a clip (but for 2 % of it: a blade may dip into the ground).</summary>
+        float[] FloorOf(Clip c)
+        {
+            int nj = JointCount, step = Math.Max(1, Pos.Length / 500), n = (Pos.Length + step - 1) / step;
+            var r = new float[c.Frames];
+            var ys = new float[n];
+            var world = new Matrix4x4[nj];
+            var row = new Vector4[nj]; // the row of the skin matrix that gives the height
+            for (int f = 0; f < c.Frames; f++)
+            {
+                for (int j = 0; j < nj; j++)
+                {
+                    int o = (f * nj + j) * 10;
+                    var d = c.Data;
+                    var m = Matrix4x4.TRS(new Vector3(d[o], d[o + 1], d[o + 2]), new Quaternion(d[o + 3], d[o + 4], d[o + 5], d[o + 6]), new Vector3(d[o + 7], d[o + 8], d[o + 9]));
+                    world[j] = Parents[j] < 0 ? m : world[Parents[j]] * m;
+                    var s = world[j] * Bindposes[j];
+                    row[j] = new Vector4(s.m10, s.m11, s.m12, s.m13);
+                }
+
+                for (int v = 0, q = 0; v < Pos.Length; v += step, q++)
+                {
+                    float y = 0f;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float w = BoneW[4 * v + k];
+                        if (w == 0f) continue;
+                        var b = row[BoneIdx[4 * v + k]];
+                        y += w * (b.x * Pos[v].x + b.y * Pos[v].y + b.z * Pos[v].z + b.w);
+                    }
+
+                    ys[q] = y;
+                }
+
+                Array.Sort(ys);
+                r[f] = ys[n / 50];
+            }
+
+            return r;
+        }
+
         public void Build()
         {
             if (Mesh != null) return;

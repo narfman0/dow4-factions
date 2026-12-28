@@ -56,7 +56,7 @@ while IFS=$'\t' read -r name whm tc opts; do
   [ -z "$name" ] && continue
   if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$name"; then continue; fi
   [ -f "$whm" ] || { echo "MISSING source for $name: $whm"; bad=$((bad + 1)); continue; }
-  extra=(); plain=(); jobfile=""; jobrel=""; takejob=0
+  extra=(); plain=(); jobfile=""; jobrel=""; takejob=0; borrow=0
   for o in $opts; do
     if [ $takejob = 1 ]; then
       takejob=0; jobrel=$o
@@ -64,6 +64,12 @@ while IFS=$'\t' read -r name whm tc opts; do
       extra+=(--job "$jobfile")
     elif [ "$o" = "--job" ]; then
       takejob=1
+    elif [ "$o" = "--borrow" ]; then   # --borrow <sibling model>=<clip,clip>: clips of another model in the same folder
+      borrow=1
+    elif [ $borrow = 1 ]; then
+      borrow=0; spec="$(dirname "$whm")/${o%%=*}.whm=${o#*=}"
+      [ -f "${spec%=*}" ] || { echo "MISSING model to borrow from for $name: ${spec%=*}"; bad=$((bad + 1)); }
+      extra+=(--xref "$spec"); plain+=(--xref "$spec")
     elif [ "$o" = "--xref-auto" ]; then
       rel=${whm#*/art/ebps/}; spec=$(python3 "$ROOT/tools/xref_spec.py" "$SURVEY" "art/ebps/$rel" 2>/dev/null || true)
       [ -n "$spec" ] && { extra+=(--xref "$spec"); plain+=(--xref "$spec"); }

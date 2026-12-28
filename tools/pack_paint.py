@@ -168,6 +168,9 @@ def converted(repo, name, jobs, tc, tmp, bres, first):
         if o == "--job":
             p = next(it)
             args += ["--job", p if p.startswith("/") else os.path.join(repo, "pack", p)]
+        elif o == "--borrow":  # see pack_convert.sh
+            sib, clips = next(it).split("=", 1)
+            args += ["--xref", os.path.join(os.path.dirname(whm), sib + ".whm") + "=" + clips]
         elif o == "--xref-auto":
             q = subprocess.run([sys.executable, os.path.join(HERE, "xref_spec.py"), SURVEY, "art/ebps/" + whm.split("/art/ebps/")[1]], capture_output=True, text=True)
             if q.returncode == 0 and q.stdout.strip():
