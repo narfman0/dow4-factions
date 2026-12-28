@@ -119,9 +119,10 @@ def turn(model, spec, d, pose, old=False):
     R = world(J, [j[2] for j in J], False)
     off = [r for r, j in at.items() if np.linalg.norm(I[j][:3, 3] - R[j][:3, 3]) > .02 * H or angle(I[j][:3, :3], R[j][:3, :3]) > 8]
     ref = I
-    if off and idle is not None and not old: ref = world(J, idle[0], False)
+    posed = bool(off) and idle is not None and not old
+    if posed: ref = world(J, idle[0], False)
     P = lambda r: ref[at[r]][:3, 3]; D0 = d.bind; flat = lambda v: v * [1, 0, 1]
-    tn = between(flat(P(10) - P(18)), flat(D0[10][:3, 3] - D0[18][:3, 3])); al = {}
+    tn = np.eye(3) if posed else between(flat(P(10) - P(18)), flat(D0[10][:3, 3] - D0[18][:3, 3])); al = {}
     for r in range(22):
         al[r] = tn
         if r not in at: continue
@@ -151,6 +152,19 @@ def turn(model, spec, d, pose, old=False):
     wit = list(par)
     for j in range(nj):
         if j != pel and j not in above and par[j] in above: wit[j] = pel; loc[j] = np.linalg.inv(ref[pel]) @ ref[j]
+    tail = lambda j: j >= 0 and 'tail' in J[j][0].lower()
+    for j in range(nj):
+        if top is None or not tail(j) or wit[j] < 0 or tail(wit[j]) or j in role: continue
+        rot = {j: loc[j][:3, :3]}; ps = {j: np.zeros(3)}; tip = np.zeros(3)
+        for k in range(j + 1, nj):
+            if tail(k) and wit[k] in rot:
+                rot[k] = rot[wit[k]] @ loc[k][:3, :3]; ps[k] = ps[wit[k]] + rot[wit[k]] @ loc[k][:3, 3]
+                if np.linalg.norm(ps[k]) > np.linalg.norm(tip): tip = ps[k]
+        along = ref[wit[j]][:3, :3].T @ (P(0) - P(top))
+        if np.linalg.norm(tip) < 1e-3: continue
+        lieloc[j] = between(tip, along) @ loc[j][:3, :3]
+        for k in rot:
+            if k != j: lieloc.pop(k, None)
     order = []; seen = set()
     def add(j):
         if j < 0 or j in seen: return

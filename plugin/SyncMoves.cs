@@ -909,6 +909,7 @@ namespace DoW4Factions
             int[] _parents, _role;
             /// <summary>What a joint moves with (its parent, but see Loose) and the order to go through them.</summary>
             int[] _with, _order;
+            string[] _names;
             Quaternion[] _bind, _pre, _bindLocal, _rot;
             /// <summary>The same for a donor that lies on the ground: a hunched back is straight then, a tail lies as in the die clip.</summary>
             Quaternion[] _preLie, _localLie;
@@ -927,7 +928,7 @@ namespace DoW4Factions
                 int nj = m.JointCount;
                 var t = new Turn
                 {
-                    Joints = nj, _parents = m.Parents, _role = role, _rest = m.Rest, _bind = new Quaternion[nj], _pre = new Quaternion[nj], _bindLocal = new Quaternion[nj],
+                    Joints = nj, _names = m.JointNames, _parents = m.Parents, _role = role, _rest = m.Rest, _bind = new Quaternion[nj], _pre = new Quaternion[nj], _bindLocal = new Quaternion[nj],
                     _rot = new Quaternion[nj], _bindPos = new Vector3[nj], _local = new Vector3[nj], _pos = new Vector3[nj],
                 };
                 for (int j = 0; j < nj; j++)
@@ -945,10 +946,11 @@ namespace DoW4Factions
                 Array.Fill(at, -1);
                 for (int j = 0; j < nj; j++)
                     if (role[j] >= 0) at[role[j]] = j;
-                t.Reference(inst, at);
+                bool posed = t.Reference(inst, at);
                 Vector3 P(int r) => Vector3.Transform(t._bindPos[at[r]], yaw);
                 Vector3 Flat(Vector3 v) => new Vector3(v.X, 0f, v.Z);
-                var turn = Between(Flat(P(Skeleton.LThigh) - P(Skeleton.RThigh)), Flat(rig.Pos0[Skeleton.LThigh] - rig.Pos0[Skeleton.RThigh]));
+                // (an idle pose faces the front already, one hip forward)
+                var turn = posed ? Quaternion.Identity : Between(Flat(P(Skeleton.LThigh) - P(Skeleton.RThigh)), Flat(rig.Pos0[Skeleton.LThigh] - rig.Pos0[Skeleton.RThigh]));
                 var align = new Quaternion[Skeleton.Roles];
                 for (int r = 0; r < Skeleton.Roles; r++)
                 {
@@ -992,6 +994,7 @@ namespace DoW4Factions
                 if (hunch < 25f) t._preLie = null; // a straight back needs none of it
                 t.Extra(inst);
                 t.Loose(inst, at);
+                t.Tails(at);
                 float Leg(Func<int, Vector3> q) => (q(Skeleton.LThigh) - q(Skeleton.LCalf)).Length() + (at[Skeleton.LFoot] < 0 ? 0f : (q(Skeleton.LCalf) - q(Skeleton.LFoot)).Length());
                 float ratio = s * Leg(P) / Leg(r => rig.Pos0[r]);
                 t._hip = ratio / s;
@@ -1005,10 +1008,10 @@ namespace DoW4Factions
             /// by part in different places (their joints exist twice, "..__bind24"): the first idle frame serves for those.
             /// (tools/sync_check.py measures all models for tears.)
             /// </summary>
-            void Reference(Instance inst, int[] at)
+            bool Reference(Instance inst, int[] at)
             {
                 var m = inst.M;
-                if (inst.Spec.Idle.Length == 0 || !m.Clips.TryGetValue(inst.Spec.Idle[0], out var idle)) return;
+                if (inst.Spec.Idle.Length == 0 || !m.Clips.TryGetValue(inst.Spec.Idle[0], out var idle)) return false;
                 var rest = new Clip { Fps = 30f, Frames = 1, Data = m.Rest };
                 int off = 0;
                 foreach (int j in at)
@@ -1018,9 +1021,10 @@ namespace DoW4Factions
                     if ((p - _bindPos[j]).Length() > 0.02f * m.Height || Math.Abs(Quaternion.Dot(q, _bind[j])) < 0.9976f) off++; // 8 degrees
                 }
 
-                if (off == 0) return;
+                if (off == 0) return false;
                 for (int j = 0; j < Joints; j++) (_bind[j], _bindPos[j]) = At(idle, j);
                 Plugin.Note($"sync moves: {inst.Spec.Name}: {off} joints stand elsewhere than their bind pose says, turned from the idle pose instead");
+                return true;
             }
 
             /// <summary>What no donor bone moves (fingers, a second pair of arms, a tail) is held as in the idle clip, not as in the bind pose.</summary>
@@ -1103,6 +1107,39 @@ namespace DoW4Factions
                 for (int j = 0; j < nj; j++) Add(j);
                 _order = order.ToArray();
                 if (said.Count > 0) Plugin.Note($"sync moves: {inst.Spec.Name}: loose parts {string.Join(", ", said)}");
+            }
+
+            /// <summary>On the ground a tail trails along the body, away from the head: as held in the idle clip it would stand up from a body on its belly.</summary>
+            void Tails(int[] at)
+            {
+                int top = -1;
+                foreach (int r in new[] { Skeleton.Neck, 3, Skeleton.Head, 2, 1 })
+                    if (top < 0) top = at[r];
+                if (top < 0) return;
+                var m = _names;
+                bool Tail(int j) => j >= 0 && m[j].IndexOf("tail", StringComparison.OrdinalIgnoreCase) >= 0;
+                for (int j = 0; j < Joints; j++)
+                {
+                    if (!Tail(j) || Tail(_with[j]) || _with[j] < 0 || _role[j] >= 0) continue;
+                    // its tip, in the space of what it hangs on
+                    var rot = new Dictionary<int, Quaternion> { [j] = _bindLocal[j] };
+                    var pos = new Dictionary<int, Vector3> { [j] = Vector3.Zero };
+                    var tip = Vector3.Zero;
+                    for (int k = j + 1; k < Joints; k++)
+                    {
+                        if (!Tail(k) || !rot.TryGetValue(_with[k], out var pr)) continue;
+                        rot[k] = pr * _bindLocal[k];
+                        pos[k] = pos[_with[k]] + Vector3.Transform(_local[k], pr);
+                        if (pos[k].Length() > tip.Length()) tip = pos[k];
+                    }
+
+                    var along = Vector3.Transform(_bindPos[at[Skeleton.Pelvis]] - _bindPos[top], Quaternion.Conjugate(_bind[_with[j]]));
+                    if (tip.Length() < 1e-3f || along.Length() < 1e-3f) continue;
+                    (_localLie ??= (Quaternion[])_bindLocal.Clone())[j] = Quaternion.Normalize(Between(tip, along) * _bindLocal[j]);
+                    _lies[j] = true;
+                    foreach (int k in rot.Keys)
+                        if (k != j) _lies[k] = false;
+                }
             }
 
             static readonly string[] Held = { "staff", "glaive", "sword", "weapon", "axe", "blade", "spear", "mace", "hammer", "gun" };
