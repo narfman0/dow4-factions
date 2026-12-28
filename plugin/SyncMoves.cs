@@ -1244,8 +1244,10 @@ namespace DoW4Factions
             float h = sorted[(int)((sorted.Length - 1) * 0.98f)] - Math.Min(0f, sorted[0]);
             bool feet = at[LFoot] >= 0;
             float low = Math.Min(ys[at[feet ? LFoot : LCalf]], ys[at[feet ? RFoot : LCalf + 8]]);
-            bool ok = h > 0.01f && ys[at[LThigh]] - ys[at[LCalf]] > 0.04f * h && low < (feet ? 0.3f : 0.45f) * h && ys[at[Pelvis]] - low > 0.1f * h;
-            if (!ok) Plugin.Note($"sync moves: {m.Name}: a humanoid that does not stand on its feet (lowest foot {low / h:0.00}, knee {(ys[at[LThigh]] - ys[at[LCalf]]) / h:0.00} below the hip, of its height): it plays its own clips");
+            // a second set of hips: the mount it sits on
+            bool mount = Array.Exists(m.JointNames, n => n.StartsWith("bip02 pelvis", StringComparison.OrdinalIgnoreCase));
+            bool ok = !mount && h > 0.01f && ys[at[LThigh]] - ys[at[LCalf]] > 0.04f * h && low < (feet ? 0.3f : 0.45f) * h && ys[at[Pelvis]] - low > 0.1f * h;
+            if (!ok) Plugin.Note($"sync moves: {m.Name}: a humanoid that does not stand on its feet (lowest foot {low / h:0.00}, knee {(ys[at[LThigh]] - ys[at[LCalf]]) / h:0.00} below the hip, of its height{(mount ? ", a mount" : "")}): it plays its own clips");
             return ok;
         }
 
