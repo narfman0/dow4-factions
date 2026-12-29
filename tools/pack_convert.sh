@@ -142,6 +142,8 @@ while IFS=$'\t' read -r name whm tc opts; do
 done < "$REPO/pack/art.tsv"
 if [ "${DRY:-0}" = 1 ]; then echo "dry run: $ok jobs ready ($fresh of them up to date), $bad with missing inputs"; exit 0; fi
 echo "converted $ok ($warned with converter warnings), up to date $fresh, failed $bad"
+# bare steel turned into gold for the models that ask for it (sources.json "gild", tools/gild.py)
+if grep -q '"gild"' "$REPO/pack/sources.json"; then "$PY" "$ROOT/tools/gild.py" "$REPO" "$@"; fi
 # normal, metal, occlusion and glow maps for what was converted (tools/pack_surface.py; SURFACE=0 leaves the colour only)
 if [ "${SURFACE:-1}" = 1 ]; then "$PY" "$ROOT/tools/pack_surface.py" "$REPO" "$@"; fi
 "$PY" "$ROOT/tools/pack_models.py" "$REPO" "$@"; rc=$?
