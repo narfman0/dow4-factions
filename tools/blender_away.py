@@ -71,7 +71,7 @@ def game():
         except OSError:
             continue
         a = [x.decode("utf-8", "replace") for x in args if x]
-        if not a or test and ("AppId=2272360" in a or os.path.basename(a[0]) in ("gamescope", "gamescope-wl", "gamescopereaper") or a[0].endswith("DoW4Test.exe")):
+        if not a or test and ("AppId=2272360" in a or os.path.basename(a[0]) in ("gamescope", "gamescope-wl", "gamescopereaper") or a[0].endswith(("DoW4Test.exe", "UnityCrashHandler64.exe"))):
             continue
         # Steam starts every game, native or Proton, through "reaper SteamLaunch AppId=<n>"
         if "SteamLaunch" in a:
