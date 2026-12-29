@@ -36,7 +36,7 @@ namespace DoW4Factions
         /// <summary>The id a slot uses for an id asked in anybody's terms (donor id, or any pack's twin).</summary>
         internal static string Translate(int slot, string id)
         {
-            if (id == null || !Ready) return id;
+            if (id == null || !Ready || Arena.On) return id; // the arena spawns every pack's units for stock slots
             bool ours = Packs.ToDonor.TryGetValue(id, out var donor);
             if (!ours) donor = id;
             var p = Packs.ForSlot(slot);
@@ -392,7 +392,8 @@ namespace DoW4Factions
                     shared += Shared(src.UnitySystemData, u.UnitySystemData);
                     DropCampaign(pack, u);
                     var spec = pack.SpecForDonor(it.Donor);
-                    var card = spec?.Card ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
+                    // a commander's card is the one pack.json names (the lobby shows it too): by its donor's name alone Abaddon got the daemon prince's
+                    var card = spec?.Card ?? pack.Heroes.Find(h => h.Donor == it.Donor)?.Card ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
                     if (!Cards.Has(pack, card)) card = null;
                     foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
                     {

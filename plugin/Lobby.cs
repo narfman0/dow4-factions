@@ -98,10 +98,13 @@ namespace DoW4Factions
             {
                 var slots = __4?.Slots;
                 if (slots == null) return;
+                if (Arena.On)
+                    foreach (var p in Packs.All) Hive.Prepare(p);
                 foreach (var s in slots)
                 {
                     if (s == null) continue;
                     int id = (int)s.BattleSlotId;
+                    if (Arena.On) NoAIFor(__4, s, id);
                     var pack = Packs.ForFaction(s.ChosenFaction);
                     if (pack == null)
                     {

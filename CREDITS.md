@@ -11,18 +11,25 @@ All rights stay with its authors:
   of all eight factions and many of their voices, with the work of the mods it carries.
 - **The four Chaos legions** (World Eaters, Death Guard, Thousand Sons, Emperor's Children) and Abaddon in the Chaos
   pack: models, animations and voices from the same Ultimate Apocalypse, Chaos Daemons mod and Dawn of War files as the Chaos and Daemon
-  packs. Angron is Ultimate Apocalypse's own model; Magnus, Mortarion and Fulgrim are its Daemon Princes of Tzeentch, Nurgle and Slaanesh.
+  packs. Angron is Ultimate Apocalypse's own model; Mortarion and Fulgrim are its Daemon Princes of Nurgle and Slaanesh.
 - **Tyranid Mod** v0.5b3 by the Tyranid Mod team (https://www.moddb.com/mods/tyranid-mod): most Tyranid units, and voices.
 - **Chaos Daemons mod** by its team, as carried by Ultimate Apocalypse: most Daemon models and voices.
 - **Warhammer 40,000: Dawn of War, Dark Crusade and Soulstorm** by Relic Entertainment (Soulstorm with Iron Lore): 37 units
   (Dark Eldar 14, Tau 12, Chaos 7, Eldar 3, Inquisition 1) and many of the Eldar, Dark Eldar, Tau, Sisters and Chaos voices.
 - **3D-print sculpts**, coloured, rigged and converted by this project: the Tyranid Zoanthrope / Neurothrope, Swarmlord and Old
   One Eye by VOD, the Norn by Kaitech.
+- **Magnus the Red** (Thousand Sons, since 0.4.2) is SebTheis's sculpt "Offering to the Emperor for 1000th follower milestone (28mm)"
+  (https://www.thingiverse.com/thing:3102374), licensed CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/). Changed by
+  this project: put together without its base, reduced, coloured, rigged and animated. The changed model, his cards and his pictures are
+  under the same licence.
+- **Adeptus Custodes**: every unit is a fan sculpt made for 3D printing, by jimsbeanz, Landon Alumbaugh (leesedrenfort), Winterburn,
+  Davey_With_Gravey, andrewmracette, moodyswing, FelixTheCrazy, MikeTitan, rsrutter1610 and makers we could not find. Titles, pages and
+  licences: [CREDITS.md of dow4-custodes](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md). Non-commercial use only.
 - Most buildings were modelled again for this project after the ones in those games and mods.
 - The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
 
 Never part of a download: models a player makes from his own copy of Space Marine 2 or Battlesector, and the print kits this project
-rigged and animated for private use, among them Magnus the Red by SebTheis (Thingiverse 3102374, CC BY-NC-SA).
+rigged and animated for private use.
 
 If you made something in here and want it credited differently or taken out, open an issue at
 https://github.com/narfman0/dow4-factions/issues and it will be done.

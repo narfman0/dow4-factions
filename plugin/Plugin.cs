@@ -20,7 +20,7 @@ namespace DoW4Factions
     public sealed class Plugin : BasePlugin
     {
         public const string Id = "narfman0.dow4.factions";
-        public const string Version = "0.4.1";
+        public const string Version = "0.4.2";
         internal static ManualLogSource Log;
         internal static string Dir, DebugDir;
         internal static bool CensusOn, PhotoMainCam, PhotoNoBlur = true;
@@ -77,6 +77,7 @@ namespace DoW4Factions
                 if (sc.Length == 2 && int.TryParse(sc[0], out var ss)) Paint.Force[ss] = sc[1];
             }
 
+            Arena.On = Config.Bind("Test", "Arena", false, "Test: squads of any two factions fight on open ground, by the list in arena.tsv; no AI plays (tools/arena.sh).").Value;
             CensusOn = Config.Bind("Test", "Census", false, "Log every puppet type seen, text and image keys, twin tables (debug/).").Value;
             PhotoEvery = Config.Bind("Test", "PhotoEvery", 0f, "Seconds between close-up pictures of pack units (debug/photo_*.png); 0 = off.").Value;
             PhotoFirst = Config.Bind("Test", "PhotoFirst", 40f, "Seconds into a battle before the first picture.").Value;
@@ -203,6 +204,7 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Combat.Install(h);
             UnitFilm.Install(h);
+            Arena.Install(h);
             Units.Install(h);
             Hive.Install(h);
             Ai.Install(h);
@@ -333,6 +335,7 @@ namespace DoW4Factions
             PainterTest.Tick();
             Preview.Tick(UnityEngine.Time.deltaTime);
             if (Lobby.CurrentGame == null) return;
+            Arena.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run
