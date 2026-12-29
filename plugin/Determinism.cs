@@ -410,7 +410,10 @@ namespace DoW4Factions
         static Il2CppSystem.Threading.Tasks.Task _task;
         static bool _taskSeen;
 
-        static string ReplayIn => Path.Combine(Plugin.Dir, "mp", "replay.json");
+        static int _playing = 1;
+        /// <summary>mp/replay.json; replay2.json, replay3.json... are played after it in the same launch, each with a file of its own.</summary>
+        static string ReplayFile(int n) => Path.Combine(Plugin.Dir, "mp", n == 1 ? "replay.json" : $"replay{n}.json");
+        static string ReplayIn => ReplayFile(_playing);
         static string ReplayOut => Path.Combine(Plugin.DebugDir, "mp_replay.json");
 
         static float Now => UnityEngine.Time.realtimeSinceStartup;
@@ -464,7 +467,7 @@ namespace DoW4Factions
                     if (!MenuReady())
                     {
                         _since = Now;
-                        if (Now > 400) Finish("the menu never came up");
+                        if (Now > 400 && _playing == 1) Finish("the menu never came up");
                         return;
                     }
 
@@ -478,6 +481,7 @@ namespace DoW4Factions
                     Plugin.Note($"checksums: playing the replay ({new FileInfo(ReplayIn).Length} bytes)");
                     _step = Step.Loading;
                     _since = Now;
+                    _tick = _seenTick = -1;
                     // the id the game's own SaveLocalReplayAsServerReplay gives the one command stream in the file
                     _task = ServiceLocator.GetService<KingArt.Application.ILoadingManager>().LoadServerReplay(ReplayIn, "local");
                     break;
@@ -506,7 +510,24 @@ namespace DoW4Factions
                     }
 
                     // the command stream is the clock: at its end no more ticks come
-                    if (Now - _lastMove > 15) Finish("end of the replay");
+                    bool full = StopAt > 0 && _tick >= StopAt;
+                    if (!full && Now - _lastMove <= 15) break;
+                    var why = full ? "replayed" : "end of the replay";
+                    if (!File.Exists(ReplayFile(_playing + 1)))
+                    {
+                        Finish(why);
+                        break;
+                    }
+
+                    // another battle in the same launch: what the first one left behind is the question
+                    Plugin.Note($"checksums: replay {_playing} done at tick {_tick}: {why}; back to the menu for the next");
+                    Close(why);
+                    _playing++;
+                    _speedStep = -1;
+                    _taskSeen = false;
+                    _step = Step.Menu;
+                    _since = Now;
+                    _task = ServiceLocator.GetService<KingArt.Application.ILoadingManager>().BackToMainMenu("MainMenu", new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<KingArt.Ui.Public.States.IStatePayload>(0));
                     break;
             }
         }

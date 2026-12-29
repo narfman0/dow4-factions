@@ -5,6 +5,10 @@
 #   A  record + replay   stock factions, no pack installed: the plugin touches nothing but the recorder
 #   B  record + replay   packs on slots 1, 2, 3 (Ork, AdeptusMechanicus and SpaceMarine donors)
 #   C  replay of B       after the packs' data was made in another order and an extra pack's before it
+#   O  replay of B       the same packs, only made in another order
+#   R  replay of B       twice in one launch: does the first battle leave something behind for the second
+#   F  record + replay   the way out: all installed packs (EXTRA too) are always made, in one fixed order; the replay is the
+#                        second battle of its launch, after B's
 #
 #   tools/determinism.sh [out dir, absolute; default <repo>/out/runs/mp-<date>-<time>]
 #
@@ -33,7 +37,7 @@ B=$BOX/game/DawnOfWar4/BepInEx; P=$B/plugins/DoW4Factions; CFG=$B/config/narfman
 MODS=${DOW4_MODS:-$ROOT/../dow4-mods}
 MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
 CONTROL="slots 1-3 no pack"
-for s in $STEPS; do case "$s" in A|B|C) ;; *) echo "STEPS: A, B, C, not '$s'" >&2; exit 2 ;; esac; done
+for s in $STEPS; do case "$s" in A|B|C|O|R|F) ;; *) echo "STEPS: A, B, C, O, R, F, not '$s'" >&2; exit 2 ;; esac; done
 
 log() { local l; l="$(date '+%F %T') $*"; echo "$l"; [ "${DRY:-0}" = 1 ] || echo "$l" >> "$OUT/determinism.log"; }
 die() { log "STOP: $*"; exit 3; }
@@ -60,7 +64,7 @@ if [ "$STEPS" != A ]; then
   case " $PACK1 $PACK2 $PACK3 " in *" $EXTRA "*) echo "EXTRA must be a pack that does not play" >&2; exit 2 ;; esac
 fi
 REC_REQ="{\"scenario\": \"$MAP\", \"mode\": \"lobby\", \"seconds\": 0, \"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true, \"speed\": 5, \"difficulty\": {\"1\": 4, \"2\": 4, \"3\": 4, \"4\": 4, \"5\": 4, \"6\": 4}}"
-REP_REQ="{\"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true}"
+REP_REQ="{\"seconds\": 0, \"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true}"
 DLL=$ROOT/build/DoW4Factions
 [ -f "$DLL/DoW4Factions.dll" ] && [ -f "$DLL/NVorbis.dll" ] || { echo "build the plugin first (tools/build.sh)" >&2; exit 2; }
 grep -qa Determinism "$DLL/DoW4Factions.dll" || { echo "this build has no checksum recorder (tools/build.sh)" >&2; exit 2; }
@@ -71,6 +75,9 @@ if [ "${DRY:-0}" = 1 ]; then
   for s in $STEPS; do case $s in
     A) echo "A-record: $CONTROL, $TICKS ticks; A-replay" ;;
     B) echo "B-record: 1:$PACK1 2:$PACK2 3:$PACK3, $TICKS ticks; B-replay" ;;
+    O) echo "O-replay: B's recording, data made first for $PACK3,$PACK2,$PACK1" ;;
+    R) echo "R-replay: B's recording twice in one launch" ;;
+    F) echo "F-record: as B with $EXTRA installed, all made in fixed order; F-replay: B's recording, then F's" ;;
     C) echo "C-replay: B's recording, data made first for $EXTRA,$PACK3,$PACK2,$PACK1" ;;
   esac; done
   echo "record request: $REC_REQ"; echo "replay request: $REP_REQ"
@@ -117,7 +124,7 @@ launch() (
       if [ -d "${REPO[$id]}/out/$k" ]; then rsync -aL --delete "${REPO[$id]}/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
     done
   done
-  [ "$replay" = - ] || cp "$replay" "$P/mp/replay.json"
+  if [ "$replay" != - ]; then cp "${replay%%|*}" "$P/mp/replay.json"; case "$replay" in *"|"*) cp "${replay#*|}" "$P/mp/replay2.json" ;; esac; fi
   { echo "[General]"; echo "Enabled = true"; echo "[Test]"; echo "Checksums = $mode"; echo "ChecksumAll = $ALL"; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$CFG"
 
   log "$name: launch"
@@ -141,33 +148,49 @@ record() { # <letter> "<packs>" [key=value...]
   log "$l-record: replay $(stat -c %s "$OUT/$l-record/factions/mp_replay.json") bytes"
 }
 WORST=0
-compare() { # <letter> <recorded> <replayed>
+compare() { # <label> <recorded> <replayed> [the replay's file name]
   local rc=0
-  "$PY" "$ROOT/tools/checksum_compare.py" --label "$1" --min-ticks "$MIN" "$OUT/$2/factions/checksums.tsv" "$OUT/$3/factions/checksums.tsv" > "$OUT/$1.compare.txt" || rc=$?
+  "$PY" "$ROOT/tools/checksum_compare.py" --label "$1" --min-ticks "$MIN" "$OUT/$2/factions/checksums.tsv" "$OUT/$3/factions/${4:-checksums.tsv}" > "$OUT/$1.compare.txt" || rc=$?
   cat "$OUT/$1.compare.txt"; log "$(grep '^VERDICT' "$OUT/$1.compare.txt" || echo "VERDICT $1: NO ANSWER, the compare tool failed")"
   [ $rc -le $WORST ] || WORST=$rc
 }
 
+BREC=$OUT/B-record/factions/mp_replay.json; SLOTS="1:$PACK1,2:$PACK2,3:$PACK3"
 for s in $STEPS; do
   case $s in
     A)
       record A ""
       grep -q 'no packs: nothing hooked' "$OUT/A-record/factions/factions.log" || die "A-record: the plugin was active, this is no control"
-      launch A-replay replay "$OUT/A-record/factions/mp_replay.json" "$REP_REQ" ""
+      launch A-replay replay "$OUT/A-record/factions/mp_replay.json" "$REP_REQ" "" "ChecksumTicks=$TICKS"
       compare A A-record A-replay ;;
     B)
       record B "$PACK1 $PACK2 $PACK3" "Slots=1:$PACK1,2:$PACK2,3:$PACK3"
       for x in "1 .* pack $PACK1" "2 .* pack $PACK2" "3 .* pack $PACK3"; do
         grep -qE "^# slot $x\$" "$OUT/B-record/factions/checksums.tsv" || die "B-record: a slot does not play its pack (wanted: slot $x; see the '# slot' lines)"
       done
-      launch B-replay replay "$OUT/B-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=1:$PACK1,2:$PACK2,3:$PACK3"
+      launch B-replay replay "$OUT/B-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=1:$PACK1,2:$PACK2,3:$PACK3" "ChecksumTicks=$TICKS"
       compare B B-record B-replay ;;
     C)
       [ -s "$OUT/B-record/factions/mp_replay.json" ] || die "C needs the recording of step B in $OUT"
       launch C-replay replay "$OUT/B-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=1:$PACK1,2:$PACK2,3:$PACK3" "ChecksumPrepareFirst=$EXTRA,$PACK3,$PACK2,$PACK1"
       compare C B-record C-replay ;;
+    O)
+      [ -s "$BREC" ] || die "O needs the recording of step B in $OUT"
+      launch O-replay replay "$BREC" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "ChecksumTicks=$TICKS" "ChecksumPrepareFirst=$PACK3,$PACK2,$PACK1"
+      compare O B-record O-replay ;;
+    R)
+      [ -s "$BREC" ] || die "R needs the recording of step B in $OUT"
+      launch R-replay replay "$BREC|$BREC" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "ChecksumTicks=$TICKS"
+      compare R1 B-record R-replay
+      compare R2 B-record R-replay checksums_2.tsv ;;
+    F)
+      [ -s "$BREC" ] || die "F needs the recording of step B in $OUT"
+      fixed=$(printf '%s\n' $PACK1 $PACK2 $PACK3 $EXTRA | LC_ALL=C sort | paste -sd,)
+      record F "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=$SLOTS" "ChecksumPrepareFirst=$fixed"
+      launch F-replay replay "$BREC|$OUT/F-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=$SLOTS" "ChecksumTicks=$TICKS" "ChecksumPrepareFirst=$fixed"
+      compare F F-record F-replay checksums_2.tsv ;;
   esac
 done
 log "done: $OUT"
-grep -h '^VERDICT' "$OUT"/?.compare.txt
+grep -h '^VERDICT' "$OUT"/*.compare.txt
 exit $WORST
