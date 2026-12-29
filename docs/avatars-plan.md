@@ -1,0 +1,89 @@
+# Commander, primarch, avatar: plan (not started)
+
+Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
+**Nothing here has run in the game yet.** Marks: **[code]** read in our plugin or its docs, **[data]** seen in the dump or a log,
+**[name]** only the class or field name was seen, **[inferred]** concluded from those, **[owner]** the owner's decision.
+
+## The design
+
+Every Chaos pack gets three tiers of leader. All three may be on the field together **[owner]**, one of each at a time.
+
+| Tier | What | How you get it | When it dies |
+|---|---|---|---|
+| Commander | a mortal lord, early game | as today | lies there until revived, as today |
+| Primarch | very expensive late hero | production building, mostly resources | revived like a commander, at a high price |
+| Avatar | an original creature carrying a shard of the god's power, not the god itself | only from a sacrificial building | gone for good; leaves a zone (blight, fire, warp) |
+
+Black Legion has no primarch: Abaddon, a mortal warlord, takes that tier.
+
+Roles: the primarch leads and duels (helps troops near him, kills heroes and elites; can be swarmed or kited). The avatar is a slow
+disaster (breaks armies and buildings; weak to focused anti-armour fire).
+
+## The sacrificial building
+
+- Top tier, expensive, one at a time. The enemy sees it.
+- The player sends his own squads in. Each fills a meter by its worth; the squad is lost.
+- Meter full: the avatar comes out and the building is used up.
+- Destroyed before that: everything given so far is lost.
+
+| Pack | Building | Sacrifice |
+|---|---|---|
+| Death Guard | rotting bell-tower over a plague pit | squads drown in the pit, each one tolls the bell |
+| World Eaters | skull-furnace arena | squads fight to the death; enemy kills nearby count too |
+| Emperor's Children | mirrored theatre | squads perform until they burn out |
+| Thousand Sons | ring of floating obelisks | sorcerers are bound into the stones |
+| Black Legion | four-sided altar | one squad for each god |
+
+First version: the same rule for every pack (squads in, meter up). The differences in the last column come later.
+
+## Balance: cost, not a lockout
+
+- **Population:** both giants take a large share of the cap; with both out there is room for a small escort only.
+- **Different prices:** primarch = resources, avatar = squads. Both means paying twice.
+- **Upkeep:** both lower income while alive.
+- **Buffs do not add up:** where both help the army, the stronger one counts.
+- Later, perhaps: a small bonus when the two fight near each other. Not before the plain numbers hold.
+
+## What the game and plugin offer
+
+| Need | Found | State |
+|---|---|---|
+| Buildable primarch | `Hive.OfferHeroes` copies another commander's build option for a hero no building makes [code] | works today |
+| One at a time | the option's `IsHeroUnspawned` condition, rewritten to the pack's own id [data] | works for commanders; avatar is no hero and needs its own limit |
+| Limit for the avatar | `HasStructureCondition`, `UnitLimitConditionStates`, `GetUnitCountForBattleSlotWithIdentifier` [name] | to be read |
+| Population per unit | `OVERRIDE_KEY_PopulationCost` on a unit [data], `PopulationCostSimulationData` [name]; the plugin does not set it yet [code] | small addition to `units.json` |
+| Upkeep per unit | the plugin scales requisition upkeep with `cost` [code] | works; a key of its own would be better |
+| Squads into a building | `ReserveSystem.AddUnit` takes a squad off the field, `OrderMoveTo` walks it to an entity (docs/transports-plan.md) [code] | best candidate; share the work with transports |
+| Lose the squad, bring the avatar | `DestroyThisUnit`, `AbstractSpawnUnitScriptingActionConfig` [name] | to be tried |
+| An extra building | the plugin makes twins of the donor's buildings and construction options only [code] | **biggest unknown** |
+| AI | `HeroAgent` keeps one `_heroToSpawn` [code] | plugin work for the second hero and the building |
+
+## Open questions, in the order they can stop the plan
+
+1. Can a slot field a second hero beside the commander chosen in the lobby?
+2. Can a pack offer a building its donor does not have (build menu, plot, AI build spot)? Fallback: a seldom used donor building, or an
+   upgrade of an existing one, takes the part.
+3. Does `IsHeroUnspawned` count a hero who is down but not revived as spawned?
+4. Does the avatar as a non-hero unit get a card, voice and death clip as it should?
+5. How are the meter and the "send squads in" order shown? Fallback: a button on the building that takes the nearest squad.
+
+## Steps (Death Guard first)
+
+1. **Two heroes.** Commander and primarch out together in one match. Answers 1 and 3. *Done when: both seen fighting in one picture, and in the log.*
+2. **Avatar as a plain purchase.** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
+3. **Population and upkeep** as keys in `units.json`. *Done when: read back in the battle, not only in the stats line.*
+4. **The building**, placeholder look. Answers 2. Then sacrifice, meter, spawn, loss when destroyed. Answers 5.
+5. **AI.** Primarch first, avatar when it can spare the squads. If it cannot manage sacrifices, its building fills with time instead.
+6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units.
+7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack.
+8. The other four packs, one at a time.
+
+## Art rules
+
+- Avatars and sacrificial buildings are original designs: own name, silhouette, colours and emblem. No existing character, kit,
+  miniature or other game's model is copied, not even with new geometry. Path and rigs: `art/leaders/README.md`.
+- The models now in the commander and primarch tiers stay as they are, with their credits.
+
+## Not in this plan
+
+Other factions' leaders, campaign use, multiplayer sync of the meter (check with the multiplayer branch before step 4 is merged).

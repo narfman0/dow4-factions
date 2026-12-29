@@ -59,7 +59,7 @@ namespace DoW4Factions
         }
 
         /// <summary>Multipliers and combat keys of one units.json entry or stats rule; bad values are refused with a note.</summary>
-        static void ReadStats(Pack p, string where, JsonElement e, Spec s)
+        internal static void ReadStats(Pack p, string where, JsonElement e, Spec s)
         {
             void Bad(string k, string why) => Plugin.Note($"{p.Id}: units.json {where}: \"{k}\" {why}; ignored");
             float F(string k, float d)
@@ -139,6 +139,7 @@ namespace DoW4Factions
                     if (bl.TryGetProperty("time", out var v3)) p.BuildingTime = v3.GetSingle();
                 }
 
+                DoW4Factions.Native.Read(p, doc.RootElement);
                 var prefix = "unit" + p.Infix;
                 foreach (var e in doc.RootElement.GetProperty("units").EnumerateArray())
                 {
@@ -461,6 +462,46 @@ namespace DoW4Factions
             public string Name(string kind) => $"{kind}{Pack.Infix}{Short}_{P++}";
         }
 
+        /// <summary>A registered copy of a stock vehicle under another id, with a rule's numbers (Native.cs).</summary>
+        internal static VehicleData CopyVehicle(Pack pack, Spec spec, VehicleData src, string id)
+        {
+            var c = new Ctx { Pack = pack, Spec = spec, Short = id.Substring(("md" + pack.Infix).Length) };
+            var v = U.Instantiate(src);
+            if (v.SimulationData.Pointer == src.SimulationData.Pointer) throw new Exception("shallow vehicle clone");
+            v.name = v._identifier = id;
+            ModelAlias[id] = src._identifier;
+            var vs = v.SimulationData;
+            int mh = vs._maxHealth;
+            Add(c.Log, ScaleI(vs._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
+            vs._maxHealth = mh;
+            vs.MotionSpeed *= spec.Speed;
+            CloneWeapons(c, v.UnitySystemData);
+            v.Register();
+            Plugin.Note($"native {id} from {src._identifier}: {string.Join("; ", c.Log)}, speed x{spec.Speed:0.##}, weapons cloned {c.K}");
+            return v;
+        }
+
+        /// <summary>A registered copy of a stock infantry model under another id, with a rule's numbers (Native.cs).</summary>
+        internal static ModelData CopyModel(Pack pack, Spec spec, ModelData src, string id)
+        {
+            var c = new Ctx { Pack = pack, Spec = spec, Short = id.Substring(("md" + pack.Infix).Length) };
+            var m = U.Instantiate(src);
+            if (m.SimulationData.Pointer == src.SimulationData.Pointer) throw new Exception("shallow model clone");
+            m.name = m._identifier = id;
+            ModelAlias[id] = src._identifier;
+            var ms = m.SimulationData;
+            int mh = ms._maxHealth;
+            Add(c.Log, ScaleI(ms._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
+            ms._maxHealth = mh;
+            CloneWeapons(c, m.UnitySystemData);
+            m.Register();
+            ms.RunSpeed *= spec.Speed;
+            ms.ChargeSpeed *= spec.Speed;
+            ms.CombatSpeed *= spec.Speed;
+            Plugin.Note($"native {id} from {src._identifier}: {string.Join("; ", c.Log)}, speed x{spec.Speed:0.##}, weapons cloned {c.K}");
+            return m;
+        }
+
         /// <summary>Own numbers for a unit clone (Hive made and renamed it; Hive registers it afterwards).</summary>
         internal static void Apply(Pack pack, Spec spec, UnitData src, UnitData u)
         {
@@ -475,7 +516,7 @@ namespace DoW4Factions
             float speed0 = 0, speed1 = 0;
             for (int i = 0; i < u.Vehicles.Count; i++)
             {
-                var srcVeh = u.Vehicles[i].Vehicle;
+                var srcVeh = pack.Native.Swapped(u.Vehicles[i].Vehicle);
                 var v = U.Instantiate(srcVeh);
                 if (v.SimulationData.Pointer == srcVeh.SimulationData.Pointer) throw new Exception("shallow vehicle clone");
                 v.name = v._identifier = md + (i == 0 ? "" : "_" + i);
@@ -506,7 +547,7 @@ namespace DoW4Factions
 
             for (int i = 0; i < u.Models.Count; i++)
             {
-                var srcM = u.Models[i].Model;
+                var srcM = pack.Native.Swapped(u.Models[i].Model);
                 var m = U.Instantiate(srcM);
                 if (m.SimulationData.Pointer == srcM.SimulationData.Pointer) throw new Exception("shallow model clone");
                 // A unit can have both: AdeptusMechanicus' Skitarii Marshal is one vehicle (the hero) with an escort
@@ -699,6 +740,24 @@ namespace DoW4Factions
 
             if (Math.Abs(spec.Time - 1f) >= 0.001f)
                 Note(twin, ScaleF(o, "OVERRIDE_KEY_Duration", "build time", ref time, spec.Time));
+        }
+
+        /// <summary>A build option's own price (requisition, power) and time instead of the copied one's; the skirmish overrides go.</summary>
+        internal static void SetPrice(UnitBuildOptionSimulationData sim, float[] price, float time)
+        {
+            var o = sim._skirmishOverrides;
+            if (price != null && price.Length > 0)
+            {
+                var c = new List<ResourceCost>();
+                for (int i = 0; i < price.Length && i < 2; i++) c.Add(new ResourceCost { TypeOfResource = (ResourceType)i, Amount = price[i] });
+                sim._buildCost = c.ToArray();
+                if (o != null && o.TryGetResourceCostsOverride("OVERRIDE_KEY_ResourceCost", out _)) o.SetResourceCostsOverride("OVERRIDE_KEY_ResourceCost", c.ToArray());
+                sim._cachedCombinedBuildCost = null;
+            }
+
+            if (time <= 0f) return;
+            o?.ClearFloatOverride("OVERRIDE_KEY_Duration");
+            sim._buildTime = time;
         }
 
         /// <summary>Upgrade twin: price and time by the pack's "upgrades" rule, in the clone's own data only.</summary>

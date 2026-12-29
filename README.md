@@ -28,9 +28,16 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 | [![World Eaters](https://raw.githubusercontent.com/narfman0/dow4-world-eaters/main/docs/base.jpg)](https://github.com/narfman0/dow4-world-eaters)<br>[World Eaters](https://github.com/narfman0/dow4-world-eaters) | [![Death Guard](https://raw.githubusercontent.com/narfman0/dow4-death-guard/main/docs/base.jpg)](https://github.com/narfman0/dow4-death-guard)<br>[Death Guard](https://github.com/narfman0/dow4-death-guard) |
 | [![Thousand Sons](https://raw.githubusercontent.com/narfman0/dow4-thousand-sons/main/docs/base.jpg)](https://github.com/narfman0/dow4-thousand-sons)<br>[Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) | [![Emperor's Children](https://raw.githubusercontent.com/narfman0/dow4-emperors-children/main/docs/base.jpg)](https://github.com/narfman0/dow4-emperors-children)<br>[Emperor's Children](https://github.com/narfman0/dow4-emperors-children) |
-| [![Adeptus Custodes](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/base.jpg)](https://github.com/narfman0/dow4-custodes)<br>[Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | [![Leagues of Votann](https://raw.githubusercontent.com/narfman0/dow4-votann/main/docs/base.jpg)](https://github.com/narfman0/dow4-votann)<br>[Leagues of Votann](https://github.com/narfman0/dow4-votann) |
+| [![Adeptus Custodes](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/base.jpg)](https://github.com/narfman0/dow4-custodes)<br>[Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | [![Imperial Guard](https://raw.githubusercontent.com/narfman0/dow4-guard/main/docs/base.jpg)](https://github.com/narfman0/dow4-guard)<br>[Imperial Guard](https://github.com/narfman0/dow4-guard) |
+| [![Leagues of Votann](https://raw.githubusercontent.com/narfman0/dow4-votann/main/docs/base.jpg)](https://github.com/narfman0/dow4-votann)<br>[Leagues of Votann](https://github.com/narfman0/dow4-votann) | |
 
-**Newest faction:** Adeptus Custodes with Sisters of Silence, on Space Marine rules, led by Trajann Valoris. Its units are fan sculpts made
+**Newest faction:** Leagues of Votann, on Space Marine rules, led by the High Kâhl. Its units are fan sculpts by The Exotic Greeble, rigged and
+animated by this project; the walkers, buildings and generated voices are its own.
+
+Imperial Guard, on Adeptus Mechanicus rules, since 0.4.4. Its Cadians, Sentinels and Rogal Dorn are the game's own campaign
+units, with their own models and voices; the other units and the buildings come from Ultimate Apocalypse. It needs the plugin 0.4.4 or newer.
+
+Adeptus Custodes with Sisters of Silence, on Space Marine rules, led by Trajann Valoris. Its units are fan sculpts made
 for 3D printing, rigged and animated by this project; who made them: [its CREDITS.md](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md).
 
 **New in 0.4.0:** World Eaters, Death Guard, Thousand Sons and Emperor's Children, on Space Marine rules, each with its primarch as
@@ -66,6 +73,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | *Adeptus Mechanicus (stock)* | *-0* | *-1* | *+0* |  |
 | Inquisition | **-1** | +1 | -2 | -7 (±6) |
 | Dark Eldar | **-1** | -0 | -2 | -6 (±6) |
+| Imperial Guard | **-2** | -2 | -2 | |
 | *Necrons (stock)* | *-5* | *-4* | *-6* |  |
 
 Differences under about 5 points mean nothing, and the stock rows show the simulator's own lean (it underrates Necrons). The real fights are
@@ -271,6 +279,25 @@ Example (a made-up pack `tst` on Ork rules):
   }
 }
 ```
+
+### Units of a faction that is not the donor (`units.json`)
+
+The game holds units no faction can field in a skirmish: Cadians, Sentinels and the Rogal Dorn of the campaign. A pack can use them with
+their models, weapons, animations and voices, and no file of its own (`plugin/Native.cs`; Imperial Guard, `dow4-guard`):
+
+| Key | What it does |
+|---|---|
+| `use` | donor model or vehicle id -> `{ "model": <stock id>, ...stats }`. A scaled copy of that stock model takes the donor's place in every unit and in every upgrade that swaps a model |
+| `useUpgrades` | donor upgrade id -> stock upgrade id that stands in for it (keeps the donor's slot and price rule) |
+| `icons` | donor upgrade id -> stock upgrade whose icons it shows |
+| `looks` | donor unit id prefix -> stock unit whose card, icon, voice name and `Attach_*` tags it takes |
+| `drop` | donor unit id prefix, or an extra unit's id -> upgrade ids it does not offer; `"*"` = all |
+| `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., ...stats }`: a unit beyond the donor's roster |
+| `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }` |
+
+Ids are the game's identifiers, without `md_` or `vehicle_` for models (`imp_guardsman_lasgun`). In `voices.json` the voice `"game"` lets a unit
+speak its own stock lines. A puppet drawn over with a pack model is named `<pack>_x_<donor model id>` in `mapping.json` when an upgrade
+swapped it in. The skirmish AI plans in the donor's roster and never buys an `offers` unit.
 
 ### Price of an upgrade (`units.json` `upgrades`)
 

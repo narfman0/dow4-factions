@@ -1,7 +1,7 @@
 # Plan: Leagues of Votann as a lobby faction
 
-Status 2026-12-29: **all seven stages done, not published.** What was seen and what was not: README of `dow4-votann`, "State". The zip was tested
-from the lobby on a stock map with plugin 0.4.3 (this branch), which draws the bodies of fallen soldiers.
+Status 2026-12-29: **all seven stages done, published as 0.4.4.** What was seen and what was not: README of `dow4-votann`, "State". The zip was tested
+from the lobby on a stock map with the public plugin 0.4.4.
 [chaos-legions-plan.md](chaos-legions-plan.md) section 4 (what "done" means) and [status.md](status.md).
 
 Repo `dow4-votann` (public from the first commit), pack id `vot`, donor SpaceMarine, lobby value 20 (21 went to the Guard pack).

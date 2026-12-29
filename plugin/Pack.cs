@@ -51,6 +51,8 @@ namespace DoW4Factions
         public readonly Dictionary<string, Hero> HeroById = new Dictionary<string, Hero>(StringComparer.Ordinal);
         public Mapping Map;
         public readonly List<Units.Spec> Specs = new List<Units.Spec>();
+        /// <summary>units.json tables that borrow from factions other than the donor (Native.cs).</summary>
+        public readonly NativeTables Native = new NativeTables();
         public float BuildingHp = 1f, BuildingCost = 1f, BuildingTime = 1f;
         public readonly Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>names.json "prefixes": identifier prefix (unit_&lt;id&gt;_intercessor, bdg_&lt;id&gt;_hq) -> display name for
@@ -62,6 +64,8 @@ namespace DoW4Factions
         public readonly Dictionary<string, string> ToTwin = new Dictionary<string, string>(StringComparer.Ordinal);
         /// <summary>The unit and structure twins that registered: (donor id, twin id). Filled with ToTwin.</summary>
         public readonly List<(string donor, string twin)> TwinUnits = new List<(string, string)>();
+        /// <summary>units.json "extra" units that registered (the AI does not know them).</summary>
+        public readonly List<(string donor, string twin)> ExtraUnits = new List<(string, string)>();
         public readonly List<(string donor, string twin)> TwinStructures = new List<(string, string)>();
         public readonly List<string> TwinUpgrades = new List<string>();
         public readonly HashSet<int> Slots = new HashSet<int>();
