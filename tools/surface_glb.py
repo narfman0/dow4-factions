@@ -40,7 +40,7 @@ import upscale  # noqa: E402
 SURFACE_VERSION = "3"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BLENDER = os.environ.get("BLENDER") or os.path.expanduser("~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender")
+BLENDER = os.environ.get("BLENDER") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender_away.py")
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32, 5120: np.int8, 5122: np.int16}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)

@@ -37,6 +37,36 @@ animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
 pictures and voices are in the release zips, not in the repositories (see Art and [CREDITS.md](CREDITS.md)).
 
+## Balance
+
+How much stronger each faction is than the four stock factions for the same money, in %, from
+[dow4-balance](https://github.com/narfman0/dow4-balance): a simulator built from the game's combat rules, and 1,275 squad fights in the
+real game to check it. Unit numbers of 29 December 2026.
+
+| faction | simulator | early | late | real fights |
+|---|---|---|---|---|
+| Sisters of Battle | **+9** | +8 | +9 | +8 (±7) |
+| Tyranids | **+8** | +9 | +7 | +16 (±9) |
+| Death Guard | **+8** | +11 | +4 | +6 (±9) |
+| World Eaters | **+6** | +9 | +3 | +14 (±8) |
+| Chaos Space Marines | **+6** | +7 | +4 | +10 (±8) |
+| Emperor's Children | **+5** | +7 | +4 | +4 (±8) |
+| Eldar | **+5** | +5 | +5 | +9 (±8) |
+| Adeptus Custodes | **+4** | +5 | +4 | +5 (±6) |
+| Thousand Sons | **+4** | +4 | +4 | +4 (±10) |
+| *Space Marines (stock)* | *+3* | *+3* | *+3* |  |
+| Chaos Daemons | **+3** | +4 | +1 | +3 (±10) |
+| Tau Empire | **+2** | +4 | +1 | -3 (±8) |
+| *Orks (stock)* | *+2* | *+2* | *+2* |  |
+| *Adeptus Mechanicus (stock)* | *-0* | *-1* | *+0* |  |
+| Inquisition | **-1** | +1 | -2 | -7 (±6) |
+| Dark Eldar | **-1** | -0 | -2 | -6 (±6) |
+| *Necrons (stock)* | *-5* | *-4* | *-6* |  |
+
+Differences under about 5 points mean nothing, and the stock rows show the simulator's own lean (it underrates Necrons). The real fights are
+few per faction (± = 95 % range). Squad fights only: no commanders, upgrades, economy or map control, and pack against pack is not
+measured yet. To try other numbers, change a pack's `units.json` and run `battle.py pack <id>` there: seconds, without the game.
+
 ## How a pack works
 
 A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
@@ -474,6 +504,11 @@ picture's colour), A smoothness. The game's own units sit at a brightness of 55 
 (no holes), `"size"`, or `false` to leave the model as converted. A build line ending in `LOOK:` names what is worth a look.
 Needs numpy, Pillow (11.2 or newer for the packed pictures, else they stay PNG) and Blender, no graphics card;
 a pack takes three to five minutes on 24 threads. Delete `out/surface/` and run `tools/pack_models.py` to go back.
+
+**Blender on a second machine.** The art tools start Blender through `tools/blender_away.py`. Put the ssh name of another
+Linux machine in `~/.config/dow4/blender-host` and jobs run there while no game runs on it, with the files staying on this
+one; a game started there sends its jobs back here. Without that file everything runs here, as before. What the other
+machine needs stands at the top of the script; `tools/blender_away.py --away-status` says where a job would go now.
 
 `UPSCALE=1 tools/pack_surface.py` first upscales the old pictures with Real-ESRGAN (`tools/upscale.py`; needs
 `upscale.py --setup` once and a graphics card with Vulkan). It is off because it made no visible difference in the game,

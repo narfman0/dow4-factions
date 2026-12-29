@@ -5,7 +5,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "$(realpath "$0")")" && pwd)"
 rec="$(realpath "$1")"; export Q="${2:-fast}"; views="${3:-}"
-bl="${BLENDER:-$HOME/.cache/campaign-shots/blender-5.3.1-linux-x64/blender}"
+bl="${BLENDER:-$here/../blender_away.py}"
 log="${rec%.py}.log"; lock="$HOME/.cache/dow4-remake"; mkdir -p "$lock"
 i=0
 while :; do

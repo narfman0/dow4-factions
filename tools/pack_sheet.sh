@@ -15,7 +15,7 @@
 #      PY        python with Pillow for the pages (default: /usr/bin/python3 when it has it)
 #      ALLPARTS=1  also the <model>_allparts.glb exports (every mesh shown at once)
 #      DRY=1     print the Blender commands, render nothing
-#      BLENDER   (default: ~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender)
+#      BLENDER   (default: tools/blender_away.py: on another machine when one is named and free, else here)
 #      BRES      Blender user dir with blender_dow installed (its Pillow builds the sheet); default scratch ua/bres.
 #                Not while a conversion is running on the same BRES: use a copy (see tools/convert_whm.sh).
 set -euo pipefail
@@ -24,7 +24,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(realpath "$1"); shift
 SCR=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/ua
 BRES=${BRES:-$SCR/bres}
-BLENDER=${BLENDER:-$HOME/.cache/campaign-shots/blender-5.3.1-linux-x64/blender}
+BLENDER=${BLENDER:-$ROOT/tools/blender_away.py}
 TILE=${TILE:-300}
 ROWS=${ROWS:-3}
 VENV_PY=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/unitypy-venv/bin/python

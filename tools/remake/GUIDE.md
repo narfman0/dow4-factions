@@ -19,6 +19,7 @@ skulls, runes) becomes real geometry.
    `gates ok` and you have looked at its compare.jpg.
 Run from `~/workspace/dow4-factions-remake`. Five builds run at once for all factions together; a wait of a minute is normal,
 so do not start your own Blender. Give build commands a timeout of 600 s.
+Builds go to a second machine when it is free (`tools/blender_away.py --away-status`); the log's `away:` lines say where one ran.
 
 ## What good means
 
