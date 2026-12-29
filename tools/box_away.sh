@@ -11,6 +11,7 @@
 #
 # The other machine's name: env DOW4_AWAY, else ~/.config/dow4/game-host. No name = always here.
 # It needs: the same game build, the sandbox (dow4-mods tools/sandbox.sh setup), steam-wrap.sh as the game's launch option.
+# env RELEASE_ZIP=<file> RELEASE_REQ=<AutoPlay json>: release_test.sh with that zip instead of boxmatch.sh; the key=value go to it.
 # env ONLY_AWAY=1: do not use the sandbox here (to test the way there).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd); MODS=${DOW4_MODS:-$ROOT/../dow4-mods}
@@ -49,6 +50,7 @@ away() {
     rsync -aL --delete "$pack/" "$HOST:$W/pack/" && rsync -a "$MODS/tools/sandbox.sh" "$MODS/tools/steam-wrap.sh" "$HOST:.local/share/dow4-test/" &&
     rsync -a --mkpath --exclude /maps "$B/plugins/DoW4CustomMaps/" "$HOST:$B0/plugins/DoW4CustomMaps/" && rsync -a "$B/config/narfman0.dow4.custommaps.cfg" "$HOST:$B0/config/"; } || return 90
   local v=() k; for k in SPEED SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
+  if [ -n "${RELEASE_ZIP:-}" ]; then rsync -aL "$RELEASE_ZIP" "$HOST:$W/release.zip" || return 90; v+=("RELEASE_REQ=$(printf %q "$RELEASE_REQ")"); fi
   if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
   $SSH "env ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $([ $# = 0 ] || printf '%q ' "$@")"; rc=$?
   [ $rc = 91 ] && return 91
@@ -60,7 +62,9 @@ away() {
 t0=$SECONDS; said=
 while :; do
   if [ "${ONLY_AWAY:-0}" != 1 ] && here_idle; then
-    sleep 3; here_idle && { echo "away: running here"; exec "$ROOT/tools/boxmatch.sh" "$ID" "$OUT" "$@"; }
+    sleep 3; here_idle && { echo "away: running here"
+      [ -z "${RELEASE_ZIP:-}" ] || { "$ROOT/tools/release_test.sh" "$NAME" "$RELEASE_ZIP" "$RELEASE_REQ" "$@"; rc=$?; mkdir -p "$OUT"; rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; exit $rc; }
+      exec "$ROOT/tools/boxmatch.sh" "$ID" "$OUT" "$@"; }
   fi
   if [ -n "$HOST" ] && [ "$(wc -w <<< "${PACKS:-}")" = 1 ]; then
     exec 8>"${XDG_RUNTIME_DIR:-$HOME/.cache}/dow4-box-away.lock"

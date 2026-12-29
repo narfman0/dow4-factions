@@ -28,7 +28,7 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 | [![World Eaters](https://raw.githubusercontent.com/narfman0/dow4-world-eaters/main/docs/base.jpg)](https://github.com/narfman0/dow4-world-eaters)<br>[World Eaters](https://github.com/narfman0/dow4-world-eaters) | [![Death Guard](https://raw.githubusercontent.com/narfman0/dow4-death-guard/main/docs/base.jpg)](https://github.com/narfman0/dow4-death-guard)<br>[Death Guard](https://github.com/narfman0/dow4-death-guard) |
 | [![Thousand Sons](https://raw.githubusercontent.com/narfman0/dow4-thousand-sons/main/docs/base.jpg)](https://github.com/narfman0/dow4-thousand-sons)<br>[Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) | [![Emperor's Children](https://raw.githubusercontent.com/narfman0/dow4-emperors-children/main/docs/base.jpg)](https://github.com/narfman0/dow4-emperors-children)<br>[Emperor's Children](https://github.com/narfman0/dow4-emperors-children) |
-| [![Adeptus Custodes](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/base.jpg)](https://github.com/narfman0/dow4-custodes)<br>[Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | |
+| [![Adeptus Custodes](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/base.jpg)](https://github.com/narfman0/dow4-custodes)<br>[Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | [![Leagues of Votann](https://raw.githubusercontent.com/narfman0/dow4-votann/main/docs/base.jpg)](https://github.com/narfman0/dow4-votann)<br>[Leagues of Votann](https://github.com/narfman0/dow4-votann) |
 
 **Newest faction:** Adeptus Custodes with Sisters of Silence, on Space Marine rules, led by Trajann Valoris. Its units are fan sculpts made
 for 3D printing, rigged and animated by this project; who made them: [its CREDITS.md](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md).
@@ -60,6 +60,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | Thousand Sons | **+4** | +4 | +4 | +4 (±10) |
 | *Space Marines (stock)* | *+3* | *+3* | *+3* |  |
 | Chaos Daemons | **+3** | +4 | +1 | +3 (±10) |
+| Leagues of Votann | **+2** | +4 | -1 | +3 (±4) |
 | Tau Empire | **+2** | +4 | +1 | -3 (±8) |
 | *Orks (stock)* | *+2* | *+2* | *+2* |  |
 | *Adeptus Mechanicus (stock)* | *-0* | *-1* | *+0* |  |

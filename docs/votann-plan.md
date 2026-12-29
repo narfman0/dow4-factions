@@ -1,7 +1,7 @@
 # Plan: Leagues of Votann as a lobby faction
 
-Status 2026-12-29: **everything is made (stages 1 to 6), the game tests of stages 3, 4 and 6 and all of stage 7 are open.** Check match with stand-ins won;
-Hearthkyn filmed, buildings photographed. Read with [custodes-plan.md](custodes-plan.md) (same way of working, newest pack),
+Status 2026-12-29: **all seven stages done, not published.** What was seen and what was not: README of `dow4-votann`, "State". The zip was tested
+from the lobby on a stock map with plugin 0.4.3 (this branch), which draws the bodies of fallen soldiers.
 [chaos-legions-plan.md](chaos-legions-plan.md) section 4 (what "done" means) and [status.md](status.md).
 
 Repo `dow4-votann` (public from the first commit), pack id `vot`, donor SpaceMarine, lobby value 20 (21 went to the Guard pack).
@@ -114,14 +114,15 @@ kills can break. The pilot settles that first.
 
 ## 6. Parity: done means
 
-- [ ] lobby entry with badge, five commanders, eight schemes, Army Painter on every model
-- [ ] 15 units and 5 commanders: model, squad leader, weapon variants, height, clips, turret aim, foot speed measured
-- [ ] walk, shoot, strike, paired kill and death of every unit seen on film from a match; a fallen commander lies down
-- [ ] 13 buildings, surface maps, unit pictures, HUD colour
-- [ ] names for units, buildings, abilities, stratagems, upgrades, research; voices for every unit
-- [ ] own resource, one set of numbers in `pack.json`
-- [ ] AI builds a normal base, fields its commander, wins its check match; paper balance within 5 % of the donor, then the arena
-- [ ] README with in-game pictures and a not-tested list, `CREDITS.md`, zip tested from a lobby start on a stock map
+- [x] lobby entry with badge, five commanders, eight schemes, Army Painter on every model
+- [x] 15 units and 5 commanders: model, squad leader, weapon variants, height, clips, turret aim, foot speed measured
+- [x] walk, shoot, strike, paired kill and death of every unit seen on film from a match; a fallen commander lies down. *Walk and fight: all. Death on film: Hearthkyn, Theyn, axe
+  Beserks, High Kâhl; the rest with `die_check.py`. Paired kills: 12 kinds of unit*
+- [x] 13 buildings, surface maps, unit pictures, HUD colour
+- [x] names for units, buildings, abilities, stratagems, upgrades, research; voices for every unit
+- [x] own resource, one set of numbers in `pack.json`
+- [x] AI builds a normal base, fields its commander, wins its check match; paper balance within 5 % of the donor, then the arena
+- [x] README with in-game pictures and a not-tested list, `CREDITS.md`, zip tested from a lobby start on a stock map
 
 Not applicable, as for Custodes: `better_models.py`.
 

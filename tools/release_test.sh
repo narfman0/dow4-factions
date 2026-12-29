@@ -6,7 +6,7 @@
 set -uo pipefail
 NAME=$1 ZIP=$2 REQ=$3; shift 3
 G=$HOME/dow4-test/box1/game/DawnOfWar4; B=$G/BepInEx; O=$HOME/dow4-test/runs/$NAME
-MODS=$HOME/workspace/dow4-mods
+MODS=${DOW4_MODS:-$HOME/workspace/dow4-mods}
 . "$(dirname "$0")/box_wait.sh"; box_wait || exit 3
 S=$(pgrep -u "$USER" -x steam | tail -1 || true)
 if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start

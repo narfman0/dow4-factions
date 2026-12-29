@@ -25,6 +25,8 @@ All rights stay with its authors:
 - **Adeptus Custodes**: every unit is a fan sculpt made for 3D printing, by jimsbeanz, Landon Alumbaugh (leesedrenfort), Winterburn,
   Davey_With_Gravey, andrewmracette, moodyswing, FelixTheCrazy, MikeTitan, rsrutter1610 and makers we could not find. Titles, pages and
   licences: [CREDITS.md of dow4-custodes](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md). Non-commercial use only.
+- **Leagues of Votann**: units from fan sculpts made for 3D printing, by The Exotic Greeble; Steeljacks and buildings are this project's own; voices
+  generated. Details: [CREDITS.md of dow4-votann](https://github.com/narfman0/dow4-votann/blob/main/CREDITS.md). Non-commercial use only.
 - Most buildings were modelled again for this project after the ones in those games and mods.
 - The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
 
