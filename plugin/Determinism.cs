@@ -36,6 +36,8 @@ namespace DoW4Factions
         internal static float Speed = 5f;
         /// <summary>Packs prepared before the battle's own ones, in this order (does the order matter?).</summary>
         internal static string[] PrepareFirst = Array.Empty<string>();
+        /// <summary>Sum every system the game can sum, not only the few it ships with (finds a difference earlier).</summary>
+        internal static bool AllSystems;
 
         internal static bool On => Run != Mode.Off;
 
@@ -72,6 +74,9 @@ namespace DoW4Factions
             Patch(h, typeof(Battle), "ComputeChecksum", null, nameof(Computed), Priority.Last);
             var upd = Type.GetType("KingArt.GameCore.Internal.ApplicationUpdater.ApplicationUpdateBehaviour, KingArt.GameCore.Internal", false);
             if (upd != null) Patch(h, upd, "Update", null, nameof(Tick), Priority.Last);
+            // LoadServerReplay asks for the battlefield past the cache, straight from the game's files: a map of the custom
+            // maps plugin is only in the cache ("Battlefield Config ... was not found!")
+            if (Run == Mode.Replay) Patch(h, typeof(KingArt.Serialization.ConfigService), "TryGetBattlefieldConfig", nameof(FromCache), null, Priority.First);
             // hooks that fail are caught and the battle goes on: on one client only, that is a divergence. Name them all.
             AppDomain.CurrentDomain.FirstChanceException += FirstChance;
         }
@@ -91,6 +96,8 @@ namespace DoW4Factions
             }
         }
 
+        public static void FromCache(ref bool __2) => __2 = true;
+
         // ------------------------------------------------------------------------------------------ battle start
 
         /// <summary>Game.SetupBattle, before the packs are put on their slots.</summary>
@@ -104,6 +111,7 @@ namespace DoW4Factions
                     Plugin.Note($"checksums: the game had RecordReplay {c.RecordReplay}, ForceComputeChecksumAlwaysActive {c.ForceComputeChecksumAlwaysActive}; both on for this run");
                     c.RecordReplay = true;
                     c.ForceComputeChecksumAlwaysActive = true;
+                    Systems();
                     // a replay brings the seed it was recorded with
                     if (Seed != 0 && Run == Mode.Record) __7 = Seed;
                 }
@@ -114,6 +122,24 @@ namespace DoW4Factions
             {
                 Plugin.Note("checksums: battle setup: " + e);
             }
+        }
+
+        /// <summary>Which systems go into the sum (AsyncHuntingConfiguration.Checksum_*): log it, and with AllSystems take all.</summary>
+        static void Systems()
+        {
+            var a = Configs.Configurations.AsyncHuntingConfiguration.Config;
+            var shipped = new List<string>();
+            int all = 0;
+            foreach (var p in a.GetType().GetProperties())
+            {
+                // "Chechsum_beaconSystem" is the game's own spelling
+                if (p.PropertyType != typeof(bool) || !p.CanWrite || !(p.Name.StartsWith("Checksum_", StringComparison.Ordinal) || p.Name.StartsWith("Chechsum_", StringComparison.Ordinal))) continue;
+                all++;
+                if ((bool)p.GetValue(a)) shipped.Add(p.Name.Substring(9));
+                else if (AllSystems) p.SetValue(a, true);
+            }
+
+            Plugin.Note($"checksums: the game sums {shipped.Count} of {all} systems [{string.Join(",", shipped)}]{(AllSystems ? "; all for this run" : "")}");
         }
 
         /// <summary>Called by Lobby.SetupBattle once its own resets are done.</summary>

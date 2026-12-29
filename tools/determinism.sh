@@ -10,6 +10,7 @@
 #
 # env: STEPS="A B C"  which parts; C needs B's recording: with STEPS=C give the out dir of the earlier run
 #      TICKS=3840     length of the recording, 16 ticks a second (240 s of play)
+#      ALL=true       sum all systems of the battle, false = only those the game itself compares online
 #      PACK1/2/3      pack ids for slots 1/2/3 (dke tau eld); the donors must be Ork, AdeptusMechanicus, SpaceMarine
 #      EXTRA=tyr      the extra pack of C              SEED=0   the battle's seed, 0 = the game picks one
 #      MAXREAL=900    real seconds a launch may take   MIN=1000 ticks needed for "same"
@@ -24,7 +25,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PY=/usr/bin/python3; [ -x "$PY" ] || PY=python3
 OUT=${1:-$ROOT/out/runs/mp-$(date +%Y%m%d-%H%M%S)}; OUT=${OUT%/}
 case "$OUT" in /*) ;; *) echo "the out dir must be an absolute path" >&2; exit 2 ;; esac
-STEPS=${STEPS:-A B C}; TICKS=${TICKS:-3840}; SEED=${SEED:-0}; MAXREAL=${MAXREAL:-900}; MIN=${MIN:-1000}
+STEPS=${STEPS:-A B C}; TICKS=${TICKS:-3840}; SEED=${SEED:-0}; ALL=${ALL:-true}; MAXREAL=${MAXREAL:-900}; MIN=${MIN:-1000}
 PACK1=${PACK1:-dke}; PACK2=${PACK2:-tau}; PACK3=${PACK3:-eld}; EXTRA=${EXTRA:-tyr}
 PACKS_FROM=${PACKS_FROM:-$ROOT/..}
 BOX=${DOW4_BOX:-$HOME/dow4-test/box1}
@@ -117,7 +118,7 @@ launch() (
     done
   done
   [ "$replay" = - ] || cp "$replay" "$P/mp/replay.json"
-  { echo "[General]"; echo "Enabled = true"; echo "[Test]"; echo "Checksums = $mode"; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$CFG"
+  { echo "[General]"; echo "Enabled = true"; echo "[Test]"; echo "Checksums = $mode"; echo "ChecksumAll = $ALL"; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$CFG"
 
   log "$name: launch"
   rm -rf "$o" "$HOME/dow4-test/runs/fx-mp-$name"; mkdir -p "$o"; cp "$CFG" "$o/config.cfg"

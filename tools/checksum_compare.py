@@ -19,6 +19,8 @@ import sys
 import tempfile
 
 SHOWN = 12
+# what the game itself sums as shipped (Patch 2), so what a server compares; the generator goes into the sum as well
+ONLINE = ("random", "SpatialSystem", "EntitySystem", "OutcomeSystem", "ResourceSystem")
 
 
 class Bad(Exception):
@@ -126,6 +128,9 @@ def compare(path_a, path_b, label, min_ticks, out=print):
             return verdict(2, f"NO ANSWER, only {len(common)} ticks compared (all equal), {min_ticks} wanted")
         return verdict(0, f"SAME, {len(common)} ticks equal ({len(common) / 16:.0f} s of play)")
 
+    if any(c in a[first] for c in ONLINE[1:]):
+        t = next((t for t in common if any(a[t].get(c) != b[t].get(c) for c in ONLINE)), None)
+        out("in the systems the game compares online: " + ("no difference in any tick" if t is None else f"first difference at tick {t}"))
     names = differing(a[first], b[first])
     out(f"first differing tick: {first} ({first / 16:.1f} s)")
     out("systems that differ there:")

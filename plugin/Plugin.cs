@@ -164,6 +164,7 @@ namespace DoW4Factions
             Determinism.Configure(Config.Bind("Test", "Checksums", "", "Test: is the simulation the same twice? record = write the game's per-tick checksums (debug/checksums.tsv) and save the battle as a replay (debug/mp_replay.json); replay = play mp/replay.json from the menu and write its checksums; watch = checksums only, no game setting touched (docs/multiplayer.md). Empty = off.").Value);
             Determinism.StopAt = Config.Bind("Test", "ChecksumTicks", 3840, "Test: Checksums=record saves the replay and closes the game at this tick (16 a second); 0 = play on.").Value;
             Determinism.Seed = Config.Bind("Test", "ChecksumSeed", 0, "Test: Checksums=record: the battle's random seed; 0 = the game's own.").Value;
+            Determinism.AllSystems = Config.Bind("Test", "ChecksumAll", false, "Test: with Checksums=record or replay: sum all systems of the battle, not only the four the game ships with. Both runs need the same value.").Value;
             Determinism.Speed = Config.Bind("Test", "ReplaySpeed", 5f, "Test: Checksums=replay: game speed.").Value;
             Determinism.PrepareFirst = Split(Config.Bind("Test", "ChecksumPrepareFirst", "", "Test: with Checksums: packs whose data is made before that of the battle's own packs, in this order (comma-separated ids).").Value);
 

@@ -1,7 +1,7 @@
 # Multiplayer: what it needs, how it is tested, how it would be gated
 
-Written 2026-12-29 from the game's code (Game Patch 2). **Nothing here has run in the game yet**, and multiplayer is
-still switched off (`Lobby.SetupBattle` returns early when the battle is a multiplayer one). Marks: **[code]** read in
+Written 2026-12-29 from the game's code (Game Patch 2). **Only the recorder has run in the game so far**, and
+multiplayer is still switched off (`Lobby.SetupBattle` returns early when the battle is a multiplayer one). Marks: **[code]** read in
 the dump or in this repository, **[inferred]** concluded from it, **[unknown]** nobody has looked or it cannot be seen
 from here.
 
@@ -14,9 +14,10 @@ from here.
 - `SessionStateVerification` on the server records each client's checksum per tick (`Record`), looks for a consensus
   and handles a mismatch (`HandleMissmatch`). Clients hear of it through `Game.OnAsyncErrorReceived`. [code] Which
   client is taken for the wrong one when two disagree: [unknown].
-- A checksum is 16 bits on the wire (`ClientStateVerification`, `TickState`). It covers about 50 systems, the tick
-  number and the state of the random generator (`Battle.ChecksumSystems`). A state that no system writes into the
-  checksum can differ without an error until it changes one that is. [code]
+- A checksum is 16 bits on the wire (`ClientStateVerification`, `TickState`). The game can sum about 50
+  systems (`Battle.ChecksumSystems`), each behind a switch in `AsyncHuntingConfiguration`. As shipped only four are on:
+  spatial, entity, outcome and resource, plus the tick number and the random generator. [seen in a recorded battle] So
+  something else can differ online without an error until it changes one of these. The test sums all systems.
 - The skirmish AI is part of the simulation: `AISystem` makes a planner for every AI slot, and the AI classes hand
   their decisions to `ActionLauncher.Add` inside the tick. Nothing in the AI classes sends a command. So every client
   computes every AI, and our AI hooks must give the same result everywhere. [code]
