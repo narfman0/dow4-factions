@@ -85,6 +85,7 @@ namespace DoW4Factions
             SpawnTest.Reset();
             Voices.Reset();
             Resource.Reset();
+            Whitelists.Restore();
             Overlay.ReleaseAll();
             if (__5)
             {
@@ -163,7 +164,7 @@ namespace DoW4Factions
                         Ai.Prepare(pack);
                         // showcase: no skirmish AI for the slot that is shown, so what is spawned for it stays where
                         // it is put (the AI takes every unit of its slot and walks it off, and builds)
-                        if ((UnitFilm.On && id == SpawnTest.Slot) || (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase)))
+                        if (((UnitFilm.On || GroupShot.On) && id == SpawnTest.Slot) || (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase)))
                             NoAIFor(__4, s, id);
                     }
 
@@ -176,7 +177,7 @@ namespace DoW4Factions
             }
 
             // the scenario's per-slot whitelists know stock ids only: the pack slots' twins are added (Whitelists.cs)
-            if (Packs.AnySlots) Whitelists.Apply(__1);
+            Whitelists.Apply(__1);
             // pack slots with a pack.json "resource" block: their income rule starts with the battle (Resource.cs)
             if (Packs.AnySlots) Resource.Begin();
 

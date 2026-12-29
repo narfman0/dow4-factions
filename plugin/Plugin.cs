@@ -129,6 +129,12 @@ namespace DoW4Factions
             }
 
             UnitFilm.Spec = Config.Bind("Test", "UnitFilm", "", "Test: unit id=model|... Films these units of the spawn slot (they come from SpawnUnits, or from BuyUpgrade) walking and fighting, in real time: debug/uf_*.jpg.").Value.Trim();
+            GroupShot.Models = Split(Config.Bind("Test", "GroupShot", "", "Test: model names (comma-separated). One picture of these models of the spawn slot together, from several headings: debug/group_*.png.").Value);
+            GroupShot.Distance = Config.Bind("Test", "GroupShotDistance", 1f, "Test: how far the GroupShot camera stands, 1 = the group fills the picture.").Value;
+            GroupShot.Pitch = Config.Bind("Test", "GroupShotPitch", 16f, "Test: degrees the GroupShot camera looks down.").Value;
+            GroupShot.Heading = Config.Bind("Test", "GroupShotHeading", 0f, "Test: where the GroupShot camera stands, 0 = south of the group, 90 = west of it; the pictures are taken around it.").Value;
+            SpawnTest.UnitAngle = Config.Bind("Test", "UnitAngle", 0f, "Test: degrees the test units face (0 = north, 90 = +x, 180 = south; the game itself wants radians).").Value;
+            SpawnTest.StructAngle = Config.Bind("Test", "StructAngle", 0f, "Test: degrees the test structures face, as UnitAngle.").Value;
             UnitFilm.Foes = Split(Config.Bind("Test", "UnitFilmFoes", "", "Test: enemy unit ids spawned for every fight of UnitFilm (comma-separated).").Value);
             SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;

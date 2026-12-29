@@ -340,12 +340,14 @@ namespace DoW4Factions
                 _root = null;
                 _own = null;
                 Planted.Clear();
+                HudBar.Reset();
                 _t = 0;
                 _next = 0;
                 return;
             }
 
             _t += dt;
+            HudBar.Tick();
             if (_t < _next) return;
             _next = _t + (_t < 120f ? 1f : 4f);
             var pack = Packs.Local;
@@ -461,6 +463,8 @@ namespace DoW4Factions
                 im.sprite = mine;
                 Swapped++;
             }
+
+            HudBar.Scan(pack, k, _root, ReadBack, n => Named(k, n));
         }
 
         static Sprite Get(Pack pack, HudSkin k, string name, Sprite like, bool fromFile)

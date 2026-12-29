@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using KingArt.BattleLib.Config;
+using ConstructionOptionStatus = KingArt.BattleLib.Production.ConstructionOptionModel.ConstructionOptionStatus;
 using IL = Il2CppSystem.Collections.Generic;
 
 namespace DoW4Factions
@@ -21,6 +22,77 @@ namespace DoW4Factions
     {
         internal static bool On = true;
         internal static int Added;
+
+        /// <summary>Construction entries this class gave another status, with the scenario's own (the scenario object outlives the battle).</summary>
+        static readonly List<(ConstructionWhitelistEntry entry, ConstructionOptionStatus was)> Changed = new List<(ConstructionWhitelistEntry, ConstructionOptionStatus)>();
+
+        /// <summary>Before every battle, multiplayer too: the base faction's buildings are back in its build menu.</summary>
+        internal static void Restore()
+        {
+            foreach (var (entry, was) in Changed)
+            {
+                try
+                {
+                    entry.Status = was;
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note("whitelists: a construction entry could not be put back: " + e.Message);
+                }
+            }
+
+            Changed.Clear();
+        }
+
+        static void Set(ConstructionWhitelistEntry entry, ConstructionOptionStatus status)
+        {
+            if (entry.Status == status) return;
+            Changed.Add((entry, entry.Status));
+            entry.Status = status;
+        }
+
+        /// <summary>
+        /// The build menu shows every option of the slot's faction that is not Hidden, and a twin's faction is its donor's:
+        /// without this a pack's player sees each building twice (the pack's and the donor's), and a player of the donor
+        /// faction sees the pack's buildings among his own. So on the pack's slot the donors of its twins are hidden, on
+        /// every other slot the twins. Lookups by id do not ask for the status, the AI finds its options as before.
+        /// </summary>
+        static void BuildMenu(BattleSlotConfig cfg, int id, Pack own)
+        {
+            try
+            {
+                var l = cfg.ConstructionWhitelist;
+                if (l == null) return;
+                var at = new Dictionary<string, ConstructionWhitelistEntry>(StringComparer.Ordinal);
+                for (int i = 0; i < l.Count; i++)
+                    if (l[i]?.Identifier != null) at[l[i].Identifier] = l[i];
+                int donors = 0, twins = 0;
+                foreach (var pack in Packs.All)
+                {
+                    if (!pack.Prepared) continue;
+                    foreach (var kv in new List<KeyValuePair<string, ConstructionWhitelistEntry>>(at))
+                    {
+                        if (!pack.ToTwin.TryGetValue(kv.Key, out var twin) || !at.TryGetValue(twin, out var te)) continue;
+                        if (pack == own)
+                        {
+                            Set(kv.Value, ConstructionOptionStatus.Hidden);
+                            donors++;
+                        }
+                        else
+                        {
+                            Set(te, ConstructionOptionStatus.Hidden);
+                            twins++;
+                        }
+                    }
+                }
+
+                if (donors + twins > 0) Plugin.Note($"whitelists: slot {id} ({own?.Id ?? "stock"}) build menu: {donors} buildings of the base faction and {twins} of other packs hidden");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"whitelists: slot {id} build menu: {e.Message}");
+            }
+        }
 
         /// <summary>Game.SetupBattle prefix, after the pack slots are known and their twins exist.</summary>
         internal static void Apply(ScenarioConfig scenario)
@@ -49,11 +121,11 @@ namespace DoW4Factions
                     var own = Packs.ForSlot(id);
                     // construction entries for every pack in use on every player slot: the game sets every construction
                     // option of a slot's faction up for it, twins included, and warns about each one it does not find
-                    // (a stock slot of the donor faction too). An entry changes nothing but the warning there.
+                    // (a stock slot of the donor faction too). BuildMenu then hides them there.
                     int others = 0;
                     foreach (var pack in Packs.All)
                     {
-                        if (!pack.Prepared || pack == own || pack.Slots.Count == 0) continue;
+                        if (!pack.Prepared || pack == own) continue;
                         try
                         {
                             var l = cfg.ConstructionWhitelist;
@@ -72,11 +144,13 @@ namespace DoW4Factions
                     Added += others;
                     if (own == null)
                     {
-                        if (others > 0) Plugin.Note($"whitelists: slot {id} (stock): {others} construction entries for the twins of packs in this battle (silences the game's warning, nothing else)");
+                        if (others > 0) Plugin.Note($"whitelists: slot {id} (stock): {others} construction entries for the twins of prepared packs");
+                        BuildMenu(cfg, id, null);
                         continue;
                     }
 
                     One(cfg, id, own);
+                    BuildMenu(cfg, id, own);
                 }
             }
             catch (Exception e)

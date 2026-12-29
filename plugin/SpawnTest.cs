@@ -25,6 +25,7 @@ namespace DoW4Factions
         static int _reports;
         internal static string[] Units = Array.Empty<string>();
         internal static string[] Structures = Array.Empty<string>();
+        internal static float UnitAngle, StructAngle;
         internal static float StructX, StructY, StructGap = 32f;
         internal static List<(float x, float y)> StructPositions = new List<(float, float)>();
         internal static List<(float x, float y)> UnitPositions = new List<(float, float)>();
@@ -46,6 +47,7 @@ namespace DoW4Factions
             _reports = 0;
             _bought = false;
             UnitFilm.Reset();
+            GroupShot.Reset();
             _buyLooks = 0;
             _nextBuyLook = 0f;
             _live = false;
@@ -970,7 +972,7 @@ namespace DoW4Factions
             if ((Units.Length == 0 && Structures.Length == 0 && !ShowcaseOn) || Lobby.CurrentGame == null) return;
             // showcase: the clock (SpawnAt, EnemyAt) starts when the battle hands out its first unit models, not
             // when it is set up, so a slow load cannot make the spawns come too early
-            if ((ShowcaseOn || UnitFilm.On) && !_live)
+            if ((ShowcaseOn || UnitFilm.On || GroupShot.On) && !_live)
             {
                 _wait += dt;
                 if (Overlay.Hooked == _hooked0 && _wait < 45f) return;
@@ -994,6 +996,7 @@ namespace DoW4Factions
             }
 
             if (_done) UnitFilm.Tick(dt, _t - At);
+            if (_done) GroupShot.Tick(_t - At);
             if (_done && BuyUpgrade.Length > 0 && !UnitFilm.On && _t >= At + BuyAt)
             {
                 if (!_bought)
@@ -1060,7 +1063,7 @@ namespace DoW4Factions
                     var pos = j < StructPositions.Count
                         ? new Vectrics.Vector2D(StructPositions[j].x, StructPositions[j].y)
                         : new Vectrics.Vector2D(StructX + (j % 5) * StructGap, StructY + (j / 5) * StructGap);
-                    Lobby.CurrentGame.SpawnStructure(b, (BattleSlotId)Slot, KingArt.BattleLib.Systems.StructurePhaseSpawnOption.FinishedStructure, pos, 0f);
+                    Lobby.CurrentGame.SpawnStructure(b, (BattleSlotId)Slot, KingArt.BattleLib.Systems.StructurePhaseSpawnOption.FinishedStructure, pos, StructAngle * (float)(Math.PI / 180));
                     Plugin.Note($"spawned {b} for slot {Slot} at {pos.X:0},{pos.Y:0}");
                 }
                 catch (Exception e)
@@ -1081,7 +1084,7 @@ namespace DoW4Factions
                     var pos = k < UnitPositions.Count
                         ? new Vectrics.Vector2D(UnitPositions[k].x, UnitPositions[k].y)
                         : new Vectrics.Vector2D(X + (k % 4) * 9f, Y + (k / 4) * 9f);
-                    Lobby.CurrentGame.SpawnUnit(u, (BattleSlotId)Slot, 0, pos, 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
+                    Lobby.CurrentGame.SpawnUnit(u, (BattleSlotId)Slot, 0, pos, UnitAngle * (float)(Math.PI / 180), 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
                     Plugin.Note($"spawned {u} for slot {Slot} at {pos.X:0},{pos.Y:0}");
                 }
                 catch (Exception e)
