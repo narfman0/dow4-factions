@@ -63,7 +63,7 @@ def wanted(voices):
     b = voices.get("buildings", {}).get("voice")
     if b:
         names.add(b)
-    return names
+    return names - {"game"}   # "game" = the unit speaks its own stock lines (plugin/Voices.cs)
 
 
 def subdir(parent, name):
