@@ -1401,8 +1401,9 @@ namespace DoW4Factions
         /// <summary>
         /// Census: does a model travel along its own front? The drawn model's forward (the donor's facing turned
         /// by the mapping's yaw) against the direction its puppet moves in, averaged over FacingSamples samples
-        /// while it moves; said once per pack model ("facing ..." line). A model whose source faces backwards
-        /// reads about -1 and wants "yaw": 180 more in mapping.json; a picture cannot tell that for certain.
+        /// while it moves; said once per pack model ("facing ..." line). About -1 means the yaw turns the model away
+        /// from its way. The mesh is not looked at: a model whose source faces backwards reads +1 with yaw 0, so
+        /// check a new model's head and tail in the file (it must look along +Z) and watch it walk.
         /// </summary>
         static void NoteFacing(Instance inst, Vector3 step)
         {
