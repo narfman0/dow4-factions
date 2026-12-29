@@ -14,16 +14,17 @@ concluded from it, **[unknown]** nobody has looked or it cannot be seen from her
 | Does an extra pack matter that is installed, but that nobody plays? | No: the plugin does not load it, and the checksums are the same (step I) |
 | Does an extra pack matter once its data is loaded? | Yes: the checksums differ from the first tick, resources included (step C), nearly all of it through its construction options (step K). In normal play that takes an earlier battle with that pack in the same session |
 | Is it enough that everyone always loads the same packs? | Yes, on one PC, for the four packs tested, always loaded in one fixed order (step F, run twice) |
+| Do a human player's orders on a pack slot give the same battle again? | Yes, on one PC, for scripted orders: build, produce, research, move, attack-move, capture, an ability (step H) |
 | Does the server take our faction numbers and our lobby property? | Not tried. The lobby probe is built, not run |
 | Lobby gate | A small one is built, see "What is switched on". The full one below is not |
 | The plugin's way for online battles | The same as single player, offline (step L) |
-| A real online match, two real PCs, human orders | Not tried |
+| A real online match, two real PCs, a person with a mouse | Not tried |
 
-The test code named here (`plugin/Determinism.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
-`tools/checksum_compare.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
+The test code named here (`plugin/Determinism.cs`, `plugin/PlayerOrders.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
+`tools/checksum_compare.py`, `tools/replay_commands.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
 
-**To pick this up again:** the replay steps are done; go on with "Order of work", step 2. After a change to the hooks or to the
-pack data, `STEPS="B F" tools/determinism.sh <new out dir, absolute>` checks the rule again (four launches, about 20 minutes and
+**To pick this up again:** the replay steps are done; go on with "Order of work", step 3. After a change to the hooks or to the
+pack data, `STEPS="B F H" tools/determinism.sh <new out dir, absolute>` checks the rule again (six launches, about 30 minutes and
 the sandbox to itself).
 
 ## How the game plays together
@@ -60,6 +61,7 @@ Checksums`, off by default.
 | I | B's recording, a fourth pack installed but not loaded | only the packs in the battle have to match | everyone needs the same packs installed |
 | K | as B, but no pack gets construction options (`HiveSkip=construction`); the fourth pack is loaded in the replay only | those options are all that made C differ | the systems that still differ have another cause |
 | L | one seed, packs picked in the lobby, recorded twice: offline and with `PretendOnline=private` | the online way starts the same battle | it does something else than single player |
+| H | as B, but slot 1 has a human player whose orders the plugin gives; the replay has no script, the orders come from the recorded command stream | a player's orders on a pack slot are carried out the same way again | an order of the first differing tick, or what it set off, depends on the process |
 
 Read C, O, R, F and I only when B is the same.
 
@@ -75,6 +77,7 @@ Read C, O, R, F and I only when B is the same.
 | F (all four packs always loaded, one order; replayed as the second battle of its launch) | same in both runs, 3841 ticks each |
 | I (B's replay, Tyranids installed, not loaded) | same, 3842 ticks |
 | K (no construction options; Tyranids loaded in the replay only) | **`ResearchSystem` differs** from tick 0, all other systems the same, 3841 ticks compared |
+| H (human player with scripted orders on slot 1, Dark Eldar; five computer players) | same, 3841 ticks; same commands, same outcome of every order at the same tick |
 
 C changed two things, the extra pack and the order. O changed only the order and stayed the same, so it is most likely the extra
 pack that matters. Step K confirms it.
@@ -99,8 +102,44 @@ uncommitted state of the fix below) and `out/runs/mp-07` (plugin `53534125bc65ee
 F had Dark Eldar, Eldar, Tau and Tyranids loaded, in that order, with Tyranids not playing. The replay came after a battle
 recorded without the Tyranids, so an earlier battle did not matter either.
 
-What F does not show: other packs than these four (the other packs were not installed), two different PCs, human orders, the
+What F does not show: other packs than these four (the other packs were not installed), two different PCs, human orders (step H), the
 multiplayer path. F is stricter than needed: step I shows that a pack nobody plays may differ as long as it is not loaded.
+
+**H, a human player's orders** (`out/runs/mp-10`, plugin `cbddaa0b874f35d2`, commit `958265f`, which was rebased
+afterwards: on `main` it stands on top of the two-heroes test mode, and that build has not been in the game). Two runs before it with builds
+from before the commit were the same over 3841 ticks as well: `mp2-02` with nearly the same orders, `mp2-01` with only a building, a unit
+and a research carried out. Three switches under `[Test]`, all off by default:
+
+- `HumanPlayer`: the start button of the skirmish screen (`ScenarioSetupViewModel`) puts a list of operators into the battle setup, with a
+  human for the local player. AutoPlay's start (`GameSetupService.RequestGameStart`) leaves it out, and the game then goes by the slots' AI
+  types, so a computer plays slot 1 as well. [code] The switch adds the list the button would add, made by the game's own function.
+  [seen: `# operators 1 human, 2 Skirmish VeryHard, ...` in both runs; slot 1 did nothing but what it was ordered to]
+- `PlayerOrders`: the orders with their battle ticks. They go through the methods of `Game` that the buttons and mouse modes call, wait for
+  money or a unit if they have to, and pick entities by the pack's ids.
+- `OrderLog`: `debug/orders.tsv`, every command as `Battle.ProcessCommand` gets it and what the simulation shows afterwards. It hangs on
+  the commands, not on the script, so the replay writes it too.
+
+What was ordered and what became of it, in the recording and at the same ticks in the replay:
+
+| Order (tick) | Carried out (tick) |
+|---|---|
+| `CaptureConquerable`: requisition point in front of the base, gretchin twin (21) | the point belongs to slot 1 (612) |
+| `StartConstruction`: `con_dke_production1_s1` (41) | `bdg_dke_production1_s1` stands finished (344) |
+| `StartProduction`: `unit_dke_choppaboy_choppa_default` in the headquarters (81), `unit_dke_stormboy_choppa_default` in the new building (900) | both units stand on the map (324, 1144) |
+| `StartResearch`: `res_dke_choppa_toughness_1` (361) | researched (1804) |
+| `Move`, two squads (380, 1250) | both arrived (580, 1340) |
+| `AttackMove`, first squad to the west (950) | fought on the way (1536), arrived (1988) |
+| `UseAbility`: `abi_dke_stormboy_rocketjump` (1451) | jumped 28 m, in cooldown (1520) |
+| `AttackMove`, second squad to the middle (1600) | fought on the way (2324), did not arrive in the 1600 ticks it was watched |
+| `StartUpgrade`: `upg_dke_boy_nob` (1701) | **refused** by the game in both runs ("Conditions failed", `Player.log`); which condition was not looked into |
+
+The recorded stream itself holds these commands, read from `mp_replay.json` and not from a log (`tools/replay_commands.py`, `H.commands.txt`):
+24 commands beside the ticks. Six of them the game's interface sends by itself, a notification when something is finished or taken
+(`TriggerNotificationReceived`). In the replay `PlayerOrders` and `HumanPlayer` were not set; the human player came from the recording.
+
+What H does not show: real mouse input (the game's own input code and its checks for a legal building place come before these methods and
+were passed over), two different PCs, the multiplayer path (`isMultiplayer` was false), orders for the other packs (only Dark Eldar had
+the human player), commanders, stratagems, cancelling, queued orders, rally points and upgrades of a unit.
 
 **The crash that stopped F the first time** came from our replay driver, not from the packs. The core dump of that run shows
 the game's `UnloadScenesTask` unloading `AP_Highland_master`, the Army Painter's scene, which the menu loads by itself and which is
@@ -124,8 +163,8 @@ What the test cannot show, whatever it says:
 
 - **Two different machines.** Same processor, same graphics, same Wine. Floating point in the game's own code is the
   game's problem; ours is the managed plugin code, which is compiled on each machine. [inferred]
-- **Human commands.** All slots are AI, the command stream is nearly empty. Buying, building and abilities clicked by a
-  player on a pack slot are not covered.
+- **A person with a mouse.** In all steps but H every slot is AI and the command stream is nearly empty. H has a player's commands, but they
+  are scripted and start behind the mouse and the buttons.
 - **The multiplayer path.** The replay runs with `isMultiplayer` false.
 - **Another local player.** Code that asks which slot is "mine" sees much the same answer in both runs.
 - **Things the checksum leaves out** (see above), and anything that happens after the recorded minutes.
@@ -299,7 +338,7 @@ minutes, and the game reports its launch as it always does.
 ## Order of work
 
 1. Done: steps F, I and K. It is enough that everyone loads the same packs, those being played, as far as one PC can show it.
-2. Record battles with human commands on a pack slot; replay them.
+2. Done: step H. Scripted orders of a human player on a pack slot (Dark Eldar) replay the same.
 3. The lobby probe, or simply two players in a private lobby: does a pack's number and commander reach the other one? Then the gate: send
    the line, read it back, block.
 4. Private lobbies, humans only. Open as an experiment since 2026-12-29, not tried.

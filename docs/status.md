@@ -35,7 +35,7 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | A fallen commander lies where he fell until he is revived (the game's `DownedHero`, an entity and object of its own; it stood there in idle before) | `Overlay.GoDown`, `TyrModel.RestOnFloor`, `tools/die_check.py` | 2026-12-28: all five Chaos leaders in the sandbox; reviving not seen. The body is gone for a moment before the fall. Bloodthirster, Juggernaut lord and the Heralds of Slaanesh sink upright in their source clips, so they stand on the floor when down |
 
 Multiplayer (experimental, on for private lobbies): a battle with packs gives the same checksums again on one PC, also with other packs
-installed that nobody plays. Not so when another pack was loaded earlier in the session: restart first. **No online match has been
+installed that nobody plays, and with a human player's scripted orders on a Dark Eldar slot. Not so when another pack was loaded earlier in the session: restart first. **No online match has been
 played**, and whether the server takes our faction numbers is unknown. Rules, results and what is missing: [multiplayer.md](multiplayer.md).
 
 Known fault: numbers a pack gives a commander on the Terminator Captain (`unit_spm_termcptuniq_default`) do not reach the battle. The copy is
