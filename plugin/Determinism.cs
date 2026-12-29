@@ -464,7 +464,7 @@ namespace DoW4Factions
             switch (_step)
             {
                 case Step.Menu:
-                    if (!MenuReady())
+                    if (!MenuReady() || !ScenesLoaded())
                     {
                         _since = Now;
                         if (Now > 400 && _playing == 1) Finish("the menu never came up");
@@ -525,6 +525,7 @@ namespace DoW4Factions
                     _playing++;
                     _speedStep = -1;
                     _taskSeen = false;
+                    _menuSince = -1;
                     _step = Step.Menu;
                     _since = Now;
                     _task = ServiceLocator.GetService<KingArt.Application.ILoadingManager>().BackToMainMenu("MainMenu", new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<KingArt.Ui.Public.States.IStatePayload>(0));
@@ -546,6 +547,41 @@ namespace DoW4Factions
             {
                 return false;   // services not there yet
             }
+        }
+
+        /// <summary>The Army Painter's scene: the menu starts to load it by itself, seconds after it is on screen.</summary>
+        const string MenuScene = "AP_Highland_master";
+        static string _scenes;
+        static float _menuSince = -1;
+
+        /// <summary>
+        /// The menu has loaded all its scenes, the Army Painter's too. A battle started before that can kill the game:
+        /// UnloadScenesTask calls SceneManager.UnloadSceneAsync for every scene, gets null for one that is still loading
+        /// and reads from it (seen in a core dump, with this scene). It is not in the list before its load has begun, so
+        /// "nothing loads" is not enough; without it the battle starts after 40 s.
+        /// </summary>
+        static bool ScenesLoaded()
+        {
+            if (_menuSince < 0) _menuSince = Now;
+            bool all = true, painter = false;
+            var now = new StringBuilder();
+            for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+            {
+                var s = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+                bool loaded = s.isLoaded;
+                all &= loaded;
+                painter |= s.name == MenuScene;
+                now.Append(i == 0 ? "" : ", ").Append(s.name).Append(loaded ? "" : " (loading)");
+            }
+
+            var text = now.ToString();
+            if (text != _scenes)
+            {
+                _scenes = text;
+                Plugin.Note("checksums: scenes in the menu: " + text);
+            }
+
+            return all && (painter || Now - _menuSince > 40);
         }
 
         /// <summary>Loading goes one step per frame: no frame cap.</summary>
