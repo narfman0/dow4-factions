@@ -1,0 +1,147 @@
+# Multiplayer: what it needs, how it is tested, how it would be gated
+
+Written 2026-12-29 from the game's code (Game Patch 2). **Nothing here has run in the game yet**, and multiplayer is
+still switched off (`Lobby.SetupBattle` returns early when the battle is a multiplayer one). Marks: **[code]** read in
+the dump or in this repository, **[inferred]** concluded from it, **[unknown]** nobody has looked or it cannot be seen
+from here.
+
+## How the game plays together
+
+- Lockstep through a dedicated relay server, not peer to peer. `GameStartParameters` gives every client `ServerId`,
+  `ServerPort`, `TransferToken` and `GameSeed`; `GameSessionHost` is the server's side. [code]
+- Clients send commands, the server orders them into ticks (`TickCommand`), every client computes the battle itself.
+  `Battle.ExecuteTick` computes the tick, then `Battle.ComputeChecksum`. [code]
+- `SessionStateVerification` on the server records each client's checksum per tick (`Record`), looks for a consensus
+  and handles a mismatch (`HandleMissmatch`). Clients hear of it through `Game.OnAsyncErrorReceived`. [code] Which
+  client is taken for the wrong one when two disagree: [unknown].
+- A checksum is 16 bits on the wire (`ClientStateVerification`, `TickState`). It covers about 50 systems, the tick
+  number and the state of the random generator (`Battle.ChecksumSystems`). A state that no system writes into the
+  checksum can differ without an error until it changes one that is. [code]
+- The skirmish AI is part of the simulation: `AISystem` makes a planner for every AI slot, and the AI classes hand
+  their decisions to `ActionLauncher.Add` inside the tick. Nothing in the AI classes sends a command. So every client
+  computes every AI, and our AI hooks must give the same result everywhere. [code]
+
+## The test on one machine
+
+`tools/determinism.sh` records an all-AI battle with its checksums, plays the recorded command stream in a fresh launch
+and compares every tick (`tools/checksum_compare.py`). The recorder is `plugin/Determinism.cs`, behind `[Test]
+Checksums`, off by default.
+
+| Step | What runs | "Same" means | "Diverged" means |
+|---|---|---|---|
+| A | stock factions, no pack installed, record and replay | the method works on this machine | the game or the method is not repeatable here: B and C prove nothing |
+| B | three packs (Ork, AdeptusMechanicus, SpaceMarine donors), record and replay | with the same files and settings, our hooks and data give the same battle in a second process | something of ours depends on the process; the first differing system says where to look |
+| C | B's recording, pack data made in another order, a fourth pack installed and prepared first | packs played earlier in a session do not matter | twins need a fixed order, or a restart before a multiplayer battle |
+
+Read C only when B is the same.
+
+What a replay holds (`LoadingManager.SaveLocalReplayAsServerReplay`, `ServerReplay`): scenario, seed, the command
+stream, camera, and the `BattleSetup` as it is **after** our `SetupBattle` prefix. [code] So:
+
+- a pack slot is stored with its donor faction and the pack's own hero id; which pack played is not stored, and the
+  replay needs `[Test] Slots` again; [code]
+- the replay goes through `ServiceGame.StartReplay` -> `SetupClient` -> `Game.SetupBattle` with `isMultiplayer` false
+  for a single-player recording, so our prefix runs; [code]
+- the AI type and difficulty of each slot are stored, so the AI **thinks again** in the replay. The test covers our AI
+  hooks; it is not a playback of recorded AI decisions. [code]
+
+What the test cannot show, whatever it says:
+
+- **Two different machines.** Same processor, same graphics, same Wine. Floating point in the game's own code is the
+  game's problem; ours is the managed plugin code, which is compiled on each machine. [inferred]
+- **Human commands.** All slots are AI, the command stream is nearly empty. Buying, building and abilities clicked by a
+  player on a pack slot are not covered.
+- **The multiplayer path.** The replay runs with `isMultiplayer` false.
+- **Another local player.** Code that asks which slot is "mine" sees much the same answer in both runs.
+- **Things the checksum leaves out** (see above), and anything that happens after the recorded minutes.
+
+## What could make two clients differ
+
+| Suspect | Evidence | Answer |
+|---|---|---|
+| Twins stay registered for the life of the process, so earlier battles and their order leave a trace | `Hive.Prepare` runs once per launch and pack, at the first battle with it [code] | step C; else prepare all packs of the lobby in id order at every start |
+| Order in the game's tables (`DataByName`, `SortedData`) | twins are collected by walking dictionaries [code]; whether the simulation walks these tables is [unknown] | the recorder writes count and two hashes per table, one with and one without the order |
+| Lobby faction numbers handed out at run time | `Packs.Assign` starts from the wish in `pack.json` and moves a pack that collides [code] | fixed numbers in multiplayer, see below |
+| `[Test]` settings that change the battle | `AiPhases`, `AiBooks`, `SlotLookups`, `AiBuildConfirm`, `AiProducers`, `AiDesiredCounts`, `AiUpgrades`, `Whitelists`, `Resources`, `HiveSkip`, `HiveNoAbilities`, `StatsNoProjectiles`, `Arena`, everything that spawns or buys [code] | part of the gate hash, or forced to their defaults |
+| A hook that throws is caught and the battle goes on | `Resource.Fault` and many `catch` blocks in `Ai`, `Units`, `Hive`, `Whitelists` [code] | abort, see below; the recorder lists every managed exception with its tick |
+| `SpawnTest` and other test drivers act from the main thread | [code] | off in multiplayer |
+| `Combat.Tick` follows the units that are drawn on this client | reads weapon states; no write to them seen [inferred] | step B with models on; different views are not covered |
+| Local slot | `Packs.Local` is used by names, cards, HUD and voices only [code] | keep it out of `Ai`, `Resource`, `Units`, `Hive`, `Whitelists` |
+| Clock | `Ai.Census` uses a stopwatch, for log lines only [code] | keep it so |
+
+## The lobby gate
+
+Allowed only in a lobby of type `Multiplayer` with visibility `Private`. `LobbyType` also has `Campaign`, `LastStand`
+and `Matchmaking`, `LobbyVisibility` has `Public`: packs stay off there, and the faction list does not offer them.
+[code for the types; the rule is ours] The local setup type is `GameSetupType.Multiplayer`; `GameSetupService.ToLobbyType`
+turns `Skirmish` into the lobby type `Multiplayer` too, so ask for the setup type, not only the lobby type. [code]
+
+**1. What is compared.** One line of text per client:
+
+`<protocol>;<plugin version>;<hash of the plugin DLL>;<hash of gameplay settings>;<pack id>=<number>:<hash>,...`
+
+The pack hash covers the tables that reach the simulation, not models, pictures or voices. All installed packs are
+listed, in id order, because the registered data must be the same on every client, not only that of the packs played.
+The game compares its own files itself: `AuthClient` holds an `IChecksumService`, and the lobby answers
+`Failure_VersionMissmatch` or `Failure_ChecksumMissmatch`. Those cover the game's scenario, battle plan and config files,
+not our packs. [code for the classes; which files the checksum covers was reported to us, not traced here]
+
+**2. How it travels.** As a user property of the lobby, key `dow4factions`:
+
+- send: `LobbyClient.SetUserProperty(key, value)`, after joining and again after a reconnect. The natural moment is
+  where the game sends its own (`GameSetupService.RefreshUserPropertiesOnServer`); [code]
+- receive: `LobbyConnection.ClientPropertyChanged` -> `LobbyClient.OnUserPropertyChanged` stores any key in the user's
+  `Properties` dictionary, without a filter; read it from `LobbyClient.Users`; [code]
+- the game's own readers skip a key they do not know: `GameSetupService.OnLobbyUserPropertyChangedMessage` and
+  `GameSetupSlot.SetPropertyFromLobby` first try to read it as a `GameSetupSlotProperty`. [code] A key that is a plain
+  number would be read as one, so the key must be a word. [inferred]
+- whether the server passes on an unknown key, or limits the length: [unknown]. `LobbyReturnCode` has
+  `Failure_UniquePropertyInvalid`, so it does check some. If it refuses: a session property from the host
+  (`SetSessionProperty`) has the same open question.
+- A computer player has no plugin and sends nothing; users with `IsAi` are left out of the comparison.
+
+**3. Where the start is blocked.** A client without the plugin sends nothing, and that must read as "not the same".
+
+- Host: `GameSetupService.IsReadyToStartGame(out string reason)` is what the lobby screens ask
+  (`MultiplayerLobbyViewModel`, `MenuFooterViewModel`, `SessionStateModuleViewModel`). A postfix that turns "ready" into
+  "not ready" with a reason also gives the message. [code] It has an `out string`; whether that hook is safe must be
+  tried. [unknown]
+- Host, last look: `GameSetupService.RequestGameStart`. Its first jump is at byte 15, right behind the bytes a hook
+  overwrites: hook `LobbyClient.RequestGameStart` instead if that one crashes. [code]
+- Every client: `MultiplayerGameStartListener.OnGameStartRequested`, before anything is loaded: if a slot holds a pack
+  number and the lines are not all the same, do not start, leave the lobby and say why. [code for the method; that
+  leaving here is clean is unknown]
+- Never fall back to "packs off" on one client at battle start: that is a certain divergence.
+- A lobby where nobody picked a pack must work as today, also with players who do not have the plugin. The pack data
+  must then not be registered at all, or a session that played packs before must be restarted: step C says which.
+
+**4. Faction numbers.** In the lobby a faction travels as a number in the property `Faction`, and
+`GameSetupSlot.SetPropertyFromLobby` takes any number. [code] Two clients that gave a pack different numbers would play
+different packs. So the numbers are not handed out per client: sort the ids of the packs all clients have, give 30
+downwards in that order, and put the result into the compared line. If another mod uses one of the numbers on any
+client, the lines differ and the start is blocked. Single player keeps `Packs.Assign` as it is. Whether the server
+accepts a faction number it does not know: [unknown], and it decides whether this way works at all. If it does not, the
+slot carries the donor faction and the pack id goes into a user property.
+
+**5. Same data on every client.** At the start prepare every listed pack in id order on every client, before the
+slots are looked at, and compare the recorder's start state (count and hash of twins and tables). A process that has
+prepared packs in another order needs a restart, unless step C is the same.
+
+**6. Abort instead of carry on.** In multiplayer a hook that fails in the simulation must end the match for this client
+with a message that names the hook, not be caught and forgotten: the state is already wrong, and the game would report
+an "Async Error" that names nothing. One place for it: a `Fault(where, exception)` that all simulation hooks call; it
+logs, and in multiplayer it sets a flag that the main thread turns into leaving the battle. Hooks that only draw keep
+catching. A hook that could not be installed counts as well: the list of installed hooks belongs in the compared line.
+
+## Order of work
+
+1. Steps A, B, C. Fix what diverges, one system at a time.
+2. Record battles with human commands on a pack slot; replay them.
+3. The gate, with multiplayer still closed: send the line, read it back, block. Needs one private lobby online.
+4. Private lobbies, humans only, behind a setting that is off by default.
+5. Computer players on stock slots, then on pack slots: they are computed on every client and use most of our hooks.
+
+Only two PCs with two accounts can settle: whether the server passes the property and the faction numbers, whether two
+different machines compute the same, what differs by local slot and view, how the game leaves a blocked start, and what
+happens when one player drops out. The recorder has a mode for that: `Checksums = watch` writes the same file on both
+PCs without changing a game setting, and `tools/checksum_compare.py` compares the two.

@@ -27,6 +27,10 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | A pack's commander is fielded by the AI also when no building of the donor makes him | `Hive.OfferHeroes`, `Graph.LoadData` | 2026-12-28: all five Chaos packs, Sisters, Tau, Dark Eldar, one match each |
 | A fallen commander lies where he fell until he is revived (the game's `DownedHero`, an entity and object of its own; it stood there in idle before) | `Overlay.GoDown`, `TyrModel.RestOnFloor`, `tools/die_check.py` | 2026-12-28: all five Chaos leaders in the sandbox; reviving not seen. The body is gone for a moment before the fall. Bloodthirster, Juggernaut lord and the Heralds of Slaanesh sink upright in their source clips, so they stand on the floor when down |
 
+Multiplayer (still off): the test whether a battle with packs gives the same checksums twice is built
+(`tools/determinism.sh`, `plugin/Determinism.cs`, `[Test] Checksums`) and has not run yet; what it proves and how a lobby
+gate would work is in [multiplayer.md](multiplayer.md).
+
 Known fault: numbers a pack gives a commander on the Terminator Captain (`unit_spm_termcptuniq_default`) do not reach the battle. The copy is
 scaled (`hp 3000->90` in the log), but the unit that spawns has the donor's `vehicle_spm_termcptuniq_base` with 3000. Likely cause, not
 checked: his loadout upgrade sets the vehicle again (`UpgradeEffects[0].VehicleIdentifier`). No pack gives him numbers today.
