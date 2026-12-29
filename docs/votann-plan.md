@@ -1,6 +1,7 @@
 # Plan: Leagues of Votann as a lobby faction
 
-Status 2026-12-29: **stage 1 and the pilot are being built** (owner's go the same day). Read with [custodes-plan.md](custodes-plan.md) (same way of working, newest pack),
+Status 2026-12-29: **everything is made (stages 1 to 6), the game tests of stages 3, 4 and 6 and all of stage 7 are open.** Check match with stand-ins won;
+Hearthkyn filmed, buildings photographed. Read with [custodes-plan.md](custodes-plan.md) (same way of working, newest pack),
 [chaos-legions-plan.md](chaos-legions-plan.md) section 4 (what "done" means) and [status.md](status.md).
 
 Repo `dow4-votann` (public from the first commit), pack id `vot`, donor SpaceMarine, lobby value 20 (21 went to the Guard pack).
