@@ -136,6 +136,7 @@ namespace DoW4Factions
             SpawnTest.UnitAngle = Config.Bind("Test", "UnitAngle", 0f, "Test: degrees the test units face (0 = north, 90 = +x, 180 = south; the game itself wants radians).").Value;
             SpawnTest.StructAngle = Config.Bind("Test", "StructAngle", 0f, "Test: degrees the test structures face, as UnitAngle.").Value;
             EffectWatch.Radius = Config.Bind("Test", "EffectWatch", 0f, "Test: metres. During a UnitFilm every particle effect that starts this near to the unit is named in the log.").Value;
+            OutlineOff.Keep = Config.Bind("Test", "FilmOutline", false, "Test: the photo and film cameras also draw the game's outline of units behind scenery (flat blue and red shapes).").Value;
             UnitFilm.Foes = Split(Config.Bind("Test", "UnitFilmFoes", "", "Test: enemy unit ids spawned for every fight of UnitFilm (comma-separated).").Value);
             SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;

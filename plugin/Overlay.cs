@@ -2415,7 +2415,7 @@ namespace DoW4Factions
 
                 try
                 {
-                    cam.Render();
+                    OutlineOff.Render(cam);
                 }
                 finally
                 {
