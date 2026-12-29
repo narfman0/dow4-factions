@@ -46,7 +46,8 @@ away() {
     rsync -a --delete "$ROOT/tools" "$HOST:$W/factions/" && rsync -a --delete "$ROOT/build/DoW4Factions" "$HOST:$W/factions/build/" &&
     rsync -aL --delete "$pack/" "$HOST:$W/pack/" && rsync -a "$MODS/tools/sandbox.sh" "$MODS/tools/steam-wrap.sh" "$HOST:.local/share/dow4-test/" &&
     rsync -a --mkpath --exclude /maps "$B/plugins/DoW4CustomMaps/" "$HOST:$B0/plugins/DoW4CustomMaps/" && rsync -a "$B/config/narfman0.dow4.custommaps.cfg" "$HOST:$B0/config/"; } || return 90
-  local v=() k; for k in SPEED SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
+  local v=() k; for k in SPEED SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
+  if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
   $SSH "env ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $(printf '%q ' "$@")"; rc=$?
   [ $rc = 91 ] && return 91
   flock -u 8                                   # the next run may start while the results (films: gigabytes) come back
