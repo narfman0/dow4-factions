@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using KingArt.BattleLib.Config;
+using KingArt.Ui.Public.Components;
 
 namespace DoW4Factions
 {
@@ -27,6 +28,16 @@ namespace DoW4Factions
             catch (Exception e)
             {
                 Plugin.Note("could not hook GetAvailableFactionsAsList: " + e.Message);
+            }
+
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(SingleSelectDropdown), "Show"), postfix: new HarmonyMethod(typeof(FactionList), nameof(Shown)));
+                Plugin.Note("hooked SingleSelectDropdown.Show");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("could not hook SingleSelectDropdown.Show: " + e.Message);
             }
 
             // the faction helpers are hot and called off the main thread during battle start (patched there they crash
@@ -99,6 +110,7 @@ namespace DoW4Factions
         }
 
         internal static bool ForeignNoted;
+        static bool _listFailed;
         internal static readonly HashSet<int> TestForeign = new HashSet<int>();
 
         public static void AvailableFactions(Il2CppSystem.Collections.Generic.List<Faction> __result)
@@ -148,9 +160,122 @@ namespace DoW4Factions
                     p.Listed = true;
                 }
             }
-            catch
+            catch (Exception e)
             {
+                if (!_listFailed) Plugin.Note("faction list: packs not added: " + e);
+                _listFailed = true;
             }
+        }
+
+        /// <summary>Rows of an opened faction list. The half row at the end shows that the list goes on.</summary>
+        const float Rows = 10.5f;
+        static bool _sizeNoted;
+
+        /// <summary>
+        /// SingleSelectDropdown.Show postfix: the lobby's faction list is as tall as the four stock factions, so packs sat
+        /// out of sight below them. Makes the opened list taller, as far as the screen allows, and lets it end in half a
+        /// row while there is more to scroll to. Only the opened copy is changed, never the template.
+        /// </summary>
+        public static void Shown(SingleSelectDropdown __instance)
+        {
+            try
+            {
+                if (Packs.All.Count == 0 || __instance == null || !IsFactionList(__instance)) return;
+                var list = __instance.m_Dropdown;
+                var items = __instance.m_Items;
+                if (list == null || items == null || items.Count == 0) return;
+                var scroll = list.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
+                var canvas = __instance.GetComponentInParent<UnityEngine.Canvas>()?.rootCanvas;
+                if (scroll == null || canvas == null) return;
+                var rt = scroll.GetComponent<UnityEngine.RectTransform>();
+                var screen = canvas.GetComponent<UnityEngine.RectTransform>();
+                float row = items[0].rectTransform.rect.height;
+                if (row < 10f) row = 100f;
+                const float frame = 20f, margin = 8f;   // the list's padding, top and bottom; space kept to the screen's edge
+
+                // room between the list's top and the bottom of the screen, in the list's own units
+                var top = rt.TransformPoint(new UnityEngine.Vector3(0f, rt.rect.yMax, 0f));
+                var bottom = screen.TransformPoint(new UnityEngine.Vector3(0f, screen.rect.yMin, 0f));
+                float room = rt.InverseTransformPoint(top).y - rt.InverseTransformPoint(bottom).y - margin - frame;
+
+                float rows = items.Count;
+                if (rows > Rows || rows * row > room) rows = Math.Min(Rows, (float)Math.Floor(room / row - 0.5f) + 0.5f);
+                float height = rows * row + frame;
+                float was = rt.rect.height;
+                if (height <= was) return;   // never smaller than the game's own
+                rt.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Vertical, height);
+                if (_sizeNoted) return;
+                _sizeNoted = true;
+                Plugin.Note($"faction list: {items.Count} entries, {rows} rows shown (height {was} -> {height}, room {room:0}, row {row:0})");
+            }
+            catch (Exception e)
+            {
+                if (!_sizeNoted) Plugin.Note("faction list: size not changed: " + e);
+                _sizeNoted = true;
+            }
+        }
+
+        /// <summary>[Test] FactionLists: opens every lobby row's faction list in turn, one picture each (debug/list_N.png).</summary>
+        internal static bool TestLists;
+        static float _testAt = -1f;
+        static int _testRow;
+        static SingleSelectDropdown _testOpen;
+
+        public static void Tick()
+        {
+            if (!TestLists || Armed.Count == 0) return;
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (_testAt < 0f) _testAt = now + 1.5f;
+            if (now < _testAt) return;
+            try
+            {
+                if (_testOpen != null)
+                {
+                    UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, $"list_{_testRow}.png"));
+                    _testOpen = null;
+                    _testAt = now + 0.5f;
+                    return;
+                }
+
+                var lists = new List<SingleSelectDropdown>();
+                foreach (var d in UnityEngine.Object.FindObjectsOfType<SingleSelectDropdown>())
+                    if (d.isActiveAndEnabled && d.options.Count > 0 && IsFactionList(d)) lists.Add(d);
+                lists.Sort((a, b) => b.transform.position.y.CompareTo(a.transform.position.y));
+                if (_testRow > 0 && _testRow <= lists.Count) lists[_testRow - 1].Hide();
+                if (_testRow >= lists.Count)
+                {
+                    Plugin.Note($"faction lists: {lists.Count} rows opened");
+                    if (lists.Count > 0) TestLists = false;
+                    _testAt = now + 2f;
+                    return;
+                }
+
+                _sizeNoted = false;
+                _testOpen = lists[_testRow++];
+                _testOpen.Show();
+                _testAt = now + 0.6f;
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("faction lists: " + e);
+                TestLists = false;
+            }
+        }
+
+        /// <summary>A dropdown is a faction list when one of its entries is a pack.</summary>
+        static bool IsFactionList(SingleSelectDropdown d)
+        {
+            var o = d.options;
+            if (o == null || o.Count < 2) return false;
+            for (int i = o.Count - 1; i >= 0; i--)
+            {
+                var text = o[i]?.text;
+                if (string.IsNullOrEmpty(text)) continue;
+                foreach (var p in Packs.All)
+                    if (text == p.Name) return true;
+            }
+
+            return false;
         }
 
         public static bool AsFlag(Faction __0, ref FactionFlags __result)
