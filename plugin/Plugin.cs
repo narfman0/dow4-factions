@@ -20,7 +20,7 @@ namespace DoW4Factions
     public sealed class Plugin : BasePlugin
     {
         public const string Id = "narfman0.dow4.factions";
-        public const string Version = "0.4.6";
+        public const string Version = "0.4.7";
         internal static ManualLogSource Log;
         internal static string Dir, DebugDir;
         internal static bool CensusOn, PhotoMainCam, PhotoNoBlur = true;
