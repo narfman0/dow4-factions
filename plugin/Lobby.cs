@@ -18,6 +18,8 @@ namespace DoW4Factions
         /// <summary>Test: slot -> pack id picked automatically in the lobby.</summary>
         internal static readonly Dictionary<int, string> ForceInLobby = new Dictionary<int, string>();
         static readonly HashSet<int> SwitchedFaction = new HashSet<int>();
+        /// <summary>[Test] CommanderRefresh: false = the blank commander column of 0.4.5 and before.</summary>
+        internal static bool RefreshTwice = true;
 
         internal static int LocalSlot
         {
@@ -262,6 +264,7 @@ namespace DoW4Factions
                 if (entries == null || Packs.All.Count == 0) return;
                 // not online unless packs are allowed there: the other clients would get a commander id they do not know
                 if (Online.Blocked) return;
+                if (Clicks.Count > 0) Remember(__instance);
                 var bsetup = __instance.AssignedSetupSlot?.BattleSetup;
                 if (bsetup == null) return;
                 var pack = Packs.ForFaction(bsetup.ChosenFaction);
@@ -334,12 +337,78 @@ namespace DoW4Factions
                 if (mine && pack.Heroes.Count > 0 && (chosen == null || chosen.Count == 0 || chosen[0] == null || !pack.HeroById.ContainsKey(chosen[0])))
                     Select(__instance, pack.Heroes[0].Id);
                 else ShowChosen(__instance);
+                // The game knows no commanders for a pack's faction value: it has just emptied this list, chosen nothing and
+                // locked it, so the commander column stayed blank until something else refreshed the row. Asked again, now
+                // that the list has entries, it takes the chosen one, shows its picture and unlocks the list.
+                if (!have && RefreshTwice) __instance.RefreshFactionHeroes(false);
                 if (!have) Plugin.Note($"lobby: {pack.Name} commanders in slot {sid}");
             }
             catch (Exception e)
             {
                 Plugin.Note("RefreshFactionHeroes hook failed: " + e);
             }
+        }
+
+        /// <summary>[Test] LobbyClicks: "row:pack" picks, made one after the other through the lobby's own faction lists.</summary>
+        internal static readonly List<(int row, string pack)> Clicks = new List<(int row, string pack)>();
+        static float _clickAt = -1f;
+        static int _click;
+        static bool _clickLook;
+
+        public static void Tick()
+        {
+            if (_click >= Clicks.Count) return;
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (now < _clickAt) return;
+            try
+            {
+                var (row, id) = Clicks[_click];
+                var lists = new List<KingArt.Ui.Public.Components.SingleSelectDropdown>();
+                foreach (var d in UnityEngine.Object.FindObjectsOfType<KingArt.Ui.Public.Components.SingleSelectDropdown>())
+                    if (d.isActiveAndEnabled && d.options.Count > 0 && FactionList.IsFactionList(d)) lists.Add(d);
+                _clickAt = now + 1f;
+                if (lists.Count < row) return;   // the lobby is not open yet
+                lists.Sort((a, b) => b.transform.position.y.CompareTo(a.transform.position.y));
+                if (!_clickLook)
+                {
+                    var name = Packs.ById(id)?.Name;
+                    var o = lists[row - 1].options;
+                    int at = -1;
+                    for (int i = 0; i < o.Count; i++)
+                        if (o[i]?.text == name) at = i;
+                    Plugin.Note($"lobby clicks: row {row} picks {name ?? id} (entry {at})");
+                    if (at >= 0) lists[row - 1].value = at;
+                    _clickLook = true;
+                    return;
+                }
+
+                // what the row's commander list holds one second later, and a picture
+                foreach (var vm in Rows)
+                {
+                    var s = vm?.AssignedSetupSlot?.BattleSetup;
+                    if (s == null || Packs.ForFaction(s.ChosenFaction) == null) continue;
+                    var h = vm.FactionHeroSetting;
+                    Plugin.Note($"lobby clicks: slot {(int)s.BattleSlotId} {Packs.ForFaction(s.ChosenFaction).Id}: {h.AvailableEntries.Count} commanders, shown '{h.SelectedEntry?.Text}', icon '{vm.Icon}', locked {h.Locked}");
+                }
+
+                UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, $"click_{_click + 1}.png"));
+                _clickLook = false;
+                _click++;
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("lobby clicks: " + e);
+                _click = Clicks.Count;
+            }
+        }
+
+        static readonly List<PlayerSlotViewModel> Rows = new List<PlayerSlotViewModel>();
+
+        static void Remember(PlayerSlotViewModel vm)
+        {
+            foreach (var r in Rows)
+                if (r.Pointer == vm.Pointer) return;
+            Rows.Add(vm);
         }
 
         /// <summary>PlayerSlotViewModel.OnFactionHeroChanged prefix: take over when a pack commander is picked.</summary>
@@ -387,7 +456,8 @@ namespace DoW4Factions
                 if (bs != null)
                 {
                     if (bs.ChosenHeroIdentifiers == null) bs.ChosenHeroIdentifiers = new Il2CppSystem.Collections.Generic.List<string>();
-                    if (!bs.ChosenHeroIdentifiers.Contains(id))
+                    // the game reads the first one
+                    if (bs.ChosenHeroIdentifiers.Count == 0 || bs.ChosenHeroIdentifiers[0] != id)
                     {
                         bs.ChosenHeroIdentifiers.Clear();
                         bs.ChosenHeroIdentifiers.Add(id);

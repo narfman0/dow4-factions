@@ -52,6 +52,8 @@ namespace DoW4Factions
             Overlay.KeepParked = Config.Bind("Test", "KeepParked", true, "Test: a building or vehicle that leaves the view keeps its pack model. false = as before 0.4.5: taken away, and the donor shows for up to 3 s when it comes back (for comparison runs).").Value;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
+            Lobby.RefreshTwice = Config.Bind("Test", "CommanderRefresh", true, "Test: false = after a pack is picked in the lobby its commander column stays blank, as in 0.4.5 and before.").Value;
+            foreach (var (row, pack) in Pairs(Config.Bind("Test", "LobbyClicks", "", "Test: row:pack,row:pack... Picks these in the lobby's faction lists, one after the other, the way a click does; the log says what the commander lists hold and debug/click_N.png shows it.").Value)) Lobby.Clicks.Add((row, pack));
             Hive.Trace = Config.Bind("Test", "HiveTrace", false, "Test: log every twin copy (native crash hunting).").Value;
             Hive.NoAbilities = Config.Bind("Test", "HiveNoAbilities", false, "Test: no ability twins.").Value;
             foreach (var k in Split(Config.Bind("Test", "HiveSkip", "", "Test: kinds of data that get no twins (unit, structure, construction, upgrade, research, stratagem, ability).").Value)) Hive.Skip.Add(k);
@@ -371,6 +373,7 @@ namespace DoW4Factions
             PainterTest.Tick();
             Online.Tick();
             FactionList.Tick();
+            Lobby.Tick();
             Preview.Tick(UnityEngine.Time.deltaTime);
             if (Lobby.CurrentGame == null) return;
             Arena.Tick();

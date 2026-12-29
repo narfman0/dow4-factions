@@ -258,7 +258,7 @@ namespace DoW4Factions
         }
 
         /// <summary>A dropdown is a faction list when one of its entries is a pack.</summary>
-        static bool IsFactionList(SingleSelectDropdown d)
+        internal static bool IsFactionList(SingleSelectDropdown d)
         {
             var o = d.options;
             if (o == null || o.Count < 2) return false;
