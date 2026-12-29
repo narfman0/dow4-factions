@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a list of arena fights (tools/arena_plan.py makes one) in the sandbox on this machine and fetches the results:
+# Runs a list of arena fights (tools/arena_run.py makes one from a plan) in the sandbox on this machine and fetches the results:
 #   tools/arena.sh <arena.tsv> <out dir>        -> <out dir>/factions/{arena.jsonl,unitcards.json,factions.log}
 # No AI, no lobby pick, packs without art; every pack repo beside this one is loaded. Waits for the sandbox like boxmatch.sh.
 # env: SPEED (default 5), MAXREAL (default 780 s of battle), PACKS (default all of ../dow4-*/pack)

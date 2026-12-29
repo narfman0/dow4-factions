@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works off a plan of tools/arena_plan.py in the shared sandbox, one launch of about 14 minutes at a time, and gives the
+"""Works off a plan of dow4-balance (tools/arena_plan.py there) in the shared sandbox, one launch of about 14 minutes at a time, and gives the
 sandbox free in between. Can be stopped and started again: finished fights are not repeated.
 
     tools/arena_run.py <plan.jsonl> <results.jsonl> [--launches N]
