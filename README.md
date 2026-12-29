@@ -23,7 +23,7 @@ take as many as you like. This repository's Releases hold the plugin alone, to u
 > at any time. This is an unofficial mod that changes an online game, and we do not know how the game's makers see that. Play only with
 > people who agreed to it, at your own risk.
 
-From the first version after 0.4.5 on (0.4.5 and older play no packs online), packs can be picked in **private** multiplayer lobbies. They are never offered in public lobbies, matchmaking, co-op or Last Stand.
+From 0.4.6 on (older versions play no packs online), packs can be picked in **private** multiplayer lobbies. They are never offered in public lobbies, matchmaking, co-op or Last Stand.
 
 1. **Every player restarts the game first.** A pack stays loaded once it has been played, against the computer too, and that alone puts an
    online match out of sync, even one between stock factions. The plugin warns you when it sees this.
