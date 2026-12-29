@@ -398,7 +398,8 @@ namespace DoW4Factions
                     {
                         if (card != null)
                         {
-                            ui.CardIdentifier = ui.CardSquareIdentifier = pack.CardPrefix + card;
+                            ui.CardSquareIdentifier = pack.CardPrefix + card;
+                            ui.CardIdentifier = pack.CardPrefix + (Cards.Has(pack, "cut/" + card) ? TallCard.Prefix : "") + card;
                             ui.CutOutImageIdentifier = Cards.CutKey(pack, card);
                         }
 

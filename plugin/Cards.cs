@@ -139,6 +139,19 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>Census: which places show which of our pictures, and how large (once per place and kind of picture).</summary>
+        static void Where(ImageBinding b, string key)
+        {
+            var path = "";
+            int n = 0;
+            for (var t = b.transform; t != null && n < 5; t = t.parent, n++) path = t.name + "/" + path;
+            var kind = key.Contains("_card_" + TallCard.Prefix) ? "tall" : "square";
+            if (!Logged.Add("where " + kind + path)) return;
+            var im = b.GetComponent<Image>();
+            var r = b.transform.TryCast<RectTransform>();
+            Plugin.Note($"card shown ({kind}) {key} at {path} rect {r?.rect.width:0}x{r?.rect.height:0} keeps aspect {im?.preserveAspect} type {im?.type}");
+        }
+
         static int _portraitErrors;
 
         static Sprite Get(Pack p, string model)
@@ -146,6 +159,30 @@ namespace DoW4Factions
             var id = p.Id + "/" + model;
             if (Sprites.TryGetValue(id, out var s) && s != null) return s;
             if (Missing.Contains(id)) return null;
+            if (model.StartsWith(TallCard.Prefix, StringComparison.Ordinal))
+            {
+                var plain = model.Substring(TallCard.Prefix.Length);
+                Texture2D tall = null;
+                try
+                {
+                    tall = TallCard.Make(p, PathOf(p, "cut/" + plain));
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"card {id}: {e.Message}");
+                }
+
+                if (tall == null)
+                {
+                    s = Get(p, plain);
+                    if (s == null) Missing.Add(id);
+                    else Sprites[id] = s;
+                    return s;
+                }
+
+                return Sprites[id] = Wrap(tall, p.CardPrefix + model);
+            }
+
             var path = PathOf(p, model);
             if (!File.Exists(path))
             {
@@ -155,10 +192,15 @@ namespace DoW4Factions
 
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = p.CardPrefix + model, hideFlags = HideFlags.DontUnloadUnusedAsset };
             ImageConversion.LoadImage(tex, File.ReadAllBytes(path), false);
-            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-            s.name = p.CardPrefix + model;
+            return Sprites[id] = Wrap(tex, p.CardPrefix + model);
+        }
+
+        static Sprite Wrap(Texture2D tex, string name)
+        {
+            tex.name = name;
+            var s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            s.name = name;
             s.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            Sprites[id] = s;
             return s;
         }
 
@@ -179,6 +221,7 @@ namespace DoW4Factions
             {
                 var k = key.ToLowerInvariant();
                 m = k.Contains("bdg_") || k.Contains("building") ? null : local.Map.ModelForText(k);
+                if (m != null && k.Contains("icon_unitcard") && Has(local, "cut/" + m)) m = TallCard.Prefix + m;
                 KeyModel[ck] = m;
             }
 
@@ -330,6 +373,7 @@ namespace DoW4Factions
                 __instance._imageDirty = false;
                 __instance.AssignSprite(sprite);
                 Replaced++;
+                if (Plugin.CensusOn) Where(__instance, key);
                 return false;
             }
             catch (Exception e)

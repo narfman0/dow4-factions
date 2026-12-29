@@ -1,9 +1,9 @@
 # Plan: Leagues of Votann as a lobby faction
 
-Status 2026-12-29: **plan; nothing is built.** Read with [custodes-plan.md](custodes-plan.md) (same way of working, newest pack),
+Status 2026-12-29: **stage 1 and the pilot are being built** (owner's go the same day). Read with [custodes-plan.md](custodes-plan.md) (same way of working, newest pack),
 [chaos-legions-plan.md](chaos-legions-plan.md) section 4 (what "done" means) and [status.md](status.md).
 
-Repo `dow4-votann`, pack id `vot`, donor SpaceMarine, lobby value 21 (free).
+Repo `dow4-votann` (public from the first commit), pack id `vot`, donor SpaceMarine, lobby value 20 (21 went to the Guard pack).
 
 ## 1. What was checked
 
@@ -155,9 +155,8 @@ If the pilot fails three rounds: Kin bodies get their own short-legged skeleton 
 - Rules, abilities and weapon effects stay the donor's under new names. Single player only.
 - No walker kit: the Steeljacks are the part most likely to need a second design.
 
-## 10. Owner's decisions
+## 10. Owner's decisions (2026-12-29)
 
-1. **Print kits in the public zip?** For Custodes: yes, as baked models with credit. Here every unit is one active maker's work and no licence was found.
-   Recommended: build local only, ask the maker, decide at the release.
-2. **May the agent use `9900x` and start the art builds itself**, as for Custodes? The plan assumes yes.
-3. **Generated voices** all right for a public faction pack? The plan assumes yes; the alternative is a silent army.
+1. Print kits go into the public zip as baked models, with credit; never the original files. The repository is public from the start.
+2. The agent starts the art builds itself. `ai` has room again and does the work; `9900x` may be used too.
+3. Generated voices are fine.
