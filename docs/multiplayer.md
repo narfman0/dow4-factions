@@ -4,7 +4,7 @@ Written 2026-12-29 from the game's code (Game Patch 2). Multiplayer is still swi
 early when the battle is a multiplayer one). Marks: **[code]** read in the dump or in this repository, **[inferred]**
 concluded from it, **[unknown]** nobody has looked or it cannot be seen from here.
 
-## Where it stands (paused 2026-12-29)
+## Where it stands (2026-12-29)
 
 | Question | State |
 |---|---|
@@ -12,7 +12,7 @@ concluded from it, **[unknown]** nobody has looked or it cannot be seen from her
 | Does the order in which packs are loaded matter? | No, for the three packs tested (step O) |
 | Does an earlier battle in the same session matter? | No, when it had the same packs (step R) |
 | Does an extra pack matter? | Yes: with one more pack loaded the checksums differ from the first tick, resources included (step C) |
-| Likely answer to that | Every player has the same packs installed, and every installed pack is always loaded. **Not proven**: step F has no result yet, its replay crashed on the loading screen |
+| Is it enough that everyone always loads the same packs? | Yes, on one PC, for the four packs tested, always loaded in one fixed order (step F, run twice) |
 | Does the server take our faction numbers and our lobby property? | Not tried. The lobby probe is built, not run |
 | Lobby gate | Designed below, not built |
 | Two real PCs, human orders | Not tried |
@@ -20,9 +20,9 @@ concluded from it, **[unknown]** nobody has looked or it cannot be seen from her
 The test code named here (`plugin/Determinism.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
 `tools/checksum_compare.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
 
-**To pick this up again:** `STEPS="B F" tools/determinism.sh <new out dir, absolute>` (four launches, about 20 minutes and the
-sandbox to itself). F the same: the rule above holds, go on with "Order of work". F different: compare it column by column as in
-"Results". The game crashes again before the battle starts: that is a fault to find first.
+**To pick this up again:** the replay steps are done; go on with "Order of work", step 2. After a change to the hooks or to the
+pack data, `STEPS="B F" tools/determinism.sh <new out dir, absolute>` checks the rule again (four launches, about 20 minutes and
+the sandbox to itself).
 
 ## How the game plays together
 
@@ -54,7 +54,7 @@ Checksums`, off by default.
 | C | B's recording, pack data made in another order, a fourth pack installed and prepared first | packs played earlier in a session do not matter | twins need a fixed order, or a restart before a multiplayer battle |
 | O | B's recording, the same packs prepared in another order | the order alone does not matter | the order must be fixed |
 | R | B's recording twice in one launch | the first battle leaves nothing behind for the second | a restart before a multiplayer battle |
-| F | all installed packs always prepared, in one fixed order; recorded, then replayed as the second battle of a launch | the likely answer to C works | it does not, look further |
+| F | all installed packs always prepared, in one fixed order; recorded, then replayed as the second battle of a launch | the answer to C: same packs for everyone, always loaded | it is not enough, look further |
 
 Read C, O, R and F only when B is the same.
 
@@ -67,7 +67,7 @@ Read C, O, R and F only when B is the same.
 | C (B's replay, Tyranids loaded as well, other order) | **different from tick 0**, 2216 ticks compared |
 | O (B's replay, other order only) | same, 3841 ticks, although the game's tables are in another order |
 | R (B's replay twice in one launch) | same both times, 3841 ticks each |
-| F (all four packs always loaded, one order) | **no result**: recorded, then the game crashed while the replay was loading |
+| F (all four packs always loaded, one order; replayed as the second battle of its launch) | same in both runs, 3841 ticks each |
 
 C changed two things, the extra pack and the order. O changed only the order and stayed the same, so it is most likely the extra
 pack that matters. [inferred; the cause inside the game is not found]
@@ -78,8 +78,21 @@ abilities, stats and others). So the battle seems to have gone the same way, and
 numbers its data. [inferred] It would end an online match all the same: `ResourceSystem` is one of the four systems the game
 compares as shipped.
 
-The crash in F came five seconds after the replay was asked for, before `Game.SetupBattle`, so before any pack data was made.
-The trace ends in Steam's overlay and Proton; the cause is unknown. C's replay had the same four packs installed and loaded fine.
+F ran twice, each time with a B of its own that was the same as well: `out/runs/mp-06` (plugin `bbfb1fc0e0a90d45`, an
+uncommitted state of the fix below) and `out/runs/mp-07` (plugin `53534125bc65ee84`, built from commit `9aa6735`). Both sides of
+F had Dark Eldar, Eldar, Tau and Tyranids loaded, in that order, with Tyranids not playing. The replay came after a battle
+recorded without the Tyranids, so an earlier battle did not matter either.
+
+What F does not show: other packs than these four (the other packs were not installed), two different PCs, human orders, the
+multiplayer path. It is the rule that passed, not an explanation: why an extra pack changes the sums in C is still not found.
+
+**The crash that stopped F the first time** came from our replay driver, not from the packs. The core dump of that run shows
+the game's `UnloadScenesTask` unloading `AP_Highland_master`, the Army Painter's scene, which the menu loads by itself and which is
+there 7 to 10 seconds after the menu. `SceneManager.UnloadSceneAsync` gives null for a scene that is still loading, and the game
+reads from it. The driver started the replay after three seconds of menu, so the two met now and then: 2 of 8 replay launches died,
+the second one a replay of B, without the extra pack (`out/runs/mp-05`; same last log line, no core dump). It now waits until that
+scene is loaded (`Determinism.ScenesLoaded`). A player who starts a battle that fast could hit the same fault
+of the game without any mod. [inferred]
 
 What a replay holds (`LoadingManager.SaveLocalReplayAsServerReplay`, `ServerReplay`): scenario, seed, the command
 stream, camera, and the `BattleSetup` as it is **after** our `SetupBattle` prefix. [code] So:
@@ -105,7 +118,7 @@ What the test cannot show, whatever it says:
 
 | Suspect | Evidence | Answer |
 |---|---|---|
-| Twins stay registered for the life of the process, so earlier battles and their order leave a trace | `Hive.Prepare` runs once per launch and pack, at the first battle with it [code] | an extra pack does matter (step C), an earlier battle with the same packs does not (step R): prepare all installed packs; step F tests that |
+| Twins stay registered for the life of the process, so earlier battles and their order leave a trace | `Hive.Prepare` runs once per launch and pack, at the first battle with it [code] | an extra pack does matter (step C), an earlier battle with the same packs does not (step R): prepare all installed packs; that was enough in step F |
 | Order in the game's tables (`DataByName`, `SortedData`) | twins are collected by walking dictionaries [code]; another order of the same entries changed no checksum (step O) | the recorder writes count and two hashes per table, one with and one without the order |
 | Lobby faction numbers handed out at run time | `Packs.Assign` starts from the wish in `pack.json` and moves a pack that collides [code] | fixed numbers in multiplayer, see below |
 | `[Test]` settings that change the battle | `AiPhases`, `AiBooks`, `SlotLookups`, `AiBuildConfirm`, `AiProducers`, `AiDesiredCounts`, `AiUpgrades`, `Whitelists`, `Resources`, `HiveSkip`, `HiveNoAbilities`, `StatsNoProjectiles`, `Arena`, everything that spawns or buys [code] | part of the gate hash, or forced to their defaults |
@@ -190,7 +203,7 @@ slot carries the donor faction and the pack id goes into a user property.
 
 **5. Same data on every client.** At the start prepare every listed pack in id order on every client, before the
 slots are looked at, and compare the recorder's start state (count and hash of twins and tables). Step C showed that the
-same set is needed; step F tests whether it is enough. The order did not matter in step O, but one fixed order costs nothing.
+same set is needed, step F that it is enough on one PC. The order did not matter in step O, but one fixed order costs nothing.
 
 **6. Abort instead of carry on.** In multiplayer a hook that fails in the simulation must end the match for this client
 with a message that names the hook, not be caught and forgotten: the state is already wrong, and the game would report
@@ -239,7 +252,7 @@ minutes, and the game reports its launch as it always does.
 
 ## Order of work
 
-1. Step F: is it enough that everyone always loads the same packs? A, B, O and R are the same, C is not.
+1. Done: step F. It is enough that everyone always loads the same packs, as far as one PC can show it.
 2. Record battles with human commands on a pack slot; replay them.
 3. The lobby probe. Then the gate, with multiplayer still closed: send the line, read it back, block. Needs one private
    lobby online.
