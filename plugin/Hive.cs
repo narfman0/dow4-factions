@@ -465,6 +465,7 @@ namespace DoW4Factions
                     DropCampaign(pack, u);
                     Native.DropUpgrades(pack, it.Donor, u);
                     if (it.Extra == null) Native.SetLook(pack, it.Donor, u);
+                    else Native.SetCards(pack, it.Extra, u);
                     var spec = it.Extra ?? pack.SpecForDonor(it.Donor);
                     // a commander's card is the one pack.json names (the lobby shows it too): by its donor's name alone Abaddon got the daemon prince's
                     var hero = it.Extra == null ? pack.Heroes.Find(h => h.Donor == it.Donor)?.Card : null;
