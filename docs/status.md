@@ -29,7 +29,7 @@ Each faction's own state, with its screenshots, is in its repository's README.
 
 Multiplayer (still off): the test whether a battle with packs gives the same checksums twice is built
 (`tools/determinism.sh`, `plugin/Determinism.cs`, `[Test] Checksums`) and has not run yet; what it proves and how a lobby
-gate would work is in [multiplayer.md](multiplayer.md).
+gate would work is in [multiplayer.md](multiplayer.md). The lobby probe (`tools/lobby_probe.sh`, online) is built and has not run.
 
 Known fault: numbers a pack gives a commander on the Terminator Captain (`unit_spm_termcptuniq_default`) do not reach the battle. The copy is
 scaled (`hp 3000->90` in the log), but the unit that spawns has the donor's `vehicle_spm_termcptuniq_base` with 3000. Likely cause, not

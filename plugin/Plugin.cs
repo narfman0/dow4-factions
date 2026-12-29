@@ -168,8 +168,17 @@ namespace DoW4Factions
             Determinism.Speed = Config.Bind("Test", "ReplaySpeed", 5f, "Test: Checksums=replay: game speed.").Value;
             Determinism.PrepareFirst = Split(Config.Bind("Test", "ChecksumPrepareFirst", "", "Test: with Checksums: packs whose data is made before that of the battle's own packs, in this order (comma-separated ids).").Value);
 
+            LobbyProbe.On = Config.Bind("Test", "LobbyProbe", false, "Test, ONLINE: opens one private lobby on the account Steam is logged in with, tries two user properties, leaves and closes the game (debug/lobby_probe.tsv, docs/multiplayer.md). Nothing else of the plugin runs. Only for tools/lobby_probe.sh.").Value;
+            LobbyProbe.OwnRequest = Config.Bind("Test", "LobbyProbeOwnRequest", false, "Test: with LobbyProbe: the probe may make the lobby with a request of its own that is private from the start (the game's own request is public and cannot be hooked). false = it stops before it makes a lobby.").Value;
+
             Note($"DoW4 Factions {Version}, enabled {enabled}");
             if (!enabled) return;
+            if (LobbyProbe.On)
+            {
+                LobbyProbe.Install(new Harmony(Id));
+                return;   // no packs, no other hook: nothing of ours but the probe is near the server
+            }
+
             Names.Init();
             Cards.Init();
             Packs.Load(Dir);

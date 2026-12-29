@@ -532,7 +532,8 @@ namespace DoW4Factions
             }
         }
 
-        static bool MenuReady()
+        /// <summary>The start screen or the main menu is up and nothing loads (also asked by LobbyProbe).</summary>
+        internal static bool MenuReady()
         {
             try
             {

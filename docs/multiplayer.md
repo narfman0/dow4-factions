@@ -1,7 +1,7 @@
 # Multiplayer: what it needs, how it is tested, how it would be gated
 
-Written 2026-12-29 from the game's code (Game Patch 2). **Only the recorder has run in the game so far**, and
-multiplayer is still switched off (`Lobby.SetupBattle` returns early when the battle is a multiplayer one). Marks: **[code]** read in
+Written 2026-12-29 from the game's code (Game Patch 2). **Only the recorder has run in the game so far** (the lobby
+probe has not), and multiplayer is still switched off (`Lobby.SetupBattle` returns early when the battle is a multiplayer one). Marks: **[code]** read in
 the dump or in this repository, **[inferred]** concluded from it, **[unknown]** nobody has looked or it cannot be seen
 from here.
 
@@ -72,6 +72,23 @@ What the test cannot show, whatever it says:
 
 ## The lobby gate
 
+**A lobby is not private by default.** `LobbyVisibility` is `Public` = 0, `Private` = 1. `LobbyClient.CreateLobby` fills in
+the name, type, scenario, rank name and savegame flag of its `CreateLobbyRequest` and never the visibility, and the
+constructor does not set it either. So every lobby made the normal way starts public. The game changes it only when the
+player uses the switch in the lobby (`SessionStateModuleViewModel` -> `GameSetupService.ChangeLobbyVisibility`). [code] So
+the gate cannot take "private" for granted. It has to:
+
+- read `LobbyClient.Settings.Visibility` (the server's value), not a wish of ours, and read it again right before the
+  start, because the host can switch back at any time;
+- offer packs only once that reads `Private`; for a lobby we make ourselves, set it at creation. Switching afterwards
+  works too, but the lobby is public for a moment, and strangers may already be in it.
+
+`LobbyConnection.CreateLobby` gets the request and looks like the place to set it, but **do not hook it with Harmony**: its
+second argument is a `CancellationToken`, an 8 byte struct that the game passes by value, and Il2CppInterop's trampoline
+takes it for the address of the struct. An empty token is 0, so the hook would read from address 0 and the game would
+crash. A detour of our own is no better: the function has an instruction that depends on its address at byte 11, inside
+the 14 bytes that get moved. [code for both, not tried] What is left is a request of our own, as the probe makes it.
+
 Allowed only in a lobby of type `Multiplayer` with visibility `Private`. `LobbyType` also has `Campaign`, `LastStand`
 and `Matchmaking`, `LobbyVisibility` has `Public`: packs stay off there, and the faction list does not offer them.
 [code for the types; the rule is ours] The local setup type is `GameSetupType.Multiplayer`; `GameSetupService.ToLobbyType`
@@ -96,7 +113,7 @@ not our packs. [code for the classes; which files the checksum covers was report
 - the game's own readers skip a key they do not know: `GameSetupService.OnLobbyUserPropertyChangedMessage` and
   `GameSetupSlot.SetPropertyFromLobby` first try to read it as a `GameSetupSlotProperty`. [code] A key that is a plain
   number would be read as one, so the key must be a word. [inferred]
-- whether the server passes on an unknown key, or limits the length: [unknown]. `LobbyReturnCode` has
+- whether the server passes on an unknown key, or limits the length: [unknown], the lobby probe below asks it. `LobbyReturnCode` has
   `Failure_UniquePropertyInvalid`, so it does check some. If it refuses: a session property from the host
   (`SetSessionProperty`) has the same open question.
 - A computer player has no plugin and sends nothing; users with `IsAi` are left out of the comparison.
@@ -121,7 +138,8 @@ not our packs. [code for the classes; which files the checksum covers was report
 different packs. So the numbers are not handed out per client: sort the ids of the packs all clients have, give 30
 downwards in that order, and put the result into the compared line. If another mod uses one of the numbers on any
 client, the lines differ and the start is blocked. Single player keeps `Packs.Assign` as it is. Whether the server
-accepts a faction number it does not know: [unknown], and it decides whether this way works at all. If it does not, the
+accepts a faction number it does not know: [unknown], the lobby probe below asks it, and it decides whether this way
+works at all. If it does not, the
 slot carries the donor faction and the pack id goes into a user property.
 
 **5. Same data on every client.** At the start prepare every listed pack in id order on every client, before the
@@ -134,15 +152,55 @@ an "Async Error" that names nothing. One place for it: a `Fault(where, exception
 logs, and in multiplayer it sets a flag that the main thread turns into leaving the battle. Hooks that only draw keep
 catching. A hook that could not be installed counts as well: the list of installed hooks belongs in the compared line.
 
+## The lobby probe (built, not run)
+
+One launch that asks the server the two open questions above: does it take a faction number it does not know, and does it
+pass on a property of our own. `plugin/LobbyProbe.cs`, `[Test] LobbyProbe`, off by default; `tools/lobby_probe.sh` runs it in
+the sandbox. **It is online, on the owner's account**, so it only starts with `ONLINE_OK=1`:
+
+`ONLINE_OK=1 OWN_REQUEST_OK=1 tools/lobby_probe.sh <out dir, absolute>` (`DRY=1` prints the plan)
+
+What it does, and nothing else: wait for the menu and the game's login; make one lobby (type `Multiplayer`, name `test`, map
+`HiveCity_HighStratum_mp_2p_01`); set `Faction` to 2 (Ork), 28, 10 and back; set `dow4factions` to 64 and then 300
+characters; leave; close the game. No matchmaking, ready state, start, chat or invite, no other lobby or user. No pack is
+installed and the plugin hooks nothing but the frame update.
+
+- **Private from the start.** For the reason above nothing is hooked: the probe fills in the request itself, with
+  `Private`, and makes the calls of `LobbyClient.CreateLobby` in their order (`OpenSimple`, `CreateLobby`, `SetupLobby`).
+  That needs `OWN_REQUEST_OK=1` (`[Test] LobbyProbeOwnRequest`); without it no lobby is made. The server's answer holds the
+  lobby's settings: if they are missing or do not say `Private`, the probe leaves in the same frame and sets nothing. It
+  looks again four times a second, and a second user in the lobby also ends it.
+- **What the server answers.** `LobbyClient.SetUserProperty` returns the server's `LobbyReturnCode` by name in
+  `ErrorDetails`; only `Failure_UniquePropertyAlreadyUsed` becomes `PropertyAlreadyAssigned`. An exception reads
+  `ServerError` with its text. [code]
+- **What comes back.** `SetUserProperty` writes nothing on this side. A user's `Properties` are filled only by the
+  server: `ClientPropertyChanged` -> `LobbyClient.OnUserPropertyChanged`, and the full lobby states. So a value that reads
+  back was sent back by the server. [code] "Success" with nothing coming back can also mean that the server tells only
+  the others; one client cannot see the difference.
+- **Leaving** is closing the connection: the server has no call for it. `LobbyClient.LeaveLobby` stops the pings and closes,
+  and `KaosManager.OnApplicationQuit` does it again. [code] That the server then drops the empty lobby is [inferred].
+- **Key and value.** `GameSetupSlot` sends the name of the `GameSetupSlotProperty` (`Faction`) and the number as text.
+  [code; the probe lists the keys the server gave its user, which shows it in the game]
+
+The runner closes the Steam without a network on this machine, starts a normal one, and in its EXIT trap closes that,
+puts the sandbox's plugins and settings back and starts the first one again. Only `kill -9` of the runner gets past that;
+then run `dow4-mods/tools/steam-isolated.sh stop` and `start` by hand, the plugins come back at the next probe. It refuses
+when a game runs on the owner's machine, when that has a newer build (Steam would update the files here), and when cloud
+files of the game were changed here.
+
+What it leaves or shows to others even when all goes well: Steam friends see the account online and in the game for some
+minutes, and the game reports its launch as it always does.
+
 ## Order of work
 
 1. Steps A, B, C. Fix what diverges, one system at a time.
 2. Record battles with human commands on a pack slot; replay them.
-3. The gate, with multiplayer still closed: send the line, read it back, block. Needs one private lobby online.
+3. The lobby probe. Then the gate, with multiplayer still closed: send the line, read it back, block. Needs one private
+   lobby online.
 4. Private lobbies, humans only, behind a setting that is off by default.
 5. Computer players on stock slots, then on pack slots: they are computed on every client and use most of our hooks.
 
-Only two PCs with two accounts can settle: whether the server passes the property and the faction numbers, whether two
+Only two PCs with two accounts can settle: whether another player gets the property and the faction numbers, whether two
 different machines compute the same, what differs by local slot and view, how the game leaves a blocked start, and what
 happens when one player drops out. The recorder has a mode for that: `Checksums = watch` writes the same file on both
 PCs without changing a game setting, and `tools/checksum_compare.py` compares the two.
