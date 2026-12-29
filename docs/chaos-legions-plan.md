@@ -9,7 +9,7 @@ them by hand. Read with [faction-plan.md](faction-plan.md) and [status.md](statu
 | Chaos (undivided) | all 24 unit models photographed with Abaddon in the pack; its 15 buildings on 2026-12-26 | won, Abaddon fielded | Abaddon | UA Chaos lord with trophy rack and daemon sword | print kit, own rig and clips |
 | World Eaters | 37 of 37 | won | Angron | UA Angron | none |
 | Death Guard | 37 of 37 | won | Mortarion | UA Daemon Prince of Nurgle, **placeholder** | print kit, own rig and clips |
-| Thousand Sons | 36 of 36 | won, Magnus fielded | Magnus | UA Daemon Prince of Tzeentch, **placeholder** | print kit, own rig and clips |
+| Thousand Sons | 36 of 36 | won, Magnus fielded | Magnus | print kit (SebTheis, CC BY-NC-SA 3.0), own rig and clips, public since 0.4.2 | the same |
 | Emperor's Children | 37 of 37 | won | Fulgrim | UA Daemon Prince of Slaanesh, **placeholder** | print kit, own rig and clips |
 
 **Why no commander was ever fielded (stage 0).** Two faults. No building of the SpaceMarine faction builds the primarch (campaign unit):
@@ -137,7 +137,7 @@ Colours are black and gold; whether they take legion colours is not checked.
 | `Plague+Dreadprince` | Nurgle prince | **Not judged**: torso is an OBJ the check did not read |
 | `khorne berserkers - busy bees`, `plagueburst crawler.rar` | | **Not checked**: archives inside the first were not read, the second did not open |
 
-Rules: local only, never in a repo or release. Many of these are marked CC non-commercial share-alike (the Magnus kit and the Sumbu kits among
+Rules: local only, never in a repo or release, except Magnus (CC BY-NC-SA 3.0, in the Thousand Sons download since 0.4.2 with credit). Many of these are marked CC non-commercial share-alike (the Magnus kit and the Sumbu kits among
 them); others carry no clear licence. No kit has colours: each needs its palette painted by script.
 
 ### Own rig and animation, tested 2026-12-27
