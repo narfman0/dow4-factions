@@ -51,6 +51,7 @@ def slope(rows, d, key):
         if len(idx) < 4: continue
         x, y = d[idx] - d[idx].mean(), m[idx] - m[idx].mean()
         num += x @ y; den += x @ x
+    if not den: sys.exit("fewer than 4 fights in every matchup: use tools/sim/packs.py, or more fights")
     return num / den
 
 
