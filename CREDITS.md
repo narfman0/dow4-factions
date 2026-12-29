@@ -11,7 +11,7 @@ All rights stay with its authors:
   of all eight factions and many of their voices, with the work of the mods it carries.
 - **The four Chaos legions** (World Eaters, Death Guard, Thousand Sons, Emperor's Children) and Abaddon in the Chaos
   pack: models, animations and voices from the same Ultimate Apocalypse, Chaos Daemons mod and Dawn of War files as the Chaos and Daemon
-  packs. Angron is Ultimate Apocalypse's own model; Mortarion and Fulgrim are its Daemon Princes of Nurgle and Slaanesh.
+  packs. Angron is Ultimate Apocalypse's own model; the other leaders are 3D-print sculpts, see below.
 - **Tyranid Mod** v0.5b3 by the Tyranid Mod team (https://www.moddb.com/mods/tyranid-mod): most Tyranid units, and voices.
 - **Chaos Daemons mod** by its team, as carried by Ultimate Apocalypse: most Daemon models and voices.
 - **Warhammer 40,000: Dawn of War, Dark Crusade and Soulstorm** by Relic Entertainment (Soulstorm with Iron Lore): 37 units
@@ -22,6 +22,11 @@ All rights stay with its authors:
   (https://www.thingiverse.com/thing:3102374), licensed CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/). Changed by
   this project: put together without its base, reduced, coloured, rigged and animated. The changed model, his cards and his pictures are
   under the same licence.
+- **Fulgrim** (Emperor's Children, since 0.4.2) is terxpl's sculpt "Snakey prince full of grim"
+  (https://cults3d.com/en/3d-model/game/snakey-prince-full-of-grim); **Mortarion** (Death Guard, since 0.4.2) is loveofthegame's
+  "Smelly moth man" (https://cults3d.com/en/3d-model/game/smelly-moth-man); **Abaddon** (Chaos Space Marines, since 0.4.2) is a sculpt by
+  Alexander Domenech Muñoz. Reduced, coloured, rigged and animated by this project. The sculpts stay their makers': ask them before
+  using them for anything else.
 - **Adeptus Custodes**: every unit is a fan sculpt made for 3D printing, by jimsbeanz, Landon Alumbaugh (leesedrenfort), Winterburn,
   Davey_With_Gravey, andrewmracette, moodyswing, FelixTheCrazy, MikeTitan, rsrutter1610 and makers we could not find. Titles, pages and
   licences: [CREDITS.md of dow4-custodes](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md). Non-commercial use only.

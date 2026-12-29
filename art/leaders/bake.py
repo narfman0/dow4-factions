@@ -1,0 +1,39 @@
+"""hero.blend -> one skinned, decimated, baked mesh, body.blend:  bake.py -- <leader> <tris> <tex> [fast]
+
+Runs monster-forge's export_game.py (decimate per part, unwrap, cage, bake of colour, roughness, metal, glow, normals, occlusion)
+with five changes: every part is baked for itself, moved 8 m apart, so that a plate never takes the colour of the trim lying on it (only the
+occlusion sees them together), no monster registry, no mirror symmetry in the decimation, the figure keeps facing -Y, output names."""
+import os, sys, re, shutil
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from leader import MF
+a = sys.argv[sys.argv.index("--") + 1:]; name, fast = a[0], "fast" in a; OUT = os.environ["LEADER_OUT"]
+f = os.path.join(MF, "tools", "build", "export_game.py"); s = open(f).read()
+def sub(old, new, s):
+    assert s.count(old) == 1, (s.count(old), old); return s.replace(old, new)
+s = sub('mon = next(r for r in reg if r["id"] == mid)', 'mon = {"size": "large"}', s)
+s = sub("md.use_symmetry = True;", "md.use_symmetry = False;", s)
+s = sub('R = Matrix.Rotation(math.pi, 4, "Z")', "R = Matrix.Identity(4)", s)
+s = sub('d = os.path.join(os.environ.get("MF_OUT") or os.path.join(ROOT, "out", "srd-built"), mid)', f"d = {OUT!r}", s)
+s = sub('os.path.join(d, "game.blend")', 'os.path.join(d, "%s")' % ("body_fast.blend" if fast else "body.blend"), s)
+s = sub('k = 3.0 if "head" in n else 1.6 if ("hand" in n or "claw" in n) else 1.0', 'k = next((x for q, x in WEIGHT if q in n), 1.0)', s)   # share of the triangles, by part name
+s = "WEIGHT = [('head_', 1.2), ('head', 4.5), ('star', 2.6), ('trim', 2.3), ('skull', 1.5), ('finger', 1.5), ('blade', 1.8), ('hand', 1.6), ('fur', 1.6), ('under', .35), ('sole', .3), ('pack', .6), ('hair', 1.3)]\n" + s
+apart = """
+def _explode(objs):
+    for i, o in enumerate(objs): o.data.transform(Matrix.Translation((8.0 * (i % 9 - 4), 8.0 * (i // 9 - 4), 0)))
+def _together(o):
+    n = len(o.data.vertices); c = np.empty(n * 3); o.data.vertices.foreach_get("co", c); c = c.reshape(-1, 3); c[:, :2] -= np.round(c[:, :2] / 8.0) * 8.0; o.data.vertices.foreach_set("co", c.ravel()); o.data.update()
+_explode(parts)
+"""
+s = sub("def area(o):", apart + "\n\ndef area(o):", s)
+s = sub("H = max(_ext[2], 0.5 * max(_ext[0], _ext[1]))", "H = 1.1", s)                                    # reach of the rays: 2.4 cm
+s = sub('bake("AO", "ao", False', '[_together(o) for o in (hi, low, cage)]\nbake("AO", "ao", False', s)
+if fast:
+    s = sub('os.path.join(d, "hero.blend")', 'os.path.join(d, "hero_fast.blend")', s); s = sub('samples=48', 'samples=12', s)
+tri = 'import bmesh as _b; _m = _b.new(); _m.from_mesh(low.data); _b.ops.triangulate(_m, faces=_m.faces[:]); _m.to_mesh(low.data); _m.free()\n'
+s = sub("mat = bpy.data.materials.new(f\"{mid}_mat\")", tri + "mat = bpy.data.materials.new(f\"{mid}_mat\")", s)
+s = sub("bpy.ops.wm.save_as_mainfile(", "arm.name = 'rig'; low.name = mid; [i.pack() for i in imgs.values() if not i.packed_file]\nbpy.ops.wm.save_as_mainfile(", s)
+sys.argv = sys.argv[:sys.argv.index("--") + 1] + a[:3]
+exec(compile(s, f, "exec"), {"__file__": f, "__name__": "__main__"})
+import bpy, numpy as np
+b = bpy.data.images[f"{name}_base"]; p = np.array(b.pixels[:], np.float32).reshape(-1, 4)[:, :3]; p = p[p.max(1) > .002].mean(1) * 255
+print("PART colour 5/50/95 % (stock units: 50/80/140):", np.percentile(p, (5, 50, 95)).round())
