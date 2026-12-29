@@ -32,6 +32,8 @@ All rights stay with its authors:
   licences: [CREDITS.md of dow4-custodes](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md). Non-commercial use only.
 - **Imperial Guard**: 36 models and their voices from Ultimate Apocalypse and Soulstorm. The Cadians, Sentinels, Rogal Dorn and Castellan are Dawn of
   War IV's own, shown from the player's own game files; the download holds no copy of them.
+- **Leagues of Votann**: units from fan sculpts made for 3D printing, by The Exotic Greeble; Steeljacks and buildings are this project's own; voices
+  generated. Details: [CREDITS.md of dow4-votann](https://github.com/narfman0/dow4-votann/blob/main/CREDITS.md). Non-commercial use only.
 - Most buildings were modelled again for this project after the ones in those games and mods.
 - The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
 

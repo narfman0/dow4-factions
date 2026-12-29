@@ -22,8 +22,14 @@ trap finish EXIT; trap 'exit 143' TERM INT HUP
 "$M/tools/steam-isolated.sh" start || exit 92
 ( while sleep 4; do
     if other_game; then
-      touch "$YIELD"; pkill -f 'away/factions/tools/boxmatch\.sh'; stop_game; exit; fi
+      touch "$YIELD"; pkill -f 'away/factions/tools/(boxmatch|release_test)\.sh'; stop_game; exit; fi
   done ) & WATCH=$!
+if [ -n "${RELEASE_REQ:-}" ]; then
+  DOW4_MODS=$M "$W/factions/tools/release_test.sh" "$NAME" "$W/release.zip" "$RELEASE_REQ" "$@" 2>&1 | tee "$W/out/$NAME.boxmatch.log"; rc=${PIPESTATUS[0]}
+  mkdir -p "$W/out/$NAME"; rsync -a "$HOME/dow4-test/runs/$NAME/" "$W/out/$NAME/"
+  [ -e "$YIELD" ] && exit 91
+  exit $rc
+fi
 DOW4_MODS=$M PACKS=$W/pack "$W/factions/tools/boxmatch.sh" "$ID" "$W/out/$NAME" "$@"; rc=$?
 [ -e "$YIELD" ] && exit 91
 exit $rc
