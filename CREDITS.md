@@ -9,7 +9,7 @@ All rights stay with its authors:
 
 - **Ultimate Apocalypse** by the Ultimate Apocalypse mod team (https://www.moddb.com/mods/ultimate-apocalypse-mod): most units
   of all eight factions and many of their voices, with the work of the mods it carries.
-- **The four Chaos legions** (World Eaters, Death Guard, Thousand Sons, Emperor's Children; not released yet) and Abaddon in the Chaos
+- **The four Chaos legions** (World Eaters, Death Guard, Thousand Sons, Emperor's Children) and Abaddon in the Chaos
   pack: models, animations and voices from the same Ultimate Apocalypse, Chaos Daemons mod and Dawn of War files as the Chaos and Daemon
   packs. Angron is Ultimate Apocalypse's own model; Magnus, Mortarion and Fulgrim are its Daemon Princes of Tzeentch, Nurgle and Slaanesh.
 - **Tyranid Mod** v0.5b3 by the Tyranid Mod team (https://www.moddb.com/mods/tyranid-mod): most Tyranid units, and voices.
