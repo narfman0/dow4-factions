@@ -26,6 +26,7 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | Fulgrim and Mortarion from print kits, own rigs and clips (local only, never in a download) | [chaos-legions-plan.md](chaos-legions-plan.md) | 2026-12-28: both walked, fought and fell in the sandbox |
 | Packs can field units of the game that belong to no skirmish faction: Imperial Guard (`gua`, pack repository `dow4-guard`, public) uses the game's own Cadians, Sentinels and Rogal Dorn on the Mechanicus rules | `plugin/Native.cs`, README "Units of a faction that is not the donor" | 2026-12-29: one AI match beside two very hard allies against three very easy enemies, won, no plugin fault; Cadians seen with their own look. 36 Ultimate Apocalypse models built, 35 photographed in the game (not the Valkyrie); two even matches of hard AIs lost after 7 and 9 minutes, as were two controls with stock Mechanicus in that seat (5 and 6 minutes); strength by the dow4-balance simulator -2 % for the same money |
 | Adeptus Custodes (`cus`, pack repository `dow4-custodes`, local only so far): 15 units and 5 commanders from print sculpts on borrowed or own skeletons, headquarters with golden statues, 7 schemes | [custodes-plan.md](custodes-plan.md), `dow4-custodes/art/README.md`, `tools/gild.py` | 2026-12-29: all 30 models photographed, 18 unit models filmed in battle, one AI match won, one even match lost; zip tested on a stock map with two Custodes slots and in the Army Painter. Not published, not played by hand |
+| Adeptus Custodes (`cus`, pack repository [dow4-custodes](https://github.com/narfman0/dow4-custodes)): 15 units, 5 commanders and 8 squad leaders from print sculpts on borrowed or own skeletons, headquarters with golden statues, 7 schemes | [custodes-plan.md](custodes-plan.md), `dow4-custodes/art/README.md`, `tools/gild.py` | 2026-12-29: 0.4.2 published; all 39 models seen in the game, one AI match won, one even match lost; release files tested on a stock map, an earlier zip in the Army Painter. Not played by hand. Open: leaders of the jetbikes and the flame spears look like their squads, fewer voices, building models and schemes than most packs |
 | A pack's commander is fielded by the AI also when no building of the donor makes him | `Hive.OfferHeroes`, `Graph.LoadData` | 2026-12-28: all five Chaos packs, Sisters, Tau, Dark Eldar, one match each |
 | A fallen commander lies where he fell until he is revived (the game's `DownedHero`, an entity and object of its own; it stood there in idle before) | `Overlay.GoDown`, `TyrModel.RestOnFloor`, `tools/die_check.py` | 2026-12-28: all five Chaos leaders in the sandbox; reviving not seen. The body is gone for a moment before the fall. Bloodthirster, Juggernaut lord and the Heralds of Slaanesh sink upright in their source clips, so they stand on the floor when down |
 
@@ -107,6 +108,11 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - The 13 Eldar stand-ins from Dawn of War III (`tools/dow3.json`) were each seen standing in the game; moving, attacking
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
 - `SlotLookups=all`.
+
+**5. Planned, not started: transports**
+
+Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs, 12 of which have a hull already. Read from the
+code only, nothing run. Plan and to-do list: [transports-plan.md](transports-plan.md).
 
 ## Rules that hold
 

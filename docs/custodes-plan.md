@@ -1,6 +1,6 @@
 # Plan: Adeptus Custodes as a lobby faction
 
-Status 2026-12-29: **stages 1 to 6 done in the night run; the zip is built and tested, publishing waits for the owner's word.** What was seen and
+Status 2026-12-29: **stages 1 to 6 done in the night run; published the same day as 0.4.1, with squad leaders and flame spears as 0.4.2.** What was seen and
 what was not: README of `dow4-custodes`. The rules of the night run are in section 7. Read with [faction-plan.md](faction-plan.md), [chaos-legions-plan.md](chaos-legions-plan.md) and [status.md](status.md).
 
 Repo `dow4-custodes`, pack id `cus`, donor SpaceMarine, lobby value 22 (free).
@@ -110,7 +110,7 @@ other, about 8 to 10 h with kits built side by side on both machines (section 7)
 | 3. Core army | sword and shield, Wardens, Allarus, Sagittarum, Venatari, jetbike, Achillus | same film for each | 4 to 5 h |
 | 4. Rest | Sisters of Silence, Telemon, three grav-tanks, captains, Trajann | same | 4 to 6 h |
 | 5. Finish | balance over three or more matches, own HQ, README pictures | checklist of chaos-legions-plan section 4 | about 2 h |
-| 6. Zip | public zip built and tested, notes and credits written | ready to publish; publishing waits for the owner's word | in stage 5 |
+| 6. Zip | public zip built and tested, notes and credits written | published 2026-12-29 | in stage 5 |
 
 If the pilot fails, stages 3 and 4 shrink to what needs no leg weights (jetbike, tanks, dreadnoughts), and infantry gets kit heads, shoulders
 and weapons on Grey Knight bodies.
