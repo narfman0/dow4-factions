@@ -9,6 +9,9 @@
 #   R  replay of B       twice in one launch: does the first battle leave something behind for the second
 #   F  record + replay   the way out: all installed packs (EXTRA too) are always made, in one fixed order; the replay is the
 #                        second battle of its launch, after B's
+#   I  replay of B       an extra pack installed but not made: nobody plays it, so the plugin leaves its data alone
+#   K  record + replay   no pack gets construction options ([Test] HiveSkip=construction), the extra pack's data is made in the
+#                        replay only: the same means that those options are all that made C differ
 #
 #   tools/determinism.sh [out dir, absolute; default <repo>/out/runs/mp-<date>-<time>]
 #
@@ -37,7 +40,7 @@ B=$BOX/game/DawnOfWar4/BepInEx; P=$B/plugins/DoW4Factions; CFG=$B/config/narfman
 MODS=${DOW4_MODS:-$ROOT/../dow4-mods}
 MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
 CONTROL="slots 1-3 no pack"
-for s in $STEPS; do case "$s" in A|B|C|O|R|F) ;; *) echo "STEPS: A, B, C, O, R, F, not '$s'" >&2; exit 2 ;; esac; done
+for s in $STEPS; do case "$s" in A|B|C|O|R|F|I|K) ;; *) echo "STEPS: A, B, C, O, R, F, I, K, not '$s'" >&2; exit 2 ;; esac; done
 
 log() { local l; l="$(date '+%F %T') $*"; echo "$l"; [ "${DRY:-0}" = 1 ] || echo "$l" >> "$OUT/determinism.log"; }
 die() { log "STOP: $*"; exit 3; }
@@ -79,6 +82,8 @@ if [ "${DRY:-0}" = 1 ]; then
     R) echo "R-replay: B's recording twice in one launch" ;;
     F) echo "F-record: as B with $EXTRA installed, all made in fixed order; F-replay: B's recording, then F's" ;;
     C) echo "C-replay: B's recording, data made first for $EXTRA,$PACK3,$PACK2,$PACK1" ;;
+    I) echo "I-replay: B's recording with $EXTRA installed, not made" ;;
+    K) echo "K-record: as B without construction options of packs; K-replay: the same with $EXTRA made too" ;;
   esac; done
   echo "record request: $REC_REQ"; echo "replay request: $REP_REQ"
   exit 0
@@ -189,6 +194,18 @@ for s in $STEPS; do
       record F "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=$SLOTS" "ChecksumPrepareFirst=$fixed"
       launch F-replay replay "$BREC|$OUT/F-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=$SLOTS" "ChecksumTicks=$TICKS" "ChecksumPrepareFirst=$fixed"
       compare F F-record F-replay checksums_2.tsv ;;
+    I)
+      [ -s "$BREC" ] || die "I needs the recording of step B in $OUT"
+      launch I-replay replay "$BREC" "$REP_REQ" "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=$SLOTS" "ChecksumTicks=$TICKS"
+      grep -q "pack $EXTRA: lobby faction value" "$OUT/I-replay/factions/factions.log" || die "I-replay: $EXTRA was not installed"
+      ! grep -q "^# twins $EXTRA " "$OUT/I-replay/factions/checksums.tsv" || die "I-replay: the data of $EXTRA was made, this is step C"
+      compare I B-record I-replay ;;
+    K)
+      record K "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "HiveSkip=construction"
+      launch K-replay replay "$OUT/K-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=$SLOTS" "HiveSkip=construction" "ChecksumTicks=$TICKS" "ChecksumPrepareFirst=$EXTRA"
+      grep -q "^# twins $EXTRA unit " "$OUT/K-replay/factions/checksums.tsv" || die "K-replay: the data of $EXTRA was not made"
+      ! grep -qE "^# twins [a-z]+ con " "$OUT/K-replay/factions/checksums.tsv" || die "K-replay: packs have construction options, HiveSkip did not work"
+      compare K K-record K-replay ;;
   esac
 done
 log "done: $OUT"

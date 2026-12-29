@@ -11,7 +11,8 @@ concluded from it, **[unknown]** nobody has looked or it cannot be seen from her
 | Does a battle with packs compute the same twice? | Yes in a fresh start of the game, on one PC, computer players only (steps A and B below) |
 | Does the order in which packs are loaded matter? | No, for the three packs tested (step O) |
 | Does an earlier battle in the same session matter? | No, when it had the same packs (step R) |
-| Does an extra pack matter? | Yes: with one more pack loaded the checksums differ from the first tick, resources included (step C) |
+| Does an extra pack matter that is installed, but that nobody plays? | No: the plugin does not load it, and the checksums are the same (step I) |
+| Does an extra pack matter once its data is loaded? | Yes: the checksums differ from the first tick, resources included (step C), nearly all of it through its construction options (step K). In normal play that takes an earlier battle with that pack in the same session |
 | Is it enough that everyone always loads the same packs? | Yes, on one PC, for the four packs tested, always loaded in one fixed order (step F, run twice) |
 | Does the server take our faction numbers and our lobby property? | Not tried. The lobby probe is built, not run |
 | Lobby gate | Designed below, not built |
@@ -55,8 +56,10 @@ Checksums`, off by default.
 | O | B's recording, the same packs prepared in another order | the order alone does not matter | the order must be fixed |
 | R | B's recording twice in one launch | the first battle leaves nothing behind for the second | a restart before a multiplayer battle |
 | F | all installed packs always prepared, in one fixed order; recorded, then replayed as the second battle of a launch | the answer to C: same packs for everyone, always loaded | it is not enough, look further |
+| I | B's recording, a fourth pack installed but not loaded | only the packs in the battle have to match | everyone needs the same packs installed |
+| K | as B, but no pack gets construction options (`HiveSkip=construction`); the fourth pack is loaded in the replay only | those options are all that made C differ | the systems that still differ have another cause |
 
-Read C, O, R and F only when B is the same.
+Read C, O, R, F and I only when B is the same.
 
 ### Results (2026-12-29, six computer players, all systems summed)
 
@@ -68,9 +71,20 @@ Read C, O, R and F only when B is the same.
 | O (B's replay, other order only) | same, 3841 ticks, although the game's tables are in another order |
 | R (B's replay twice in one launch) | same both times, 3841 ticks each |
 | F (all four packs always loaded, one order; replayed as the second battle of its launch) | same in both runs, 3841 ticks each |
+| I (B's replay, Tyranids installed, not loaded) | same, 3842 ticks |
+| K (no construction options; Tyranids loaded in the replay only) | **`ResearchSystem` differs** from tick 0, all other systems the same, 3841 ticks compared |
 
 C changed two things, the extra pack and the order. O changed only the order and stayed the same, so it is most likely the extra
-pack that matters. [inferred; the cause inside the game is not found]
+pack that matters. Step K confirms it.
+
+**Why a loaded pack changes the sums.** The faction number is not it: Dark Eldar, Eldar and Tau had 29, 30 and 28 in C as in B, and
+the number is gone before the battle, because `Lobby.SetupBattle` replaces it with the donor faction. [seen in the logs, code] What
+happens instead: at the start `ConstructionSystem` sets up every construction option of a slot's faction for that slot. The twins
+carry their donor's faction, so a loaded pack adds its options (11 for Tyranids) to every slot of that donor, played or not. Each
+option takes entries in the table behind `StatsSystem`; a `StatsHandle` is the number of such an entry, and systems write their
+handles into the checksum. So later entries get other numbers. [code] It fits what was measured: without those options 13 of
+the 14 systems that differed at tick 0 in C are the same, the four that the game compares online among them (step K).
+`ResearchSystem` is left. It keeps a list of options per slot too, so twins of research are the likely reason. [inferred, not tested]
 
 In C 33 of the 52 sums stayed equal on every tick, among them the random generator, positions, navigation, orders,
 entities, behaviour and the AI. 19 systems differ, 14 of them from tick 0 on (resources, production, research, structures,
@@ -84,7 +98,7 @@ F had Dark Eldar, Eldar, Tau and Tyranids loaded, in that order, with Tyranids n
 recorded without the Tyranids, so an earlier battle did not matter either.
 
 What F does not show: other packs than these four (the other packs were not installed), two different PCs, human orders, the
-multiplayer path. It is the rule that passed, not an explanation: why an extra pack changes the sums in C is still not found.
+multiplayer path. F is stricter than needed: step I shows that a pack nobody plays may differ as long as it is not loaded.
 
 **The crash that stopped F the first time** came from our replay driver, not from the packs. The core dump of that run shows
 the game's `UnloadScenesTask` unloading `AP_Highland_master`, the Army Painter's scene, which the menu loads by itself and which is
@@ -118,7 +132,7 @@ What the test cannot show, whatever it says:
 
 | Suspect | Evidence | Answer |
 |---|---|---|
-| Twins stay registered for the life of the process, so earlier battles and their order leave a trace | `Hive.Prepare` runs once per launch and pack, at the first battle with it [code] | an extra pack does matter (step C), an earlier battle with the same packs does not (step R): prepare all installed packs; that was enough in step F |
+| Twins stay registered for the life of the process, so earlier battles and their order leave a trace | `Hive.Prepare` runs once per launch and pack, at the first battle with it [code] | an extra pack does matter (step C), an earlier battle with the same packs does not (step R): load the same packs everywhere; that was enough in steps F and I |
 | Order in the game's tables (`DataByName`, `SortedData`) | twins are collected by walking dictionaries [code]; another order of the same entries changed no checksum (step O) | the recorder writes count and two hashes per table, one with and one without the order |
 | Lobby faction numbers handed out at run time | `Packs.Assign` starts from the wish in `pack.json` and moves a pack that collides [code] | fixed numbers in multiplayer, see below |
 | `[Test]` settings that change the battle | `AiPhases`, `AiBooks`, `SlotLookups`, `AiBuildConfirm`, `AiProducers`, `AiDesiredCounts`, `AiUpgrades`, `Whitelists`, `Resources`, `HiveSkip`, `HiveNoAbilities`, `StatsNoProjectiles`, `Arena`, everything that spawns or buys [code] | part of the gate hash, or forced to their defaults |
@@ -156,8 +170,10 @@ turns `Skirmish` into the lobby type `Multiplayer` too, so ask for the setup typ
 
 `<protocol>;<plugin version>;<hash of the plugin DLL>;<hash of gameplay settings>;<pack id>=<number>:<hash>,...`
 
-The pack hash covers the tables that reach the simulation, not models, pictures or voices. All installed packs are
-listed, in id order, because the registered data must be the same on every client, not only that of the packs played.
+The pack hash covers the tables that reach the simulation, not models, pictures or voices. What has to be the same on every client
+is the set of packs that are **loaded**: those of the battle, plus any left from an earlier battle of the session. So the line lists
+the packs the lobby's slots play and those already loaded, in id order. A client with leftovers has to restart the game, unless the
+plugin learns to take a pack's data out again (`AbstractSimulationData.Unregister` exists [code], not tried).
 The game compares its own files itself: `AuthClient` holds an `IChecksumService`, and the lobby answers
 `Failure_VersionMissmatch` or `Failure_ChecksumMissmatch`. Those cover the game's scenario, battle plan and config files,
 not our packs. [code for the classes; which files the checksum covers was reported to us, not traced here]
@@ -201,9 +217,9 @@ accepts a faction number it does not know: [unknown], the lobby probe below asks
 works at all. If it does not, the
 slot carries the donor faction and the pack id goes into a user property.
 
-**5. Same data on every client.** At the start prepare every listed pack in id order on every client, before the
+**5. Same data on every client.** At the start prepare every pack of the battle in id order on every client, before the
 slots are looked at, and compare the recorder's start state (count and hash of twins and tables). Step C showed that the
-same set is needed, step F that it is enough on one PC. The order did not matter in step O, but one fixed order costs nothing.
+same loaded set is needed, steps F and I that it is enough on one PC. The order did not matter in step O, but one fixed order costs nothing.
 
 **6. Abort instead of carry on.** In multiplayer a hook that fails in the simulation must end the match for this client
 with a message that names the hook, not be caught and forgotten: the state is already wrong, and the game would report
@@ -252,7 +268,7 @@ minutes, and the game reports its launch as it always does.
 
 ## Order of work
 
-1. Done: step F. It is enough that everyone always loads the same packs, as far as one PC can show it.
+1. Done: steps F, I and K. It is enough that everyone loads the same packs, those being played, as far as one PC can show it.
 2. Record battles with human commands on a pack slot; replay them.
 3. The lobby probe. Then the gate, with multiplayer still closed: send the line, read it back, block. Needs one private
    lobby online.
