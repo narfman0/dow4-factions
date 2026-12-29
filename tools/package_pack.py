@@ -37,6 +37,9 @@ def pack_files(repo, tables):
     name = "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
     inside = f"{TOP}packs/{pack['id']}/"
     files = {inside + "README.md": os.path.join(repo, "README.md")}
+    credits = os.path.join(repo, "CREDITS.md")
+    if os.path.exists(credits):  # a pack with third-party sculpts names their makers in the download itself
+        files[inside + "CREDITS.md"] = credits
     for p in glob.glob(os.path.join(repo, "pack", "*.json")):
         if os.path.basename(p) not in ("sources.json", "paint.json"):  # only the art tools read them
             files[inside + os.path.basename(p)] = p

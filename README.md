@@ -28,9 +28,12 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 | [![World Eaters](https://raw.githubusercontent.com/narfman0/dow4-world-eaters/main/docs/base.jpg)](https://github.com/narfman0/dow4-world-eaters)<br>[World Eaters](https://github.com/narfman0/dow4-world-eaters) | [![Death Guard](https://raw.githubusercontent.com/narfman0/dow4-death-guard/main/docs/base.jpg)](https://github.com/narfman0/dow4-death-guard)<br>[Death Guard](https://github.com/narfman0/dow4-death-guard) |
 | [![Thousand Sons](https://raw.githubusercontent.com/narfman0/dow4-thousand-sons/main/docs/base.jpg)](https://github.com/narfman0/dow4-thousand-sons)<br>[Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) | [![Emperor's Children](https://raw.githubusercontent.com/narfman0/dow4-emperors-children/main/docs/base.jpg)](https://github.com/narfman0/dow4-emperors-children)<br>[Emperor's Children](https://github.com/narfman0/dow4-emperors-children) |
-| [![Adeptus Custodes](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/base.jpg)](https://github.com/narfman0/dow4-custodes)<br>[Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | |
+| [![Adeptus Custodes](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/base.jpg)](https://github.com/narfman0/dow4-custodes)<br>[Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | [![Imperial Guard](https://raw.githubusercontent.com/narfman0/dow4-guard/main/docs/base.jpg)](https://github.com/narfman0/dow4-guard)<br>[Imperial Guard](https://github.com/narfman0/dow4-guard) |
 
-**Newest faction:** Adeptus Custodes with Sisters of Silence, on Space Marine rules, led by Trajann Valoris. Its units are fan sculpts made
+**Newest faction:** Imperial Guard, on Adeptus Mechanicus rules, since 0.4.4. Its Cadians, Sentinels and Rogal Dorn are the game's own campaign
+units, with their own models and voices; the other units and the buildings come from Ultimate Apocalypse. It needs the plugin 0.4.4 or newer.
+
+Adeptus Custodes with Sisters of Silence, on Space Marine rules, led by Trajann Valoris. Its units are fan sculpts made
 for 3D printing, rigged and animated by this project; who made them: [its CREDITS.md](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md).
 
 **New in 0.4.0:** World Eaters, Death Guard, Thousand Sons and Emperor's Children, on Space Marine rules, each with its primarch as
@@ -65,6 +68,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | *Adeptus Mechanicus (stock)* | *-0* | *-1* | *+0* |  |
 | Inquisition | **-1** | +1 | -2 | -7 (±6) |
 | Dark Eldar | **-1** | -0 | -2 | -6 (±6) |
+| Imperial Guard | **-2** | -2 | -2 | |
 | *Necrons (stock)* | *-5* | *-4* | *-6* |  |
 
 Differences under about 5 points mean nothing, and the stock rows show the simulator's own lean (it underrates Necrons). The real fights are

@@ -60,13 +60,18 @@ def listen():
 
 def game():
     """The name of a running game, or None."""
+    try:      # a test in the sandbox of tools/box_away.sh has no window and leaves room: it does not count
+        os.kill(int(open("/run/user/%d/dow4-away.pid" % os.getuid()).read()), 0)
+        test = True
+    except (OSError, ValueError):
+        test = False
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             args = open("/proc/%s/cmdline" % pid, "rb").read().split(b"\0")
         except OSError:
             continue
         a = [x.decode("utf-8", "replace") for x in args if x]
-        if not a:
+        if not a or test and ("AppId=2272360" in a or os.path.basename(a[0]) in ("gamescope", "gamescope-wl", "gamescopereaper") or a[0].endswith(("DoW4Test.exe", "UnityCrashHandler64.exe"))):
             continue
         # Steam starts every game, native or Proton, through "reaper SteamLaunch AppId=<n>"
         if "SteamLaunch" in a:
