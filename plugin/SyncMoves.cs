@@ -442,9 +442,12 @@ namespace DoW4Factions
             }
         }
 
-        /// <summary>VisualPuppetCorpseHelper.SpawnFragments prefix: no limbs of the donor fly off our model.</summary>
-        public static bool Fragments(Pose pose)
+        /// <summary>VisualPuppetCorpseHelper.SpawnFragments prefix: no limbs of the donor fly off our model.
+        /// The method opens with "no list: return", a jump inside the bytes the detour moves: taken, it lands in garbage and the
+        /// game dies without a message. So a call without a list must never reach the original.</summary>
+        public static bool Fragments(Il2CppSystem.Collections.Generic.List<GameObject> fragments, Pose pose)
         {
+            if (fragments == null) return false;
             try
             {
                 bool ours = OurDeath(pose.position, 1.2f);
