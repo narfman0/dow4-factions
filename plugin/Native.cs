@@ -97,6 +97,7 @@ namespace DoW4Factions
                 if (!e.Name.StartsWith("unit" + p.Infix, StringComparison.Ordinal)) throw new Exception("the id must start with unit" + p.Infix);
                 var s = new Units.Spec { Id = e.Name, Donor = e.Value.GetProperty("donor").GetString() };
                 if (e.Value.TryGetProperty("card", out var c)) s.Card = c.GetString();
+                if (e.Value.TryGetProperty("cardFrom", out var cf)) s.CardFrom = cf.GetString();
                 Units.ReadStats(p, "extra " + e.Name, e.Value, s);
                 n.Extra.Add(s);
             });
@@ -219,6 +220,29 @@ namespace DoW4Factions
                 ui.MainIcon = from.MainIcon;
                 ui.SubFactionOverrides?.Clear();
             }
+        }
+
+        /// <summary>
+        /// An extra unit's "cardFrom": both card pictures of that stock unit. The game's own Cadian commander has none (an empty
+        /// square key, and a tall key that names no picture), which the build menu and the unit bar draw as a white box.
+        /// </summary>
+        internal static void SetCards(Pack pack, Units.Spec extra, UnitData u)
+        {
+            if (extra?.CardFrom == null) return;
+            var from = UnitData.TryGetData(extra.CardFrom, out var stock) && stock != null ? Units.Find<UIEntityData>(stock.UnitySystemData).FirstOrDefault() : null;
+            if (from == null)
+            {
+                Plugin.Note($"native {pack.Id}: no unit {extra.CardFrom} to take the cards of {extra.Id} from");
+                return;
+            }
+
+            foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
+            {
+                ui.CardIdentifier = from.CardIdentifier;
+                ui.CardSquareIdentifier = from.CardSquareIdentifier;
+            }
+
+            Plugin.Note($"native {pack.Id}: {extra.Id} shows the cards of {extra.CardFrom}: {from.CardSquareIdentifier}, {from.CardIdentifier}");
         }
 
         /// <summary>Takes upgrades off a unit twin (ids inside are the pack's by now): the options, and a slot that comes with one of them.</summary>

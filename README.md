@@ -310,7 +310,7 @@ their models, weapons, animations and voices, and no file of its own (`plugin/Na
 | `icons` | donor upgrade id -> stock upgrade whose icons it shows |
 | `looks` | donor unit id prefix -> stock unit whose card, icon, voice name and `Attach_*` tags it takes |
 | `drop` | donor unit id prefix, or an extra unit's id -> upgrade ids it does not offer; `"*"` = all |
-| `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., ...stats }`: a unit beyond the donor's roster |
+| `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., "cardFrom": ..., ...stats }`: a unit beyond the donor's roster. Its picture: `card` = a pack model's, `cardFrom` = a stock unit's (the game's own Cadian commander has none and shows a white box) |
 | `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }` |
 
 Ids are the game's identifiers, without `md_` or `vehicle_` for models (`imp_guardsman_lasgun`). In `voices.json` the voice `"game"` lets a unit
