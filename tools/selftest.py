@@ -1624,6 +1624,33 @@ def test_surface(tmp):
     check("surface: the runtime file has the maps and the clips", info.get("maps") == 1 and len(info.get("clips", [])) == 3, r.stderr[-300:])
 
 
+def test_icons(tmp):
+    """tools/icon_check.py: every state, and the faults of an icons.json."""
+    repo = os.path.join(tmp, "dow4-icontest")
+    for d in ("pack/icons", "out/cards"):
+        os.makedirs(os.path.join(repo, d))
+    for f in ("pack/icons/plates.png", "pack/icons/spare.png", "out/cards/tank.png", "out/cards/hall.png"):
+        open(os.path.join(repo, f), "wb").close()
+    tables = {"pack.json": {"id": "tst", "name": "Test", "donor": "Ork"},
+              "mapping.json": {"models": {}, "units": {"ork_gunwagon*": "tank", "bdg_tst_hq*": "hall"}},
+              "units.json": {"icons": {"upg_ork_b": "upg_imp_b"}, "drop": {"unit_ork_x": ["upg_ork_gone"]}},
+              "icons.json": {"icons": {"Icon_res_ork_armour": "plates", "upg_ork_one": "missing", "upg_ork_nobody": "plates"}, "keep": {"Icon_upg_ork_plus": "fits"}}}
+    for n, t in tables.items():
+        json.dump(t, open(os.path.join(repo, "pack", n), "w"))
+    rows = [("res_ork_a", "research", "Icon_res_ork_armour"), ("res_ork_b", "research", "Icon_res_ork_armour"), ("upg_ork_p", "upgrade", "Icon_upg_ork_plus"),
+            ("upg_ork_j", "upgrade", "Icon_abi_ork_jump"), ("upg_ork_b", "upgrade", "Icon_upg_ork_b"), ("upg_ork_g", "upgrade", "Icon_upg_ork_gunwagon_gun"),
+            ("upg_ork_z", "upgrade", "Icon_upg_ork_zap"), ("upg_ork_gone", "upgrade", "Icon_upg_ork_gone"), ("con_ork_hq_s1", "construction", "con_ork_hq_s1"),
+            ("con_ork_wall_s1", "construction", "con_ork_wall_s1"), ("bdg_ork_post", "structure", "Generic_Icon_x"), ("upg_ork_one", "upgrade", "Icon_upg_ork_one")]
+    icons = os.path.join(tmp, "icons.json")
+    json.dump({"Ork": [{"id": i, "kind": k, "icon": n} for i, k, n in rows]}, open(icons, "w"))
+    code, said = run([sys.executable, os.path.join(HERE, "icon_check.py"), icons, repo, "--list"])
+    state = {l.split()[2]: l.split()[1] for l in said.splitlines() if l.startswith("  ") and "fault" not in l}
+    check("icon states", state == {"Icon_res_ork_armour": "own", "Icon_upg_ork_plus": "keep", "Icon_abi_ork_jump": "ability", "Icon_upg_ork_b": "stock",
+                                   "Icon_upg_ork_gunwagon_gun": "card", "Icon_upg_ork_zap": "DONOR", "con_ork_hq_s1": "own", "con_ork_wall_s1": "DONOR",
+                                   "Icon_upg_ork_one": "own"}, str(state) + said)
+    check("icon faults", all(x in said for x in ("names upg_ork_nobody", "icons/missing.png is missing", "icons/spare.png is used by nothing")) and code == 1, said)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1651,6 +1678,7 @@ def main():
         test_bake_blender(tmp)
         test_paint(tmp)
         test_surface(tmp)
+        test_icons(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))

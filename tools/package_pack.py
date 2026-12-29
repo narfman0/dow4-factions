@@ -5,7 +5,7 @@
 
 Default repos: every sibling pack; the plugin alone (to update it without the art) is packed then too. A faction's zip unpacks into the game folder (next
 to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin and its packs, with their models, unit
-pictures, voices and HUD pictures (owner's decision, 2026-12-27; where they come from: CREDITS.md). Several can be
+pictures, icons, voices and HUD pictures (owner's decision, 2026-12-27; where they come from: CREDITS.md). Several can be
 unpacked over each other: the plugin in them is the same file and each pack has its own folder.
 
 Never packed: stand-ins made from other games by better_models.py (the "override" folders).
@@ -43,6 +43,8 @@ def pack_files(repo, tables):
     for p in glob.glob(os.path.join(repo, "pack", "*.json")):
         if os.path.basename(p) not in ("sources.json", "paint.json"):  # only the art tools read them
             files[inside + os.path.basename(p)] = p
+    for p in glob.glob(os.path.join(repo, "pack", "icons", "*.png")):  # our own drawings, in the repository like the tables
+        files[inside + "icons/" + os.path.basename(p)] = p
     if tables:
         return name, files
     for kind, ends in ART.items():

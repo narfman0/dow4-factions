@@ -145,14 +145,17 @@ namespace DoW4Factions
             var path = "";
             int n = 0;
             for (var t = b.transform; t != null && n < 5; t = t.parent, n++) path = t.name + "/" + path;
-            var kind = key.Contains("_card_" + TallCard.Prefix) ? "tall" : "square";
-            if (!Logged.Add("where " + kind + path)) return;
+            var kind = key.Contains("_icon_") ? "icon" : key.Contains("_card_" + TallCard.Prefix) ? "tall" : "square";
+            // an icon once per picture, so a run's log lists the icons it showed; the others once per place
+            if (!Logged.Add("where " + (kind == "icon" ? key : kind + path))) return;
             var im = b.GetComponent<Image>();
             var r = b.transform.TryCast<RectTransform>();
             Plugin.Note($"card shown ({kind}) {key} at {path} rect {r?.rect.width:0}x{r?.rect.height:0} keeps aspect {im?.preserveAspect} type {im?.type}");
         }
 
         static int _portraitErrors;
+
+        static Sprite Icon(Pack p, string name) => Load(p.Id + "/icon/" + name, p.IconPrefix + name, Icons.PathOf(p, name), true);
 
         static Sprite Get(Pack p, string model)
         {
@@ -183,16 +186,23 @@ namespace DoW4Factions
                 return Sprites[id] = Wrap(tall, p.CardPrefix + model);
             }
 
-            var path = PathOf(p, model);
+            return Load(id, p.CardPrefix + model, PathOf(p, model));
+        }
+
+        /// <summary>mips: an icon is drawn far below its size, which flickers without them.</summary>
+        static Sprite Load(string id, string key, string path, bool mips = false)
+        {
+            if (Sprites.TryGetValue(id, out var s) && s != null) return s;
+            if (Missing.Contains(id)) return null;
             if (!File.Exists(path))
             {
                 Missing.Add(id);
                 return null;
             }
 
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = p.CardPrefix + model, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, mips) { name = key, hideFlags = HideFlags.DontUnloadUnusedAsset };
             ImageConversion.LoadImage(tex, File.ReadAllBytes(path), false);
-            return Sprites[id] = Wrap(tex, p.CardPrefix + model);
+            return Sprites[id] = Wrap(tex, key);
         }
 
         static Sprite Wrap(Texture2D tex, string name)
@@ -211,11 +221,14 @@ namespace DoW4Factions
             foreach (var p in Packs.All)
             {
                 if (key.StartsWith(p.CardPrefix, StringComparison.Ordinal)) return Get(p, key.Substring(p.CardPrefix.Length));
+                if (key.StartsWith(p.IconPrefix, StringComparison.Ordinal)) return Icon(p, key.Substring(p.IconPrefix.Length));
                 if (key == p.IconKey) return Get(p, "faction");
             }
 
             var local = Packs.Local;
             if (local == null) return null;
+            var neutral = Icons.ForNeutral(local, key);
+            if (neutral != null) return Icon(local, neutral);
             var ck = local.Id + "|" + key;
             if (!KeyModel.TryGetValue(ck, out var m))
             {

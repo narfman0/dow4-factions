@@ -154,6 +154,7 @@ namespace DoW4Factions
                             break;
                     }
 
+                    Icons.Apply(pack, it.Donor, it.Clone);
                     if (it.Extra == null) twinOf[it.Of.Pointer] = it.Clone;
                 }
                 catch (Exception e)

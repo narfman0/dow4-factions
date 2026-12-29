@@ -1,0 +1,134 @@
+# Own icons for the packs: findings and plan
+
+Written 2026-12-29. Asked for by the owner the same day: own icons in all 15 packs. This page covers the shared part and the first pack,
+Tyranids; the other packs follow later. Marks: **[seen]** in a picture or log of a match, **[checked]** worked out by a tool, **[code]** read
+in the source, not seen.
+
+## What a player sees today
+
+Unit cards, commander pictures, the lobby's faction icon and the building pictures are the packs' own (a building shows its card). What is
+left is one kind of picture: the icons of upgrades, research, stratagems and abilities, all from the game's `UpgradeIconsAtlas`.
+
+`tools/icon_dump.py` reads the game's own files (Game Patch 2) and follows what a faction can build, research, upgrade and call in on the
+skirmish maps. Campaign and Last Stand are left out. `tools/icon_check.py` then applies the plugin's rules to a pack. Pictures, not ids: ten
+upgrades that share one picture count once. [checked]
+
+| Pack | Donor | Upgrades | Research | Stratagems | Buildings | Abilities |
+|---|---|---|---|---|---|---|
+| Imperial Guard | AdeptusMechanicus | 14 ability, 2 stock, 20 card, 15 DONOR | 7 card, 17 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
+| Tau Empire | AdeptusMechanicus | 15 ability, 28 card, 11 DONOR | 10 card, 14 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
+| Chaos Daemons | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 9 own, 1 DONOR | 17 ability |
+| Dark Eldar | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 10 own | 17 ability |
+| Tyranids | Ork | 14 ability, 30 card, 8 DONOR | 2 card, 16 DONOR | 5 card, 1 DONOR | 10 own | 17 ability |
+| Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
+| Chaos Space Marines | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Death Guard | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Eldar | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Emperor's Children | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Inquisition | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Leagues of Votann | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Sisters of Battle | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Thousand Sons | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| World Eaters | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+
+- `card`: today a unit card of the pack stands in, because the donor's unit is named in the picture's name (a Carnifex card on each of the
+  Carnifex's guns). Not the donor's look, but it says nothing about the upgrade. Counted as open.
+- `DONOR`: the donor's picture. `stock`: another stock faction's (two Guard weapons).
+- `ability`: an upgrade that shows the picture of the ability it brings. These belong to the ability work, with the abilities themselves.
+- Found on the way: the Custodes have models for all their buildings but no cards of them, so their build menu shows eight Space Marine
+  buildings. `tools/pack_cards.sh` makes such cards. The Daemons' cover wall has no model of its own either.
+
+The numbers in the task text (50 / 41 / 41 upgrades) counted the unit dumps; the table counts what a skirmish player reaches.
+
+### The pictures, by donor
+
+Drawn once for all packs and coloured per pack (**general**), or drawn for one faction (**own**). Names without the game's `Icon_` and
+donor prefix.
+
+**General**, research unless said otherwise:
+
+| Subject | Ork (3 packs) | Space Marine (10) | Adeptus Mechanicus (2) |
+|---|---|---|---|
+| Armour | `basicinfantry_armor_1` `mekvehicles_armor_1` | `startingunits_armor_1` `vanguard_armor_1` | - |
+| Health and toughness | `choppa_toughness_1` `gunwagon_health_1` | `vehicle_listeningpost_toughness_1` `walker_toughness_1` `resistance_meleedamage_1` `tank_invulsave_1` `aoc_boost_1` | `production1_ironstrider_buff` `production2_electropriest_buff` |
+| Damage in melee | `boost_meleedamage_1` | `outrider_meleedamage` | - |
+| Damage at range | `shoota_strength_1` `turrets_damage_1` | `advancedprod_damage_1` `stealth_strength_1` | `garrisoned_buff` `hq_damage_cult` `hq_damage_skitarii` `tank_damage` |
+| Armour penetration | `beastsnaggas_ap_1` | - | - |
+| Price | `construction_price_reduced_1` `unitcostreduction_prod2_1` `unitcostreduction_prod1_advanced_1` | - | `fortification_price_reduction` `upkeep_decrease` `datasmith_free_1` `datasmith_free_2` `datasmith_free_3` |
+| Production speed | `productionspeed_overall_1` `unitcostreduction_prod1_1` | `productionspeed_prod1_1` `production2_productionspeed_terminator` | - |
+| Reserves | - | `redeployment_slots_1` `reserve_slots_1` `reservespeed_skipmarker_1` | - |
+| Capture speed | `squigrider_conquerspeed_1` | `conquerspeed_1` | - |
+| Experience | `boost_xp_1` `veterancy_basicboys_1` | `production3_xp_buff_1` `veterancy_common_1` `veterancy_production2_1` | `veterancy_production2` |
+| Resource | `boost_waaagh_1` | - | - |
+| Repair | `selfheal_vehicle_1` | - | `selfrepair_basebuilding` `selfrepair_vehicle` `upg_repair_ability` |
+| Vision | - | - | `noovision_range` |
+| More members | - | - | `modemodels_electropriest_upgrade2` `moremodels_kastelan_upgrade1` `moremodels_kastelan_upgrade2` `modemodels_sicarian_upgrade1` `modemodels_sicarian_upgrade2` `production1_moremodels_upgrade1` `production1_moremodels_upgrade2` `production2_moremodels_upgrade1` `production2_moremodels_upgrade2` |
+
+**Own**, one sculpt per faction with marks for its stages:
+
+| Subject | Ork | Space Marine | Adeptus Mechanicus |
+|---|---|---|---|
+| Squad larger | `upg_moremodels1` `upg_moremodels2` | - | `upg_forceaugment1` `upg_forceaugment2` |
+| Stage of a requisition point | `upg_listeningpost1` `upg_listeningpost2` `upg_listeningpost3` | `upg_listeningpost1` `upg_listeningpost2` `upg_listeningpost3` | `upg_listeningpost1` `upg_listeningpost2` `upg_listeningpost3` |
+| Stage of a power point | `upg_powergenerator1` `upg_powergenerator2` `upg_powergenerator3` | `upg_powergenerator1` `upg_powergenerator2` `upg_powergenerator3` | `upg_powergenerator1` `upg_powergenerator2` `upg_powergenerator3` |
+
+**Own**, one picture each:
+
+- Ork, stratagems (6): `strat_attack_bombsquig` `strat_attack_rokdrop` `strat_buff_bannerovercharge` `strat_buff_moredakka` `strat_reinforce_beastboy` `strat_reinforce_beastrider`
+- Ork, commanders' lasting bonuses (7): `upg_bbossuniq_damagereduction` `upg_bbossuniq_combat_specialist` `upg_bbosssquiguniq_squigcharge` `upg_warbossuniq_attach_buff` `upg_warbossuniq_deflectdamage` `upg_warbossuniq_retreatdamage` `upg_warbossuniq_toughness`
+- Ork, weapons and squad members (23): `upg_bbosssquiguniq_weapon_axelarge_wide` `upg_bbosssquiguniq_weapon_axesmall_wide` `upg_bbosssquiguniq_weapon_default_wide` `upg_bbosssquiguniq_weapon_kustombigshoota_wide` `upg_bbossuniq_weapon_default_wide` `upg_bbossuniq_weapon_knockback_Wide` `upg_bbossuniq_weapon_meleeswing` `upg_beastboy_thumpgun` `upg_boy_nob` `upg_choppaboy_burna` `upg_deffdread_megablasta_wide` `upg_deffdread_melee_wide` `upg_deffdread_rokkit_wide` `upg_deffdread_skorcha_wide` `upg_gunwagon_killkannon_wide` `upg_gunwagon_zzapgun_wide` `upg_meganob_kombirokkit` `upg_meganob_kombiskorcha` `upg_shootaboy_bigshoota` `upg_warbossuniq_weapon_default_wide` `upg_warbossuniq_weapon_kustom_wide` `upg_warbossuniq_weapon_shokk_wide` `upg_warbossuniq_weapon_twin`
+- Space Marine, stratagems (6): `strat_attack_bombingrun` `strat_attack_orbitalbeam` `strat_buff_veterancy` `strat_debuff_globalcombat` `strat_reinforce_terminator` `strat_util_globalreveal`
+- Space Marine, commanders' lasting bonuses (15): `upg_chaplainuniq_attackers_debuff` `upg_chaplainuniq_boost_charge` `upg_chaplainuniq_delaydeath` `upg_chaplainuniq_boost_melee` `upg_chaplainuniq_lowhpbonus` `upg_phoboscptuniq_attach_buff` `upg_phoboscptuniq_attach_buff_stealth` `upg_phoboscptuniq_bettersniper` `upg_phoboscptuniq_stealth` `upg_phoboscptuniq_strategist` `upg_phoboscptuniq_target_debuff` `upg_phoboscptuniq_vision` `upg_termcptuniq_aoc` `upg_termcptuniq_boost_defense` `upg_termcptuniq_boost_offense`
+- Space Marine, weapons and squad members (29): `upg_intercessorsgt_hmrplasma` `upg_intercessorsgt_pwrflame` `upg_chaplainuniq_weapon_default` `upg_chflibruniq_weapon_forcestaff` `upg_dreadnoughtrdm_onsgatling_wide` `upg_dreadnoughtrdm_plasmainci_wide` `upg_eliminator_lasfusil_wide` `upg_eliminator_weapon_debuff` `upg_eradic_heavymeltarifle_wide` `upg_gladiator_reaper_wide` `upg_gladiator_valiant_wide` `upg_intercessor_autoboltrifle_wide` `upg_intercessor_auxgrenade` `upg_intercessor_stalkerboltrifle_wide` `upg_invictor_incendium_wide` `upg_invictor_twinautocannon_wide` `upg_phoboscptuniq_weapon_debuff` `upg_phoboscptuniq_weapon_default` `upg_phoboscptuniq_weapon_plasma` `upg_production3_upgrade1` `upg_repulsorexec_lasdestroyer_wide` `upg_repulsorexec_plasmainci_wide` `upg_termcptuniq_weapon_cannonfist` `upg_termcptuniq_weapon_default_wide` `upg_termcptuniq_weapon_hammershield_wide` `upg_terminator_assaultcannon_wide` `upg_terminator_hvyflamer_wide` `upg_turretlarge_heavyflamer_wide` `upg_turretsmall_twinlastalon_wide`
+- Adeptus Mechanicus, stratagems (5): `strat_attack_radbombard` `strat_buff_electricity` `strat_buff_shroud` `strat_knightcastellan` `strat_reinforce_fortification`
+- Adeptus Mechanicus, commanders' lasting bonuses (5): `upg_skimarshaluniq_attach_buff_ap` `upg_skimarshaluniq_statboost_addcharges` `upg_tchnoarchuniq_electricity` `upg_tchnoarchuniq_repairarm` `upg_tchnoarchuniq_servoclaw`
+- Adeptus Mechanicus, weapons and squad members (25): `upg_dunecrawler_deadalus_wide` `upg_dunecrawler_eradicbeamer_wide` `upg_dunecrawler_neutronlaser_wide` `upg_ironstrider_cognisauto` `upg_ironstrider_cognislas` `upg_kastelan_hyvphosphor_3` `upg_kastelan_incencomb` `upg_katabreach_torsioncannon` `upg_katadestroy_cognisflamer` `upg_katadestroy_plasculv` `upg_skimarshaluniq_weapon_arcrifle_wide` `upg_skimarshaluniq_weapon_default_wide` `upg_skimarshaluniq_weapon_plasmacaliver_wide` `upg_skimarshaluniq_weapon_tasergoad_wide` `upg_skiranger_arquebus` `upg_skivanguard_plasmacaliv` `upg_skorpius_belleroscannon_wide` `upg_skorpius_ferrumitecannon_wide` `upg_tchnoarchuniq_cognisflamer` `upg_tchnoarchuniq_weapon_default_wide` `upg_tchnoarchuniq_weapon_dendrites_wide` `upg_tchnoarchuniq_weapon_phosphorblaster_wide` `upg_tchnoarchuniq_weapon_plasmacaliver_wide` `upg_turretsmall_cognishvystubber` `upg_turretsmall_cognislascannon`
+
+The small white symbols over units and in tooltips (`Generic_Icon_*`, `Attachment_Icon_*`) and the order buttons (`Icon_Order_*`) are the same
+for every faction of the game. They stay.
+
+## How it works
+
+- `pack/icons.json`: `"icons"` maps a donor id or a donor picture to `pack/icons/<name>.png`, `"keep"` names those that stay, with the reason.
+  README, "Icons".
+- `plugin/Icons.cs`: every twin gets the pack's picture key when it is made; `Cards.cs` answers the key from the pack's folder. A pack without
+  `icons.json` behaves as before.
+- Requisition and power points are neutral and get no twin, so their stage upgrades keep the stock keys. For the pack's own player those keys
+  are answered by the pack's picture; only those, or a stock Ork opponent's things would change too.
+- `tools/package_pack.py` packs `pack/icons/`. The pictures are our own work and lie in the pack's repository, unlike models and cards.
+
+## Style
+
+Five kinds of ground, so that a player sees what kind of thing it is before he sees what it shows. The kinds follow the game's own
+habit; the pictures do not copy its pictures.
+
+| Kind | Look |
+|---|---|
+| Weapon, squad and point upgrades | the thing alone, without a ground; small sculpt in the pack's armour and trim colours; one to three chevrons for the stage |
+| Commander's lasting bonus | sculpt in a hexagon, calm ground in the pack's colour |
+| Stratagem | sculpt before a burning sky |
+| Research | worn flat sign on the pack's skin colour: drawn once for all packs |
+| Building | the pack's card, as now |
+
+Weapons, squads and stratagems are sculpted per faction. `tools/icons/draw_icons.py` makes everything from tables and code in this repository,
+in about 15 seconds for six pictures.
+
+## State
+
+**Step 1, shared part: done.** `plugin/Icons.cs`, `tools/icon_dump.py`, `tools/icon_check.py`, `tools/icons/`, packing; self-test 271 of 271.
+
+**Step 2, style: waiting for the owner.** Six Tyranid samples are drawn: squad upgrade, point upgrade, weapon, commander's bonus, research,
+stratagem. The pictures are not in the Tyranid repository until he says yes.
+
+- All six show in the player's own HUD, in the stratagem bar, the wargear menus of the Hive Tyrant and the Termagants, the Brood Nest's
+  research row and the panel of the pack's requisition building (run `icons-04`, plugin `2cb8e445`). [seen]
+- The upgrades of a neutral requisition or power point under the pack's pictures: no run has asked for one yet. [code]
+- `package_pack.py` takes the folder along: no zip has been built and played with it. [code]
+- Every pack without an `icons.json` keeps its pictures: the code changes nothing for them; no other pack was run. [code]
+
+**Step 3, after his yes:** the rest of the Tyranid upgrades, research and stratagems, then a match. Abilities are not part of it.
+
+**Later, tasks of their own:** the other 14 packs.
+
+To photograph the menus: `[Test] SelectShots=<ids>` selects each unit or building and saves the screen, a unit with its wargear menu open;
+`SelectMoney=true` pays for it first and keeps the slot's computer player from spending it.

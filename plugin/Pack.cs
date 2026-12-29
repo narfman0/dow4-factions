@@ -78,6 +78,9 @@ namespace DoW4Factions
         public readonly Dictionary<string, string> AiCompositions = new Dictionary<string, string>(StringComparer.Ordinal);
 
         public string CardPrefix => Id + "_card_";
+        public string IconPrefix => Id + "_icon_";
+        /// <summary>icons.json: donor id or donor picture -> the pack's own picture in icons/ (Icons.cs).</summary>
+        public readonly Dictionary<string, string> Icons = new Dictionary<string, string>(StringComparer.Ordinal);
         public string NameKey => "faction_" + Id + "_name";
         public string IconKey => "CampaignSpriteAtlas$$Icon_Campaign_" + Value;
 
@@ -247,6 +250,15 @@ namespace DoW4Factions
                     Names.Load(p);
                     DoW4Factions.Resource.Load(p, r);
                     Voices.Load(p);
+                    try
+                    {
+                        DoW4Factions.Icons.Load(p);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note($"pack {p.Id}: icons.json not used: {e.Message}");
+                    }
+
                     All.Add(p);
                     Plugin.Note($"pack {p.Id} \"{p.Name}\": on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Heroes.Count} commanders, " +
                                 $"{p.Map.Models.Count} models ({p.Map.Overrides} local overrides, {p.Map.Absent} named but not built), {p.Specs.Count} unit specs, {p.Names.Count} texts");

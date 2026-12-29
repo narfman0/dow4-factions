@@ -97,6 +97,7 @@ namespace DoW4Factions
 
             SpawnTest.Units = Split(Config.Bind("Test", "SpawnUnits", "", "Test: unit ids to spawn (comma-separated).").Value);
             SelectShots.Wanted.AddRange(Split(Config.Bind("Test", "SelectShots", "", "Test: id prefixes (comma-separated). The local player's first unit or building of each is selected and the screen saved: debug/select_<id>.png.").Value));
+            SelectShots.Money = Config.Bind("Test", "SelectMoney", false, "Test: SelectShots: the local player's slot gets resources before each picture and its computer player buys nothing.").Value;
             SpawnTest.Structures = Split(Config.Bind("Test", "SpawnStructures", "", "Test: structure ids to spawn finished (comma-separated), 5 per row.").Value);
             var spp = Config.Bind("Test", "StructPos", "0;0", "Test: x;y of the first test structure.").Value.Split(';');
             if (spp.Length == 2)
@@ -250,6 +251,7 @@ namespace DoW4Factions
             Combat.Install(h);
             UnitFilm.Install(h);
             TwoHeroes.Install(h);
+            SelectShots.Install(h);
             Arena.Install(h);
             Units.Install(h);
             Hive.Install(h);

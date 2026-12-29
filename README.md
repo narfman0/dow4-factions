@@ -114,6 +114,7 @@ A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
 | `names.json` | `names`: text key -> text; `prefixes`: id prefix -> name for every `_name` key starting with it; `words`: replacements applied to donor texts the pack has no text for |
 | `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. A key may give `"none"` instead of a model: that puppet is hidden and nothing is drawn in its place (`"tau_commander_escort*": "none"`: the two escort models of a commander cloned from a vehicle-with-escort unit, whose puppets are called `md_<unit id without unit_>_escort`). Keys are tried against a clone's own puppet name first, then against the donor model it was cloned from. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; `aim`: the guns that follow the target (see "Attacks and guns" below); size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
 | `voices.json` | which voice set (a folder of `audio/speech/`) answers for which units |
+| `icons.json`, `icons/` | the pack's own pictures for upgrades, research and stratagems (see "Icons" below) |
 | `sources.json` | for the art tools only: which of your source files each model is built from |
 | `models/`, `cards/`, `audio/` | in the release zips, or built locally by the tools; never part of this repository |
 
@@ -399,6 +400,22 @@ clip can keep up, lower the unit's `speed` in `units.json`.
 `cards/<model>.png` is the unit's card. `cards/cut/<model>.png`, the same creature without a background, is shown in the
 panel of the selected unit, where the game would film the donor's own portrait; without it the card is used.
 `tools/pack_cards.sh` makes both.
+
+### Icons
+
+Upgrades, research, stratagems and abilities show the donor's picture until `icons.json` names another:
+`"icons": { "<donor id or donor picture>": "<name>" }` shows `icons/<name>.png`. An id (`upg_ork_boy_nob`) changes that one
+thing; a picture (`Icon_upg_ork_moremodels1`) changes everything that shares it, neutral points included. `"keep"` lists donor
+pictures that stay on purpose, with the reason. Size: 200 x 200, or 400 x 200 where the donor's name ends in `_wide`.
+Buildings show their card.
+
+- `tools/icon_check.py <icons.json> <pack repo>... [--list]` lists what is still the donor's, without the game. Its first
+  argument comes from `tools/icon_dump.py`, which reads the game's own files.
+- `tools/icons/draw_icons.py <pack repo> [name ...]` draws the pictures from `"palette"` and `"draw"` in the same file:
+  small sculpts (`tools/icons/scene.py`, needs Blender) and flat signs. General subjects are drawn once and take each pack's colours.
+- With `Census=true` the log names every icon shown and its size on screen (`card shown (icon) ...`).
+
+What is done and what is open: [docs/icons-plan.md](docs/icons-plan.md).
 
 ### Close combat
 
