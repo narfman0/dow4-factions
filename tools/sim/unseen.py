@@ -18,4 +18,12 @@ for k in np.unique(tier):
         if not i.any(): continue
         e = m[i] - d.m[i]; x = off[i] - off[i].mean(); sl = max(0.4, (x @ d.m[i]) / (x @ x)); b.append(e.mean())
         print(f"  {k} {p}: margin real {d.m[i].mean():+.2f} sim {m[i].mean():+.2f}, off {e.mean():+.2f} (chance +-{1.96 * e.std() / np.sqrt(i.sum()):.2f})")
-print(f"typical matchup error in margin {np.sqrt(np.mean(np.square(b))):.2f}; about 0.09 margin = 10 % of the budget")
+# per file, against that file's own slope: rounds with opposite errors must not cancel
+start = 0
+for fn in sys.argv[2:]:
+    k = len(X.real([fn])); z = np.zeros(n, bool); z[start:start + k] = True; start += k; X.score(d, pl, ps, np.where(z)[0], os.path.basename(fn)); eb = []
+    for q in np.unique(tier):
+        h = [np.where(z & (tier == q) & (pair == p))[0] for p in np.unique(pair)]; h = [i for i in h if len(i) > 3]
+        sl = sum((off[i] - off[i].mean()) @ d.m[i] for i in h) / sum(((off[i] - off[i].mean()) ** 2).sum() for i in h)
+        for i in h: eb.append((m[i] - d.m[i]).mean() / sl); print(f"    {q} {pair[i[0]]}: sim off by {100 * eb[-1]:+.0f} % of the budget")
+    print(f"  typical matchup error {100 * np.sqrt(np.mean(np.square(eb))):.0f} % of the budget")
