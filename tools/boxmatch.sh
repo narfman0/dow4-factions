@@ -24,6 +24,7 @@
 #      DOW4_BOX the sandbox (default ~/dow4-test/box1)       DOW4_MODS  the dow4-mods checkout with tools/boxrun.sh
 #      PICTURE  "1920x1080 medium": size and quality of this run's picture (default 1280x720 low)
 #      OVERRIDE=1  also the packs' local stand-in models (out/override)
+#      ARENA=<arena.tsv>  the arena's fights (tools/arena.sh)      NOART=1  packs without models, pictures and voices
 #      DRY=1    print what would run, run nothing
 # One sandbox = one run at a time: the script waits while another boxrun/boxmatch is going.
 # NEVER leave a normal (online) Steam running on this machine while tests run on the player's machine: that Steam
@@ -108,7 +109,7 @@ for repo in $PACKS; do
   id=$(packid "$repo" id); KEEPIDS="$KEEPIDS$id "; mkdir -p "$P/packs/$id"
   rsync -aL --delete --exclude /models --exclude /cards --exclude /audio "$repo/pack/" "$P/packs/$id/"
   for k in models cards audio; do
-    if [ -d "$repo/out/$k" ]; then rsync -aL --delete "$repo/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
+    if [ "${NOART:-0}" != 1 ] && [ -d "$repo/out/$k" ]; then rsync -aL --delete "$repo/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
   done
   # OVERRIDE=1: the local stand-in models too (tools/pack_override.py), as in testrun.sh
   if [ "${OVERRIDE:-0}" = 1 ]; then for k in models cards; do
@@ -116,6 +117,7 @@ for repo in $PACKS; do
   done; fi
   echo "pack $id from $repo"
 done
+rm -f "$P/arena.tsv"; [ -z "${ARENA:-}" ] || cp "$ARENA" "$P/arena.tsv"
 for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *) rm -rf "$d" ;; esac; done
 {
   echo "[General]"; echo "Enabled = true"
