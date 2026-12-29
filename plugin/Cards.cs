@@ -308,6 +308,8 @@ namespace DoW4Factions
             if (img == null) return;
             img.sprite = sprite;
             img.enabled = true;
+            // the game switches the closed list's picture off when it is drawn before the entry has one
+            if (ShowPicked && !img.gameObject.activeSelf) img.gameObject.SetActive(true);
             var c = img.color;
             if (c.a < 0.99f) img.color = new Color(c.r, c.g, c.b, 1f);
         }
@@ -339,8 +341,28 @@ namespace DoW4Factions
             }
         }
 
+        internal static bool ShowPicked = true;
+
+        /// <summary>
+        /// The closed list shows the picked entry's picture, and was drawn before that entry had one: the game draws it again
+        /// when its own picture has loaded, so ours has to be put there as well.
+        /// </summary>
+        static void Picked(DropdownImageBinding binding, KingArt.Ui.Public.Components.SingleSelectDropdown.OptionData entry, Sprite sprite)
+        {
+            var dd = binding?.Dropdown;
+            if (dd == null) return;
+            var all = dd.options;
+            int at = dd.value;
+            bool shown = all != null && at >= 0 && at < all.Count && all[at] != null && all[at].Pointer == entry.Pointer;
+            var current = binding._currentOption;
+            if (!shown && (current == null || current.Pointer != entry.Pointer)) return;
+            SetSprite(dd.captionImage, sprite);
+            SetSprite(dd.OpenStateCaptionImage, sprite);
+            SetSprite(dd.DisabledStateCaptionImage, sprite);
+        }
+
         /// <summary>DropdownImageBinding.AsyncLoadImage prefix: a dropdown entry's picture.</summary>
-        public static bool DropItem(ref string __0, KingArt.Ui.Public.Components.SingleSelectDropdown.OptionData __1, ref Il2CppSystem.Threading.Tasks.Task __result)
+        public static bool DropItem(DropdownImageBinding __instance, ref string __0, KingArt.Ui.Public.Components.SingleSelectDropdown.OptionData __1, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (string.IsNullOrEmpty(__0) || __1 == null) return true;
             try
@@ -348,6 +370,7 @@ namespace DoW4Factions
                 var sprite = Resolve(ref __0);
                 if (sprite == null) return true;
                 __1.image = sprite;
+                if (ShowPicked) Picked(__instance, __1, sprite);
                 __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
                 DropLoads++;
                 return false;

@@ -371,12 +371,33 @@ namespace DoW4Factions
                 lists.Sort((a, b) => b.transform.position.y.CompareTo(a.transform.position.y));
                 if (!_clickLook)
                 {
-                    var name = Packs.ById(id)?.Name;
+                    foreach (var vm in Rows) vm.Minimized = false;
+                    if (int.TryParse(id, out var pick))
+                    {
+                        // a number: that entry of the row's commander list
+                        foreach (var vm in Rows)
+                        {
+                            if (vm.AssignedSetupSlot?.BattleSetup == null || (int)vm.AssignedSetupSlot.BattleSetup.BattleSlotId != row) continue;
+                            var h = vm.FactionHeroSetting;
+                            foreach (var d in UnityEngine.Object.FindObjectsOfType<KingArt.Ui.Public.Components.SingleSelectDropdown>(true))
+                                if (d.options.Count == h.AvailableEntries.Count && Math.Abs(d.transform.position.y - lists[row - 1].transform.position.y) < 0.3f * Math.Abs(lists[0].transform.position.y - lists[1].transform.position.y)
+                                    && pick < d.options.Count && d.options[pick]?.text == h.AvailableEntries[pick]?.Text)
+                                {
+                                    Plugin.Note($"lobby clicks: row {row} picks commander {d.options[pick].text}");
+                                    d.value = pick;
+                                }
+                        }
+
+                        _clickLook = true;
+                        return;
+                    }
+
+                    var name = Packs.ById(id)?.Name ?? id;   // a stock faction by the start of its name
                     var o = lists[row - 1].options;
                     int at = -1;
                     for (int i = 0; i < o.Count; i++)
-                        if (o[i]?.text == name) at = i;
-                    Plugin.Note($"lobby clicks: row {row} picks {name ?? id} (entry {at})");
+                        if (o[i]?.text == name || (at < 0 && Packs.ById(id) == null && o[i]?.text != null && o[i].text.StartsWith(id, StringComparison.OrdinalIgnoreCase))) at = i;
+                    Plugin.Note($"lobby clicks: row {row} picks {name} (entry {at})");
                     if (at >= 0) lists[row - 1].value = at;
                     _clickLook = true;
                     return;
@@ -389,6 +410,16 @@ namespace DoW4Factions
                     if (s == null || Packs.ForFaction(s.ChosenFaction) == null) continue;
                     var h = vm.FactionHeroSetting;
                     Plugin.Note($"lobby clicks: slot {(int)s.BattleSlotId} {Packs.ForFaction(s.ChosenFaction).Id}: {h.AvailableEntries.Count} commanders, shown '{h.SelectedEntry?.Text}', icon '{vm.Icon}', locked {h.Locked}");
+                }
+
+                foreach (var im in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Image>(true))
+                {
+                    if (Math.Abs(im.transform.position.y - lists[row - 1].transform.position.y) > 0.4f * Math.Abs(lists[0].transform.position.y - lists[1].transform.position.y)) continue;
+                    var path = "";
+                    int up = 0;
+                    for (var t = im.transform; t != null && up < 6; t = t.parent, up++) path = t.name + "/" + path;
+                    if (path.IndexOf("Hero", StringComparison.OrdinalIgnoreCase) < 0 || path.Contains("Viewport") || !(path.EndsWith("StateIcon/") || path.EndsWith("Item Icon/"))) continue;
+                    Plugin.Note($"  image {path} active {im.gameObject.activeSelf}/{im.gameObject.activeInHierarchy} enabled {im.enabled} sprite {im.sprite?.name ?? "-"} alpha {im.color.a:0.00}");
                 }
 
                 UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, $"click_{_click + 1}.png"));
@@ -435,6 +466,7 @@ namespace DoW4Factions
                     if (entries[i]?.Text == id)
                     {
                         setting.Icon = entries[i].Icon;
+                        if (Cards.ShowPicked) vm.Icon = entries[i].Icon;   // the collapsed row's portrait
                         break;
                     }
                 }
