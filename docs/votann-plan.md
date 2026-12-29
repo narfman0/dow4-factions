@@ -146,7 +146,7 @@ If the pilot fails three rounds: Kin bodies get their own short-legged skeleton 
 
 ## 8. Machines
 
-`ai` had between 6 and 22 GB free of 929 on 2026-12-29 while other sessions ran; the kits alone are 19 GB. Kits, seating and bakes go to `9900x`
+`ai` has 131 GB free since two games were removed there on 2026-12-29, but its matches need the processor. Kits, seating and bakes go to `9900x`
 (746 GB free, idle at the time), under the limits of [custodes-plan.md](custodes-plan.md) section 7. Matches stay on `ai`, in turn with the other sessions.
 
 ## 9. Limits to know
