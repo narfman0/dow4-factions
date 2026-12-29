@@ -7,7 +7,7 @@
 # machine's own sandbox (~/dow4-test/box1: no window, no sound, own plugins and settings), through a Steam without a
 # network that is started for the run and closed after it. Else the script looks again every 20 s until one is free.
 # "Free" there: it answers, no Steam and no game runs, 20 GB of memory are available, no ~/.config/dow4/no-games file.
-# When a game of its user starts there during a run, the run is stopped, Steam is closed and the run starts again here.
+# When somebody else's game starts there during a run, the run is stopped and starts again here; Steam closes after that game.
 #
 # The other machine's name: env DOW4_AWAY, else ~/.config/dow4/game-host. No name = always here.
 # It needs: the same game build, the sandbox (dow4-mods tools/sandbox.sh setup), steam-wrap.sh as the game's launch option.
@@ -21,6 +21,8 @@ SSH="ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=10 -o Serve
 
 why_not() {   # prints why the other machine is not free; nothing = free
   [ -n "$HOST" ] || { echo "no other machine named"; return; }
+  # tests of other sessions in the installed game there are driven from here and copy files first, before anything runs there
+  pgrep -f 'tools/(testrun|autorun|matchrun|showcase)\.sh' >/dev/null && { echo "another session tests there"; return; }
   timeout 20 $SSH 'bash -s' 2>/dev/null <<'EOF' || echo "it does not answer"
 [ -e ~/.config/dow4/no-games ] && { echo "switched off there (~/.config/dow4/no-games)"; exit 0; }
 [ -e "/run/user/$(id -u)/dow4-away.pid" ] && kill -0 "$(cat "/run/user/$(id -u)/dow4-away.pid")" 2>/dev/null && { echo "a test runs there"; exit 0; }
@@ -48,7 +50,7 @@ away() {
     rsync -a --mkpath --exclude /maps "$B/plugins/DoW4CustomMaps/" "$HOST:$B0/plugins/DoW4CustomMaps/" && rsync -a "$B/config/narfman0.dow4.custommaps.cfg" "$HOST:$B0/config/"; } || return 90
   local v=() k; for k in SPEED SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
   if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
-  $SSH "env ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $(printf '%q ' "$@")"; rc=$?
+  $SSH "env ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $([ $# = 0 ] || printf '%q ' "$@")"; rc=$?
   [ $rc = 91 ] && return 91
   flock -u 8                                   # the next run may start while the results (films: gigabytes) come back
   mkdir -p "$OUT"; rsync -a --delete "$HOST:$W/out/$NAME/" "$OUT/" && rsync -a "$HOST:$W/out/$NAME.boxmatch.log" "${OUT%/}.boxmatch.log" && $SSH "rm -rf ~/$W/out/$NAME ~/$W/out/$NAME.boxmatch.log ~/dow4-test/runs/fx-$NAME"
@@ -66,7 +68,7 @@ while :; do
       no=$(why_not)
       if [ -z "$no" ]; then
         echo "$(date +%T) away: running on $HOST"; away "$@"; rc=$?
-        case $rc in 90) echo "away: could not copy to $HOST" ;; 91) echo "away: stopped there, its user needs the machine" ;; *) exit $rc ;; esac
+        case $rc in 90) echo "away: could not copy to $HOST" ;; 91) echo "away: stopped there, somebody started a game there" ;; *) exit $rc ;; esac
         HOST=      # not again for this run
       elif [ "$no" != "$said" ]; then echo "$(date +%T) away: not on $HOST: $no"; said=$no; fi
     fi
