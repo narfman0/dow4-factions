@@ -175,6 +175,7 @@ namespace DoW4Factions
 
                 if (_i >= _scenes.Count) return;
                 Run(_scenes[_i], dt);
+                EffectWatch.Tick(_s, _look);
             }
             catch (Exception e)
             {
