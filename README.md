@@ -37,6 +37,36 @@ animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,
 pictures and voices are in the release zips, not in the repositories (see Art and [CREDITS.md](CREDITS.md)).
 
+## Balance
+
+How much stronger each faction is than the four stock factions for the same money, in %, from
+[dow4-balance](https://github.com/narfman0/dow4-balance): a simulator built from the game's combat rules, and 1,275 squad fights in the
+real game to check it. Unit numbers of 29 December 2026.
+
+| faction | simulator | early | late | real fights |
+|---|---|---|---|---|
+| Sisters of Battle | **+9** | +8 | +9 | +8 (±7) |
+| Tyranids | **+8** | +9 | +7 | +16 (±9) |
+| Death Guard | **+8** | +11 | +4 | +6 (±9) |
+| World Eaters | **+6** | +9 | +3 | +14 (±8) |
+| Chaos Space Marines | **+6** | +7 | +4 | +10 (±8) |
+| Emperor's Children | **+5** | +7 | +4 | +4 (±8) |
+| Eldar | **+5** | +5 | +5 | +9 (±8) |
+| Adeptus Custodes | **+4** | +5 | +4 | +5 (±6) |
+| Thousand Sons | **+4** | +4 | +4 | +4 (±10) |
+| *Space Marines (stock)* | *+3* | *+3* | *+3* |  |
+| Chaos Daemons | **+3** | +4 | +1 | +3 (±10) |
+| Tau Empire | **+2** | +4 | +1 | -3 (±8) |
+| *Orks (stock)* | *+2* | *+2* | *+2* |  |
+| *Adeptus Mechanicus (stock)* | *-0* | *-1* | *+0* |  |
+| Inquisition | **-1** | +1 | -2 | -7 (±6) |
+| Dark Eldar | **-1** | -0 | -2 | -6 (±6) |
+| *Necrons (stock)* | *-5* | *-4* | *-6* |  |
+
+Differences under about 5 points mean nothing, and the stock rows show the simulator's own lean (it underrates Necrons). The real fights are
+few per faction (± = 95 % range). Squad fights only: no commanders, upgrades, economy or map control, and pack against pack is not
+measured yet. To try other numbers, change a pack's `units.json` and run `battle.py pack <id>` there: seconds, without the game.
+
 ## How a pack works
 
 A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
