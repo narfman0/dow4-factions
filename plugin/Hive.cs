@@ -52,6 +52,10 @@ namespace DoW4Factions
             public U Of;
             /// <summary>units.json "extra": a second copy of a donor unit; no id is translated to it.</summary>
             public Units.Spec Extra;
+            /// <summary>units.json "abilities": the rule this ability copy follows.</summary>
+            public AbilityRule Rule;
+            /// <summary>Something the donor does not have: no donor id or object stands for it.</summary>
+            public bool Added => Extra != null || (Rule != null && Rule.Own);
         }
 
         /// <summary>Game.SetupBattle prefix, once per pack and launch (the twins stay registered).</summary>
@@ -73,6 +77,12 @@ namespace DoW4Factions
                     if (t == null || t == id) return;
                     var item = new Item { Kind = kind, Donor = id, Twin = t, Src = src, Of = src };
                     if (kind == "upgrade") item.Src = Native.UpgradeFor(pack, id) ?? src;
+                    if (kind == "ability")
+                    {
+                        item.Rule = DoW4Factions.Abilities.RuleFor(pack, id);
+                        item.Src = DoW4Factions.Abilities.Source(pack, item.Rule) ?? src;
+                    }
+
                     items.Add(item);
                     pack.ToTwin[id] = t;
                     Packs.ToDonor[t] = id;
@@ -113,6 +123,19 @@ namespace DoW4Factions
                 else Plugin.Note($"hive {pack.Id}: extra unit {x.Id}: the game has no {x.Donor}");
             }
 
+            if (!NoAbilities && !Skip.Contains("ability"))
+                foreach (var r in pack.Abilities)
+                {
+                    if (!r.Own)
+                    {
+                        if (!pack.ToTwin.ContainsKey(r.Id)) Plugin.Note($"abilities {pack.Id}: the donor has no ability {r.Id}");
+                        continue;
+                    }
+
+                    var from = DoW4Factions.Abilities.Source(pack, r);
+                    if (from != null) items.Add(new Item { Kind = "ability", Donor = r.Like, Twin = r.Id, Src = from, Of = from, Rule = r });
+                }
+
             Native.MakeModels(pack);
 
             // 1. copies
@@ -151,11 +174,20 @@ namespace DoW4Factions
                             break;
                         case AbstractAbilityData ab:
                             ab._identifier = it.Twin;
+                            if (it.Rule != null)
+                            {
+                                if (it.Rule.Copies) DoW4Factions.Abilities.Apply(pack, it.Rule, (AbstractAbilityData)it.Src, ab);
+                                it.Rule.Made = ab;
+                                if (it.Rule.Own) DoW4Factions.Abilities.MakeCarrier(pack, it.Rule);
+                            }
+
                             break;
                     }
 
-                    Icons.Apply(pack, it.Donor, it.Clone);
-                    if (it.Extra == null) twinOf[it.Of.Pointer] = it.Clone;
+                    // an ability of the pack's own has its picture under its own id, and its button shows the upgrade's
+                    Icons.Apply(pack, it.Rule != null && it.Rule.Own ? it.Twin : it.Donor, it.Clone);
+                    if (it.Rule?.Carrier != null) it.Rule.Carrier.Icon = it.Rule.Made.Icon;
+                    if (!it.Added) twinOf[it.Of.Pointer] = it.Clone;
                 }
                 catch (Exception e)
                 {
@@ -213,8 +245,8 @@ namespace DoW4Factions
             Plugin.Note($"hive {pack.Id}: build options priced {Units.OptionsPriced - op0}; projectile links read back after registration: " +
                         $"{Units.LinksOk - lo0} linked, {Units.LinksBad - lb0} not linked");
 
-            // 3. register
-            foreach (var it in items)
+            // 3. register; abilities with a rule before the units that name them
+            foreach (var it in items.OrderBy(x => x.Rule == null))
             {
                 if (it.Clone == null) continue;
                 if (Trace) Plugin.Note($"hive trace: register {it.Kind} {it.Twin}");
@@ -248,6 +280,7 @@ namespace DoW4Factions
                             break;
                         case AbstractAbilityData ab:
                             ab.Register();
+                            it.Rule?.Carrier?.Register();
                             Abilities++;
                             break;
                     }
@@ -268,6 +301,7 @@ namespace DoW4Factions
                 if (it.Clone != null && Registered(it))
                 {
                     if (it.Extra != null) pack.ExtraUnits.Add((it.Donor, it.Twin));
+                    else if (it.Added) continue;
                     else if (it.Kind == "unit") pack.TwinUnits.Add((it.Donor, it.Twin));
                     else if (it.Kind == "structure") pack.TwinStructures.Add((it.Donor, it.Twin));
                     else if (it.Kind == "upgrade") pack.TwinUpgrades.Add(it.Twin);
@@ -275,13 +309,13 @@ namespace DoW4Factions
                 }
 
                 dropped++;
-                if (it.Extra != null) continue;
+                if (it.Added) continue;
                 pack.ToTwin.Remove(it.Donor);
                 Packs.ToDonor.Remove(it.Twin);
             }
 
             Ready = Packs.ToDonor.Count > 0;
-            foreach (var it in items.Where(x => x.Extra == null))
+            foreach (var it in items.Where(x => !x.Added))
                 foreach (var suffix in new[] { "_name", "_description", "_role" })
                     pack.Alias(it.Donor + suffix, it.Twin + suffix);
             Names.ForgetFallbacks();
@@ -464,6 +498,7 @@ namespace DoW4Factions
                     u.SpawnlordTags?.Clear(); // tag spawns pick donor ids; pack slots get translated
                     shared += Shared(src.UnitySystemData, u.UnitySystemData);
                     DropCampaign(pack, u);
+                    DoW4Factions.Abilities.Link(pack, it.Donor, u);
                     Native.DropUpgrades(pack, it.Donor, u);
                     if (it.Extra == null) Native.SetLook(pack, it.Donor, u);
                     else Native.SetCards(pack, it.Extra, u);

@@ -193,6 +193,7 @@ namespace DoW4Factions
             Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
             PlayerOrders.Human = Config.Bind("Test", "HumanPlayer", false, "Test: in a battle AutoPlay starts from the lobby, the local player's slot gets a human operator, as with the start button; without it a computer plays that slot too (docs/multiplayer.md).").Value;
             PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list; see plugin/PlayerOrders.cs). Wants HumanPlayer.").Value.Trim();
+            Abilities.Log = Config.Bind("Test", "AbilityLog", false, "Test: which unit of which slot used which ability: the first use as it happens, a table every minute.").Value;
             OrderLog.On = Config.Bind("Test", "OrderLog", false, "Test: every command the battle executes and what became of it, in debug/orders.tsv.").Value;
 
             LobbyProbe.On = Config.Bind("Test", "LobbyProbe", false, "Test, ONLINE: opens one private lobby on the account Steam is logged in with, tries two user properties, leaves and closes the game (debug/lobby_probe.tsv, docs/multiplayer.md). Nothing else of the plugin runs. Only for tools/lobby_probe.sh.").Value;
@@ -235,6 +236,7 @@ namespace DoW4Factions
             Determinism.Install(h);
             PlayerOrders.Install(h);
             OrderLog.Install(h);
+            Abilities.Install(h);
             if (Packs.All.Count == 0 && string.IsNullOrEmpty(DataDump.Faction))
             {
                 Note("no packs: nothing hooked");
@@ -416,6 +418,7 @@ namespace DoW4Factions
                 TwoHeroes.Tick(UnityEngine.Time.deltaTime);
                 Follow.Tick(UnityEngine.Time.deltaTime);
                 SelectShots.Tick(UnityEngine.Time.deltaTime);
+                Abilities.Tick(UnityEngine.Time.deltaTime);
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
                 Units.DrainFired();

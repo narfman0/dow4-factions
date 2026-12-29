@@ -140,6 +140,7 @@ namespace DoW4Factions
                 }
 
                 DoW4Factions.Native.Read(p, doc.RootElement);
+                DoW4Factions.Abilities.Read(p, doc.RootElement);
                 var prefix = "unit" + p.Infix;
                 foreach (var e in doc.RootElement.GetProperty("units").EnumerateArray())
                 {
@@ -459,7 +460,9 @@ namespace DoW4Factions
             public readonly List<string> Log = new List<string>();
             public bool DamageOn => Math.Abs(Spec.Damage - 1f) >= 0.001f;
             public bool WeaponsOn => DamageOn || Spec.Ap != 0;
-            public string Name(string kind) => $"{kind}{Pack.Infix}{Short}_{P++}";
+            /// <summary>The name of the one copy made with this (CopyProjectile).</summary>
+            public string Fixed;
+            public string Name(string kind) => Fixed ?? $"{kind}{Pack.Infix}{Short}_{P++}";
         }
 
         /// <summary>A registered copy of a stock vehicle under another id, with a rule's numbers (Native.cs).</summary>
@@ -1097,6 +1100,15 @@ namespace DoW4Factions
         /// <summary>Weapon -> copy links read back after registration (factions.log `projectile links` line).</summary>
         internal static int LinksOk, LinksBad;
 
+        /// <summary>A registered copy of a stock projectile under a name of the caller's, its damage scaled (Abilities.cs).</summary>
+        internal static ProjectileData CopyProjectile(Pack pack, ProjectileData p, string name, float damage, List<string> log)
+        {
+            var c = new Ctx { Pack = pack, Spec = new Spec { Damage = damage }, Short = "", Fixed = name };
+            var q = CloneProjectile(c, p);
+            log.AddRange(c.Log);
+            return q;
+        }
+
         static ProjectileData CloneProjectile(Ctx c, ProjectileData p)
         {
             if (c.Projectiles.TryGetValue(p.Pointer, out var done)) return done;
@@ -1219,7 +1231,7 @@ namespace DoW4Factions
         }
 
         /// <summary>Multiply a float field and its skirmish override (if it has one); a log entry when it changed.</summary>
-        static string ScaleF(SkirmishOverrideCollection c, string key, string label, ref float field, float mult)
+        internal static string ScaleF(SkirmishOverrideCollection c, string key, string label, ref float field, float mult)
         {
             string ov = null;
             if (c != null && key != null && c.TryGetFloatOverride(key, out var v))
@@ -1271,7 +1283,7 @@ namespace DoW4Factions
         }
 
         /// <summary>Set a float field and its override (if it has one); a log entry when it changed.</summary>
-        static string SetF(SkirmishOverrideCollection c, string key, string label, ref float field, float value)
+        internal static string SetF(SkirmishOverrideCollection c, string key, string label, ref float field, float value)
         {
             string ov = null;
             if (c != null && c.TryGetFloatOverride(key, out var v))

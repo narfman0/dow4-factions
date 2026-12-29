@@ -53,6 +53,10 @@ namespace DoW4Factions
         public readonly List<Units.Spec> Specs = new List<Units.Spec>();
         /// <summary>units.json tables that borrow from factions other than the donor (Native.cs).</summary>
         public readonly NativeTables Native = new NativeTables();
+        /// <summary>units.json "abilities" (Abilities.cs).</summary>
+        public readonly List<AbilityRule> Abilities = new List<AbilityRule>();
+        /// <summary>Ability links the rules added to unit twins.</summary>
+        public int AbilityGiven;
         public float BuildingHp = 1f, BuildingCost = 1f, BuildingTime = 1f;
         public readonly Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>names.json "prefixes": identifier prefix (unit_&lt;id&gt;_intercessor, bdg_&lt;id&gt;_hq) -> display name for

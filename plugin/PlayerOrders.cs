@@ -545,6 +545,9 @@ namespace DoW4Factions
             if (p != null)
                 foreach (var v in p.ToTwin.Values)
                     if (v.StartsWith("abi_", StringComparison.Ordinal)) r.Add(v);
+            if (p != null)
+                foreach (var a in p.Abilities)
+                    if (a.Own) r.Add(a.Id);
             return r;
         }
     }

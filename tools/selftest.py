@@ -710,6 +710,13 @@ def test_check(tmp, repo, root):
     check("pack_check: good combat keys (armor/invuln/melee/tag, concealed/aoc 0/negative ap, tag in any case) and cost/time pass",
           not any(l.startswith("unit_tst_boss") or l.startswith("stats unit_ork_boy") for l in six), six)
     import pack_check
+    good = {"abilities": {"abi_tst_yell": {"like": "abi_ork_x", "give": ["unit_ork_boy"], "cooldown": 30, "buff": {"AllDamage": 0.2},
+                                           "with": [["buff_ork_y", "MotionSpeed", 0.2]], "stack": False}, "abi_ork_boyz_jump": {"range": 20}}}
+    text = {"names": {"tooltip_abi_tst_yell_title": "Yell", "tooltip_abi_tst_yell_content": "Yells."}}
+    check("pack_check.ability_problems: a good table has none", pack_check.ability_problems(good, "tst", text) == [], pack_check.ability_problems(good, "tst", text))
+    bad = {"abilities": {"abi_tst_yell": {"give": []}, "abi_ork_boyz_jump": {"like": "abi_spm_x", "cooldwn": 3, "damage": 0, "with": [["a", "b"]]}}}
+    probs = pack_check.ability_problems(bad, "tst", {})
+    check("pack_check.ability_problems: no like, no unit, bad key, two bad values, four texts missing", len(probs) == 9, probs)
     check("pack_check.stat_problems: armor as a whole float is fine, a bool is no number",
           pack_check.stat_problems("x", {"armor": 3.0}) == [] and len(pack_check.stat_problems("x", {"armor": True, "invuln": False})) == 2)
     check("pack_check: summary counts units.json problems", f"units.json problems {len(want)}" in out, out[-300:])

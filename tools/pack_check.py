@@ -162,6 +162,56 @@ def stat_problems(where, entry, extra=()):
     return out
 
 
+# units.json "abilities" (plugin/Abilities.cs): key -> what its value must be
+ABILITY_NUMBERS = ("cooldown", "duration", "radius", "range", "amount", "period")
+
+
+def ability_problems(doc, pid, names=None):
+    """Problems of units.json "abilities". names = the pack's names.json, to find own abilities nobody named."""
+    out = []
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+    texts = lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v)  # noqa: E731
+    named = (names or {}).get("names", {})
+    for k, e in doc.get("abilities", {}).items():
+        if k.startswith("_"):
+            continue
+        own, w = k.startswith(f"abi_{pid}_"), f"abilities {k}"
+        if not k.startswith("abi_"):
+            out.append(f"{w}: an ability id starts with abi_")
+        if own and "like" not in e:
+            out.append(f"{w}: an ability of the pack's own needs \"like\"")
+        if own and not e.get("give"):
+            out.append(f"{w}: no unit gets it (\"give\")")
+        for f, v in e.items():
+            if f in ABILITY_NUMBERS:
+                ok = num(v) and v >= 0
+            elif f == "damage":
+                ok = num(v) and v > 0
+            elif f == "charges":
+                ok = isinstance(v, int) and not isinstance(v, bool) and v >= 0
+            elif f in ("like", "auto", "icon"):
+                ok = isinstance(v, str)
+            elif f in ("give", "take", "without"):
+                ok = texts(v)
+            elif f == "stack":
+                ok = isinstance(v, bool)
+            elif f == "buff":
+                ok = isinstance(v, dict) and all(num(x) for x in v.values())
+            elif f == "with":
+                ok = isinstance(v, list) and all(isinstance(x, list) and len(x) == 3 and texts(x[:2]) and num(x[2]) for x in v)
+            elif f == "_comment":
+                ok = True
+            else:
+                out.append(f"{w}: unknown key {f!r} (the plugin skips the whole entry)")
+                continue
+            if not ok:
+                out.append(f"{w}: bad value for {f}: {v!r}")
+        key = "tooltip_abi_" + (k[4:] if own else pid + "_" + k.split("_", 2)[-1]) + "_"
+        if names is not None and (own or "like" in e):
+            out += [f"{w}: no text {key}{t} in names.json" for t in ("title", "content") if key + t not in named]
+    return out
+
+
 def units_problems(doc, pid):
     """Every problem of a units.json document (see stat_problems), plus ids that do not carry the pack's infix."""
     out = []
@@ -461,7 +511,9 @@ def main():
     upath = os.path.join(pd, "units.json")
     if os.path.exists(upath):
         try:
-            probs = units_problems(load_jsonc(upath), pid)
+            doc = load_jsonc(upath)
+            npath = os.path.join(pd, "names.json")
+            probs = units_problems(doc, pid) + ability_problems(doc, pid, load_jsonc(npath) if os.path.exists(npath) else {})
         except ValueError as e:
             probs = [f"units.json does not parse: {e}"]
         section("6. units.json values the plugin refuses or ignores", probs)

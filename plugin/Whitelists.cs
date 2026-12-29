@@ -217,6 +217,18 @@ namespace DoW4Factions
                     l.Add(new UpgradesWhitelistEntry(twin, l[at].Status));
                     u++;
                 }
+
+                // the upgrades that bring abilities of the pack's own (Abilities.cs) have no donor to stand in the list
+                if (un > 0)
+                    foreach (var rule in pack.Abilities)
+                    {
+                        if (rule.Carrier == null) continue;
+                        bool there = false;
+                        for (int i = 0; i < l.Count && !there; i++) there = l[i]?.Identifier == rule.CarrierId;
+                        if (there) continue;
+                        l.Add(new UpgradesWhitelistEntry(rule.CarrierId, default));
+                        u++;
+                    }
             }
             catch (Exception e)
             {

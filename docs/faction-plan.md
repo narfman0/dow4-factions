@@ -127,8 +127,8 @@ It is the only machine with the game, it is the owner's desktop, and a run takes
 
 ## What will not be the faction's own
 
-Stated so "everything" is not over-read: rules, weapons and ability mechanics stay the donor's (own names and
-numbers on top); effects and weapon sounds stay the donor's; pack models take the race's own colour schemes, picked or edited in the army painter (three colours, no decals); single-player skirmish only. `docs/native-faction.md` has what the engine refuses.
+Stated so "everything" is not over-read: rules and weapons stay the donor's (own names and
+numbers on top); abilities did too until 2026-12-29, see [abilities-plan.md](abilities-plan.md); effects and weapon sounds stay the donor's; pack models take the race's own colour schemes, picked or edited in the army painter (three colours, no decals); single-player skirmish only. `docs/native-faction.md` has what the engine refuses.
 
 ## Open decisions (owner)
 

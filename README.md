@@ -318,6 +318,14 @@ Ids are the game's identifiers, without `md_` or `vehicle_` for models (`imp_gua
 speak its own stock lines. A puppet drawn over with a pack model is named `<pack>_x_<donor model id>` in `mapping.json` when an upgrade
 swapped it in. The skirmish AI plans in the donor's roster and never buys an `offers` unit.
 
+### Abilities of a pack's own (`units.json` `abilities`)
+
+A pack may change the numbers of its copies of the donor's abilities, put a stock ability of any faction in the place of
+one, and give units abilities they do not have. Without the table nothing changes. Keys, an example, the stock abilities to
+choose from and what has been seen working: [docs/abilities-plan.md](docs/abilities-plan.md). Every rule gets an
+`abilities <pack>: ...` line in `factions.log`. `[Test] AbilityLog = true` logs which unit used which ability;
+`tools/ability_match.sh` plays one match for it. No released pack uses the table yet.
+
 ### Price of an upgrade (`units.json` `upgrades`)
 
 `cost` and `time` are multipliers on the donor upgrade's price and duration; the key is a prefix of the donor's upgrade
