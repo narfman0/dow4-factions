@@ -219,6 +219,8 @@ namespace DoW4Factions
                 var voices = VoicesFor(set, id);
                 if (SeenShouts.Count < 120 && SeenShouts.Add(pack.Id + "|" + (st.Shout ?? "?")))
                     Plugin.Note($"voices {pack.Id}: shout '{st.Shout}' from {id} -> {(voices == null ? "-" : voices.Length == 0 ? "(silent)" : voices[0])}/{EventFor(st.Shout)[0]}");
+                // "game": a unit with a voice of its own in the game (Native.cs) speaks its own lines
+                if (voices != null && voices.Length == 1 && voices[0] == "game") return true;
                 // an empty voice list is a unit that says nothing: no pack line and no donor line either
                 string voice = null, why = null;
                 var clip = voices == null || voices.Length == 0 ? null : Pick(set, voices, st.Shout, out voice, out why);

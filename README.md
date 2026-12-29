@@ -271,6 +271,25 @@ Example (a made-up pack `tst` on Ork rules):
 }
 ```
 
+### Units of a faction that is not the donor (`units.json`)
+
+The game holds units no faction can field in a skirmish: Cadians, Sentinels and the Rogal Dorn of the campaign. A pack can use them with
+their models, weapons, animations and voices, and no file of its own (`plugin/Native.cs`; Imperial Guard, `dow4-guard`):
+
+| Key | What it does |
+|---|---|
+| `use` | donor model or vehicle id -> `{ "model": <stock id>, ...stats }`. A scaled copy of that stock model takes the donor's place in every unit and in every upgrade that swaps a model |
+| `useUpgrades` | donor upgrade id -> stock upgrade id that stands in for it (keeps the donor's slot and price rule) |
+| `icons` | donor upgrade id -> stock upgrade whose icons it shows |
+| `looks` | donor unit id prefix -> stock unit whose card, icon, voice name and `Attach_*` tags it takes |
+| `drop` | donor unit id prefix, or an extra unit's id -> upgrade ids it does not offer; `"*"` = all |
+| `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., ...stats }`: a unit beyond the donor's roster |
+| `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }` |
+
+Ids are the game's identifiers, without `md_` or `vehicle_` for models (`imp_guardsman_lasgun`). In `voices.json` the voice `"game"` lets a unit
+speak its own stock lines. A puppet drawn over with a pack model is named `<pack>_x_<donor model id>` in `mapping.json` when an upgrade
+swapped it in. The skirmish AI plans in the donor's roster and never buys an `offers` unit.
+
 ### Price of an upgrade (`units.json` `upgrades`)
 
 `cost` and `time` are multipliers on the donor upgrade's price and duration; the key is a prefix of the donor's upgrade

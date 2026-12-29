@@ -48,6 +48,10 @@ namespace DoW4Factions
         {
             public string Kind, Donor, Twin;
             public U Src, Clone;
+            /// <summary>The donor's own object (Src is another faction's for a "useUpgrades" entry).</summary>
+            public U Of;
+            /// <summary>units.json "extra": a second copy of a donor unit; no id is translated to it.</summary>
+            public Units.Spec Extra;
         }
 
         /// <summary>Game.SetupBattle prefix, once per pack and launch (the twins stay registered).</summary>
@@ -67,7 +71,9 @@ namespace DoW4Factions
                     if (id == null || src == null || Skip.Contains(kind) || pack.ToTwin.ContainsKey(id) || Packs.ToDonor.ContainsKey(id)) return;
                     var t = pack.TwinId(id);
                     if (t == null || t == id) return;
-                    items.Add(new Item { Kind = kind, Donor = id, Twin = t, Src = src });
+                    var item = new Item { Kind = kind, Donor = id, Twin = t, Src = src, Of = src };
+                    if (kind == "upgrade") item.Src = Native.UpgradeFor(pack, id) ?? src;
+                    items.Add(item);
                     pack.ToTwin[id] = t;
                     Packs.ToDonor[t] = id;
                 }
@@ -101,6 +107,14 @@ namespace DoW4Factions
                 return;
             }
 
+            foreach (var x in pack.Native.Extra)
+            {
+                if (UnitData.TryGetData(x.Donor, out var from) && from != null) items.Add(new Item { Kind = "unit", Donor = x.Donor, Twin = x.Id, Src = from, Of = from, Extra = x });
+                else Plugin.Note($"hive {pack.Id}: extra unit {x.Id}: the game has no {x.Donor}");
+            }
+
+            Native.MakeModels(pack);
+
             // 1. copies
             foreach (var it in items)
             {
@@ -114,7 +128,8 @@ namespace DoW4Factions
                     {
                         case UnitData u:
                             u._identifier = it.Twin;
-                            var spec = pack.SpecForDonor(it.Donor);
+                            if (it.Extra != null) u.SimulationData.Faction = pack.Donor;   // the donor of an extra unit may be another faction's
+                            var spec = it.Extra ?? pack.SpecForDonor(it.Donor);
                             if (spec != null) Units.Apply(pack, spec, (UnitData)it.Src, u);
                             break;
                         case StructureData s:
@@ -125,6 +140,7 @@ namespace DoW4Factions
                             break;
                         case UpgradeData g:
                             g._identifier = it.Twin;
+                            Native.SetUpgrade(pack, it.Donor, (UpgradeData)it.Of, g);
                             Units.PriceUpgrade(pack, it.Donor, (UpgradeData)it.Src, g);
                             break;
                         case ResearchData r:
@@ -138,7 +154,7 @@ namespace DoW4Factions
                             break;
                     }
 
-                    twinOf[it.Src.Pointer] = it.Clone;
+                    if (it.Extra == null) twinOf[it.Of.Pointer] = it.Clone;
                 }
                 catch (Exception e)
                 {
@@ -148,9 +164,10 @@ namespace DoW4Factions
             }
 
             // 2. identifiers and references inside the copies
+            foreach (var kv in pack.Native.Swap) twinOf[kv.Key] = kv.Value;
             var v = new Graph.Visitor
             {
-                Text = s => pack.ToTwin.TryGetValue(s, out var t) ? t : s,
+                Text = s => pack.ToTwin.TryGetValue(s, out var t) || pack.Native.SwapIds.TryGetValue(s, out t) ? t : s,
                 Asset = a => a != null && twinOf.TryGetValue(a.Pointer, out var c) ? c : a,
                 MaxDepth = 12
             };
@@ -175,7 +192,12 @@ namespace DoW4Factions
                     if (Trace) Plugin.Note($"hive trace: walk {it.Kind} {it.Twin}");
                     v.Visited.Clear();
                     Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)it.Clone, v);
-                    if (it.Clone is StructureData made) OfferHeroes(pack, (StructureData)it.Src, made, v, missing, heroUnits);
+                    if (it.Clone is StructureData made)
+                    {
+                        OfferHeroes(pack, (StructureData)it.Src, made, v, missing, heroUnits);
+                        OfferUnits(pack, it.Donor, (StructureData)it.Src, made, v, items);
+                    }
+
                     shared += FixUp(pack, it);
                 }
                 catch (Exception e)
@@ -244,19 +266,21 @@ namespace DoW4Factions
             {
                 if (it.Clone != null && Registered(it))
                 {
-                    if (it.Kind == "unit") pack.TwinUnits.Add((it.Donor, it.Twin));
+                    if (it.Extra != null) pack.ExtraUnits.Add((it.Donor, it.Twin));
+                    else if (it.Kind == "unit") pack.TwinUnits.Add((it.Donor, it.Twin));
                     else if (it.Kind == "structure") pack.TwinStructures.Add((it.Donor, it.Twin));
                     else if (it.Kind == "upgrade") pack.TwinUpgrades.Add(it.Twin);
                     continue;
                 }
 
+                dropped++;
+                if (it.Extra != null) continue;
                 pack.ToTwin.Remove(it.Donor);
                 Packs.ToDonor.Remove(it.Twin);
-                dropped++;
             }
 
             Ready = Packs.ToDonor.Count > 0;
-            foreach (var it in items)
+            foreach (var it in items.Where(x => x.Extra == null))
                 foreach (var suffix in new[] { "_name", "_description", "_role" })
                     pack.Alias(it.Donor + suffix, it.Twin + suffix);
             Names.ForgetFallbacks();
@@ -308,7 +332,7 @@ namespace DoW4Factions
                     var fix = new Graph.Visitor
                     {
                         MaxDepth = 12,
-                        Text = s => pack.ToTwin.TryGetValue(s, out var t) ? t : s,
+                        Text = s => pack.ToTwin.TryGetValue(s, out var t) || pack.Native.SwapIds.TryGetValue(s, out t) ? t : s,
                         Seen = (path, s) => { if (first == null && pack.ToTwin.ContainsKey(s)) first = it.Twin + path + " = " + s; }
                     };
                     Graph.Walk(reg.SimulationData, fix);
@@ -379,6 +403,54 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>units.json "offers": a build option for one more unit, copied from the option of a unit the building makes already.</summary>
+        static void OfferUnits(Pack pack, string donorId, StructureData src, StructureData s, Graph.Visitor rewrite, List<Item> items)
+        {
+            if (s.UnitySystemData?._list == null) return;
+            foreach (var offer in pack.Native.Offers)
+            {
+                if (!donorId.StartsWith(offer.Structure, StringComparison.Ordinal)) continue;
+                var unit = items.FirstOrDefault(x => x.Kind == "unit" && x.Clone != null && (x.Twin == offer.Unit || (x.Extra == null && x.Donor == offer.Unit)));
+                if (unit == null || !pack.ToTwin.TryGetValue(offer.Like, out var likeId))
+                {
+                    Plugin.Note($"hive {pack.Id}: {s._identifier} cannot offer {offer.Unit}: {(unit == null ? "no such unit" : offer.Like + " has no twin")}");
+                    continue;
+                }
+
+                var data = (UnitData)unit.Clone;
+                var spare = (StructureData)Graph.Runtime(U.Instantiate(src));
+                rewrite.Visited.Clear();
+                Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)spare, rewrite);
+                bool done = false;
+                foreach (var item in spare.UnitySystemData._list)
+                {
+                    var option = item?.TryCast<UnitBuildOptionData>();
+                    if (option == null || OptionUnit(option) != likeId) continue;
+                    var from = option.Unit;
+                    Graph.Walk(option, new Graph.Visitor
+                    {
+                        Text = x => x == likeId ? unit.Twin : x,
+                        Asset = x => x != null && from != null && x.Pointer == from.Pointer ? data : x,
+                        MaxDepth = 12
+                    });
+                    option.Unit = data;
+                    option.Id = Guid.NewGuid().ToString();
+                    var sim = option.SimulationData;
+                    if (sim != null)
+                    {
+                        sim.UnitIdentifier = unit.Twin;
+                        Units.SetPrice(sim, offer.Price, offer.Time);
+                    }
+
+                    s.UnitySystemData._list.Add(item);
+                    done = true;
+                    break;
+                }
+
+                Plugin.Note($"hive {pack.Id}: {s._identifier} {(done ? "makes" : "has no option of " + likeId + " to copy for")} {unit.Twin}");
+            }
+        }
+
         /// <summary>Per-kind touches after the rewrite; returns how many system-data items are still shared with the donor (should be 0).</summary>
         static int FixUp(Pack pack, Item it)
         {
@@ -391,9 +463,12 @@ namespace DoW4Factions
                     u.SpawnlordTags?.Clear(); // tag spawns pick donor ids; pack slots get translated
                     shared += Shared(src.UnitySystemData, u.UnitySystemData);
                     DropCampaign(pack, u);
-                    var spec = pack.SpecForDonor(it.Donor);
+                    Native.DropUpgrades(pack, it.Donor, u);
+                    if (it.Extra == null) Native.SetLook(pack, it.Donor, u);
+                    var spec = it.Extra ?? pack.SpecForDonor(it.Donor);
                     // a commander's card is the one pack.json names (the lobby shows it too): by its donor's name alone Abaddon got the daemon prince's
-                    var card = spec?.Card ?? pack.Heroes.Find(h => h.Donor == it.Donor)?.Card ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
+                    var hero = it.Extra == null ? pack.Heroes.Find(h => h.Donor == it.Donor)?.Card : null;
+                    var card = spec?.Card ?? hero ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
                     if (!Cards.Has(pack, card)) card = null;
                     foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
                     {
