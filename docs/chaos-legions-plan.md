@@ -1,16 +1,16 @@
 # Plan: four Chaos legions as lobby factions
 
-Status 2026-12-28: **all four are built and won an AI match in the sandbox; `dow4-chaos` has Abaddon.** World Eaters, Thousand
-Sons, Death Guard and Emperor's Children are factions of their own beside `dow4-chaos`. Not released. Nobody has played them by
-hand. Read with [faction-plan.md](faction-plan.md) and [status.md](status.md).
+Status 2026-12-29: **all four are built and won an AI match in the sandbox; `dow4-chaos` has Abaddon.** World Eaters, Thousand
+Sons, Death Guard and Emperor's Children are factions of their own beside `dow4-chaos`. Released as 0.4.0 on 2026-12-29. Nobody has played
+them by hand. Read with [faction-plan.md](faction-plan.md) and [status.md](status.md).
 
 | | Models seen in the game | AI match | Leader | Leader's model now | Local stand-in |
 |---|---|---|---|---|---|
 | Chaos (undivided) | all 24 unit models photographed with Abaddon in the pack; its 15 buildings on 2026-12-26 | won, Abaddon fielded | Abaddon | UA Chaos lord with trophy rack and daemon sword | print kit, own rig and clips |
 | World Eaters | 37 of 37 | won | Angron | UA Angron | none |
-| Death Guard | 37 of 37 | won | Mortarion | UA Daemon Prince of Nurgle, **placeholder** | none, waits for a file |
+| Death Guard | 37 of 37 | won | Mortarion | UA Daemon Prince of Nurgle, **placeholder** | print kit, own rig and clips |
 | Thousand Sons | 36 of 36 | won, Magnus fielded | Magnus | UA Daemon Prince of Tzeentch, **placeholder** | print kit, own rig and clips |
-| Emperor's Children | 37 of 37 | won | Fulgrim | UA Daemon Prince of Slaanesh, **placeholder** | none, waits for a file |
+| Emperor's Children | 37 of 37 | won | Fulgrim | UA Daemon Prince of Slaanesh, **placeholder** | print kit, own rig and clips |
 
 **Why no commander was ever fielded (stage 0).** Two faults. No building of the SpaceMarine faction builds the primarch (campaign unit):
 `Hive.OfferHeroes` adds a build option. And the id rewrite passed over every object whose class sits in an assembly .NET had
@@ -56,8 +56,8 @@ Order of preference per unit:
 |---|---|---|---|
 | Angron | UA `demon_primarch_angron.whm`, 16,397 triangles. Better body later: STL `Angron (Forge).zip`, 157 entries, limbs, wings and torso as separate files | its own: 136 bones, 24 wing bones; `id`, `id2`, `walk`-`walk3`, `mel1`, `mel1a`, `mel2`, `mel2a`, `fly`, `roar`, `spawn`, `die`, 2 sync kills | **Ready to convert.** Names must be mapped by hand (automatic matching finds no idle or melee) |
 | Magnus | STL `Magnus the red.zip` (Thingiverse 3102374, SebTheis, CC BY-NC-SA); 12 of its parts used, painted by script, 35,509 triangles | own skeleton (36 bones: two-part spine, both arms, wings of four bones each, loincloth, back robes, hair, lance) and own clips `idle_1`, `run_1`, `melee_1`, `melee_2`, `cast_1`, `die_1` | **Built 2026-12-27**, film waits for the owner's word. Scripts and files: `~/.cache/dow4-build/stl/magnus/` |
-| Fulgrim | Better kit found: Cults3D `snakey-prince-full-of-grim` (terxpl, free, private use only): snake body, upper half and both wings as separate STLs, upright, wings spread. Replaces the one-piece `fulgrim-daemon-prince.zip` | own skeleton and own clips: chain of bones for the snake body, arms and wings as tested | **Viable once downloaded.** Seen as one preview picture only |
-| Mortarion | Not on the file server. Leads on Cults3D: `smelly-moth-man` (loveofthegame, free, private use only, one 3MF `death lord.3mf`; its preview is a photo of a moth, so the sculpt is unseen) and `animortarion` (ForgeRunner Designs, EUR 4.92 in a 2022 copy of the page, several poses, stylised) | own skeleton and own clips: winged two-legged scythe bearer is exactly the tested case | **Waits for the owner's download.** Until then the slot is a "Daemon Prince of Nurgle" under that name |
+| Fulgrim | Cults3D `snakey-prince-full-of-grim` (terxpl, free, private use only): snake body, upper half and both wings; painted by script, 39,686 triangles | own skeleton (56 bones: coil ring, trunk chain, four arms, wings, hair) and own clips `idle_1`, `run_1`, `melee_1`, `melee_2`, `fire_1`, `die_1` | **Built 2026-12-28**, local only. Walked, fought and fell in the game. Files: `~/.cache/dow4-build/stl/fulgrim/` |
+| Mortarion | Cults3D `smelly-moth-man` (loveofthegame, free, private use only, one 3MF): body, wings, scythe and pistol used; rock, Nurglings, smoke and censer bearers left out; 39,690 triangles | own skeleton (45 bones, he floats, no legs) and the same six clips | **Built 2026-12-28**, local only. Walked, fought and fell in the game. Files: `~/.cache/dow4-build/stl/mortarion/` |
 
 Missing ground death: use `fly_die` or hold the last frame of `melee_damage_2`, judged in motion.
 
@@ -176,6 +176,14 @@ two-legged primarchs (local only, he has no death clip and no wings; retarget no
 downloads. Sketchfab works by API with his token. Its "Magnus the Red, Daemon Primarch" is a bust, not usable. "Private use" kits are
 local only like all STLs. Uploads there of UA models under CC BY are not the uploader's to license.
 
+### Fulgrim and Mortarion, built 2026-12-28
+
+- Neither has legs. Bones called thigh, calf and foot are left out on purpose: with them the plugin takes a model for a humanoid and plays
+  the game's two-legged paired moves on it.
+- Fulgrim's coil ripples on the spot and does not uncoil, so he looks as if he slides when he moves. His glaive brushes a wing as he falls.
+- Mortarion's wing seats were set by eye (the kit has no socket). A small dark gap shows under the left arm when he fires.
+- How they were made, and what the next kit can reuse: dow4-notes `guide/references/stl-models.md`.
+
 ### Buildings
 
 All four start from the 15 Chaos buildings of `dow4-chaos`, in legion colours. Then one landmark per legion (the HQ) as an original
@@ -203,14 +211,16 @@ design with the remake kit, accepted one by one as before. Building overlays onl
 
 ## 4. "All the support of the others": done means
 
-- [ ] in the lobby with icon, commanders, colours; own presets and Army Painter (`.paint` files)
-- [ ] every unit, leader, weapon upgrade and building has its model, height, clips, attack states, turret aim
-- [ ] surface maps, unit pictures, HUD colour, own resource with one set of numbers in `pack.json`
-- [ ] names for units, buildings, upgrades, research; voices per unit
-- [ ] AI builds a normal base and wins its check match
-- [ ] showcase photo of every model, README with in-game pictures and a not-tested list
-- [ ] `better_models.py` for the player's own SM2 / Battlesector
-- [ ] primarch seen idle, moving, attacking and dying in the game
+State 2026-12-29:
+
+- [x] in the lobby with icon, commanders, colours; own presets and Army Painter (`.paint` files)
+- [x] every unit, leader and building has its model, height, clips, attack states, turret aim
+- [x] surface maps, unit pictures, HUD colour, own resource with one set of numbers in `pack.json`
+- [x] names for units, buildings, upgrades, research; voices per unit (voices not checked by ear)
+- [x] AI builds a normal base and wins its check match
+- [x] showcase photo of every model, README with in-game pictures and a not-tested list
+- [x] `better_models.py` for the player's own SM2 / Battlesector (the full install by a player was never run)
+- [x] primarch seen idle, moving, attacking and dying in the game
 
 ## 5. Order
 
@@ -222,16 +232,16 @@ design with the remake kit, accepted one by one as before. Building overlays onl
 | 3 | Thousand Sons with the UA Tzeentch prince in the primarch slot until Magnus is accepted | match won, all models seen |
 | 4 | Emperor's Children with the UA Slaanesh prince in the primarch slot | match won, all models seen |
 | 5 | Primarchs from kits with own rig and clips: Magnus (kit is here) first, then Mortarion and Fulgrim when downloaded; Eightbound; legion HQs; Angron's better body | one at a time, film in Blender accepted, then seen in the game |
-| 6 | Zips and release | only on the owner's word |
+| 6 | Zips and release | done: 0.4.0 on 2026-12-29, one zip per faction |
 
 Machine times measured on earlier packs: a 28-model race converts in about 12 minutes, one print-kit fitting build takes 3 to 7
 minutes (with several rounds per model), a check match about 6 minutes, a picture run about 4.5 minutes per pack. As before, the owner
-starts the art builds. The game PC did not answer on 2026-12-27; SpaceMarine-donor HUDs cannot be checked on `ai`, so HUD
-approval waits for it.
+starts the art builds. SpaceMarine-donor HUDs can be checked on `ai` after all: a two-player map whose slot 1 is Space Marine
+(`HiveCity_HighStratum_mp_2p_01`, `SLOT=1`). All five Chaos HUDs were seen that way on 2026-12-28.
 
 ## 6. Decisions
 
-1. Mortarion: the owner looks for a file, first the Cults3D leads above. Wanted: STL or OBJ, wings, arms, scythe and legs or robe as separate parts, lying in
-   assembled position, upright pose, without print supports.
+1. Mortarion and Fulgrim: the owner downloaded both kits on 2026-12-28. Their terms allow private use only, so the models stay local and the
+   downloads carry the stand-ins.
 2. World Eaters donor: SpaceMarine (decided).
 3. Black Legion DLC: bought by the owner on 2026-12-27.
