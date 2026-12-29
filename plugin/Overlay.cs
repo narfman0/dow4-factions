@@ -45,6 +45,10 @@ namespace DoW4Factions
         public bool[] ScaleSet;
         public int Seed;
         public bool Shown = true;
+        /// <summary>The game has switched the donor off where it stands (out of view, or in fog): kept, not drawn (Overlay.IsParked).</summary>
+        public bool Parked;
+        /// <summary>Instance id of the donor's parent transform; a donor that goes back to the pool gets another one.</summary>
+        public int ParentId;
         /// <summary>When the overlay was made (Overlay time): a model is photographed only once it has settled.</summary>
         public float Born;
         public int Logged;
@@ -111,7 +115,16 @@ namespace DoW4Factions
         static int _weightLogs;
 
         public static int Count => Instances.Count;
-        internal static IEnumerable<Instance> All => Instances.Values;
+        internal static int ParkedCount;
+        /// <summary>The models that are drawn or could be this moment (not those whose donor is switched off).</summary>
+        internal static IEnumerable<Instance> All
+        {
+            get
+            {
+                foreach (var i in Instances.Values)
+                    if (!i.Parked) yield return i;
+            }
+        }
         /// <summary>Test: the pack model nearest to a place, live or dying, for the log.</summary>
         internal static string Nearest(Vector3 at) => Nearest(at, out _);
         internal static float NearestAt(Vector3 at)
@@ -127,7 +140,7 @@ namespace DoW4Factions
             bool ghost = false;
             foreach (var i in Instances.Values)
             {
-                if (i.Vpc == null || i.Root == null) continue;
+                if (i.Vpc == null || i.Root == null || i.Parked) continue;
                 float x = (i.LastPos - at).sqrMagnitude;
                 if (x < d) { d = x; best = i; ghost = false; }
             }
@@ -188,6 +201,7 @@ namespace DoW4Factions
                 if (t == null) return;
                 Hooked++;
                 if (Pending.Count < 4000) Pending.Add(t.gameObject);
+                if (DonorWatch.On) DonorWatch.Add(t.gameObject);
             }
             catch
             {
@@ -301,7 +315,7 @@ namespace DoW4Factions
         /// </summary>
         static void MakeBlank(GameObject go, EntityInfoComponent info, string id, int slot, int entity, Pack pack)
         {
-            var inst = new Instance { Donor = go, Ptr = go.Pointer, Info = info, Entity = entity, Slot = slot, Id = id, Spec = Mapping.None, Root = go.transform, Born = _now, LastPos = go.transform.position };
+            var inst = new Instance { Donor = go, Ptr = go.Pointer, Info = info, Entity = entity, Slot = slot, Id = id, Spec = Mapping.None, Root = go.transform, Born = _now, LastPos = go.transform.position, ParentId = ParentOf(go.transform) };
             if (DonorEffects.On)
             {
                 try
@@ -329,14 +343,21 @@ namespace DoW4Factions
                 var b = kv.Value;
                 try
                 {
-                    if (b.Donor == null || !b.Donor.activeInHierarchy || b.Info == null || b.Info.EntityId != b.Entity)
+                    if (b.Donor == null || b.Info == null || b.Info.EntityId != b.Entity)
                     {
                         Drop.Add(kv.Key);
                         continue;
                     }
 
+                    if (!b.Donor.activeInHierarchy)
+                    {
+                        if (!IsParked(b)) Drop.Add(kv.Key);
+                        continue;
+                    }
+
                     if (_now < b.NextScan) continue;
                     b.NextScan = _now + 0.5f;
+                    b.ParentId = ParentOf(b.Root);
                     b.LastPos = b.Root.position;
                     HideDonor(b);
                 }
@@ -364,7 +385,7 @@ namespace DoW4Factions
         static Vector3 _camPos;
 
         /// <summary>Some structures (cover) carry "RuntimeEntityId..." instead of their id: read it off the prefab name for Tyranid slots.</summary>
-        static string Ident(GameObject go, EntityInfoComponent info)
+        internal static string Ident(GameObject go, EntityInfoComponent info)
         {
             var id = info.Identifier;
             if (id == null || !id.StartsWith("RuntimeEntityId", StringComparison.Ordinal)) return id;
@@ -402,9 +423,22 @@ namespace DoW4Factions
                 {
                     try
                     {
-                        if (go == null || !go.activeInHierarchy || Instances.ContainsKey(go.Pointer) || Blanks.ContainsKey(go.Pointer)) continue;
+                        if (go == null) continue;
                         var info = go.GetComponent<EntityInfoComponent>();
                         if (info == null) continue;
+                        if (Instances.TryGetValue(go.Pointer, out var had))
+                        {
+                            if (had.Entity == info.EntityId) continue;
+                            Release(go.Pointer, true); // the object serves another entity now
+                        }
+
+                        if (Blanks.ContainsKey(go.Pointer)) continue;
+                        if (!go.activeInHierarchy)
+                        {
+                            Wait(go, info);
+                            continue;
+                        }
+
                         if (info.EntityId < 0)
                         {
                             Pending.Add(go); // not linked yet: retry next frame
@@ -419,6 +453,7 @@ namespace DoW4Factions
                 }
             }
 
+            TickWaiting();
             if (_now >= _nextScan)
             {
                 _nextScan = _now + (Hooked > 0 ? 3f : 0.5f);
@@ -427,6 +462,7 @@ namespace DoW4Factions
 
             long t1 = Stopwatch.GetTimestamp();
             Drop.Clear();
+            int parked = 0;
             foreach (var kv in Instances)
             {
                 var inst = kv.Value;
@@ -441,6 +477,12 @@ namespace DoW4Factions
                         continue;
                     }
 
+                    if (inst.Parked)
+                    {
+                        parked++;
+                        continue;
+                    }
+
                     Update(inst, dt);
                 }
                 catch (Exception e)
@@ -450,6 +492,7 @@ namespace DoW4Factions
                 }
             }
 
+            ParkedCount = parked;
             foreach (var k in Drop) Release(k, true);
             TickBlanks();
             long t2 = Stopwatch.GetTimestamp();
@@ -506,9 +549,94 @@ namespace DoW4Factions
         static bool Valid(Instance inst)
         {
             if (inst.Donor == null || inst.Holder == null) return false;
-            if (!inst.Donor.activeInHierarchy) return false;
             if (inst.Info == null || inst.Info.EntityId != inst.Entity) return false;
+            if (!inst.Donor.activeInHierarchy)
+            {
+                if (!IsParked(inst)) return false;
+                if (!inst.Parked)
+                {
+                    inst.Parked = true;
+                    inst.Shown = false; // (nobody sees it: no body stays behind when its entity goes meanwhile)
+                }
+
+                return true;
+            }
+
+            if (inst.Parked)
+            {
+                inst.Parked = false;
+                inst.Shown = inst.Holder.activeSelf;
+                inst.NextVis = 0f;
+                inst.NextScan = 0f;
+                inst.LastPos = inst.Root.position;
+            }
+
             return true;
+        }
+
+        /// <summary>Test: false = as before 0.4.5, a donor that is switched off loses its overlay at once.</summary>
+        internal static bool KeepParked = true;
+
+        /// <summary>
+        /// Has the game only switched this donor off where it stands? It does so with buildings (StructureVisualInstance.Hide)
+        /// and vehicles that leave the camera's view or lie in fog, and switches the same object on again later without
+        /// handing it out anew: none of the hooks hears of that. Taking the overlay away meanwhile gave the donor its own look
+        /// back, and the player saw it on every return until the next scene scan, up to 3 s. So the overlay stays on it, with
+        /// the donor's meshes hidden. An object that goes back to the pool (ModelInstance.Disable) gets another parent, and
+        /// the entity of a dead one is gone: those are let go as ever.
+        /// </summary>
+        static bool IsParked(Instance inst) =>
+            KeepParked && inst.Root != null && !inst.Donor.activeSelf && ParentOf(inst.Root) == inst.ParentId && EntityAlive(inst);
+
+        static int ParentOf(Transform t)
+        {
+            var p = t.parent;
+            return p == null ? 0 : p.GetInstanceID();
+        }
+
+        // ---------- objects handed to a pack's entity while switched off ----------
+
+        static readonly Dictionary<IntPtr, (GameObject go, EntityInfoComponent info, int entity)> Waiting = new Dictionary<IntPtr, (GameObject, EntityInfoComponent, int)>();
+        static float _nextWaitCheck;
+
+        /// <summary>A building finished or upgraded out of view gets its new object switched off: its overlay is made in the
+        /// frame it is switched on.</summary>
+        static void Wait(GameObject go, EntityInfoComponent info)
+        {
+            if (!KeepParked || info.EntityId < 0 || Packs.ForSlot(SlotOf(info.EntityId)) == null) return;
+            Waiting[go.Pointer] = (go, info, info.EntityId);
+        }
+
+        static void TickWaiting()
+        {
+            if (Waiting.Count == 0) return;
+            bool check = _now >= _nextWaitCheck;
+            if (check) _nextWaitCheck = _now + 2f;
+            Drop.Clear();
+            foreach (var kv in Waiting)
+            {
+                var (go, info, entity) = kv.Value;
+                try
+                {
+                    if (go == null || info == null || info.EntityId != entity || Instances.ContainsKey(kv.Key) || Blanks.ContainsKey(kv.Key) ||
+                        (check && Packs.ForSlot(SlotOf(entity)) == null))
+                    {
+                        Drop.Add(kv.Key);
+                        continue;
+                    }
+
+                    if (!go.activeInHierarchy) continue;
+                    Drop.Add(kv.Key);
+                    Try(go, info, null);
+                }
+                catch (Exception e)
+                {
+                    Drop.Add(kv.Key);
+                    Plugin.Note("overlay of a waiting object failed: " + e.Message);
+                }
+            }
+
+            foreach (var k in Drop) Waiting.Remove(k);
         }
 
         /// <summary>The pack model's joints and mesh under a donor object; mats is asked after the model has its shader.</summary>
@@ -612,7 +740,7 @@ namespace DoW4Factions
             var inst = new Instance
             {
                 Donor = go, Ptr = go.Pointer, Info = info, Vpc = vpc, Entity = entity, Slot = slot, Id = id, Spec = spec, M = m, Root = root,
-                Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position, Born = _now,
+                Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position, Born = _now, ParentId = ParentOf(root),
             };
             inst.Height = HeightFor(go, spec, id, slot, out inst.HeightProvisional);
             // donor status effects that sample the hidden donor's mesh (Waaagh! fire and the like): off
@@ -993,6 +1121,9 @@ namespace DoW4Factions
             CodiMoves.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
+            Waiting.Clear();
+            ParkedCount = 0;
+            DonorWatch.Clear();
         }
 
         static bool IsDowned(int entity)
@@ -1419,6 +1550,7 @@ namespace DoW4Factions
             if (_now >= inst.NextScan)
             {
                 inst.NextScan = _now + 0.5f;
+                inst.ParentId = ParentOf(inst.Root);
                 HideDonor(inst);
                 if (inst.HeightProvisional) Remeasure(inst);
             }
@@ -1528,7 +1660,7 @@ namespace DoW4Factions
             {
                 var d2 = (inst.Root.position - _camPos).sqrMagnitude;
                 if (d2 > 90f * 90f) every = 3;
-                else if (d2 > 45f * 45f || Instances.Count > 60) every = 2;
+                else if (d2 > 45f * 45f || Instances.Count - ParkedCount > 60) every = 2;
             }
 
             if (inst.BlendT < Blend) every = 1;

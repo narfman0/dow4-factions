@@ -48,6 +48,8 @@ namespace DoW4Factions
             SyncFilm.DeathsOnly = Config.Bind("Test", "SyncFilmDeaths", false, "Test: SyncFilm films only units that die in such a move.").Value;
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
             var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
+            Overlay.KeepParked = Config.Bind("Test", "KeepParked", true, "Test: a building or vehicle that leaves the view keeps its pack model. false = as before 0.4.5: taken away, and the donor shows for up to 3 s when it comes back (for comparison runs).").Value;
+            DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             Hive.Trace = Config.Bind("Test", "HiveTrace", false, "Test: log every twin copy (native crash hunting).").Value;
             Hive.NoAbilities = Config.Bind("Test", "HiveNoAbilities", false, "Test: no ability twins.").Value;
             foreach (var k in Split(Config.Bind("Test", "HiveSkip", "", "Test: kinds of data that get no twins (unit, structure, construction, upgrade, research, stratagem, ability).").Value)) Hive.Skip.Add(k);
@@ -365,6 +367,7 @@ namespace DoW4Factions
             {
                 var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Overlay.Tick(UnityEngine.Time.deltaTime);
+                DonorWatch.Tick();
                 SpawnTest.Tick(UnityEngine.Time.deltaTime);
                 Follow.Tick(UnityEngine.Time.deltaTime);
                 Voices.Tick();
@@ -376,7 +379,7 @@ namespace DoW4Factions
                 if (UnityEngine.Time.realtimeSinceStartup > _nextStatus)
                 {
                     _nextStatus = UnityEngine.Time.realtimeSinceStartup + 20f;
-                    Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count}, dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
+                    Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count} ({Overlay.ParkedCount} out of view), dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
                                 $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} phases {Ai.PhasesSwapped} plots {Ai.PlotsMapped} whitelist {Whitelists.Added} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
                                 $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}, {SyncMoves.Status()}");
