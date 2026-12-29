@@ -18,6 +18,25 @@ namespace DoW4Factions
         public float[] Data; // Frames * Joints * 10
         public float[] Floor; // per frame, the lowest point of the body: TyrModel.FloorOf
         public float Length => Frames <= 1 ? 0f : (Frames - 1) / Fps;
+
+        int _closed = -1;
+
+        /// <summary>Does the clip end in the pose it starts with (no joint turned by more than 4 degrees)?</summary>
+        public bool Closed(int joints)
+        {
+            if (_closed >= 0) return _closed == 1;
+            int e = (Frames - 1) * joints * 10;
+            bool same = Loop && Frames > 3;
+            for (int j = 0; same && j < joints; j++)
+            {
+                int a = j * 10 + 3, b = e + a;
+                float dot = Data[a] * Data[b] + Data[a + 1] * Data[b + 1] + Data[a + 2] * Data[b + 2] + Data[a + 3] * Data[b + 3];
+                if (Math.Abs(dot) < 0.99939f) same = false; // cos(2 degrees)
+            }
+
+            _closed = same ? 1 : 0;
+            return same;
+        }
     }
 
     /// <summary>A model loaded from a .tyrm file (see tools/glb2tyrm.py), with Unity objects built lazily.</summary>

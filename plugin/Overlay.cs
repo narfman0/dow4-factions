@@ -41,6 +41,11 @@ namespace DoW4Factions
         public Clip Clip;
         public float T;
         public float BlendT = 1f;
+        /// <summary>The clip being left, which plays on under the blend (Overlay.Leave); null = its last pose is held.</summary>
+        public Clip Prev;
+        public float PrevT, PrevRate = 1f, Rate = 1f;
+        /// <summary>When the state last changed (Overlay time), for the smoothness report.</summary>
+        public float StateAt = -9f;
         public float[] From, Pose;
         public bool[] ScaleSet;
         public int Seed;
@@ -57,7 +62,7 @@ namespace DoW4Factions
         /// map's origin before the overlay lets go of it: its body is laid here instead.</summary>
         public Vector3 BodyPos, BodyScale;
         public Quaternion BodyRot;
-        public float Speed;
+        public float Speed, SpeedWas;
         public float LastAttack = -99f;
         public Anim LastAttackKind;
         public bool Ghost;
@@ -462,6 +467,7 @@ namespace DoW4Factions
 
             long t1 = Stopwatch.GetTimestamp();
             Drop.Clear();
+            long pose0 = Prof[6] + Prof[7];
             int parked = 0;
             foreach (var kv in Instances)
             {
@@ -504,6 +510,7 @@ namespace DoW4Factions
             Photo();
             SyncMoves.Clock(Time.unscaledDeltaTime);
             SyncFilm.Tick(dt);
+            _poseMs = _poseMs * 0.95f + (float)((Prof[6] + Prof[7] - pose0) * 1000.0 / Stopwatch.Frequency) * 0.05f;
             Prof[0] += t1 - t0;
             Prof[1] += t2 - t1;
             Prof[2] += t3 - t2;
@@ -1349,6 +1356,7 @@ namespace DoW4Factions
             float sp = dt > 1e-4f ? step.magnitude / dt : 0f;
             if (Plugin.CensusOn && sp > 1.5f && sp < 30f && (inst.Skip & 7) == 0) NoteFacing(inst, step);
             inst.LastPos = pos;
+            inst.SpeedWas = inst.Speed;
             inst.Speed = inst.Speed * 0.85f + Math.Min(sp, 30f) * 0.15f;
             if (inst.Watched && Combat.TryGet(inst.Entity, out var weapons))
             {
@@ -1491,11 +1499,28 @@ namespace DoW4Factions
             return null;
         }
 
+        /// <summary>[Test] Smooth: false = poses as in 0.4.6 (every 2nd or 3rd frame at the usual camera distance, straight
+        /// lines between the keys, blends out of a frozen pose), for comparing.</summary>
+        internal static bool Smooth = true;
+
+        /// <summary>
+        /// Starts a blend out of what is shown now. The clip being left plays on under the blend: out of its frozen last
+        /// pose the body stopped dead for a moment at every change. A blend cut short by the next one does hold its pose.
+        /// </summary>
+        static void Leave(Instance inst)
+        {
+            bool live = Smooth && inst.BlendT >= Blend && inst.Clip != null && inst.Sync == null && inst.State >= 0 && !inst.Downed;
+            inst.Prev = live ? inst.Clip : null;
+            inst.PrevT = inst.T;
+            inst.PrevRate = inst.Rate;
+            Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
+            inst.BlendT = 0f;
+        }
+
         /// <summary>Another clip for the same state, blended in.</summary>
         static void Restart(Instance inst, Anim a)
         {
-            Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
-            inst.BlendT = 0f;
+            Leave(inst);
             inst.Clip = Pick(inst, a) ?? inst.Clip;
             inst.T = 0f;
         }
@@ -1566,8 +1591,9 @@ namespace DoW4Factions
                     Plugin.Note($"state {inst.Id} e{inst.Entity} slot {inst.Slot}: {inst.State} -> {a} (cycle {Cycle(inst)}, speed {inst.Speed:0.0})");
                 }
 
-                Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
-                inst.BlendT = inst.State < 0 ? Blend : 0f;
+                Leave(inst);
+                if (inst.State < 0) inst.BlendT = Blend;
+                else NoteChange(inst);
                 inst.State = a;
                 if (sync == null) inst.Clip = Pick(inst, a);
                 inst.T = inst.Downed ? inst.DownT : 0f;
@@ -1576,8 +1602,7 @@ namespace DoW4Factions
             // between two such moves the game cuts, their poses meet; clips of the model's own do not
             if (sync != null && play.Own && inst.Sync != null && !ReferenceEquals(sync, inst.Sync))
             {
-                Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
-                inst.BlendT = 0f;
+                Leave(inst);
             }
 
             inst.Sync = sync;
@@ -1635,16 +1660,23 @@ namespace DoW4Factions
                 rate = Mathf.Clamp(clip.Length / strike.Duration, 0.6f, 2.2f);
             }
 
+            inst.Rate = rate;
             if (sync == null) inst.T += dt * rate;
             if (sync == null && clip.Length > 0 && inst.T > clip.Length)
             {
                 if (a == Anim.Idle || a == Anim.Melee)
                 {
                     var next = Pick(inst, a) ?? clip;
-                    Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
-                    inst.BlendT = 0f;
-                    inst.Clip = clip = next;
-                    inst.T = 0f;
+                    if (Smooth && a == Anim.Idle && ReferenceEquals(next, clip) && clip.Closed(inst.M.JointCount))
+                    {
+                        inst.T %= clip.Length; // the same idle again: it joins up by itself, a blend only makes it falter
+                    }
+                    else
+                    {
+                        Leave(inst);
+                        inst.Clip = clip = next;
+                        inst.T = 0f;
+                    }
                 }
                 else if (a != Anim.Die)
                 {
@@ -1652,24 +1684,41 @@ namespace DoW4Factions
                 }
             }
 
-            // level of detail for the pose update: every frame up close, less often far away, off screen or in crowds
+            // How often the pose is set: every frame for all that is on screen. The usual game camera stands further than 45 m
+            // from the units, so the old steps (every 2nd frame from 45 m or in a crowd, every 3rd from 90 m) applied to nearly
+            // everything the player looks at: bodies glided at the full rate while their limbs moved at half or a third of it.
+            // Only when posing costs more than PoseBudget a frame do the far ones take turns.
             inst.Skip++;
             inst.Acc += dt;
             int every = 1;
-            if (!inst.Smr.isVisible) every = 4;
-            else
+            bool seen = inst.Smr.isVisible;
+            float far = (inst.Root.position - _camPos).sqrMagnitude;
+            if (!seen) every = 4;
+            else if (!Smooth)
             {
-                var d2 = (inst.Root.position - _camPos).sqrMagnitude;
-                if (d2 > 90f * 90f) every = 3;
-                else if (d2 > 45f * 45f || Instances.Count - ParkedCount > 60) every = 2;
+                if (far > 90f * 90f) every = 3;
+                else if (far > 45f * 45f || Instances.Count - ParkedCount > 60) every = 2;
             }
+            else if (_poseMs > PoseBudget && far > _farHalf) every = 2;
 
+            if (seen) NotePose(inst, every, far, a);
             if (inst.BlendT < Blend) every = 1;
-            if (every > 1 && (inst.Skip % every) != 0) return;
+            if (every > 1 && ((inst.Skip + inst.Seed) & 0xffff) % every != 0) return; // not all in the same frame
             float step = inst.Acc;
             inst.Acc = 0f;
             if (sync != null) sync.Need(inst.T);
             long s0 = Stopwatch.GetTimestamp();
+            if (inst.Prev != null)
+            {
+                if (inst.BlendT < Blend)
+                {
+                    inst.PrevT += step * inst.PrevRate;
+                    if (inst.Prev.Loop && inst.Prev.Length > 0f) inst.PrevT %= inst.Prev.Length;
+                    Sample(inst, inst.Prev, inst.PrevT, inst.From);
+                }
+                else inst.Prev = null;
+            }
+
             Sample(inst, clip, a == Anim.Die ? Math.Min(inst.T, clip.Length) : inst.T);
             if (inst.Downed) inst.M.RestOnFloor(inst.Pose, clip, Math.Min(inst.T, clip.Length));
             long s1 = Stopwatch.GetTimestamp();
@@ -1691,7 +1740,41 @@ namespace DoW4Factions
             }
         }
 
-        static void Sample(Instance inst, Clip c, float t)
+        static float _poseMs, _farHalf = 60f * 60f;
+        const float PoseBudget = 3f;
+        static int _seen, _seen2, _seen3, _changes, _flickers, _movers;
+        static double _dist, _wobble;
+
+        static void NotePose(Instance inst, int every, float far, Anim a)
+        {
+            _seen++;
+            if (every == 2) _seen2++;
+            else if (every > 2) _seen3++;
+            _dist += Math.Sqrt(far);
+            if (a != Anim.Move || _now - inst.StateAt < 1f) return;
+            _movers++;
+            if (inst.Speed > 0.3f) _wobble += Math.Abs(inst.Speed - inst.SpeedWas) / inst.Speed;
+        }
+
+        static void NoteChange(Instance inst)
+        {
+            _changes++;
+            if (_now - inst.StateAt < 0.3f) _flickers++;
+            inst.StateAt = _now;
+        }
+
+        /// <summary>For the status line: how smoothly the pack models on screen were posed since the last one.</summary>
+        internal static string SmoothReport(int frames)
+        {
+            double n = Math.Max(1, _seen);
+            var r = $"poses {(Smooth ? "smooth" : "old way")}: {_seen / (double)Math.Max(1, frames):0.0} on screen a frame, {100 * _seen2 / n:0}% every 2nd frame, {100 * _seen3 / n:0}% every 3rd, " +
+                    $"camera {_dist / n:0} m away, state changes {_changes} ({_flickers} within 0.3 s), speed change a frame {100 * _wobble / Math.Max(1, _movers):0.0}%";
+            _seen = _seen2 = _seen3 = _changes = _flickers = _movers = 0;
+            _dist = _wobble = 0;
+            return r;
+        }
+
+        static void Sample(Instance inst, Clip c, float t, float[] into = null)
         {
             int nj = inst.M.JointCount;
             float f = t * c.Fps;
@@ -1718,8 +1801,26 @@ namespace DoW4Factions
             }
 
             var d = c.Data;
-            var pose = inst.Pose;
+            var pose = into ?? inst.Pose;
             int b0 = i0 * nj * 10, b1 = i1 * nj * 10;
+            // a curve through the keys instead of straight lines. Not for the paired moves: theirs are baked as they are needed
+            if (Smooth && w > 0f && c.Frames > 3 && (into != null || (inst.Sync == null && inst.Death == null)))
+            {
+                bool round = loop && c.Closed(nj);
+                int im = i0 > 0 ? i0 - 1 : round ? last - 1 : 0;
+                int i2 = i1 < last ? i1 + 1 : round ? 1 : last;
+                int bm = im * nj * 10, b2 = i2 * nj * 10;
+                for (int j = 0; j < nj; j++)
+                {
+                    int o = j * 10;
+                    Curve3(d, bm + o, b0 + o, b1 + o, b2 + o, w, pose, o);
+                    Curve4(d, bm + o + 3, b0 + o + 3, b1 + o + 3, b2 + o + 3, w, pose, o + 3);
+                    for (int k = 7; k < 10; k++) pose[o + k] = d[b0 + o + k] + (d[b1 + o + k] - d[b0 + o + k]) * w;
+                }
+
+                return;
+            }
+
             for (int j = 0; j < nj; j++)
             {
                 int o = j * 10;
@@ -1740,6 +1841,61 @@ namespace DoW4Factions
             }
         }
 
+        // Hermite curves with the tangents of the neighbouring keys, held to 1.5 times the step itself: a pose that is held stays
+        // still and a jump in the clip does not swing past its end.
+        static void Curve3(float[] d, int m, int a, int b, int n, float w, float[] to, int o)
+        {
+            float w2 = w * w, w3 = w2 * w, h1 = 3f * w2 - 2f * w3, g0 = w3 - 2f * w2 + w, g1 = w3 - w2;
+            float x = d[b] - d[a], y = d[b + 1] - d[a + 1], z = d[b + 2] - d[a + 2];
+            float s = x * x + y * y + z * z;
+            if (s < 1e-14f)
+            {
+                to[o] = d[a]; to[o + 1] = d[a + 1]; to[o + 2] = d[a + 2];
+                return;
+            }
+
+            float x0 = (d[b] - d[m]) * 0.5f, y0 = (d[b + 1] - d[m + 1]) * 0.5f, z0 = (d[b + 2] - d[m + 2]) * 0.5f;
+            float x1 = (d[n] - d[a]) * 0.5f, y1 = (d[n + 1] - d[a + 1]) * 0.5f, z1 = (d[n + 2] - d[a + 2]) * 0.5f;
+            g0 *= Hold(s, x0 * x0 + y0 * y0 + z0 * z0);
+            g1 *= Hold(s, x1 * x1 + y1 * y1 + z1 * z1);
+            to[o] = d[a] + x * h1 + x0 * g0 + x1 * g1;
+            to[o + 1] = d[a + 1] + y * h1 + y0 * g0 + y1 * g1;
+            to[o + 2] = d[a + 2] + z * h1 + z0 * g0 + z1 * g1;
+        }
+
+        static float Hold(float step2, float tangent2) =>
+            tangent2 <= 2.25f * step2 ? 1f : (float)Math.Sqrt(2.25f * step2 / tangent2);
+
+        static void Curve4(float[] d, int m, int a, int b, int n, float w, float[] to, int o)
+        {
+            float ax = d[a], ay = d[a + 1], az = d[a + 2], aw = d[a + 3];
+            // the neighbours on the same side as the first key (q and -q are the same turn)
+            float f = d[b] * ax + d[b + 1] * ay + d[b + 2] * az + d[b + 3] * aw < 0f ? -1f : 1f;
+            float bx = d[b] * f, by = d[b + 1] * f, bz = d[b + 2] * f, bw = d[b + 3] * f;
+            float x = bx - ax, y = by - ay, z = bz - az, q = bw - aw;
+            float s = x * x + y * y + z * z + q * q;
+            if (s < 1e-14f)
+            {
+                to[o] = ax; to[o + 1] = ay; to[o + 2] = az; to[o + 3] = aw;
+                return;
+            }
+
+            float w2 = w * w, w3 = w2 * w, h1 = 3f * w2 - 2f * w3, g0 = w3 - 2f * w2 + w, g1 = w3 - w2;
+            f = d[m] * ax + d[m + 1] * ay + d[m + 2] * az + d[m + 3] * aw < 0f ? -1f : 1f;
+            float x0 = (bx - d[m] * f) * 0.5f, y0 = (by - d[m + 1] * f) * 0.5f, z0 = (bz - d[m + 2] * f) * 0.5f, q0 = (bw - d[m + 3] * f) * 0.5f;
+            f = d[n] * bx + d[n + 1] * by + d[n + 2] * bz + d[n + 3] * bw < 0f ? -1f : 1f;
+            float x1 = (d[n] * f - ax) * 0.5f, y1 = (d[n + 1] * f - ay) * 0.5f, z1 = (d[n + 2] * f - az) * 0.5f, q1 = (d[n + 3] * f - aw) * 0.5f;
+            g0 *= Hold(s, x0 * x0 + y0 * y0 + z0 * z0 + q0 * q0);
+            g1 *= Hold(s, x1 * x1 + y1 * y1 + z1 * z1 + q1 * q1);
+            x = ax + x * h1 + x0 * g0 + x1 * g1;
+            y = ay + y * h1 + y0 * g0 + y1 * g1;
+            z = az + z * h1 + z0 * g0 + z1 * g1;
+            q = aw + q * h1 + q0 * g0 + q1 * g1;
+            float l = (float)Math.Sqrt(x * x + y * y + z * z + q * q);
+            if (l < 1e-6f) l = 1f;
+            to[o] = x / l; to[o + 1] = y / l; to[o + 2] = z / l; to[o + 3] = q / l;
+        }
+
         static void Apply(Instance inst, float dt)
         {
             int nj = inst.M.JointCount;
@@ -1749,6 +1905,7 @@ namespace DoW4Factions
             {
                 inst.BlendT += dt;
                 bw = Mathf.Clamp01(inst.BlendT / Blend);
+                if (Smooth) bw = bw * bw * (3f - 2f * bw);
             }
 
             var from = inst.From;
