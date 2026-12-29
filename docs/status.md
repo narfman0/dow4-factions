@@ -107,6 +107,11 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
 - `SlotLookups=all`.
 
+**5. Planned, not started: transports**
+
+Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs, 12 of which have a hull already. Read from the
+code only, nothing run. Plan and to-do list: [transports-plan.md](transports-plan.md).
+
 ## Rules that hold
 
 - One place per number: a pack's resource values and its lobby number wish are in its own `pack/pack.json`.
