@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Is a battle with faction packs deterministic? Records a single-player battle with the game's per-tick checksums, plays
+# the recorded command stream again in a fresh launch and compares (docs/multiplayer.md). Five launches of the sandbox:
+#
+#   A  record + replay   stock factions, no pack installed: the plugin touches nothing but the recorder
+#   B  record + replay   packs on slots 1, 2, 3 (Ork, AdeptusMechanicus and SpaceMarine donors)
+#   C  replay of B       after the packs' data was made in another order and an extra pack's before it
+#
+#   tools/determinism.sh [out dir, absolute; default <repo>/out/runs/mp-<date>-<time>]
+#
+# env: STEPS="A B C"  which parts; C needs B's recording: with STEPS=C give the out dir of the earlier run
+#      TICKS=3840     length of the recording, 16 ticks a second (240 s of play)
+#      PACK1/2/3      pack ids for slots 1/2/3 (dke tau eld); the donors must be Ork, AdeptusMechanicus, SpaceMarine
+#      EXTRA=tyr      the extra pack of C              SEED=0   the battle's seed, 0 = the game picks one
+#      MAXREAL=900    real seconds a launch may take   MIN=1000 ticks needed for "same"
+#      PACKS_FROM     folder with the pack repositories (default: the siblings of this checkout)
+#      DOW4_BOX, DOW4_MODS  as in boxmatch.sh          DRY=1    print the plan, run nothing
+#
+# Every launch takes its own turn in the sandbox (tools/box_wait.sh), so other runs may come in between: each one
+# installs the plugin, packs, settings and replay again, from the copies made at the start of this script.
+# Exit code: 0 all same, 1 something diverged, 2 or more no answer.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+PY=/usr/bin/python3; [ -x "$PY" ] || PY=python3
+OUT=${1:-$ROOT/out/runs/mp-$(date +%Y%m%d-%H%M%S)}; OUT=${OUT%/}
+case "$OUT" in /*) ;; *) echo "the out dir must be an absolute path" >&2; exit 2 ;; esac
+STEPS=${STEPS:-A B C}; TICKS=${TICKS:-3840}; SEED=${SEED:-0}; MAXREAL=${MAXREAL:-900}; MIN=${MIN:-1000}
+PACK1=${PACK1:-dke}; PACK2=${PACK2:-tau}; PACK3=${PACK3:-eld}; EXTRA=${EXTRA:-tyr}
+PACKS_FROM=${PACKS_FROM:-$ROOT/..}
+BOX=${DOW4_BOX:-$HOME/dow4-test/box1}
+B=$BOX/game/DawnOfWar4/BepInEx; P=$B/plugins/DoW4Factions; CFG=$B/config/narfman0.dow4.factions.cfg
+MODS=${DOW4_MODS:-$ROOT/../dow4-mods}
+MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
+CONTROL="slots 1-3 no pack"
+for s in $STEPS; do case "$s" in A|B|C) ;; *) echo "STEPS: A, B, C, not '$s'" >&2; exit 2 ;; esac; done
+
+log() { local l; l="$(date '+%F %T') $*"; echo "$l"; [ "${DRY:-0}" = 1 ] || echo "$l" >> "$OUT/determinism.log"; }
+die() { log "STOP: $*"; exit 3; }
+field() { "$PY" -c "import json,re,sys;print(json.loads(re.sub(r'^\s*//.*$','',open(sys.argv[1]).read(),flags=re.M)).get(sys.argv[2],''))" "$1" "$2"; }
+repo_of() {
+  local d
+  for d in "$PACKS_FROM"/dow4-*/pack/pack.json; do
+    [ -f "$d" ] && [ ! -f "$(dirname "$d")/../.git" ] || continue   # no git worktrees
+    [ "$(field "$d" id)" = "$1" ] && { (cd "$(dirname "$d")/.." && pwd); return 0; }
+  done
+  echo "no pack repository with id '$1' in $PACKS_FROM" >&2; return 1
+}
+
+# ---- plan and checks
+declare -A REPO
+if [ "$STEPS" != A ]; then
+  for id in $PACK1 $PACK2 $PACK3 $EXTRA; do REPO[$id]=$(repo_of "$id") || exit 2; done
+  want=(Ork AdeptusMechanicus SpaceMarine); i=0
+  for id in $PACK1 $PACK2 $PACK3; do
+    d=$(field "${REPO[$id]}/pack/pack.json" donor)
+    [ "$d" = "${want[$i]}" ] || { echo "slot $((i + 1)) of the map is ${want[$i]}, pack $id stands on $d (the battle would crash)" >&2; exit 2; }
+    i=$((i + 1))
+  done
+  case " $PACK1 $PACK2 $PACK3 " in *" $EXTRA "*) echo "EXTRA must be a pack that does not play" >&2; exit 2 ;; esac
+fi
+REC_REQ="{\"scenario\": \"$MAP\", \"mode\": \"lobby\", \"seconds\": 0, \"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true, \"speed\": 5, \"difficulty\": {\"1\": 4, \"2\": 4, \"3\": 4, \"4\": 4, \"5\": 4, \"6\": 4}}"
+REP_REQ="{\"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true}"
+DLL=$ROOT/build/DoW4Factions
+[ -f "$DLL/DoW4Factions.dll" ] && [ -f "$DLL/NVorbis.dll" ] || { echo "build the plugin first (tools/build.sh)" >&2; exit 2; }
+grep -qa Determinism "$DLL/DoW4Factions.dll" || { echo "this build has no checksum recorder (tools/build.sh)" >&2; exit 2; }
+
+if [ "${DRY:-0}" = 1 ]; then
+  echo "DRY=1: nothing runs"; echo "out $OUT"; echo "plugin $DLL/DoW4Factions.dll $(sha256sum "$DLL/DoW4Factions.dll" | cut -c1-16)"; echo "sandbox $BOX, tools of $MODS"
+  for id in "${!REPO[@]}"; do echo "pack $id: ${REPO[$id]}"; done
+  for s in $STEPS; do case $s in
+    A) echo "A-record: $CONTROL, $TICKS ticks; A-replay" ;;
+    B) echo "B-record: 1:$PACK1 2:$PACK2 3:$PACK3, $TICKS ticks; B-replay" ;;
+    C) echo "C-replay: B's recording, data made first for $EXTRA,$PACK3,$PACK2,$PACK1" ;;
+  esac; done
+  echo "record request: $REC_REQ"; echo "replay request: $REP_REQ"
+  exit 0
+fi
+
+[ -d "$B/plugins" ] || { echo "no sandbox at $BOX" >&2; exit 2; }
+[ -x "$MODS/tools/boxrun.sh" ] || { echo "no dow4-mods checkout at $MODS (set DOW4_MODS)" >&2; exit 2; }
+MODS=$(cd "$MODS" && pwd)
+mkdir -p "$OUT"
+# one build and one state of the packs for all launches, whatever other sessions do meanwhile
+if [ -d "$OUT/installed" ]; then log "going on with the plugin and packs kept in $OUT/installed"
+else
+  mkdir -p "$OUT/installed/packs"; cp "$DLL/DoW4Factions.dll" "$DLL/NVorbis.dll" "$OUT/installed/"
+fi
+for id in "${!REPO[@]}"; do
+  k=$OUT/installed/packs/$id; [ -d "$k" ] && continue
+  mkdir -p "$k"; rsync -aL --exclude /models --exclude /cards --exclude /audio "${REPO[$id]}/pack/" "$k/"
+done
+log "start: steps $STEPS, $TICKS ticks, plugin $(sha256sum "$OUT/installed/DoW4Factions.dll" | cut -c1-16), commit $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo ?)$(git -C "$ROOT" diff --quiet HEAD -- plugin 2>/dev/null || echo ' + local changes')"
+
+ticks() { [ -f "$1" ] && grep -cE '^[0-9]+	' "$1" || true; }
+
+# launch <name> <record|replay> <replay file or -> <AutoPlay request> "<pack ids>" [key=value of [Test]...]
+# A subshell: its EXIT trap (box_wait.sh) gives the sandbox back when the launch is over.
+launch() (
+  name=$1 mode=$2 replay=$3 req=$4 packs=$5; shift 5
+  o=$OUT/$name
+  log "$name: waiting for the sandbox"
+  # shellcheck source=box_wait.sh
+  . "$ROOT/tools/box_wait.sh"; box_wait || die "$name: the sandbox did not come free"
+  S=$(pgrep -u "$USER" -x steam | tail -1 || true)
+  if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
+  elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then die "a Steam with a network runs on this machine: close it, then run again"; fi
+
+  log "$name: installing (packs: ${packs:-none})"
+  rm -rf "$P/debug" "$P/mp" "$P/arena.tsv" "$B"/autoplay/cmd/*.txt; mkdir -p "$P/packs" "$P/debug" "$P/mp" "$B/config"
+  cp "$OUT/installed/DoW4Factions.dll" "$OUT/installed/NVorbis.dll" "$P/"
+  for d in "$P"/packs/*/; do [ -d "$d" ] || continue; case " $packs " in *" $(basename "$d") "*) ;; *) rm -rf "$d" ;; esac; done
+  for id in $packs; do
+    mkdir -p "$P/packs/$id"
+    rsync -a --delete --exclude /models --exclude /cards --exclude /audio "$OUT/installed/packs/$id/" "$P/packs/$id/"
+    for k in models cards audio; do
+      if [ -d "${REPO[$id]}/out/$k" ]; then rsync -aL --delete "${REPO[$id]}/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
+    done
+  done
+  [ "$replay" = - ] || cp "$replay" "$P/mp/replay.json"
+  { echo "[General]"; echo "Enabled = true"; echo "[Test]"; echo "Checksums = $mode"; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$CFG"
+
+  log "$name: launch"
+  rm -rf "$o" "$HOME/dow4-test/runs/fx-mp-$name"; mkdir -p "$o"; cp "$CFG" "$o/config.cfg"
+  rc=0; "$MODS/tools/boxrun.sh" "fx-mp-$name" "$req" > "$o/boxrun.log" 2>&1 || rc=$?
+  rsync -a "$HOME/dow4-test/runs/fx-mp-$name/" "$o/" || true
+  rsync -a "$P/debug/" "$o/factions/" || true
+  # nothing of the experiment stays behind: a later launch of anyone must not start a replay
+  rm -rf "$CFG" "$P/mp" "$B"/autoplay/cmd/*.txt
+  t=$o/factions/checksums.tsv; n=$(ticks "$t")
+  log "$name: boxrun exit $rc, ${n:-0} ticks, $(grep -m1 '^# end' "$t" 2>/dev/null || echo 'no end line: the game stopped by itself or was closed')"
+  [ -s "$o/autoplay.log" ] || die "$name: the game never started (see $o/boxrun.log)"
+  [ -s "$o/factions/factions.log" ] || die "$name: the plugin did not load (see $o/LogOutput.log)"
+  [ "${n:-0}" -gt 0 ] || die "$name: no checksums (see $o/factions/factions.log and $o/Player.log)"
+)
+
+record() { # <letter> "<packs>" [key=value...]
+  local l=$1 packs=$2; shift 2
+  launch "$l-record" record - "$REC_REQ" "$packs" "ChecksumTicks=$TICKS" "ChecksumSeed=$SEED" "$@"
+  [ -s "$OUT/$l-record/factions/mp_replay.json" ] || die "$l-record: checksums, but no replay was saved (see factions/factions.log)"
+  log "$l-record: replay $(stat -c %s "$OUT/$l-record/factions/mp_replay.json") bytes"
+}
+WORST=0
+compare() { # <letter> <recorded> <replayed>
+  local rc=0
+  "$PY" "$ROOT/tools/checksum_compare.py" --label "$1" --min-ticks "$MIN" "$OUT/$2/factions/checksums.tsv" "$OUT/$3/factions/checksums.tsv" > "$OUT/$1.compare.txt" || rc=$?
+  cat "$OUT/$1.compare.txt"; log "$(grep '^VERDICT' "$OUT/$1.compare.txt" || echo "VERDICT $1: NO ANSWER, the compare tool failed")"
+  [ $rc -le $WORST ] || WORST=$rc
+}
+
+for s in $STEPS; do
+  case $s in
+    A)
+      record A ""
+      grep -q 'no packs: nothing hooked' "$OUT/A-record/factions/factions.log" || die "A-record: the plugin was active, this is no control"
+      launch A-replay replay "$OUT/A-record/factions/mp_replay.json" "$REP_REQ" ""
+      compare A A-record A-replay ;;
+    B)
+      record B "$PACK1 $PACK2 $PACK3" "Slots=1:$PACK1,2:$PACK2,3:$PACK3"
+      for x in "1 .* pack $PACK1" "2 .* pack $PACK2" "3 .* pack $PACK3"; do
+        grep -qE "^# slot $x\$" "$OUT/B-record/factions/checksums.tsv" || die "B-record: a slot does not play its pack (wanted: slot $x; see the '# slot' lines)"
+      done
+      launch B-replay replay "$OUT/B-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=1:$PACK1,2:$PACK2,3:$PACK3"
+      compare B B-record B-replay ;;
+    C)
+      [ -s "$OUT/B-record/factions/mp_replay.json" ] || die "C needs the recording of step B in $OUT"
+      launch C-replay replay "$OUT/B-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3 $EXTRA" "Slots=1:$PACK1,2:$PACK2,3:$PACK3" "ChecksumPrepareFirst=$EXTRA,$PACK3,$PACK2,$PACK1"
+      compare C B-record C-replay ;;
+  esac
+done
+log "done: $OUT"
+grep -h '^VERDICT' "$OUT"/?.compare.txt
+exit $WORST
