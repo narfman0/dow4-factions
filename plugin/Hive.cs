@@ -392,7 +392,8 @@ namespace DoW4Factions
                     shared += Shared(src.UnitySystemData, u.UnitySystemData);
                     DropCampaign(pack, u);
                     var spec = pack.SpecForDonor(it.Donor);
-                    var card = spec?.Card ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
+                    // a commander's card is the one pack.json names (the lobby shows it too): by its donor's name alone Abaddon got the daemon prince's
+                    var card = spec?.Card ?? pack.Heroes.Find(h => h.Donor == it.Donor)?.Card ?? pack.Map.ModelForText(it.Donor.ToLowerInvariant());
                     if (!Cards.Has(pack, card)) card = null;
                     foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
                     {
