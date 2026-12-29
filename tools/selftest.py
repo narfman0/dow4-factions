@@ -838,6 +838,34 @@ def test_glb_black(tmp):
     return repo
 
 
+def test_blender_away(tmp):
+    """tools/blender_away.py where no other machine takes the job: it must be blender itself, whatever the reason."""
+    import blender_away
+    tool = os.path.join(HERE, "blender_away.py")
+    fake = os.path.join(tmp, "fake blender")
+    with open(fake, "w") as f:
+        f.write('#!/bin/bash\nprintf "<%s>" "$@"; exit 7\n')
+    os.chmod(fake, 0o755)
+    args = ["-b", "it's \"q\"", "$HOME", ""]
+    want = "".join(f"<{a}>" for a in args)
+    for what, env in (("no machine named", {"BLENDER_HOST": "local"}), ("the machine does not answer", {"BLENDER_HOST": "nosuchhost.invalid"})):
+        r = subprocess.run([tool] + args, env=dict(os.environ, BLENDER_LOCAL=fake, **env), capture_output=True, text=True)
+        check(f"blender_away, {what}: runs here with the same arguments and exit code", (r.stdout, r.returncode) == (want, 7), r.stdout + r.stderr)
+    old = dict(os.environ)
+    try:
+        os.environ.update(MY_TOKEN="x", AWS_SECRET_ACCESS_KEY="x", SSH_AUTH_SOCK="x", THREADS="5", PYTHONPATH="/x")
+        env = blender_away.clean_env()
+    finally:
+        os.environ.clear()
+        os.environ.update(old)
+    check("blender_away: settings go along, secrets and the session do not",
+          env.get("THREADS") == "5" and "PYTHONPATH" in env and not {"MY_TOKEN", "AWS_SECRET_ACCESS_KEY", "SSH_AUTH_SOCK", "HOME"} & set(env), sorted(env))
+    check("blender_away: a file the other machine would not see keeps the job here",
+          blender_away.not_visible(["-P", "/etc/hostname"]) == "/etc/hostname", "")
+    check("blender_away: so does a result to be written where it would be lost",
+          blender_away.not_visible(["--", "/var/not-there.png"]) == "/var/not-there.png", "")
+
+
 def blender_for_tests():
     for b in (os.environ.get("BLENDER_TEST"), "/usr/bin/blender"):
         if b and os.path.isfile(b) and os.access(b, os.X_OK):
@@ -1619,6 +1647,7 @@ def main():
         test_better_models(tmp)
         test_dow3()
         test_sm2()
+        test_blender_away(tmp)
         test_bake_blender(tmp)
         test_paint(tmp)
         test_surface(tmp)

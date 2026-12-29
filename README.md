@@ -475,6 +475,11 @@ picture's colour), A smoothness. The game's own units sit at a brightness of 55 
 Needs numpy, Pillow (11.2 or newer for the packed pictures, else they stay PNG) and Blender, no graphics card;
 a pack takes three to five minutes on 24 threads. Delete `out/surface/` and run `tools/pack_models.py` to go back.
 
+**Blender on a second machine.** The art tools start Blender through `tools/blender_away.py`. Put the ssh name of another
+Linux machine in `~/.config/dow4/blender-host` and jobs run there while no game runs on it, with the files staying on this
+one; a game started there sends its jobs back here. Without that file everything runs here, as before. What the other
+machine needs stands at the top of the script; `tools/blender_away.py --away-status` says where a job would go now.
+
 `UPSCALE=1 tools/pack_surface.py` first upscales the old pictures with Real-ESRGAN (`tools/upscale.py`; needs
 `upscale.py --setup` once and a graphics card with Vulkan). It is off because it made no visible difference in the game,
 at the game camera or close up, for about 60 % more texture data. `"upscale": true` in `"surface"` does it for one model.
