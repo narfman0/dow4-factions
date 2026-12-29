@@ -161,6 +161,12 @@ namespace DoW4Factions
                 if (PhotoMax < 120) PhotoMax = 120;
             }
 
+            Determinism.Configure(Config.Bind("Test", "Checksums", "", "Test: is the simulation the same twice? record = write the game's per-tick checksums (debug/checksums.tsv) and save the battle as a replay (debug/mp_replay.json); replay = play mp/replay.json from the menu and write its checksums; watch = checksums only, no game setting touched (docs/multiplayer.md). Empty = off.").Value);
+            Determinism.StopAt = Config.Bind("Test", "ChecksumTicks", 3840, "Test: Checksums=record saves the replay and closes the game at this tick (16 a second); 0 = play on.").Value;
+            Determinism.Seed = Config.Bind("Test", "ChecksumSeed", 0, "Test: Checksums=record: the battle's random seed; 0 = the game's own.").Value;
+            Determinism.Speed = Config.Bind("Test", "ReplaySpeed", 5f, "Test: Checksums=replay: game speed.").Value;
+            Determinism.PrepareFirst = Split(Config.Bind("Test", "ChecksumPrepareFirst", "", "Test: with Checksums: packs whose data is made before that of the battle's own packs, in this order (comma-separated ids).").Value);
+
             Note($"DoW4 Factions {Version}, enabled {enabled}");
             if (!enabled) return;
             Names.Init();
@@ -187,13 +193,15 @@ namespace DoW4Factions
             }
 
             foreach (var (slot, pack) in Pairs(lobbySlots)) Lobby.ForceInLobby[slot] = pack;
+            var h = new Harmony(Id);
+            // before the way out below: without a pack installed this records a battle the plugin does not touch at all
+            Determinism.Install(h);
             if (Packs.All.Count == 0 && string.IsNullOrEmpty(DataDump.Faction))
             {
                 Note("no packs: nothing hooked");
                 return;
             }
 
-            var h = new Harmony(Id);
             // Per-frame tick: the application update.
             var upd = Type.GetType("KingArt.GameCore.Internal.ApplicationUpdater.ApplicationUpdateBehaviour, KingArt.GameCore.Internal", false);
             if (upd != null) Hook(h, upd, "Update", typeof(Hooks), postfix: nameof(Hooks.Update));

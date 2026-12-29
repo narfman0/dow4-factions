@@ -100,6 +100,7 @@ namespace DoW4Factions
                 if (slots == null) return;
                 if (Arena.On)
                     foreach (var p in Packs.All) Hive.Prepare(p);
+                Determinism.Prepare();
                 foreach (var s in slots)
                 {
                     if (s == null) continue;
