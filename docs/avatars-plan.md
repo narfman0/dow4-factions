@@ -1,7 +1,8 @@
-# Commander, primarch, avatar: plan (not started)
+# Commander, primarch, avatar: plan (step 1 done, the rest not started)
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
-**Nothing here has run in the game yet.** Marks: **[code]** read in our plugin or its docs, **[data]** seen in the dump or a log,
+Step 1 has run in the game on the same day ([result](#result-of-step-1)); **nothing else here has.** Marks: **[game]** seen in a match
+of ours, **[code]** read in our plugin or its docs, **[data]** seen in the dump or a log,
 **[name]** only the class or field name was seen, **[inferred]** concluded from those, **[owner]** the owner's decision.
 
 ## The design
@@ -48,8 +49,8 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 
 | Need | Found | State |
 |---|---|---|
-| Buildable primarch | `Hive.OfferHeroes` copies another commander's build option for a hero no building makes [code] | works today |
-| One at a time | the option's `IsHeroUnspawned` condition, rewritten to the pack's own id [data] | works for commanders; avatar is no hero and needs its own limit |
+| Buildable primarch | `Hive.OfferHeroes` copies another commander's build option for a hero no building makes [code] | the option is there, but it can only be used for a hero on the slot's list of chosen heroes [game]; the lobby puts one there |
+| One at a time | the option's `IsHeroUnspawned` condition, rewritten to the pack's own id [data]; behind it `LimitedUnitSystem`, limit 1 per listed hero [game] | works for commander and primarch side by side; avatar is no hero and needs its own limit |
 | Limit for the avatar | `HasStructureCondition`, `UnitLimitConditionStates`, `GetUnitCountForBattleSlotWithIdentifier` [name] | to be read |
 | Population per unit | `OVERRIDE_KEY_PopulationCost` on a unit [data], `PopulationCostSimulationData` [name]; the plugin does not set it yet [code] | small addition to `units.json` |
 | Upkeep per unit | the plugin scales requisition upkeep with `cost` [code] | works; a key of its own would be better |
@@ -60,16 +61,16 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 
 ## Open questions, in the order they can stop the plan
 
-1. Can a slot field a second hero beside the commander chosen in the lobby?
+1. ~~Can a slot field a second hero beside the commander chosen in the lobby?~~ Yes, once he is on the slot's hero list too (step 1).
 2. Can a pack offer a building its donor does not have (build menu, plot, AI build spot)? Fallback: a seldom used donor building, or an
    upgrade of an existing one, takes the part.
-3. Does `IsHeroUnspawned` count a hero who is down but not revived as spawned?
+3. ~~Does `IsHeroUnspawned` count a hero who is down but not revived as spawned?~~ No. He can be bought again, and that revives him (step 1).
 4. Does the avatar as a non-hero unit get a card, voice and death clip as it should?
 5. How are the meter and the "send squads in" order shown? Fallback: a button on the building that takes the nearest squad.
 
 ## Steps (Death Guard first)
 
-1. **Two heroes.** Commander and primarch out together in one match. Answers 1 and 3. *Done when: both seen fighting in one picture, and in the log.*
+1. **Two heroes. Done 2026-12-29, [result](#result-of-step-1).** Commander and primarch out together in one match. Answers 1 and 3. *Done when: both seen fighting in one picture, and in the log.*
 2. **Avatar as a plain purchase.** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
 3. **Population and upkeep** as keys in `units.json`. *Done when: read back in the battle, not only in the stats line.*
 4. **The building**, placeholder look. Answers 2. Then sacrifice, meter, spawn, loss when destroyed. Answers 5.
@@ -77,6 +78,50 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units.
 7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack.
 8. The other four packs, one at a time.
+
+## Result of step 1
+
+Death Guard, 2026-12-29, sandbox on `ai`: the Lord of Contagion as the lobby's choice and Mortarion, both bought from the headquarters,
+fight Orks side by side.
+
+![Mortarion and the Lord of Contagion striking at Orks in one match](img/avatars-two-heroes.jpg)
+
+| Run | Build | What for |
+|---|---|---|
+| `av3-dgu` | commit `5596b2e` (DLL sha256 `d5dedf7e`) | the picture (`two_20.png`), the fight, the fall, the second purchase |
+| `av1-dgu-one` | an earlier build of the same test (DLL `779f405f`) | comparison: only the commander on the hero list |
+
+**Question 1: yes, with one change.** The game registers a slot's heroes from `BattleSetup.Slot.ChosenHeroIdentifiers`, a list, and allows
+one of each. The lobby writes one name into it. A hero who is not on it has a build option whose `IsHeroUnspawned` always fails, so today
+nobody can buy Mortarion after choosing another commander.
+
+| Hero list | Mortarion's option | Outcome |
+|---|---|---|
+| commander only (as today) | `not registered as a hero of the slot`, `IsHeroUnspawned` FAILS | cannot be bought |
+| commander and Mortarion | `limit 1`, condition ok | bought together with the commander, both on the field after 95 s |
+
+From `av3-dgu`, at the moment of the picture (shortened): `two_20.png ... BOTH FIGHTING: lord unit #1337 ... order AttackMelee ...
+SG_HI_HI STRIKE ... | mortarion unit #1368 ... order AttackMelee ... SE_1vs1_CS09_KDb_TOCS15_oppA_var03_B STRIKE ...`. 20 of the 24
+pictures have both in a strike of the game's Combat Director.
+
+**Question 3: a fallen hero counts as unspawned.** Down: `on the field 0, downed True`, condition ok again. Buying him while he lay there
+brought him back after the full 45 s of build time as the same unit (#1368) with full health, and the body was gone. So the
+primarch's price at the headquarters is also his price for coming back; a different one needs work.
+
+How it was done: `plugin/TwoHeroes.cs` (`[Test] TwoHeroes`, off by default), `tools/two_heroes.sh dgu lord mortarion <out dir>`. Staged in it:
+3,000 requisition and 500 power as a gift, the slot's computer player does not plan, the enemies are spawned, and Mortarion's health was
+pushed down and a kill order given to make him fall.
+
+Not proven, or open:
+
+- **Players cannot do it yet.** The second name on the list is put there by the test only. For a release the packs need a mark for the
+  primarch, and the plugin has to add him in `Lobby.SetupBattle`. If he stays selectable in the lobby as well, the case "primarch chosen
+  there" needs a rule.
+- The computer player: `HeroAgent` keeps one hero, and what it picks from a list of two was not tried (step 5).
+- The build menu, both cards in the unit bar and reviving on the field were not looked at: the pack was not on the player's own slot.
+- What the second purchase cost was not read back.
+- For step 6: Mortarion was hard to bring down. With his health set to 0.2 % every second he stood for 25 s, and for 10 s more under kill
+  orders. In an earlier run he was back at 10,595 of 17,500 forty seconds after one such push. The cause was not looked for.
 
 ## Art rules
 
