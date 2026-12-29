@@ -189,6 +189,10 @@ namespace DoW4Factions
 
             Online.On = Config.Bind("Multiplayer", "Packs", true, "EXPERIMENTAL, never tested in an online match: packs in private multiplayer lobbies. Every player needs this plugin and the same version of each pack played (compare the code behind the faction's name), and should restart the game first. Never in public lobbies, matchmaking, co-op or Last Stand. false = no packs online.").Value;
             Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
+            PlayerOrders.Human = Config.Bind("Test", "HumanPlayer", false, "Test: in a battle AutoPlay starts from the lobby, the local player's slot gets a human operator, as with the start button; without it a computer plays that slot too (docs/multiplayer.md).").Value;
+            PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list; see plugin/PlayerOrders.cs). Wants HumanPlayer.").Value.Trim();
+            OrderLog.On = Config.Bind("Test", "OrderLog", false, "Test: every command the battle executes and what became of it, in debug/orders.tsv.").Value;
+
             LobbyProbe.On = Config.Bind("Test", "LobbyProbe", false, "Test, ONLINE: opens one private lobby on the account Steam is logged in with, tries two user properties, leaves and closes the game (debug/lobby_probe.tsv, docs/multiplayer.md). Nothing else of the plugin runs. Only for tools/lobby_probe.sh.").Value;
             LobbyProbe.OwnRequest = Config.Bind("Test", "LobbyProbeOwnRequest", false, "Test: with LobbyProbe: the probe may make the lobby with a request of its own that is private from the start (the game's own request is public and cannot be hooked). false = it stops before it makes a lobby.").Value;
 
@@ -227,6 +231,8 @@ namespace DoW4Factions
             var h = new Harmony(Id);
             // before the way out below: without a pack installed this records a battle the plugin does not touch at all
             Determinism.Install(h);
+            PlayerOrders.Install(h);
+            OrderLog.Install(h);
             if (Packs.All.Count == 0 && string.IsNullOrEmpty(DataDump.Faction))
             {
                 Note("no packs: nothing hooked");
@@ -390,6 +396,7 @@ namespace DoW4Factions
             Preview.Tick(UnityEngine.Time.deltaTime);
             if (Lobby.CurrentGame == null) return;
             Arena.Tick();
+            PlayerOrders.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run

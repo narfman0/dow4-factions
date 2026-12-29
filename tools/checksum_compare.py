@@ -67,7 +67,7 @@ def values(heads, key):
 def start_state(a, b):
     """Lines about what the two processes started the battle with."""
     out = []
-    for key in ("plugin", "scenario", "multiplayer", "seed", "slot", "pack", "twins", "registry"):
+    for key in ("plugin", "scenario", "multiplayer", "seed", "operators", "slot", "pack", "twins", "registry"):
         x, y = values(a, key), values(b, key)
         if x == y:
             out.append(f"  {key}: same ({len(x)})" if len(x) != 1 else f"  {key}: same ({x[0]})")

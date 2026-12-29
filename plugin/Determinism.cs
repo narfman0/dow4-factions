@@ -166,6 +166,7 @@ namespace DoW4Factions
                 Head("scenario", __1?.Identifier);
                 Head("multiplayer", __5.ToString());
                 Head("setup-seed", __7.ToString(Inv));
+                Head("operators", PlayerOrders.Operators(__4));
                 var slots = __4?.Slots;
                 for (int i = 0; slots != null && i < slots.Count; i++)
                 {

@@ -14,6 +14,8 @@
 #                        replay only: the same means that those options are all that made C differ
 #   L  record twice      one seed, the packs picked in the lobby: once offline, once through the plugin's way for online battles
 #                        ([Test] PretendOnline=private; nothing goes online)
+#   H  record + replay   slot 1 has a human player whose orders the plugin gives (ORDERS); the replay has no such script,
+#                        the orders come from the recorded command stream only
 #
 #   tools/determinism.sh [out dir, absolute; default <repo>/out/runs/mp-<date>-<time>]
 #
@@ -23,6 +25,7 @@
 #      PACK1/2/3      pack ids for slots 1/2/3 (dke tau eld); the donors must be Ork, AdeptusMechanicus, SpaceMarine
 #      EXTRA=tyr      the extra pack of C              SEED=0   the battle's seed, 0 = the game picks one
 #      MAXREAL=900    real seconds a launch may take   MIN=1000 ticks needed for "same"
+#      ORDERS=...     H's orders, "tick verb arguments|..." (plugin/PlayerOrders.cs); the default is for PACK1=dke
 #      PACKS_FROM     folder with the pack repositories (default: the siblings of this checkout)
 #      DOW4_BOX, DOW4_MODS  as in boxmatch.sh          DRY=1    print the plan, run nothing
 #
@@ -42,7 +45,12 @@ B=$BOX/game/DawnOfWar4/BepInEx; P=$B/plugins/DoW4Factions; CFG=$B/config/narfman
 MODS=${DOW4_MODS:-$ROOT/../dow4-mods}
 MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
 CONTROL="slots 1-3 no pack"
-for s in $STEPS; do case "$s" in A|B|C|O|R|F|I|K|L) ;; *) echo "STEPS: A, B, C, O, R, F, I, K, L, not '$s'" >&2; exit 2 ;; esac; done
+# x y are map positions: the building place beside the headquarters, the requisition point in front of it, the middle
+ORDERS=${ORDERS:-"20 capture unit_dke_gretchin_blasta_default 96.1 -200.2|40 build con_dke_production1_s1 102.8 -354.7 180|80 produce unit_dke_choppaboy_choppa_default|360 research res_dke_choppa_toughness_1|380 move unit_dke_choppaboy_choppa_default 120 -250|900 produce unit_dke_stormboy_choppa_default|950 attackmove unit_dke_choppaboy_choppa_default -61 -320|1250 move unit_dke_stormboy_choppa_default 133 -321|1450 ability unit_dke_stormboy_choppa_default abi_dke_stormboy_rocketjump 128 -295|1600 attackmove unit_dke_stormboy_choppa_default 92 -100|1700 upgrade unit_dke_shootaboy_shoota_default upg_dke_boy_nob"}
+# what the recorded stream must hold and the order log must show as carried out
+NEED="StartConstruction StartProduction Move AttackMove CaptureConquerable StartResearch UseAbility"
+DONE="build produce move attack-move capture research ability"
+for s in $STEPS; do case "$s" in A|B|C|O|R|F|I|K|L|H) ;; *) echo "STEPS: A, B, C, O, R, F, I, K, L, H, not '$s'" >&2; exit 2 ;; esac; done
 
 log() { local l; l="$(date '+%F %T') $*"; echo "$l"; [ "${DRY:-0}" = 1 ] || echo "$l" >> "$OUT/determinism.log"; }
 die() { log "STOP: $*"; exit 3; }
@@ -86,6 +94,7 @@ if [ "${DRY:-0}" = 1 ]; then
     C) echo "C-replay: B's recording, data made first for $EXTRA,$PACK3,$PACK2,$PACK1" ;;
     I) echo "I-replay: B's recording with $EXTRA installed, not made" ;;
     L) echo "L1-record, L2-record: 1:$PACK1 2:$PACK2 3:$PACK3 from the lobby, one seed; L2 with PretendOnline=private" ;;
+    H) echo "H-record: as B with a human player on slot 1, orders: $ORDERS"; echo "H-replay: without the orders" ;;
     K) echo "K-record: as B without construction options of packs; K-replay: the same with $EXTRA made too" ;;
   esac; done
   echo "record request: $REC_REQ"; echo "replay request: $REP_REQ"
@@ -218,6 +227,19 @@ for s in $STEPS; do
       done; done
       grep -q "^[0-9:.]* online battle: " "$OUT/L2-record/factions/factions.log" || die "L2-record: the battle did not take the online way"
       compare L L1-record L2-record ;;
+    H)
+      record H "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "HumanPlayer=true" "OrderLog=true" "PlayerOrders=$ORDERS"
+      hr=$OUT/H-record/factions; hp=$OUT/H-replay/factions
+      grep -q '^# operators 1 human' "$hr/checksums.tsv" || die "H-record: no human player on slot 1 (see '# operators')"
+      for k in $DONE; do grep -qP "\tcarried out\t$k " "$hr/orders.tsv" || { WORST=2; log "H-record: NOT CARRIED OUT: $k (see factions/orders.tsv)"; }; done
+      "$PY" "$ROOT/tools/replay_commands.py" "$hr/mp_replay.json" --orders "$hr/orders.tsv" --need "${NEED// /,}" > "$OUT/H.commands.txt" || { WORST=2; log "H-record: the recorded stream lacks something, see H.commands.txt"; }
+      log "H-record: $(grep -v '^ ' "$OUT/H.commands.txt" | paste -sd';')"
+      launch H-replay replay "$hr/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "OrderLog=true" "ChecksumTicks=$TICKS"
+      ! grep -qi "player order" "$hp/factions.log" || die "H-replay: the script was on"
+      grep -q '^PlayerOrders\|^HumanPlayer' "$OUT/H-replay/config.cfg" && die "H-replay: the script was on"
+      "$PY" "$ROOT/tools/replay_commands.py" "$hr/mp_replay.json" --orders "$hr/orders.tsv" --replayed "$hp/orders.tsv" | grep -v '^ ' > "$OUT/H.orders.txt" || WORST=1
+      log "H: $(tail -1 "$OUT/H.orders.txt")"
+      compare H H-record H-replay ;;
   esac
 done
 log "done: $OUT"

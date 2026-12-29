@@ -1,0 +1,785 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using HarmonyLib;
+using KingArt.BattleLib;
+using KingArt.BattleLib.Config;
+using KingArt.BattleLib.Config.OperatorConfigs;
+using KingArt.BattleLib.Control.Commands;
+using KingArt.BattleLib.Factions;
+using Vectrics;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// Test only (all off by default): a human player's slot in an unattended battle, and orders for it.
+    ///
+    ///   [Test] HumanPlayer   the lobby's local player gets a human operator instead of a computer player
+    ///   [Test] PlayerOrders  "tick verb arguments|..." : orders given for slot 1 from that battle tick on, one after the other
+    ///   [Test] OrderLog      debug/orders.tsv: every command the battle executes and what became of it
+    ///
+    /// The orders go through the public methods of KingArt.GameLib.Game, the ones the game's own buttons and mouse modes
+    /// call: they become commands, wait in the command buffer for the next tick and land in the recorded command stream.
+    /// OrderLog hangs on the commands, not on the script, so a replay without the script writes the same file.
+    ///
+    /// Verbs (x y = map position; units by id, "id#2" the second one by entity number, "id*" all of them):
+    ///   build construction-id x y degrees    produce unit-id          research research-id
+    ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
+    ///   ability units ability-id x y | self  upgrade unit-id upgrade-id
+    ///   list                                 (log only: what the slot has and may buy)
+    /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks.
+    /// </summary>
+    internal static class PlayerOrders
+    {
+        internal static bool Human;
+        internal static string Script = "";
+
+        internal static bool On => Script.Length > 0;
+        const BattleSlotId Me = (BattleSlotId)1;
+        const int PatienceTicks = 800;
+
+        class Order
+        {
+            public int At;
+            public string Text;
+            public string[] Words;
+        }
+
+        static readonly List<Order> Orders = new List<Order>();
+        static readonly ConcurrentQueue<(string text, Action act)> Main = new ConcurrentQueue<(string, Action)>();
+        static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
+        static int _next, _errors;
+        static string _waits;
+
+        // ------------------------------------------------------------------------------------------ install
+
+        internal static void Install(Harmony h)
+        {
+            if (Human)
+            {
+                h.Patch(AccessTools.Method(typeof(Assets.Code.GameSetup.GameSetupConfig), "GetBattleSetup"), postfix: new HarmonyMethod(typeof(PlayerOrders), nameof(BattleSetupMade)));
+                Plugin.Note("hooked GameSetupConfig.GetBattleSetup (human player)");
+            }
+
+            if (On)
+            {
+                foreach (var part in Script.Split('|', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var w = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (w.Length < 2 || !int.TryParse(w[0], out int at)) Plugin.Note($"player orders: not an order: '{part}'");
+                    else Orders.Add(new Order { At = at, Text = string.Join(" ", w, 1, w.Length - 1), Words = w });
+                }
+
+                h.Patch(AccessTools.Method(typeof(Battle), "ComputeTick"), prefix: new HarmonyMethod(typeof(PlayerOrders), nameof(BeforeTick)));
+                Plugin.Note($"hooked Battle.ComputeTick (player orders): {Orders.Count} orders");
+            }
+        }
+
+        /// <summary>
+        /// The start button of the skirmish screen (ScenarioSetupViewModel) puts CreateOperatorsConfig's list into the battle
+        /// setup: a human operator for the local player, computer players for the others. AutoPlay starts through
+        /// GameSetupService.RequestGameStart, which leaves the list out; the game then makes one from the slots' AI types and
+        /// a computer plays slot 1 too. This does what the button does.
+        /// </summary>
+        public static void BattleSetupMade(Assets.Code.GameSetup.GameSetupConfig __instance, BattleSetup __result)
+        {
+            try
+            {
+                if (__result == null || __result.OperatorsConfig != null) return;
+                __result.OperatorsConfig = __instance.CreateOperatorsConfig();
+                Plugin.Note("human player: operators [" + Operators(__result) + "]");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("human player: " + e);
+            }
+        }
+
+        /// <summary>Who plays each slot: "1 human, 2 Skirmish VeryHard, ...".</summary>
+        internal static string Operators(BattleSetup setup)
+        {
+            var ops = setup?.OperatorsConfig?.Operators;
+            if (ops == null) return "none";
+            var r = new List<string>();
+            for (int i = 0; i < ops.Count; i++)
+            {
+                var ai = ops[i].TryCast<AIOperatorConfig>();
+                r.Add((int)ops[i].BattleSlotId + " " + (ai != null ? ai.AIType + " " + ai.AIDifficulty : ops[i].TryCast<HumanOperatorConfig>() != null ? "human" : "?"));
+            }
+
+            return string.Join(", ", r);
+        }
+
+        /// <summary>Main thread, every frame of a battle.</summary>
+        internal static void Tick()
+        {
+            while (Notes.TryDequeue(out var n)) Plugin.Note(n);
+            while (Main.TryDequeue(out var o))
+            {
+                try
+                {
+                    o.act();
+                    Plugin.Note("player order sent: " + o.text);
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"player order FAILED: {o.text}: {e}");
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------ simulation thread
+
+        public static void BeforeTick(int __0)
+        {
+            if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
+            var o = Orders[_next];
+            if (__0 < o.At) return;
+            try
+            {
+                var act = Prepare(o, out var why);
+                if (act == null)
+                {
+                    if (why != _waits) Notes.Enqueue($"player order at tick {__0} waits: {o.Text}: {why}");
+                    _waits = why;
+                    if (__0 < o.At + PatienceTicks) return;
+                    Notes.Enqueue($"player order GIVEN UP at tick {__0}: {o.Text}: {why}");
+                }
+                else Main.Enqueue(($"tick {__0} (planned {o.At}): {o.Text}{(why == null ? "" : " [" + why + "]")}", act));
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 20) Notes.Enqueue($"player order FAILED at tick {__0}: {o.Text}: {e}");
+            }
+
+            _waits = null;
+            _next++;
+        }
+
+        static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+        /// <summary>What the main thread has to call, or null and the reason why not yet.</summary>
+        static Action Prepare(Order o, out string why)
+        {
+            var w = o.Words;
+            why = null;
+            var game = Lobby.CurrentGame;
+            switch (w[1])
+            {
+                case "list":
+                    List();
+                    return () => { };
+
+                case "build":
+                {
+                    var cs = Battle.ConstructionSystem;
+                    if (!cs.TryGetConstructionOptionByIdentifier(Me, w[2], out var opt) || opt == null) { why = "no such construction option"; return null; }
+                    if (Short(opt.BuildCost, out why)) return null;
+                    var id = opt.ModelId;
+                    int builder = -1;
+                    foreach (int e in SimRead.Units(1))
+                        if (CanBuild(e, id)) { builder = e; break; }
+                    if (builder < 0) { why = "nobody can build it"; return null; }
+                    var at = new Vector2D(Num(w[3]), Num(w[4]));
+                    float dir = Num(w[5]) * (float)Math.PI / 180f;
+                    why = $"{SimRead.Name(builder)}, status {opt.Status}, cost {Price(opt.BuildCost)}";
+                    return () =>
+                    {
+                        Select(game, builder);
+                        game.StartConstruction(Me, id, at, dir, false);
+                    };
+                }
+
+                case "produce":
+                {
+                    var ps = Battle.ProductionSystem;
+                    var opts = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Production.ProductionOptionId>();
+                    foreach (int s in SimRead.Structures(1))
+                    {
+                        if (!ps.IsProductionProvider(s, out var provider)) continue;
+                        opts.Clear();
+                        ps.GetAvailableProductionOptionsFill(provider, opts);
+                        for (int i = 0; i < opts.Count; i++)
+                        {
+                            var id = opts[i];
+                            var m = ps.GetProductionOption(id);
+                            if (m == null || m.Identifier != w[2]) continue;
+                            if (Short(m.BuildCosts, out why)) return null;
+                            why = $"{SimRead.Name(s)}, status {m.Status}, cost {Price(m.BuildCosts)}";
+                            return () => game.StartProduction(s, Me, id);
+                        }
+                    }
+
+                    why = "no structure offers it";
+                    return null;
+                }
+
+                case "research":
+                {
+                    var rs = Battle.ResearchSystem;
+                    var opts = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Research.ResearchOptionModel>();
+                    foreach (int s in SimRead.Structures(1))
+                    {
+                        if (!rs._entityIdToResearchId.ContainsKey(s)) continue;
+                        opts.Clear();
+                        rs.GetAvailableResearchOptions(s, opts);
+                        for (int i = 0; i < opts.Count; i++)
+                        {
+                            var m = opts[i];
+                            if (m == null || m.Identifier != w[2]) continue;
+                            if (Short(m.BuildCost, out why)) return null;
+                            var id = m.ModelId;
+                            if (!rs.CanBeResearched(s, Me, id)) { why = $"not allowed yet ({m.Status}, {m.LockedReason})"; return null; }
+                            why = $"{SimRead.Name(s)}, status {m.Status}, cost {Price(m.BuildCost)}";
+                            return () => game.StartResearch(s, Me, id);
+                        }
+                    }
+
+                    why = "no structure offers it";
+                    return null;
+                }
+
+                case "upgrade":
+                {
+                    var us = Battle.UpgradeSystem;
+                    if (!us.TryGetUpgradeOption(Me, w[3], out var opt) || opt == null) { why = "no such upgrade option"; return null; }
+                    var id = opt.ModelId;
+                    foreach (int e in Owned(w[2]))
+                    {
+                        var slots = us.GetUpgradeSlots(e);
+                        for (int i = 0; slots != null && i < slots.Length; i++)
+                            for (int k = 0; k < slots[i].UpgradeOptions.Count; k++)
+                            {
+                                if (!slots[i].UpgradeOptions[k].Equals(id)) continue;
+                                if (Short(opt.UpgradeCost, out why)) return null;
+                                if (us.TryGetEntityUpgrades(e, out var all) && !all.IsAvailableUpgradeOption(slots[i], opt, out var no)) { why = $"{SimRead.Name(e)} may not have it: {no}"; return null; }
+                                int sid = slots[i].Id;
+                                why = $"{SimRead.Name(e)}, status {opt.Status}, cost {Price(opt.UpgradeCost)}";
+                                return () => game.StartUpgrade(e, Me, id, sid);
+                            }
+                    }
+
+                    why = "nobody has a place for it";
+                    return null;
+                }
+
+                case "move":
+                case "attackmove":
+                case "capture":
+                case "ability":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    var names = who.ConvertAll(SimRead.Name);
+                    why = string.Join(", ", names);
+                    if (w[1] == "ability")
+                    {
+                        if (!SimRead.Ability(who[0], w[3], out var type, out var aid, out var state)) { why = SimRead.Name(who[0]) + " does not have it"; return null; }
+                        if (state.State != KingArt.BattleLib.Abilities.AbilityState.ReadyToExecute || !state.Enabled) { why = $"not ready: {state.State}, enabled {state.Enabled}"; return null; }
+                        SimRead.At(who[0], out float ux, out float uy);
+                        bool self = w[4] == "self";
+                        var to = self ? new Vector2D(ux, uy) : new Vector2D(Num(w[4]), Num(w[5]));
+                        float dx = to.X - ux, dy = to.Y - uy, len = (float)Math.Sqrt(dx * dx + dy * dy);
+                        var face = len < 0.1f ? new Vector2D(1f, 0f) : new Vector2D(dx / len, dy / len);
+                        int target = self ? who[0] : -1;
+                        why += $"; {type}, target type {state.TargetType}";
+                        return () =>
+                        {
+                            Select(game, who.ToArray());
+                            game.UseAbility(type, w[3], target, to, face, false, false);
+                        };
+                    }
+
+                    var goal = new Vector2D(Num(w[3]), Num(w[4]));
+                    if (w[1] == "capture")
+                    {
+                        int point = SimRead.Conquerable(goal.X, goal.Y);
+                        if (point < 0) { why = "no point there"; return null; }
+                        why += " -> " + SimRead.Name(point);
+                        return () =>
+                        {
+                            Select(game, who.ToArray());
+                            game.CaptureConquerable(point, false);
+                        };
+                    }
+
+                    if (w[1] == "attackmove")
+                        return () =>
+                        {
+                            Select(game, who.ToArray());
+                            game.AttackMove(goal, false);
+                        };
+                    return () =>
+                    {
+                        Select(game, who.ToArray());
+                        game.Move(goal, new Vector2D(0f, 1f), -1, false);
+                    };
+                }
+            }
+
+            why = "unknown verb";
+            return null;
+        }
+
+        static void Select(KingArt.GameLib.Game game, params int[] ids)
+        {
+            var l = new Il2CppSystem.Collections.Generic.List<int>();
+            foreach (int i in ids) l.Add(i);
+            game.Select(SelectMode.Replace, l, Me);
+        }
+
+        static List<int> Owned(string spec)
+        {
+            bool all = spec.EndsWith("*", StringComparison.Ordinal);
+            int hash = spec.IndexOf('#');
+            int nth = hash < 0 ? 1 : int.Parse(spec.Substring(hash + 1), CultureInfo.InvariantCulture);
+            var id = all ? spec.Substring(0, spec.Length - 1) : hash < 0 ? spec : spec.Substring(0, hash);
+            var r = new List<int>();
+            foreach (int e in SimRead.Units(1))
+                if (SimRead.Id(e) == id) r.Add(e);
+            foreach (int e in SimRead.Structures(1))
+                if (SimRead.Id(e) == id) r.Add(e);
+            if (all) return r;
+            return r.Count < nth ? new List<int>() : new List<int> { r[nth - 1] };
+        }
+
+        static bool CanBuild(int unit, KingArt.BattleLib.Construction.ConstructionOptionId id)
+        {
+            if (!Battle.ConstructionSystem._entityIdToConstructionOptions.TryGetValue(unit, out var l) || l == null) return false;
+            for (int i = 0; i < l.Count; i++)
+                if (l[i].Equals(id)) return true;
+            return false;
+        }
+
+        // the three kinds of price lists the game has
+        static List<(string type, float amount, float have)> Costs(object prices)
+        {
+            var r = new List<(string, float, float)>();
+            void Add(KingArt.BattleLib.Resources.ResourceCost c) => r.Add((c.TypeOfResource.ToString(), c.Amount, Battle.ResourceSystem.GetResource(Me, c.TypeOfResource)));
+            if (prices is Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Resources.ResourceCost> l)
+                for (int i = 0; i < l.Count; i++) Add(l[i]);
+            else if (prices is IEnumerable<KingArt.BattleLib.Resources.ResourceCost> a)
+                foreach (var c in a) Add(c);
+            return r;
+        }
+
+        static bool Short(object prices, out string why)
+        {
+            why = null;
+            foreach (var (type, amount, have) in Costs(prices))
+                if (have < amount) why = $"not enough {type} ({amount:0} wanted)";
+            return why != null;
+        }
+
+        static string Price(object prices)
+        {
+            var r = new List<string>();
+            foreach (var (type, amount, have) in Costs(prices)) r.Add($"{amount:0} {type} of {have:0}");
+            return r.Count == 0 ? "nothing" : string.Join(" + ", r);
+        }
+
+        /// <summary>For writing a script: what the slot has and what it may order.</summary>
+        static void List()
+        {
+            void Safe(string what, Action a)
+            {
+                try
+                {
+                    a();
+                }
+                catch (Exception e)
+                {
+                    Notes.Enqueue($"have: {what} not readable: {e.Message}");
+                }
+            }
+
+            foreach (int e in SimRead.Units(1))
+                Safe("unit", () =>
+                {
+                    SimRead.At(e, out float x, out float y);
+                    var abilities = new List<string>();
+                    foreach (var a in SimRead.AbilityIds())
+                        if (SimRead.Ability(e, a, out var t, out _, out var st)) abilities.Add($"{a} ({t}, {st.TargetType}, {st.State}{(st.Enabled ? "" : ", off")})");
+                    Notes.Enqueue($"have: unit {SimRead.Name(e)} at {x:0.0},{y:0.0}; abilities: {string.Join("; ", abilities)}");
+                });
+            var ps = Battle.ProductionSystem;
+            foreach (int s in SimRead.Structures(1))
+            {
+                Notes.Enqueue("have: structure " + SimRead.Name(s));
+                Safe("production", () =>
+                {
+                    if (!ps.IsProductionProvider(s, out var provider)) return;
+                    var opts = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Production.ProductionOptionId>();
+                    ps.GetAvailableProductionOptionsFill(provider, opts);
+                    for (int i = 0; i < opts.Count; i++)
+                    {
+                        var m = ps.GetProductionOption(opts[i]);
+                        Notes.Enqueue($"have:   produce {m.Identifier} {m.Status}, {Price(m.BuildCosts)}, {m.BuildTime:0} s");
+                    }
+                });
+                Safe("research", () =>
+                {
+                    if (!Battle.ResearchSystem._entityIdToResearchId.ContainsKey(s)) return;
+                    var opts = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Research.ResearchOptionModel>();
+                    Battle.ResearchSystem.GetAvailableResearchOptions(s, opts);
+                    for (int i = 0; i < opts.Count; i++) Notes.Enqueue($"have:   research {opts[i].Identifier} {opts[i].Status}, {Price(opts[i].BuildCost)}, {opts[i].Duration} s");
+                });
+            }
+
+            foreach (int p in SimRead.Conquerables())
+                Safe("point", () =>
+                {
+                    SimRead.At(p, out float x, out float y);
+                    Notes.Enqueue($"have: point {SimRead.Name(p)} of slot {SimRead.Slot(p)} at {x:0.0},{y:0.0}");
+                });
+            foreach (var kv in Packs.ForSlot(1)?.ToTwin ?? new Dictionary<string, string>())
+                if (kv.Value.StartsWith("con_", StringComparison.Ordinal))
+                    Safe("construction", () =>
+                    {
+                        if (!Battle.ConstructionSystem.TryGetConstructionOptionByIdentifier(Me, kv.Value, out var m) || m == null) return;
+                        var by = new List<string>();
+                        foreach (int e in SimRead.Units(1))
+                            if (CanBuild(e, m.ModelId)) by.Add(SimRead.Name(e));
+                        Notes.Enqueue($"have: build {kv.Value} {m.Status}, {Price(m.BuildCost)}, by [{string.Join(", ", by)}]");
+                    });
+        }
+    }
+
+    /// <summary>Questions to the simulation, for its own thread only. Nothing here changes it.</summary>
+    internal static class SimRead
+    {
+        static readonly Il2CppSystem.Collections.Generic.List<int> Ids = new Il2CppSystem.Collections.Generic.List<int>();
+
+        static List<int> Taken()
+        {
+            var r = new List<int>(Ids.Count);
+            for (int i = 0; i < Ids.Count; i++) r.Add(Ids[i]);
+            r.Sort();
+            return r;
+        }
+
+        internal static List<int> Units(int slot)
+        {
+            Ids.Clear();
+            Battle.UnitSystem.GetBattleSlotUnitsEntityIds((BattleSlotId)slot, Ids);
+            return Taken();
+        }
+
+        internal static List<int> Structures(int slot)
+        {
+            Ids.Clear();
+            Battle.StructureSystem.GetBattleSlotStructuresEntityIds((BattleSlotId)slot, Ids);
+            return Taken();
+        }
+
+        internal static bool Alive(int e) => Battle.EntitySystem.ContainsEntity(e);
+
+        internal static string Id(int e)
+        {
+            if (!Alive(e)) return "gone";
+            if (Battle.UnitSystem.TryGetUnitInfo(e, out _, out string name)) return name;
+            return Battle.StructureSystem.IsStructure(e, out var s) ? Battle.StructureSystem.GetIdentifier(s) : "?";
+        }
+
+        internal static string Name(int e) => Id(e) + " #" + e.ToString(CultureInfo.InvariantCulture);
+
+        internal static int Slot(int e) => Battle.BattleParticipantSystem.TryGetBattleSlotId(e, out var s) ? (int)s : -100;
+
+        internal static bool At(int e, out float x, out float y)
+        {
+            x = y = 0f;
+            if (!Alive(e) || !Battle.SpatialSystem.TryGetPosition(e, out var p)) return false;
+            x = p.X;
+            y = p.Y;
+            return true;
+        }
+
+        internal static float Far(int e, float x, float y) => At(e, out float ex, out float ey) ? (float)Math.Sqrt((ex - x) * (ex - x) + (ey - y) * (ey - y)) : 1e9f;
+
+        internal static List<int> Conquerables()
+        {
+            Ids.Clear();
+            Battle.ConquerSystem.FillAllConquerableEntityIds(Ids);
+            return Taken();
+        }
+
+        internal static int Conquerable(float x, float y)
+        {
+            int best = -1;
+            float bd = 15f;
+            foreach (int e in Conquerables())
+            {
+                float d = Far(e, x, y);
+                if (d < bd) { bd = d; best = e; }
+            }
+
+            return best;
+        }
+
+        static readonly KingArt.BattleLib.Abilities.AbilityType[] Types = (KingArt.BattleLib.Abilities.AbilityType[])Enum.GetValues(typeof(KingArt.BattleLib.Abilities.AbilityType));
+
+        internal static bool Ability(int unit, string id, out KingArt.BattleLib.Abilities.AbilityType type, out KingArt.BattleLib.Systems.AbilityId aid, out KingArt.BattleLib.Abilities.AbstractAbilityState state)
+        {
+            var s = Battle.AbilitySystem;
+            foreach (var t in Types)
+            {
+                type = t;
+                if (t == KingArt.BattleLib.Abilities.AbilityType.None || !s.HasAbility(t, unit, id, out aid, false)) continue;
+                if (s.TryGetAbility(t, aid, out state) && state != null) return true;
+            }
+
+            type = default;
+            aid = default;
+            state = null;
+            return false;
+        }
+
+        /// <summary>The ability ids of slot 1's pack, and the donor's without a twin.</summary>
+        internal static List<string> AbilityIds()
+        {
+            var r = new List<string>();
+            var p = Packs.ForSlot(1);
+            if (p != null)
+                foreach (var v in p.ToTwin.Values)
+                    if (v.StartsWith("abi_", StringComparison.Ordinal)) r.Add(v);
+            return r;
+        }
+    }
+
+    /// <summary>
+    /// [Test] OrderLog: debug/orders.tsv, "tick, kind, text". Kind "command": Battle.ProcessCommand got it (ticks and camera
+    /// positions left out). Kind "carried out", "seen", "not carried out": what the simulation shows afterwards. Everything
+    /// hangs on the command itself, so a recording and its replay can be compared line by line.
+    /// </summary>
+    internal static class OrderLog
+    {
+        internal static bool On;
+        const int Look = 4;              // ticks between two looks at the simulation
+        const int GiveUp = 1600;         // ticks an order may take
+
+        class Watch
+        {
+            public string What;
+            public int Since;
+            /// <summary>null = not yet; "+text" = carried out, the end; anything else = seen on the way (each text once).</summary>
+            public Func<string> See;
+            public readonly HashSet<string> Seen = new HashSet<string>();
+        }
+
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        static readonly List<Watch> Watches = new List<Watch>();
+        static StreamWriter _out;
+        static int _tick = -1, _errors, _battles;
+        static readonly List<int> Selected = new List<int>();
+
+        internal static void Install(Harmony h)
+        {
+            if (!On) return;
+            h.Patch(AccessTools.Method(typeof(Battle), "ProcessCommand"), prefix: new HarmonyMethod(typeof(OrderLog), nameof(Command)));
+            Plugin.Note("hooked Battle.ProcessCommand (order log)");
+            h.Patch(AccessTools.Method(typeof(Battle), "ComputeTick"), postfix: new HarmonyMethod(typeof(OrderLog), nameof(AfterTick)));
+            Plugin.Note("hooked Battle.ComputeTick (order log)");
+        }
+
+        /// <summary>A new battle (Game.SetupBattle).</summary>
+        internal static void Reset()
+        {
+            if (!On) return;
+            _out?.Dispose();
+            _out = new StreamWriter(Path.Combine(Plugin.DebugDir, _battles++ == 0 ? "orders.tsv" : $"orders_{_battles}.tsv"), false, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
+            _tick = -1;
+            Watches.Clear();
+            Selected.Clear();
+        }
+
+        static void Write(string kind, string text) => _out?.WriteLine(_tick.ToString(Inv) + "\t" + kind + "\t" + text);
+
+        static string F(float v) => v.ToString("0.0", Inv);
+
+        static string Names(IEnumerable<int> ids)
+        {
+            var r = new List<string>();
+            foreach (int i in ids) r.Add(SimRead.Name(i));
+            return string.Join(", ", r);
+        }
+
+        public static void AfterTick(int __0)
+        {
+            _tick = __0;
+            if (__0 % Look != 0) return;
+            for (int i = Watches.Count - 1; i >= 0; i--)
+            {
+                var w = Watches[i];
+                try
+                {
+                    var s = w.See();
+                    if (s != null && s.StartsWith("+", StringComparison.Ordinal))
+                    {
+                        Write("carried out", $"{w.What}: {s.Substring(1)} ({__0 - w.Since} ticks after the command)");
+                        Watches.RemoveAt(i);
+                        continue;
+                    }
+
+                    if (s != null && w.Seen.Add(s)) Write("seen", w.What + ": " + s);
+                    if (__0 - w.Since <= GiveUp) continue;
+                    Write("not carried out", $"{w.What}: nothing after {__0 - w.Since} ticks");
+                    Watches.RemoveAt(i);
+                }
+                catch (Exception e)
+                {
+                    Watches.RemoveAt(i);
+                    if (_errors++ < 20) Write("not carried out", w.What + ": " + e.Message);
+                }
+            }
+        }
+
+        static void Expect(string what, Func<string> see) => Watches.Add(new Watch { What = what, Since = _tick, See = see });
+
+        public static void Command(KingArt.CommandStream.Control.ICommand __0)
+        {
+            try
+            {
+                var c = __0?.TryCast<KingArt.CommandStream.Control.AbstractCommand>();
+                if (c == null) return;
+                var type = c.CommandId;
+                if (type == KingArt.CommandStream.Control.CommandType.TickCommand || type == KingArt.CommandStream.Control.CommandType.CameraStateBroadcastCommand) return;
+                Write("command", $"operator {c.OperatorId} request {c.RequestId} {type} {Describe(c)}");
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 20) Write("command", "not readable: " + e.Message);
+            }
+        }
+
+        static string Describe(KingArt.CommandStream.Control.AbstractCommand c)
+        {
+            if (c.TryCast<SelectCommand>() is { } sel)
+            {
+                Selected.Clear();
+                for (int i = 0; sel.EntityIds != null && i < sel.EntityIds.Count; i++) Selected.Add(sel.EntityIds[i]);
+                return $"{sel.Mode} [{Names(Selected)}]";
+            }
+
+            if (c.TryCast<StartProductionCommand>() is { } prod)
+            {
+                var id = Battle.ProductionSystem.GetProductionOption(prod.ProductionOptionId)?.Identifier ?? "?";
+                int slot = (int)prod.BattleSlotId, by = prod.EntityId;
+                var had = new HashSet<int>(SimRead.Units(slot));
+                Expect("produce " + id, () =>
+                {
+                    foreach (int e in SimRead.Units(slot))
+                        if (!had.Contains(e) && SimRead.Id(e) == id && SimRead.At(e, out float x, out float y)) return $"+{SimRead.Name(e)} stands at {F(x)},{F(y)}";
+                    return null;
+                });
+                return $"{id} in {SimRead.Name(by)}";
+            }
+
+            if (c.TryCast<KingArt.BattleLib.Construction.Commands.StartConstructionCommand>() is { } con)
+            {
+                var opt = Battle.ConstructionSystem.GetConstructionOption(con.BattleSlotId, con.ConstructionOptionId);
+                var id = opt?.StructureIdentifier ?? "?";
+                int slot = (int)con.BattleSlotId;
+                float px = con._positionX, py = con._positionY;
+                var had = new HashSet<int>(SimRead.Structures(slot));
+                Expect("build " + id, () =>
+                {
+                    foreach (int e in SimRead.Structures(slot))
+                    {
+                        if (had.Contains(e) || SimRead.Id(e) != id || !Battle.StructureSystem.IsStructure(e, out var s)) continue;
+                        SimRead.At(e, out float x, out float y);
+                        if (Battle.StructureSystem.IsConstructionFinished(s)) return $"+{SimRead.Name(e)} stands finished at {F(x)},{F(y)}, phase {Battle.StructureSystem.GetCurrentPhase(s)}";
+                        return $"{SimRead.Name(e)} at {F(x)},{F(y)}, phase {Battle.StructureSystem.GetCurrentPhase(s)}";
+                    }
+
+                    return null;
+                });
+                return $"{opt?.Identifier} ({id}) at {F(px)},{F(py)} direction {F(con.Direction)} by [{Names(Selected)}]";
+            }
+
+            if (c.TryCast<KingArt.BattleLib.Research.Commands.StartResearchCommand>() is { } res)
+            {
+                var slot = res.BattleSlotId;
+                var id = Battle.ResearchSystem.GetResearchOption(slot, res.ResearchOptionId)?.Identifier ?? "?";
+                Expect("research " + id, () => Battle.ResearchSystem.IsResearched(slot, id) ? "+researched" : Battle.ResearchSystem.IsResearching(slot, id) ? "in progress" : null);
+                return $"{id} in {SimRead.Name(res.ResearcherEntityId)}";
+            }
+
+            if (c.TryCast<KingArt.BattleLib.Upgrades.Commands.StartUpgradeCommand>() is { } upg)
+            {
+                int e = upg.EntityId, place = upg.UpgradeSlotId;
+                var want = upg.UpgradeOptionId;
+                var id = Battle.UpgradeSystem.GetUpgradeOption(upg.BattleSlotId, want)?.Identifier ?? "?";
+                Expect("upgrade " + id, () => Battle.UpgradeSystem.HasUpgradeSlotted(e, place, out var got) && got.Equals(want) ? "+installed in " + SimRead.Name(e) : Battle.UpgradeSystem.HasUpgradeInProgress(e) ? "in progress" : null);
+                return $"{id} in {SimRead.Name(e)}, place {place}";
+            }
+
+            if (c.TryCast<MoveCommand>() is { } mv)
+            {
+                Go("move", mv._positionX, mv._positionY, false);
+                return $"to {F(mv._positionX)},{F(mv._positionY)} by [{Names(Selected)}]";
+            }
+
+            if (c.TryCast<AttackMoveCommand>() is { } am)
+            {
+                Go("attack-move", am._positionX, am._positionY, true);
+                return $"to {F(am._positionX)},{F(am._positionY)} by [{Names(Selected)}]";
+            }
+
+            if (c.TryCast<CaptureConquerableCommand>() is { } cap)
+            {
+                int point = cap.ConquerableEntityId, slot = Selected.Count > 0 ? SimRead.Slot(Selected[0]) : 1;
+                SimRead.At(point, out float x, out float y);
+                var name = SimRead.Name(point);
+                Expect("capture " + name, () =>
+                {
+                    if (SimRead.Alive(point) && SimRead.Slot(point) == slot) return $"+{SimRead.Name(point)} belongs to slot {slot}";
+                    // a captured point can become another structure on the same place
+                    foreach (int e in SimRead.Structures(slot))
+                        if (SimRead.Far(e, x, y) < 3f) return $"+{SimRead.Name(e)} of slot {slot} stands there";
+                    return SimRead.Alive(point) && Battle.ConquerSystem.IsBeingConquered(point) ? "being captured" : null;
+                });
+                return $"{name} of slot {SimRead.Slot(point)} at {F(x)},{F(y)} by [{Names(Selected)}]";
+            }
+
+            if (c.TryCast<UseAbilityCommand>() is { } ab)
+            {
+                var id = ab._identifier;
+                foreach (int u in new List<int>(Selected))
+                {
+                    if (!SimRead.Ability(u, id, out _, out _, out _)) continue;
+                    SimRead.At(u, out float x0, out float y0);
+                    Expect($"ability {id} of {SimRead.Name(u)}", () =>
+                    {
+                        if (!SimRead.Ability(u, id, out _, out _, out var st)) return null;
+                        SimRead.At(u, out float x, out float y);
+                        if (st.State == KingArt.BattleLib.Abilities.AbilityState.Cooldown) return $"+done, in cooldown for {F(st.CurrentCooldown)} s; the unit was at {F(x0)},{F(y0)}, is at {F(x)},{F(y)}";
+                        return st.State == KingArt.BattleLib.Abilities.AbilityState.ReadyToExecute ? null : "state " + st.State;
+                    });
+                }
+
+                return $"{id} at {F(ab._targetPositionX)},{F(ab._targetPositionY)} target {ab.TargetEntityId} by [{Names(Selected)}]";
+            }
+
+            return "";
+        }
+
+        /// <summary>Both kinds of marching: where each selected unit was, whether it fought, when it got there.</summary>
+        static void Go(string what, float tx, float ty, bool fights)
+        {
+            foreach (int u in new List<int>(Selected))
+            {
+                if (!SimRead.At(u, out float x0, out float y0)) continue;
+                var name = SimRead.Name(u);
+                Expect($"{what} of {name}", () =>
+                {
+                    if (!SimRead.At(u, out float x, out float y)) return "the unit is gone";
+                    if (SimRead.Far(u, tx, ty) < 6f) return $"+from {F(x0)},{F(y0)} to {F(x)},{F(y)}";
+                    return fights && Battle.CombatSystem.IsInCombat(u, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers) ? "fights on the way" : null;
+                });
+            }
+        }
+    }
+}

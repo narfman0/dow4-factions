@@ -90,6 +90,7 @@ namespace DoW4Factions
             Resource.Reset();
             Whitelists.Restore();
             Overlay.ReleaseAll();
+            OrderLog.Reset();
             // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
             bool online = __5 || Online.Pretending;
             if (online && !Online.Begin(__4))
