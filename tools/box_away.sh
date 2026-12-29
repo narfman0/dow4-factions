@@ -49,6 +49,7 @@ away() {
   local v=() k; for k in SPEED SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
   $SSH "env ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $(printf '%q ' "$@")"; rc=$?
   [ $rc = 91 ] && return 91
+  flock -u 8                                   # the next run may start while the results (films: gigabytes) come back
   mkdir -p "$OUT"; rsync -a --delete "$HOST:$W/out/$NAME/" "$OUT/" && rsync -a "$HOST:$W/out/$NAME.boxmatch.log" "${OUT%/}.boxmatch.log" && $SSH "rm -rf ~/$W/out/$NAME ~/$W/out/$NAME.boxmatch.log ~/dow4-test/runs/fx-$NAME"
   return $rc
 }
