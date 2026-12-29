@@ -130,7 +130,9 @@ for name, spec in mapping['models'].items():
     cam = bpy.data.objects.new('cam', cam_data)
     sc.collection.objects.link(cam)
     d = ext * 2.4
-    cam.location = look + mathutils.Vector((d * 0.55, -d * 0.83, h * 0.35))
+    # mapping "_cardYaw": degrees to walk round the model, for an idle that looks away from the usual side
+    side = mathutils.Matrix.Rotation(math.radians(spec.get('_cardYaw', 0)), 3, 'Z') @ mathutils.Vector((d * 0.55, -d * 0.83, 0))
+    cam.location = look + side + mathutils.Vector((0, 0, h * 0.35))
     cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam
     sc.render.filepath = str(out_dir / (name + '.png'))
