@@ -14,8 +14,16 @@ def army(ids):
     return ",".join(f"{u}*{n}" for u, n in collections.Counter(ids).items())
 
 
+def numbers(cards, facs):
+    d = json.load(open(cards)); r = {u["id"]: u for u in d["units"] if u["id"].split("_")[1] in facs}
+    for o in d["options"]:
+        if o["building"].split("_")[1] in facs: r[o["building"] + " " + o["unit"]] = o
+    return r
+
+
 def main():
     p = argparse.ArgumentParser(); p.add_argument("plan"); p.add_argument("results"); p.add_argument("--launches", type=int, default=99)
+    p.add_argument("--cards", help="unitcards.json the plan was made from: stop when a faction of the plan has other numbers in the game")
     a = p.parse_args()
     plan = [json.loads(l) for l in open(a.plan)]
     name = os.path.basename(a.results).rsplit(".", 1)[0]
@@ -34,6 +42,10 @@ def main():
                 o.write(f"fight\t{f['id']}\t{f['gap']}\t{army(one)}\t{army(two)}\n")
         with open(f"{ROOT}/out/{name}.log", "a") as log:
             subprocess.run([f"{ROOT}/tools/arena.sh", tsv, out], stdout=log, stderr=log)
+        if a.cards and os.path.exists(f"{out}/factions/unitcards.json"):
+            facs = {f[k] for f in plan for k in "xy"}; was, now = numbers(a.cards, facs), numbers(f"{out}/factions/unitcards.json", facs)
+            diff = sorted(k for k in was.keys() | now.keys() if was.get(k) != now.get(k))
+            if diff: sys.exit(f"numbers changed since the plan was made, this launch is not counted: {diff[:8]}")
         by = {f["id"]: f for f in todo}; new = 0
         raw = f"{out}/factions/arena.jsonl"
         if os.path.exists(raw):
