@@ -378,7 +378,7 @@ namespace DoW4Factions
         // ---------- what the game leaves of the donor ----------
         static readonly List<(SyncPlay play, float until)> Fallen = new List<(SyncPlay, float)>();
         static readonly HashSet<IntPtr> DebrisHidden = new HashSet<IntPtr>();
-        static int _fragmentNotes, _noFragments;
+        static int _fragmentNotes;
         internal static int CorpsesStopped, FragmentsStopped, LimbsStopped;
 
         /// <summary>Did one of our models fall here: in a paired move, just now or in the last seconds, or in any other way?</summary>
@@ -442,17 +442,12 @@ namespace DoW4Factions
             }
         }
 
-        /// <summary>VisualPuppetCorpseHelper.SpawnFragments prefix: no limbs of the donor fly off our model. Without a list the game's own
-        /// function only returns, by a jump in its first bytes that does not survive the hook (the game died there, about every second
-        /// match of six VeryHard armies, with any pack or none): never let it run then. tools/hook_check.py finds such functions.</summary>
+        /// <summary>VisualPuppetCorpseHelper.SpawnFragments prefix: no limbs of the donor fly off our model.
+        /// The method opens with "no list: return", a jump inside the bytes the detour moves: taken, it lands in garbage and the
+        /// game dies without a message. So a call without a list must never reach the original.</summary>
         public static bool Fragments(Il2CppSystem.Collections.Generic.List<GameObject> fragments, Pose pose)
         {
-            if (fragments == null)
-            {
-                if (_noFragments++ == 0) Plugin.Note("sync fragments: a body without fragments, the game's function left out");
-                return false;
-            }
-
+            if (fragments == null) return false;
             try
             {
                 bool ours = OurDeath(pose.position, 1.2f);
