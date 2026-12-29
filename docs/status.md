@@ -32,10 +32,10 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | A pack's commander is fielded by the AI also when no building of the donor makes him | `Hive.OfferHeroes`, `Graph.LoadData` | 2026-12-28: all five Chaos packs, Sisters, Tau, Dark Eldar, one match each |
 | A fallen commander lies where he fell until he is revived (the game's `DownedHero`, an entity and object of its own; it stood there in idle before) | `Overlay.GoDown`, `TyrModel.RestOnFloor`, `tools/die_check.py` | 2026-12-28: all five Chaos leaders in the sandbox; reviving not seen. The body is gone for a moment before the fall. Bloodthirster, Juggernaut lord and the Heralds of Slaanesh sink upright in their source clips, so they stand on the floor when down |
 
-Multiplayer (still off): a battle with three packs gives the same checksums twice in a fresh start of the game (2026-12-29, one
-PC, computer players only). It does not when another pack was loaded as well, so every player would need the same packs, loaded in
-one fixed order; that fix is not proven yet. Results, lobby gate and order of work: [multiplayer.md](multiplayer.md). The test
-code is not on `main` yet.
+Multiplayer (still off, paused 2026-12-29): a battle with three packs gives the same checksums again in a fresh start of the game,
+with the packs loaded in another order, and twice in one session (one PC, computer players only). It does not when another pack is
+loaded as well, so every player would need the same packs; that rule is not proven yet, its test crashed while loading. Results,
+lobby gate and how to go on: [multiplayer.md](multiplayer.md).
 
 Known fault: numbers a pack gives a commander on the Terminator Captain (`unit_spm_termcptuniq_default`) do not reach the battle. The copy is
 scaled (`hp 3000->90` in the log), but the unit that spawns has the donor's `vehicle_spm_termcptuniq_base` with 3000. Likely cause, not

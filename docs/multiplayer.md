@@ -4,19 +4,25 @@ Written 2026-12-29 from the game's code (Game Patch 2). Multiplayer is still swi
 early when the battle is a multiplayer one). Marks: **[code]** read in the dump or in this repository, **[inferred]**
 concluded from it, **[unknown]** nobody has looked or it cannot be seen from here.
 
-## Where it stands (2026-12-29)
+## Where it stands (paused 2026-12-29)
 
 | Question | State |
 |---|---|
 | Does a battle with packs compute the same twice? | Yes in a fresh start of the game, on one PC, computer players only (steps A and B below) |
-| Do packs loaded earlier in the session matter? | Yes: with one more pack loaded and another order, the checksums differ from the first tick (step C) |
-| Likely answer to that | Always load every installed pack, in one fixed order, and let only players with identical packs start. Test not finished, **not proven** |
+| Does the order in which packs are loaded matter? | No, for the three packs tested (step O) |
+| Does an earlier battle in the same session matter? | No, when it had the same packs (step R) |
+| Does an extra pack matter? | Yes: with one more pack loaded the checksums differ from the first tick, resources included (step C) |
+| Likely answer to that | Every player has the same packs installed, and every installed pack is always loaded. **Not proven**: step F has no result yet, its replay crashed on the loading screen |
 | Does the server take our faction numbers and our lobby property? | Not tried. The lobby probe is built, not run |
 | Lobby gate | Designed below, not built |
 | Two real PCs, human orders | Not tried |
 
 The test code named here (`plugin/Determinism.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
-`tools/checksum_compare.py`, `tools/lobby_probe.sh`) is not on `main` yet. It follows when the queued runs have used it.
+`tools/checksum_compare.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
+
+**To pick this up again:** `STEPS="B F" tools/determinism.sh <new out dir, absolute>` (four launches, about 20 minutes and the
+sandbox to itself). F the same: the rule above holds, go on with "Order of work". F different: compare it column by column as in
+"Results". The game crashes again before the battle starts: that is a fault to find first.
 
 ## How the game plays together
 
@@ -52,22 +58,28 @@ Checksums`, off by default.
 
 Read C, O, R and F only when B is the same.
 
-### Results so far (2026-12-29, six computer players, all systems summed)
+### Results (2026-12-29, six computer players, all systems summed)
 
 | Step | Result |
 |---|---|
-| A | same, 3584 ticks (224 s of play) |
-| B (Dark Eldar, Tau, Eldar) | same, 2576 ticks (161 s of play), start state the same too |
-| C (Tyranids prepared as well, other order) | **different from tick 0**, 2216 ticks compared |
-| O, R, F | not finished |
+| A (no packs) | same, 3584 ticks (224 s of play) |
+| B (Dark Eldar, Tau, Eldar) | same, 3841 ticks (240 s of play) |
+| C (B's replay, Tyranids loaded as well, other order) | **different from tick 0**, 2216 ticks compared |
+| O (B's replay, other order only) | same, 3841 ticks, although the game's tables are in another order |
+| R (B's replay twice in one launch) | same both times, 3841 ticks each |
+| F (all four packs always loaded, one order) | **no result**: recorded, then the game crashed while the replay was loading |
 
-The replays of A and B ended before the recording did, because of a time limit left in the test script.
+C changed two things, the extra pack and the order. O changed only the order and stayed the same, so it is most likely the extra
+pack that matters. [inferred; the cause inside the game is not found]
 
 In C 33 of the 52 sums stayed equal on every tick, among them the random generator, positions, navigation, orders,
-entities, behaviour and the AI. 19 systems differ, 14 of them from tick 0 on (resources, production, research, structures, abilities,
-stats and others). So the battle seems to have gone the same way, and the difference may be only in how the game numbers its
-data. [inferred; the cause is not found] It would end an online match all the same: `ResourceSystem` is one of the four
-systems the game compares as shipped. C changed two things at once, the extra pack and the order; O takes them apart.
+entities, behaviour and the AI. 19 systems differ, 14 of them from tick 0 on (resources, production, research, structures,
+abilities, stats and others). So the battle seems to have gone the same way, and the difference may be only in how the game
+numbers its data. [inferred] It would end an online match all the same: `ResourceSystem` is one of the four systems the game
+compares as shipped.
+
+The crash in F came five seconds after the replay was asked for, before `Game.SetupBattle`, so before any pack data was made.
+The trace ends in Steam's overlay and Proton; the cause is unknown. C's replay had the same four packs installed and loaded fine.
 
 What a replay holds (`LoadingManager.SaveLocalReplayAsServerReplay`, `ServerReplay`): scenario, seed, the command
 stream, camera, and the `BattleSetup` as it is **after** our `SetupBattle` prefix. [code] So:
@@ -93,8 +105,8 @@ What the test cannot show, whatever it says:
 
 | Suspect | Evidence | Answer |
 |---|---|---|
-| Twins stay registered for the life of the process, so earlier battles and their order leave a trace | `Hive.Prepare` runs once per launch and pack, at the first battle with it [code] | it does matter (step C): prepare all installed packs in id order; step F tests that |
-| Order in the game's tables (`DataByName`, `SortedData`) | twins are collected by walking dictionaries [code]; whether the simulation walks these tables is [unknown] | the recorder writes count and two hashes per table, one with and one without the order |
+| Twins stay registered for the life of the process, so earlier battles and their order leave a trace | `Hive.Prepare` runs once per launch and pack, at the first battle with it [code] | an extra pack does matter (step C), an earlier battle with the same packs does not (step R): prepare all installed packs; step F tests that |
+| Order in the game's tables (`DataByName`, `SortedData`) | twins are collected by walking dictionaries [code]; another order of the same entries changed no checksum (step O) | the recorder writes count and two hashes per table, one with and one without the order |
 | Lobby faction numbers handed out at run time | `Packs.Assign` starts from the wish in `pack.json` and moves a pack that collides [code] | fixed numbers in multiplayer, see below |
 | `[Test]` settings that change the battle | `AiPhases`, `AiBooks`, `SlotLookups`, `AiBuildConfirm`, `AiProducers`, `AiDesiredCounts`, `AiUpgrades`, `Whitelists`, `Resources`, `HiveSkip`, `HiveNoAbilities`, `StatsNoProjectiles`, `Arena`, everything that spawns or buys [code] | part of the gate hash, or forced to their defaults |
 | A hook that throws is caught and the battle goes on | `Resource.Fault` and many `catch` blocks in `Ai`, `Units`, `Hive`, `Whitelists` [code] | abort, see below; the recorder lists every managed exception with its tick |
@@ -177,8 +189,8 @@ works at all. If it does not, the
 slot carries the donor faction and the pack id goes into a user property.
 
 **5. Same data on every client.** At the start prepare every listed pack in id order on every client, before the
-slots are looked at, and compare the recorder's start state (count and hash of twins and tables). Step C showed that this is
-needed; step F tests whether it is enough. A process that has prepared packs in another order needs a restart.
+slots are looked at, and compare the recorder's start state (count and hash of twins and tables). Step C showed that the
+same set is needed; step F tests whether it is enough. The order did not matter in step O, but one fixed order costs nothing.
 
 **6. Abort instead of carry on.** In multiplayer a hook that fails in the simulation must end the match for this client
 with a message that names the hook, not be caught and forgotten: the state is already wrong, and the game would report
@@ -227,7 +239,7 @@ minutes, and the game reports its launch as it always does.
 
 ## Order of work
 
-1. Steps A, B (both the same) and C (different). Now O, R and F: is one fixed order of all installed packs enough?
+1. Step F: is it enough that everyone always loads the same packs? A, B, O and R are the same, C is not.
 2. Record battles with human commands on a pack slot; replay them.
 3. The lobby probe. Then the gate, with multiplayer still closed: send the line, read it back, block. Needs one private
    lobby online.
