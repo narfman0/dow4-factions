@@ -87,9 +87,10 @@ namespace DoW4Factions
             Resource.Reset();
             Whitelists.Restore();
             Overlay.ReleaseAll();
-            if (__5)
+            // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
+            bool online = __5 || Online.Pretending;
+            if (online && !Online.Begin(__4))
             {
-                Plugin.Note("multiplayer battle: packs off");
                 FactionList.Disarm();
                 return;
             }
@@ -98,16 +99,16 @@ namespace DoW4Factions
             {
                 var slots = __4?.Slots;
                 if (slots == null) return;
-                if (Arena.On)
+                if (Arena.On && !online)
                     foreach (var p in Packs.All) Hive.Prepare(p);
-                Determinism.Prepare();
+                if (!online) Determinism.Prepare();
                 foreach (var s in slots)
                 {
                     if (s == null) continue;
                     int id = (int)s.BattleSlotId;
-                    if (Arena.On) NoAIFor(__4, s, id);
-                    var pack = Packs.ForFaction(s.ChosenFaction);
-                    if (pack == null)
+                    if (Arena.On && !online) NoAIFor(__4, s, id);
+                    var pack = online ? Online.ForFaction(s.ChosenFaction) : Packs.ForFaction(s.ChosenFaction);
+                    if (pack == null && !online)
                     {
                         // test: a donor-faction slot named in the config plays the pack
                         foreach (var p in Packs.All)
@@ -259,8 +260,8 @@ namespace DoW4Factions
             {
                 var entries = __instance?.FactionHeroSetting?.AvailableEntries;
                 if (entries == null || Packs.All.Count == 0) return;
-                // never in multiplayer: the other clients would get a commander id they do not know
-                if (FactionList.Multiplayer()) return;
+                // not online unless packs are allowed there: the other clients would get a commander id they do not know
+                if (Online.Blocked) return;
                 var bsetup = __instance.AssignedSetupSlot?.BattleSetup;
                 if (bsetup == null) return;
                 var pack = Packs.ForFaction(bsetup.ChosenFaction);
@@ -328,7 +329,9 @@ namespace DoW4Factions
                 }
 
                 var chosen = bsetup.ChosenHeroIdentifiers;
-                if (pack.Heroes.Count > 0 && (chosen == null || chosen.Count == 0 || chosen[0] == null || !pack.HeroById.ContainsKey(chosen[0])))
+                // another player's row: only show what he chose. Choosing here would be sent as our own commander.
+                bool mine = Online.Now == Online.Place.Offline || __instance.AssignedSetupSlot.MayChangeProperties;
+                if (mine && pack.Heroes.Count > 0 && (chosen == null || chosen.Count == 0 || chosen[0] == null || !pack.HeroById.ContainsKey(chosen[0])))
                     Select(__instance, pack.Heroes[0].Id);
                 else ShowChosen(__instance);
                 if (!have) Plugin.Note($"lobby: {pack.Name} commanders in slot {sid}");

@@ -232,7 +232,7 @@ namespace DoW4Factions
         }
 
         /// <summary>The pack's own tables (all .json files directly in its folder), as installed here.</summary>
-        static string FilesHash(Pack p)
+        internal static string FilesHash(Pack p)
         {
             using var sha = System.Security.Cryptography.SHA256.Create();
             var files = new List<string>(Directory.GetFiles(p.Dir, "*.json"));

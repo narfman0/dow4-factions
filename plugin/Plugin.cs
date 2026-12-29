@@ -35,6 +35,7 @@ namespace DoW4Factions
         public override void Load()
         {
             Log = base.Log;
+            _self = this;
             Dir = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
             DebugDir = Path.Combine(Dir, "debug");
             Directory.CreateDirectory(DebugDir);
@@ -172,6 +173,8 @@ namespace DoW4Factions
             Determinism.Speed = Config.Bind("Test", "ReplaySpeed", 5f, "Test: Checksums=replay: game speed.").Value;
             Determinism.PrepareFirst = Split(Config.Bind("Test", "ChecksumPrepareFirst", "", "Test: with Checksums: packs whose data is made before that of the battle's own packs, in this order (comma-separated ids).").Value);
 
+            Online.On = Config.Bind("Multiplayer", "Packs", true, "EXPERIMENTAL, never tested in an online match: packs in private multiplayer lobbies. Every player needs this plugin and the same version of each pack played (compare the code behind the faction's name), and should restart the game first. Never in public lobbies, matchmaking, co-op or Last Stand. false = no packs online.").Value;
+            Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
             LobbyProbe.On = Config.Bind("Test", "LobbyProbe", false, "Test, ONLINE: opens one private lobby on the account Steam is logged in with, tries two user properties, leaves and closes the game (debug/lobby_probe.tsv, docs/multiplayer.md). Nothing else of the plugin runs. Only for tools/lobby_probe.sh.").Value;
             LobbyProbe.OwnRequest = Config.Bind("Test", "LobbyProbeOwnRequest", false, "Test: with LobbyProbe: the probe may make the lobby with a request of its own that is private from the start (the game's own request is public and cannot be hooked). false = it stops before it makes a lobby.").Value;
 
@@ -288,6 +291,18 @@ namespace DoW4Factions
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "OnFactionHeroChanged", typeof(Lobby), prefix: nameof(Lobby.OnFactionHeroChanged));
         }
 
+        static Plugin _self;
+
+        /// <summary>The [Test] settings that are not at their default: some of them change the battle.</summary>
+        internal static string TestSettings()
+        {
+            var set = new List<string>();
+            foreach (var kv in _self.Config)
+                if (kv.Key.Section == "Test" && !Equals(kv.Value.BoxedValue, kv.Value.DefaultValue)) set.Add(kv.Key.Key + "=" + kv.Value.GetSerializedValue());
+            set.Sort(StringComparer.Ordinal);
+            return string.Join(";", set);
+        }
+
         static string[] Split(string s) => s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         static IEnumerable<(int slot, string pack)> Pairs(string s)
@@ -354,6 +369,7 @@ namespace DoW4Factions
         public static void Update()
         {
             PainterTest.Tick();
+            Online.Tick();
             FactionList.Tick();
             Preview.Tick(UnityEngine.Time.deltaTime);
             if (Lobby.CurrentGame == null) return;

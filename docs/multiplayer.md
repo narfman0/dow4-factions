@@ -1,7 +1,7 @@
 # Multiplayer: what it needs, how it is tested, how it would be gated
 
-Written 2026-12-29 from the game's code (Game Patch 2). Multiplayer is still switched off (`Lobby.SetupBattle` returns
-early when the battle is a multiplayer one). Marks: **[code]** read in the dump or in this repository, **[inferred]**
+Written 2026-12-29 from the game's code (Game Patch 2). Packs are on in private multiplayer lobbies since then, at the owner's word and
+as an experiment (`plugin/Online.cs`): **no online match has been played**. Marks: **[code]** read in the dump or in this repository, **[inferred]**
 concluded from it, **[unknown]** nobody has looked or it cannot be seen from here.
 
 ## Where it stands (2026-12-29)
@@ -15,8 +15,9 @@ concluded from it, **[unknown]** nobody has looked or it cannot be seen from her
 | Does an extra pack matter once its data is loaded? | Yes: the checksums differ from the first tick, resources included (step C), nearly all of it through its construction options (step K). In normal play that takes an earlier battle with that pack in the same session |
 | Is it enough that everyone always loads the same packs? | Yes, on one PC, for the four packs tested, always loaded in one fixed order (step F, run twice) |
 | Does the server take our faction numbers and our lobby property? | Not tried. The lobby probe is built, not run |
-| Lobby gate | Designed below, not built |
-| Two real PCs, human orders | Not tried |
+| Lobby gate | A small one is built, see "What is switched on". The full one below is not |
+| The plugin's way for online battles | The same as single player, offline (step L) |
+| A real online match, two real PCs, human orders | Not tried |
 
 The test code named here (`plugin/Determinism.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
 `tools/checksum_compare.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
@@ -58,6 +59,7 @@ Checksums`, off by default.
 | F | all installed packs always prepared, in one fixed order; recorded, then replayed as the second battle of a launch | the answer to C: same packs for everyone, always loaded | it is not enough, look further |
 | I | B's recording, a fourth pack installed but not loaded | only the packs in the battle have to match | everyone needs the same packs installed |
 | K | as B, but no pack gets construction options (`HiveSkip=construction`); the fourth pack is loaded in the replay only | those options are all that made C differ | the systems that still differ have another cause |
+| L | one seed, packs picked in the lobby, recorded twice: offline and with `PretendOnline=private` | the online way starts the same battle | it does something else than single player |
 
 Read C, O, R, F and I only when B is the same.
 
@@ -141,6 +143,34 @@ What the test cannot show, whatever it says:
 | `Combat.Tick` follows the units that are drawn on this client | reads weapon states; no write to them seen [inferred] | step B with models on; different views are not covered |
 | Local slot | `Packs.Local` is used by names, cards, HUD and voices only [code] | keep it out of `Ai`, `Resource`, `Units`, `Hive`, `Whitelists` |
 | Clock | `Ai.Census` uses a stopwatch, for log lines only [code] | keep it so |
+
+## What is switched on
+
+`plugin/Online.cs`, setting `[Multiplayer] Packs` (on by default). It sends nothing of its own to the server: only the faction number and the
+commander's id, in the two properties the game sends anyway.
+
+- **Where.** Setup type and lobby type `Multiplayer`, and `LobbyClient.Settings.Visibility` (the server's value) `Private`. Looked at four
+  times a second. When that changes, the lobby's rows are filled again; when the lobby stops being private, our own slot (and as host the
+  computer players) goes back to the base faction. `GameSetupService.CurrentVisibility` is no use: without a connection it says `Private`. [code]
+- **Numbers.** A pack is offered online only under the number its `pack.json` asks for, so a number means the same pack on every client. A pack
+  that had to give its number to another mod is not offered. A number that is no pack here brings up a warning.
+- **Codes.** Behind each pack's name: 4 characters of a hash over the plugin's DLL, the `[Test]` settings in use, and the pack's id, number and
+  tables. Players compare them by eye. It is a check, not a lock: a match with different codes can be started.
+- **Warnings.** A popup at the first multiplayer lobby of a session, and one whenever a pack was played earlier in the session.
+- **Battle start.** Decided by the slots alone, not by the lobby's visibility or the setting: all clients see the same slots, and packs on for
+  one client only is a certain desync. The packs are prepared in id order. Test slots, missions and the arena are left out.
+- **Not done:** blocking the start, comparing by machine, ending the match when a hook fails (6 below), unloading a pack.
+
+Tests without going online: `[Test] PretendOnline` makes a skirmish lobby count as an online one. `tools/online_lobby.sh` for the lobby,
+step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
+
+- Lobby (`out/runs/online-2`): public, the list held the four stock factions only; private, also the three installed packs with their codes; public
+  again, the three slots went back to Ork, Adeptus Mechanicus and Space Marines. The first popup was seen and is readable. The restart
+  popup has not been seen on screen.
+- Battle, step L (`out/runs/mp-09`): the same seed and the same packs picked in the lobby, once the usual way and once the online way: same,
+  3841 ticks. So the online way loads the packs just as single player does.
+- What this leaves out is everything the server does. **[unknown]** still: does it pass on a pack's number and commander, does the game start
+  such a lobby, do two PCs agree.
 
 ## The lobby gate
 
@@ -270,9 +300,9 @@ minutes, and the game reports its launch as it always does.
 
 1. Done: steps F, I and K. It is enough that everyone loads the same packs, those being played, as far as one PC can show it.
 2. Record battles with human commands on a pack slot; replay them.
-3. The lobby probe. Then the gate, with multiplayer still closed: send the line, read it back, block. Needs one private
-   lobby online.
-4. Private lobbies, humans only, behind a setting that is off by default.
+3. The lobby probe, or simply two players in a private lobby: does a pack's number and commander reach the other one? Then the gate: send
+   the line, read it back, block.
+4. Private lobbies, humans only. Open as an experiment since 2026-12-29, not tried.
 5. Computer players on stock slots, then on pack slots: they are computed on every client and use most of our hooks.
 
 Only two PCs with two accounts can settle: whether another player gets the property and the faction numbers, whether two

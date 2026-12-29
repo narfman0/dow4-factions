@@ -12,6 +12,8 @@
 #   I  replay of B       an extra pack installed but not made: nobody plays it, so the plugin leaves its data alone
 #   K  record + replay   no pack gets construction options ([Test] HiveSkip=construction), the extra pack's data is made in the
 #                        replay only: the same means that those options are all that made C differ
+#   L  record twice      one seed, the packs picked in the lobby: once offline, once through the plugin's way for online battles
+#                        ([Test] PretendOnline=private; nothing goes online)
 #
 #   tools/determinism.sh [out dir, absolute; default <repo>/out/runs/mp-<date>-<time>]
 #
@@ -40,7 +42,7 @@ B=$BOX/game/DawnOfWar4/BepInEx; P=$B/plugins/DoW4Factions; CFG=$B/config/narfman
 MODS=${DOW4_MODS:-$ROOT/../dow4-mods}
 MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
 CONTROL="slots 1-3 no pack"
-for s in $STEPS; do case "$s" in A|B|C|O|R|F|I|K) ;; *) echo "STEPS: A, B, C, O, R, F, I, K, not '$s'" >&2; exit 2 ;; esac; done
+for s in $STEPS; do case "$s" in A|B|C|O|R|F|I|K|L) ;; *) echo "STEPS: A, B, C, O, R, F, I, K, L, not '$s'" >&2; exit 2 ;; esac; done
 
 log() { local l; l="$(date '+%F %T') $*"; echo "$l"; [ "${DRY:-0}" = 1 ] || echo "$l" >> "$OUT/determinism.log"; }
 die() { log "STOP: $*"; exit 3; }
@@ -83,6 +85,7 @@ if [ "${DRY:-0}" = 1 ]; then
     F) echo "F-record: as B with $EXTRA installed, all made in fixed order; F-replay: B's recording, then F's" ;;
     C) echo "C-replay: B's recording, data made first for $EXTRA,$PACK3,$PACK2,$PACK1" ;;
     I) echo "I-replay: B's recording with $EXTRA installed, not made" ;;
+    L) echo "L1-record, L2-record: 1:$PACK1 2:$PACK2 3:$PACK3 from the lobby, one seed; L2 with PretendOnline=private" ;;
     K) echo "K-record: as B without construction options of packs; K-replay: the same with $EXTRA made too" ;;
   esac; done
   echo "record request: $REC_REQ"; echo "replay request: $REP_REQ"
@@ -206,6 +209,15 @@ for s in $STEPS; do
       grep -q "^# twins $EXTRA unit " "$OUT/K-replay/factions/checksums.tsv" || die "K-replay: the data of $EXTRA was not made"
       ! grep -qE "^# twins [a-z]+ con " "$OUT/K-replay/factions/checksums.tsv" || die "K-replay: packs have construction options, HiveSkip did not work"
       compare K K-record K-replay ;;
+    L)
+      [ "$SEED" != 0 ] || SEED=20261229
+      record L1 "$PACK1 $PACK2 $PACK3" "LobbySlots=$SLOTS"
+      record L2 "$PACK1 $PACK2 $PACK3" "LobbySlots=$SLOTS" "PretendOnline=private"
+      for x in L1 L2; do for y in "1 .* pack $PACK1" "2 .* pack $PACK2" "3 .* pack $PACK3"; do
+        grep -qE "^# slot $y\$" "$OUT/$x-record/factions/checksums.tsv" || die "$x-record: a slot does not play its pack (wanted: slot $y)"
+      done; done
+      grep -q "^[0-9:.]* online battle: " "$OUT/L2-record/factions/factions.log" || die "L2-record: the battle did not take the online way"
+      compare L L1-record L2-record ;;
   esac
 done
 log "done: $OUT"

@@ -172,7 +172,7 @@ namespace DoW4Factions
                 {
                     if (key == own.NameKey)
                     {
-                        __result = own.Name;
+                        __result = Online.Label(own);
                         return;
                     }
 

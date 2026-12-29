@@ -1,6 +1,6 @@
 # DoW4 Factions
 
-A BepInEx plugin for Dawn of War IV single-player skirmish that loads **faction packs**: each pack is an
+A BepInEx plugin for Dawn of War IV skirmish that loads **faction packs**: each pack is an
 extra entry in the lobby's faction list that plays on a stock faction's rules.
 
 Status: early, and nobody has played a faction by hand yet: everything below comes from matches between AI players
@@ -16,7 +16,25 @@ match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](
 one zip per faction under the Releases of its own repository (links below), with this plugin inside; they go over each other, so
 take as many as you like. This repository's Releases hold the plugin alone, to update it without the art.
 
-Multiplayer is off by design (lockstep: every client would need the same plugin and packs).
+## Multiplayer: experimental, read this first
+
+> [!WARNING]
+> **No online match with faction packs has been played yet.** What is tested is one PC, offline. Expect a match to go out of sync and end
+> at any time. This is an unofficial mod that changes an online game, and we do not know how the game's makers see that. Play only with
+> people who agreed to it, at your own risk.
+
+From the first version after 0.4.5 on (0.4.5 and older play no packs online), packs can be picked in **private** multiplayer lobbies. They are never offered in public lobbies, matchmaking, co-op or Last Stand.
+
+1. **Every player restarts the game first.** A pack stays loaded once it has been played, against the computer too, and that alone puts an
+   online match out of sync, even one between stock factions. The plugin warns you when it sees this.
+2. **Every player needs this plugin and the same version of each pack that is played.** Extra packs that nobody plays do no harm.
+3. **The host sets the lobby to Private.** New lobbies are public; the packs appear in the faction list after the switch.
+4. **Compare the codes.** In the lobby every pack has a code behind its name, like `Eldar [4F2A]`. It must be the same on every player's
+   screen. If it is not, somebody has another version of the plugin or the pack, or changed a setting under `[Test]`.
+5. **Do not start when a player's faction shows no proper name.** One of you does not have that pack.
+
+To keep packs out of online lobbies altogether: `Packs = false` under `[Multiplayer]` in `BepInEx/config/narfman0.dow4.factions.cfg`.
+What was tested and what was not: [docs/multiplayer.md](docs/multiplayer.md).
 
 ## The factions
 

@@ -43,7 +43,14 @@ namespace DoW4Factions
             // the faction helpers are hot and called off the main thread during battle start (patched there they crash
             // the game): patch them only while the lobby is open
             var arm = AccessTools.Method(typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "AssignGameSetupSlot");
-            if (arm != null) h.Patch(arm, prefix: new HarmonyMethod(typeof(FactionList), nameof(Arm)));
+            if (arm != null) h.Patch(arm, prefix: new HarmonyMethod(typeof(FactionList), nameof(ArmRow)));
+        }
+
+        /// <summary>PlayerSlotViewModel.AssignGameSetupSlot prefix.</summary>
+        public static void ArmRow(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel __instance)
+        {
+            Online.Row(__instance);
+            Arm();
         }
 
         public static void Arm()
@@ -96,19 +103,6 @@ namespace DoW4Factions
             Armed.Clear();
         }
 
-        internal static bool Multiplayer()
-        {
-            try
-            {
-                var setup = KingArt.GameCore.ServiceLocator.GetService<Assets.Code.GameSetupService>()?.CurrentSetup;
-                return setup != null && setup.IsMultiplayer;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
         internal static bool ForeignNoted;
         static bool _listFailed;
         internal static readonly HashSet<int> TestForeign = new HashSet<int>();
@@ -117,7 +111,8 @@ namespace DoW4Factions
         {
             try
             {
-                if (__result == null || Multiplayer()) return;
+                Online.Look();
+                if (__result == null || Online.Blocked) return;
                 // This postfix runs after other mods' (Priority.Last), so their factions are in the list already. A
                 // value above the stock ones that this plugin did not put there itself is another mod's: a pack that
                 // has the same one moves to a free value before it is offered.
@@ -150,7 +145,7 @@ namespace DoW4Factions
 
                 foreach (var p in Packs.All)
                 {
-                    if (p.Enum == Packs.NoValue || !__result.Contains(p.Donor)) continue;
+                    if (p.Enum == Packs.NoValue || !__result.Contains(p.Donor) || !Online.Offers(p)) continue;
                     if (!__result.Contains(p.Enum))
                     {
                         __result.Add(p.Enum);
@@ -223,7 +218,7 @@ namespace DoW4Factions
 
         public static void Tick()
         {
-            if (!TestLists || Armed.Count == 0) return;
+            if (!TestLists || Armed.Count == 0 || Online.PopupBusy) return;
             float now = UnityEngine.Time.realtimeSinceStartup;
             if (_testAt < 0f) _testAt = now + 1.5f;
             if (now < _testAt) return;
@@ -272,7 +267,7 @@ namespace DoW4Factions
                 var text = o[i]?.text;
                 if (string.IsNullOrEmpty(text)) continue;
                 foreach (var p in Packs.All)
-                    if (text == p.Name) return true;
+                    if (text == p.Name || text == Online.WithCode(p)) return true;
             }
 
             return false;

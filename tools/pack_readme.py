@@ -27,7 +27,7 @@ def main():
     word = {"SpaceMarine": "spm", "Ork": "ork", "Necron": "nec", "AdeptusMechanicus": "adm"}.get(donor, "?")
     out = [f"# {pack['name']} for Dawn of War IV", ""]
     out += [f"A faction pack for [DoW4 Factions](https://github.com/narfman0/dow4-factions): **{pack['name']}** as its own entry in the",
-            f"skirmish lobby, playing on the {dn} rules. Single-player skirmish only.", "", f"**Status:** {status}", ""]
+            f"skirmish lobby, playing on the {dn} rules. Skirmish; online play is experimental, read [the warnings](https://github.com/narfman0/dow4-factions#multiplayer-experimental-read-this-first) first.", "", f"**Status:** {status}", ""]
     out += ["## Commanders", "", "| Commander | Rules of | |", "|---|---|---|"]
     for h in pack.get("heroes", []):
         out.append(f"| {h.get('name', h['id'])} | `{h['donor']}` | {h.get('blurb', '')} |")
