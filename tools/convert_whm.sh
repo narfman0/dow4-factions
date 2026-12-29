@@ -11,7 +11,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SCR=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/ua
 DOWROOT=${DOWROOT:-$SCR/dowroot2}
 BRES=${BRES:-$SCR/bres}
-BLENDER=${BLENDER:-$HOME/.cache/campaign-shots/blender-5.3.1-linux-x64/blender}
+BLENDER=${BLENDER:-$ROOT/tools/blender_away.py}
 WHM=$(realpath "$1"); OUT=$(realpath -m "$2"); TC=$(realpath "$3"); shift 3
 mkdir -p "$(dirname "$OUT")" "$SCR/run"
 cd "$SCR/run"

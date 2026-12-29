@@ -9,14 +9,14 @@
 # units mapped to that model. The lobby's faction icon is out/cards/faction.png: supply that picture yourself, or
 # keep the one tools/pack_icon.py makes here from the first commander's picture (it never replaces an existing one).
 # A model that is no longer in pack/sources.json gets no portrait and no card (its old files stay where they are).
-# env: BLENDER  (default: ~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender)
+# env: BLENDER  (default: tools/blender_away.py: on another machine when one is named and free, else here)
 #      PY       python with Pillow (default: python3)
 #      TINT     background colour r,g,b (default 70,28,64)
 #      SIZE     render size in pixels (default 512)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(realpath "$1"); shift
-BLENDER=${BLENDER:-$HOME/.cache/campaign-shots/blender-5.3.1-linux-x64/blender}
+BLENDER=${BLENDER:-$ROOT/tools/blender_away.py}
 # numpy and Pillow: the system python when it has them (a scratch venv can be pruned mid-build), else the scratch
 # venv, else whatever python3 is on PATH
 VENV_PY=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/unitypy-venv/bin/python
