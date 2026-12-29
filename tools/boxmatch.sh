@@ -139,9 +139,11 @@ mkdir -p "$(dirname "$OUT")"; RUNLOG="${OUT%/}.boxmatch.log"
 if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$BOX/picture"; fi
 rm -rf "$HOME/dow4-test/runs/$NAME"   # else the shots of an earlier run of this name stay among the new ones
 set +e
+[ -z "${WINEDBG:-}" ] || echo "$WINEDBG" > "${DOW4_BOX:-$HOME/dow4-test/box1}/winedebug"
 "$MODS/tools/boxrun.sh" "$NAME" "$REQ" > "$RUNLOG" 2>&1; rc=$?
 set -e
 rm -rf "$OUT"; mkdir -p "$OUT/factions"
+cp "${DOW4_BOX:-$HOME/dow4-test/box1}/run.log" "$OUT/game_stderr.log" 2>/dev/null || true
 rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; rsync -a "$P/debug/" "$OUT/factions/"; cp "$RUNLOG" "$OUT/matchrun.log"
 [ -z "${SPIKE:-}" ] || cp "$B/syncspike/spike.log" "$OUT/" || true
 printf '%s\n' "$REQ" > "$OUT/request.taken.json"

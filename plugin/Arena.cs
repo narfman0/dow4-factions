@@ -61,7 +61,7 @@ namespace DoW4Factions
         static int _next, _tick, _done, _errors;
         static bool _loaded, _finished, _cards;
         static volatile bool _live;
-        static StreamWriter _out;
+        static StreamWriter _out, _trail;
         static Il2CppSystem.Collections.Generic.List<int> _ids;
         static System.Diagnostics.Stopwatch _clock;
         const int PerSecond = 16;
@@ -87,6 +87,8 @@ namespace DoW4Factions
             }
 
             _out = new StreamWriter(Path.Combine(Plugin.DebugDir, "arena.jsonl"), false) { AutoFlush = true };
+            // what the arena did last, on disk before the game can die of it
+            _trail = new StreamWriter(Path.Combine(Plugin.DebugDir, "arena_trail.txt"), false) { AutoFlush = true };
             Plugin.Note($"arena: {Fights.Count} fights on {Lanes.Count} spots, slots {Set["slotA"]} and {Set["slotB"]}");
         }
 
@@ -152,11 +154,15 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>Simulation thread only.</summary>
+        static void Trail(string s) => _trail?.WriteLine(_tick + " " + s);
+
         /// <summary>Simulation thread, in front of every tick.</summary>
         public static void BeforeTick()
         {
             if (!_loaded || _finished) return;
             _tick++;
+            if (_tick % 4 == 0) Trail("tick");
             _live = true;
             _clock ??= System.Diagnostics.Stopwatch.StartNew();
             // "real": no new fight after this many real seconds; the runner starts the rest in another launch
@@ -238,6 +244,7 @@ namespace DoW4Factions
                     l.Squads.Clear();
                     l.Since = _tick;
                     l.Phase = Phase.Spawning;
+                    Trail("spawn " + l.N + " " + l.F.Id);
                     Spawn(l, l.F.A, 0);
                     Spawn(l, l.F.B, 1);
                     return;
@@ -263,6 +270,7 @@ namespace DoW4Factions
                             {
                                 s.Gone = true;
                                 s.H1 = 0f;
+                                Trail("gone " + l.N + " " + s.Id + " " + s.Unit);
                                 continue;
                             }
 
@@ -315,6 +323,7 @@ namespace DoW4Factions
                     if (d < bd) { bd = d; best = e; }
                 }
 
+                if (best != null) Trail("order " + l.N + " " + s.Id + " " + s.Unit + " -> " + best.Id);
                 if (best != null) KingArt.BattleLib.Battle.BehaviourSystem.OrderAttackMoveTo(s.Id, new Vectrics.Vector2D(best.X, best.Y));
             }
         }
@@ -368,6 +377,7 @@ namespace DoW4Factions
             });
             _done++;
             if (_done % 50 == 0) Notes.Enqueue($"arena: {_done} of {Fights.Count} fights, {_tick / PerSecond} s of game time");
+            Trail("finish " + l.N + " " + l.F.Id);
             l.Phase = Phase.Clearing;
             l.Since = _tick;
         }
