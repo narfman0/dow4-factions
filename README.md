@@ -4,7 +4,7 @@ A BepInEx plugin for Dawn of War IV single-player skirmish that loads **faction 
 extra entry in the lobby's faction list that plays on a stock faction's rules.
 
 Status: early, and nobody has played a faction by hand yet: everything below comes from matches between AI players
-and test runs on game Patch 2. Twelve factions, on Space Marine, Ork and Adeptus Mechanicus rules, load from the lobby;
+and test runs on game Patch 2. Thirteen factions, on Space Marine, Ork and Adeptus Mechanicus rules, load from the lobby;
 their AI builds a base and an army, and each has won its test matches. What a pack changes: its lobby entry,
 commanders, the names of units and buildings, unit numbers (squad size, health, speed, damage, cost), a resource of
 its own (name and how it is earned; it fills the stock faction's meter and pays for the same things) and the colour of
@@ -28,6 +28,10 @@ Multiplayer is off by design (lockstep: every client would need the same plugin 
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 | [![World Eaters](https://raw.githubusercontent.com/narfman0/dow4-world-eaters/main/docs/base.jpg)](https://github.com/narfman0/dow4-world-eaters)<br>[World Eaters](https://github.com/narfman0/dow4-world-eaters) | [![Death Guard](https://raw.githubusercontent.com/narfman0/dow4-death-guard/main/docs/base.jpg)](https://github.com/narfman0/dow4-death-guard)<br>[Death Guard](https://github.com/narfman0/dow4-death-guard) |
 | [![Thousand Sons](https://raw.githubusercontent.com/narfman0/dow4-thousand-sons/main/docs/base.jpg)](https://github.com/narfman0/dow4-thousand-sons)<br>[Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) | [![Emperor's Children](https://raw.githubusercontent.com/narfman0/dow4-emperors-children/main/docs/base.jpg)](https://github.com/narfman0/dow4-emperors-children)<br>[Emperor's Children](https://github.com/narfman0/dow4-emperors-children) |
+| [![Adeptus Custodes](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/base.jpg)](https://github.com/narfman0/dow4-custodes)<br>[Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | |
+
+**Newest faction:** Adeptus Custodes with Sisters of Silence, on Space Marine rules, led by Trajann Valoris. Its units are fan sculpts made
+for 3D printing, rigged and animated by this project; who made them: [its CREDITS.md](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md).
 
 **New in 0.4.0:** World Eaters, Death Guard, Thousand Sons and Emperor's Children, on Space Marine rules, each with its primarch as
 a commander, and Abaddon for the Chaos Space Marines. All five have won a test match with their leader on the field.
@@ -66,6 +70,11 @@ real game to check it. Unit numbers of 29 December 2026.
 Differences under about 5 points mean nothing, and the stock rows show the simulator's own lean (it underrates Necrons). The real fights are
 few per faction (± = 95 % range). Squad fights only: no commanders, upgrades, economy or map control, and pack against pack is not
 measured yet. To try other numbers, change a pack's `units.json` and run `battle.py pack <id>` there: seconds, without the game.
+
+**The arena (test mode, off by default).** With `Arena=true` in section `[Test]` of the plugin's config, a skirmish has no AI and fights the
+squads listed in `arena.tsv` beside the plugin (format: top of `plugin/Arena.cs`). It writes `debug/arena.jsonl`, one line per fight, and
+`debug/unitcards.json`, the numbers and prices of every unit, which dow4-balance needs. `tools/arena.sh` and `tools/arena_run.py` run it
+unattended in our own test sandbox; they need `boxrun.sh` of dow4-mods and will not work elsewhere as they are.
 
 ## How a pack works
 
