@@ -22,6 +22,9 @@ All rights stay with its authors:
   (https://www.thingiverse.com/thing:3102374), licensed CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/). Changed by
   this project: put together without its base, reduced, coloured, rigged and animated. The changed model, his cards and his pictures are
   under the same licence.
+- **Adeptus Custodes**: every unit is a fan sculpt made for 3D printing, by jimsbeanz, Landon Alumbaugh (leesedrenfort), Winterburn,
+  Davey_With_Gravey, andrewmracette, moodyswing, FelixTheCrazy, MikeTitan, rsrutter1610 and makers we could not find. Titles, pages and
+  licences: [CREDITS.md of dow4-custodes](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md). Non-commercial use only.
 - Most buildings were modelled again for this project after the ones in those games and mods.
 - The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
 
