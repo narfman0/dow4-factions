@@ -81,8 +81,8 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 
 ## Result of step 1
 
-Death Guard, 2026-12-29, sandbox on `ai`: the Lord of Contagion as the lobby's choice and Mortarion, both bought from the headquarters,
-fight Orks side by side.
+Death Guard, 2026-12-29, sandbox on `ai`: the Lord of Contagion (where the lobby's choice stands on the hero list) and Mortarion, both
+bought from the headquarters, fight Orks side by side.
 
 ![Mortarion and the Lord of Contagion striking at Orks in one match](img/avatars-two-heroes.jpg)
 
@@ -109,6 +109,7 @@ brought him back after the full 45 s of build time as the same unit (#1368) with
 primarch's price at the headquarters is also his price for coming back; a different one needs work.
 
 How it was done: `plugin/TwoHeroes.cs` (`[Test] TwoHeroes`, off by default), `tools/two_heroes.sh dgu lord mortarion <out dir>`. Staged in it:
+both names are written onto the hero list by the test (nobody picked the Lord in the lobby),
 3,000 requisition and 500 power as a gift, the slot's computer player does not plan, the enemies are spawned, and Mortarion's health was
 pushed down and a kill order given to make him fall.
 
@@ -120,6 +121,8 @@ Not proven, or open:
 - The computer player: `HeroAgent` keeps one hero, and what it picks from a list of two was not tried (step 5).
 - The build menu, both cards in the unit bar and reviving on the field were not looked at: the pack was not on the player's own slot.
 - What the second purchase cost was not read back.
+- The Lord fell too, three seconds before Mortarion. So buying a fallen primarch again was only seen with both heroes down, not while
+  the commander still stands.
 - For step 6: Mortarion was hard to bring down. With his health set to 0.2 % every second he stood for 25 s, and for 10 s more under kill
   orders. In an earlier run he was back at 10,595 of 17,500 forty seconds after one such push. The cause was not looked for.
 
