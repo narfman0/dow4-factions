@@ -93,7 +93,7 @@ the kits lay in place. Helpful: joints are round plugs and sockets, arms and hea
 | Grimnyr | body, staff, robe one piece; cloak apart | **Usable**, robe hides the legs |
 | Iron-master | everything but the head one piece | **Hard**, arms must be cut free; last |
 
-Kits are 0.5 to 7 million triangles; a unit in the game gets 20,000 to 30,000. Seven of the 90 files rendered have a wrong triangle count in
+Kits are 0.5 to 7 million triangles; a unit in the game gets 20,000 to 30,000. Seven of the 86 files rendered have a wrong triangle count in
 their header and load empty in Blender: set it to (file size - 84) / 50. Sheets and script: `~/.cache/dow4-build/votann/`.
 
 **Main risk: proportions.** The rigs are human or marine. Kin legs are short, so joints move and strides shrink; feet, two-handed grips and paired
