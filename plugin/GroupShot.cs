@@ -73,6 +73,14 @@ namespace DoW4Factions
                 return;
             }
 
+            var name = $"group_{_n:00}_{heading:+0;-0;0}";
+            var file = Take(seen, heading, Distance, Pitch, name);
+            Plugin.Note($"group shot {file}{(missing.Count > 0 ? "; NOT DRAWN: " + string.Join(" ", missing) : "")}");
+        }
+
+        /// <summary>One picture of these models together from a heading: debug/[name].png. Returns what it shows, for the log.</summary>
+        internal static string Take(List<Instance> seen, float heading, float distance, float pitch, string name)
+        {
             // the middle and the width of the group as the camera sees it
             var dir = Quaternion.Euler(0f, heading, 0f) * Vector3.back;
             var right = Vector3.Cross(Vector3.up, -dir);
@@ -105,11 +113,11 @@ namespace DoW4Factions
 
             if (Camera.main != null) _cam.cullingMask = Camera.main.cullingMask;
             float tan = Mathf.Tan(15f * Mathf.Deg2Rad);
-            float dist = Math.Max((x1 - x0) * 0.5f / (tan * 16f / 9f), (top - floor) * 0.5f / tan) * 1.08f * Distance;
+            float dist = Math.Max((x1 - x0) * 0.5f / (tan * 16f / 9f), (top - floor) * 0.5f / tan) * 1.08f * distance;
             var mid = right * ((x0 + x1) * 0.5f) + dir * near;
             mid.y = floor + (top - floor) * 0.42f;
-            var back = Quaternion.AngleAxis(Pitch, right) * dir;
-            if (back.y < 0f) back = Quaternion.AngleAxis(-Pitch, right) * dir;
+            var back = Quaternion.AngleAxis(pitch, right) * dir;
+            if (back.y < 0f) back = Quaternion.AngleAxis(-pitch, right) * dir;
             _cam.transform.position = mid + back * dist;
             _cam.transform.LookAt(mid);
 
@@ -129,7 +137,7 @@ namespace DoW4Factions
 
             try
             {
-                _cam.Render();
+                OutlineOff.Render(_cam);
             }
             finally
             {
@@ -145,11 +153,11 @@ namespace DoW4Factions
             RenderTexture.active = prev;
             var png = ImageConversion.EncodeToPNG(tex);
             UnityEngine.Object.Destroy(tex);
-            var file = $"group_{_n:00}_{heading:+0;-0;0}.png";
+            var file = name + ".png";
             File.WriteAllBytes(Path.Combine(Plugin.DebugDir, file), png);
             var parts = new List<string>();
             foreach (var i in seen) parts.Add($"{i.Spec.Name} {i.Holder.transform.position} h {i.Height:0.0} faces {i.Root.eulerAngles.y:0}");
-            Plugin.Note($"group shot {file}: {string.Join(", ", parts)}{(missing.Count > 0 ? "; NOT DRAWN: " + string.Join(" ", missing) : "")}; camera {dist:0} m away");
+            return $"{file}: {string.Join(", ", parts)}; camera {dist:0} m away";
         }
     }
 }

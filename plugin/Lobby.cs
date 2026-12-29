@@ -85,6 +85,7 @@ namespace DoW4Factions
             Ai.Reset();
             Hive.ResetLookups();
             SpawnTest.Reset();
+            TwoHeroes.Reset();
             Voices.Reset();
             Resource.Reset();
             Whitelists.Restore();
@@ -144,6 +145,7 @@ namespace DoW4Factions
                                     heroes[i] = th;
                         }
 
+                        if (TwoHeroes.On && id == SpawnTest.Slot) TwoHeroes.Choose(heroes);
                         if (s.ChosenFaction != pack.Donor)
                         {
                             Plugin.Note($"slot {id} plays {pack.Name} ({s.ChosenFaction} in the lobby): {pack.Donor} rules underneath");

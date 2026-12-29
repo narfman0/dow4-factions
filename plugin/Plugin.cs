@@ -137,6 +137,16 @@ namespace DoW4Factions
             }
 
             UnitFilm.Spec = Config.Bind("Test", "UnitFilm", "", "Test: unit id=model|... Films these units of the spawn slot (they come from SpawnUnits, or from BuyUpgrade) walking and fighting, in real time: debug/uf_*.jpg.").Value.Trim();
+            TwoHeroes.Spec = Config.Bind("Test", "TwoHeroes", "", "Test: unit id=model|unit id=model. Two commanders of the spawn slot in one match: both are bought from the headquarters, fight side by side (debug/two_*.png), the second falls and is bought again.").Value.Trim();
+            TwoHeroes.Listed = Config.Bind("Test", "TwoHeroesListed", true, "Test: the second one is put on the slot's list of chosen heroes too; false = only the first, as the lobby does it.").Value;
+            TwoHeroes.Foes = Split(Config.Bind("Test", "TwoHeroesFoes", "", "Test: enemy unit ids they fight (comma-separated).").Value);
+            var tha = Config.Bind("Test", "TwoHeroesAt", "332;-338", "Test: x;y where they fight.").Value.Split(';');
+            if (tha.Length == 2 && Num(tha[0], out var thx) && Num(tha[1], out var thy))
+            {
+                TwoHeroes.X = thx;
+                TwoHeroes.Y = thy;
+            }
+
             GroupShot.Models = Split(Config.Bind("Test", "GroupShot", "", "Test: model names (comma-separated). One picture of these models of the spawn slot together, from several headings: debug/group_*.png.").Value);
             GroupShot.Distance = Config.Bind("Test", "GroupShotDistance", 1f, "Test: how far the GroupShot camera stands, 1 = the group fills the picture.").Value;
             GroupShot.Pitch = Config.Bind("Test", "GroupShotPitch", 16f, "Test: degrees the GroupShot camera looks down.").Value;
@@ -231,6 +241,7 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Combat.Install(h);
             UnitFilm.Install(h);
+            TwoHeroes.Install(h);
             Arena.Install(h);
             Units.Install(h);
             Hive.Install(h);
@@ -391,6 +402,7 @@ namespace DoW4Factions
                 Overlay.Tick(UnityEngine.Time.deltaTime);
                 DonorWatch.Tick();
                 SpawnTest.Tick(UnityEngine.Time.deltaTime);
+                TwoHeroes.Tick(UnityEngine.Time.deltaTime);
                 Follow.Tick(UnityEngine.Time.deltaTime);
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
