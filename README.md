@@ -67,6 +67,11 @@ Differences under about 5 points mean nothing, and the stock rows show the simul
 few per faction (± = 95 % range). Squad fights only: no commanders, upgrades, economy or map control, and pack against pack is not
 measured yet. To try other numbers, change a pack's `units.json` and run `battle.py pack <id>` there: seconds, without the game.
 
+**The arena (test mode, off by default).** With `Arena=true` in section `[Test]` of the plugin's config, a skirmish has no AI and fights the
+squads listed in `arena.tsv` beside the plugin (format: top of `plugin/Arena.cs`). It writes `debug/arena.jsonl`, one line per fight, and
+`debug/unitcards.json`, the numbers and prices of every unit, which dow4-balance needs. `tools/arena.sh` and `tools/arena_run.py` run it
+unattended in our own test sandbox; they need `boxrun.sh` of dow4-mods and will not work elsewhere as they are.
+
 ## How a pack works
 
 A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
