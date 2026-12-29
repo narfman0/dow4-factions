@@ -49,6 +49,10 @@ namespace DoW4Factions
         public float Born;
         public int Logged;
         public Vector3 LastPos;
+        /// <summary>Where the model itself was drawn last, in the world. The game shrinks a dying unit's object to nothing at the
+        /// map's origin before the overlay lets go of it: its body is laid here instead.</summary>
+        public Vector3 BodyPos, BodyScale;
+        public Quaternion BodyRot;
         public float Speed;
         public float LastAttack = -99f;
         public Anim LastAttackKind;
@@ -906,7 +910,17 @@ namespace DoW4Factions
             {
                 try
                 {
-                    inst.Holder.transform.SetParent(null, true);
+                    var body = inst.Holder.transform;
+                    body.SetParent(null, true);
+                    if (body.lossyScale.x < 0.01f && inst.BodyScale.x > 0.01f)
+                    {
+                        body.position = inst.BodyPos;
+                        body.rotation = inst.BodyRot;
+                        body.localScale = inst.BodyScale;
+                    }
+
+                    // hidden with the donor's own parts while it still hung under them
+                    foreach (var r in inst.Holder.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
                     inst.Ghost = true;
                     inst.GhostT = 0f;
                     inst.State = Anim.Die;
@@ -935,6 +949,7 @@ namespace DoW4Factions
 
                     if (!inst.Holder.activeSelf) inst.Holder.SetActive(true);
                     Ghosts.Add(inst);
+                    if (Plugin.CensusOn && _bodyNotes++ < 40) Plugin.Note($"body {inst.Spec.Name} e{inst.Entity}: {Where(inst)}");
                     RecentDeaths.Add(inst.Holder.transform.position);
                     DeadEntities[inst.Entity] = _now + 3f;
                     _corpseScanUntil = _now + (death != null ? 6f : 3f);
@@ -1017,6 +1032,17 @@ namespace DoW4Factions
             Plugin.Note($"downed hero {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: {(from == null ? "falls from the start" : from.Death != null ? "after the paired death of e" + from.Entity : $"goes on from e{from.Entity} at {inst.DownT:0.00} s")}");
         }
 
+        static int _bodyNotes;
+
+        /// <summary>Test: where a body lies and whether anything of it is drawn.</summary>
+        static string Where(Instance g)
+        {
+            var t = g.Holder.transform;
+            string r = "";
+            foreach (var x in g.Holder.GetComponentsInChildren<Renderer>(true)) r += $" {x.name} on {x.enabled} off {x.forceRenderingOff} seen {x.isVisible} box {x.bounds.center.ToString("F1")} {x.bounds.size.ToString("F1")} layer {x.gameObject.layer};";
+            return $"clip {(g.Clip == null ? "-" : g.Clip.Name)} t {g.T:0.0} at {t.position.ToString("F2")} scale {t.lossyScale.ToString("F2")} active {g.Holder.activeInHierarchy}{r}";
+        }
+
         static void DropGhost(Instance g)
         {
             Ghosts.Remove(g);
@@ -1056,6 +1082,7 @@ namespace DoW4Factions
                         Apply(g, dt);
                     }
 
+                    if (Plugin.CensusOn && g.GhostT > 1f && g.GhostT - dt <= 1f && _bodyNotes++ < 80) Plugin.Note($"body {g.Spec.Name} e{g.Entity} after 1 s: {Where(g)}");
                     if (g.GhostT > 9f)
                     {
                         g.Holder.transform.position += Vector3.down * (dt * 0.35f * Math.Max(1f, g.Height));
@@ -1343,6 +1370,15 @@ namespace DoW4Factions
 
         static void Update(Instance inst, float dt)
         {
+            var body = inst.Holder.transform;
+            var size = body.lossyScale;
+            if (size.x > 0.01f)
+            {
+                inst.BodyPos = body.position;
+                inst.BodyRot = body.rotation;
+                inst.BodyScale = size;
+            }
+
             bool vis = inst.Shown;
             if (_now >= inst.NextVis)
             {
