@@ -30,7 +30,8 @@ INFIX = {"Ork": "ork", "SpaceMarine": "spm", "AdeptusMechanicus": "adm"}
 OUT = re.compile(r"_c0\d|c0\dm\d|(^|_)tls_|campaign|crusade|scenario_|achievement|tutorial|onboarding|dialog|^speaker|^quote")
 FAMILY = re.compile(r"^(context_menu_)?(tooltip_)?(unit|bdg|upg|res|abi|strat|con|buff|vet)_")
 # shared orders and plain words that are right for everybody
-PLAIN = re.compile(r"reinforcement(_slow)?_title$|noosphere_network_\w+_level_\d+_title$|^tooltip_vet_|buff_\w+_attach_buff_title$|repair_title$|targetdummy|wurrboyuniq_attach_character")
+ORDERS = {"Reinforce"}
+PLAIN = re.compile(r"noosphere_network_\w+_level_\d+_title$|^tooltip_vet_|buff_\w+_attach_buff_title$|targetdummy|wurrboyuniq_attach_character")
 WORDS = {
     "Ork": r"waaagh|\borks?\b|orky|boyz?\b|\bnobz?\b|gretchin|\bgrots?\b|squig|dakka|\bmek|shoota|slugga|choppa|\bgit[sz]?\b|warboss|"
            r"beastboss|w[ue]i?rr?d?boy|snagga|kopta|\bdeff|zzap|rokk|\brok\b|stikk|\bgork|\bmork|killa|kustom|skorcha|\bburna|\bdat?\b|"
@@ -193,7 +194,7 @@ def check(p, texts):
             quoted = [plain(b or i) for b, i in re.findall(r"<b>(.*?)</b>|<indent=3%>([^<]*)</indent>", t)]
             hits += [q for q in quoted if q in donors - ours]
             hits += sorted({m.group(1) for m in p.theirs.finditer(p.mine.sub("", t))} - set(hits)) if p.theirs else []
-        if name and plain(t) in p.keep:
+        if name and (plain(t) in p.keep or plain(t) in ORDERS):
             continue
         if name and t == text:
             found.append(("name", key, t, hits))
