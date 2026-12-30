@@ -32,6 +32,7 @@ namespace DoW4Factions
     ///   upgrade unit-id upgrade-id
     ///   list                                 (log only: what the slot has and may buy)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
+    ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
@@ -238,6 +239,21 @@ namespace DoW4Factions
                     Notes.Enqueue($"unit at tick {_tick}: {UnitLine(w[2])}");
                     return () => { };
 
+                case "conditions":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    int e = who[0];
+                    foreach (var slot in Battle.UpgradeSystem.GetUpgradeSlots(e))
+                        for (int k = 0; k < slot.UpgradeOptions.Count; k++)
+                        {
+                            var id = slot.UpgradeOptions[k];
+                            Notes.Enqueue($"conditions at tick {_tick}: {Battle.UpgradeSystem.GetUpgradeOption(Me, id)?.Identifier} on {SimRead.Name(e)}, place {slot.Id} ({slot.SlotState}): {Conditions(e, id)}");
+                        }
+
+                    return () => { };
+                }
+
                 case "wait":
                     why = "waiting";
                     if (_tick < _last + (int)Num(w[2])) return null;
@@ -389,7 +405,8 @@ namespace DoW4Factions
                                 if (Short(opt.UpgradeCost, out why)) return null;
                                 if (us.TryGetEntityUpgrades(e, out var all) && !all.IsAvailableUpgradeOption(slots[i], opt, out var no)) { why = $"{SimRead.Name(e)} may not have it: {no}"; return null; }
                                 int sid = slots[i].Id;
-                                why = $"{SimRead.Name(e)}, status {opt.Status}, cost {Price(opt.UpgradeCost)}";
+                                // the game's status says "Visible" and the order goes out all the same: only the conditions tell
+                                why = $"{SimRead.Name(e)}, status {opt.Status}, cost {Price(opt.UpgradeCost)}, {Conditions(e, id)}";
                                 return () => game.StartUpgrade(e, Me, id, sid);
                             }
                     }
@@ -509,6 +526,18 @@ namespace DoW4Factions
                 if (SimRead.Id(e) == id) r.Add(e);
             if (all) return r;
             return r.Count < nth ? new List<int>() : new List<int> { r[nth - 1] };
+        }
+
+        /// <summary>What the game asks before it lets this unit have the upgrade, as the running battle holds it.</summary>
+        static string Conditions(int e, KingArt.BattleLib.Upgrades.UpgradeOptionId id)
+        {
+            var level = Battle.VeterancySystem.HasVeterancy(e, out var vid) && Battle.VeterancySystem.TryGetLevel(vid, out int now, out int max) ? $"unit level {now} of {max}" : "unit without levels";
+            if (!Battle.UpgradeSystem.TryGetEntityUpgrades(e, out var all) || !all.UpgradeOptionIdToConditionId.TryGetValue(id, out var cid) || (int)cid < 0) return level + ", no conditions";
+            var parts = new List<string>();
+            var cm = Battle.ConditionSystem.GetConditionsModel(cid);
+            for (int c = 0; cm?.Conditions != null && c < cm.Conditions.Length; c++)
+                parts.Add($"{(cm.Conditions[c].IsValid ? "ok" : "FAILS")} {Ai.Describe(cm.Conditions[c].Condition)}");
+            return $"{level}, conditions {(Battle.ConditionSystem.IsConditionValid(cid) ? "met" : "NOT MET")} [{string.Join("; ", parts)}]";
         }
 
         static bool CanBuild(int unit, KingArt.BattleLib.Construction.ConstructionOptionId id)

@@ -127,18 +127,14 @@ namespace DoW4Factions
         }
 
         /// <summary>Does this pack's AI hold donor ids in its phase data (the fallback mode)?</summary>
-        /// <summary>A condition's type and its plain fields (texts, numbers, switches), read through il2cpp reflection.</summary>
-        static string Describe(Il2CppSystem.Object data)
+        /// <summary>A condition's type and its plain fields (texts, numbers, switches).</summary>
+        internal static string Describe(Il2CppSystem.Object data)
         {
             if (data == null) return "null";
-            var type = data.GetIl2CppType();
-            var sb = new StringBuilder(type.Name);
-            foreach (var f in type.GetFields((Il2CppSystem.Reflection.BindingFlags)(4 | 16 | 32)))
-            {
-                try { sb.Append($" {f.Name}={f.GetValue(data)?.ToString() ?? "null"}"); }
-                catch (Exception) { sb.Append($" {f.Name}=?"); }
-            }
-
+            // through the typed fields: a number read with FieldInfo.GetValue comes out as garbage
+            var sb = new StringBuilder(data.GetIl2CppType().Name);
+            void Add(string path, object value) => sb.Append($" {path.TrimStart('.')}={value}");
+            Graph.Walk(data, new Graph.Visitor { Seen = Add, Value = Add, MaxDepth = 3 });
             return sb.ToString();
         }
 

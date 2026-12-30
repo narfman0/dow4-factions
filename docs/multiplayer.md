@@ -131,11 +131,28 @@ What was ordered and what became of it, in the recording and at the same ticks i
 | `AttackMove`, first squad to the west (950) | fought on the way (1536), arrived (1988) |
 | `UseAbility`: `abi_dke_stormboy_rocketjump` (1451) | jumped 28 m, in cooldown (1520) |
 | `AttackMove`, second squad to the middle (1600) | fought on the way (2324), did not arrive in the 1600 ticks it was watched |
-| `StartUpgrade`: `upg_dke_boy_nob` (1701) | **refused** by the game in both runs ("Conditions failed", `Player.log`); which condition was not looked into |
+| `StartUpgrade`: `upg_dke_boy_nob` (1701) | **refused** by the game in both runs ("Conditions failed", `Player.log`), and rightly: the squad had no veterancy level yet (below) |
 
 The recorded stream itself holds these commands, read from `mp_replay.json` and not from a log (`tools/replay_commands.py`, `H.commands.txt`):
 24 commands beside the ticks. Six of them the game's interface sends by itself, a notification when something is finished or taken
 (`TriggerNotificationReceived`). In the replay `PlayerOrders` and `HumanPlayer` were not set; the human player came from the recording.
+
+**Why the Sybarite was refused: a stock rule, no fault of the pack** (2026-12-29). The squad leader upgrade of the Ork infantry has one condition,
+`HasVeterancyLevel` with `Level` 1, on all 12 Ork units that offer it (raw game data); the two "more models" upgrades want levels 3 and 6.
+The condition holds no id, so there is nothing in it the pack could have failed to translate. A human player's slot, `upgrade` ordered at
+tick 1700 as in H, once with the pack and once as stock Orks, plugin `006b4c609db1d2b9`:
+
+| | Dark Eldar (`out/runs/syb-a2-dke`) | stock Orks (`out/runs/syb-b2-ork`) |
+|---|---|---|
+| Condition as the battle holds it | `Level=1 CheckExactLevel=False` | the same, with the same `UniqueId` |
+| Order at tick 1700, squad at level 0 | refused, "Conditions failed for upg_dke_boy_nob" | refused, "Conditions failed for upg_ork_boy_nob" |
+| Order at tick 3420, squad raised to level 1 by the test | installed, 8 -> 9 members, grenade in the panel | installed, 10 -> 11 members, grenade in the panel |
+
+In a normal match the level comes from fighting: the computer player of the pack bought `upg_dke_boy_nob` for five squads within three minutes,
+and seven "more models" upgrades (`out/runs/syb-c-ai`, `upgrade log` lines, no refusal in `Player.log`). [seen]
+The option's status is `Visible` whether or not the condition holds, so that status says nothing about it. `PlayerOrders` now writes the conditions
+into the line of every `upgrade` order and has the verb `conditions <unit>`. Not looked at: the leader and weapon upgrades of packs on other
+donors, whose conditions can name a research.
 
 What H does not show: real mouse input (the game's own input code and its checks for a legal building place come before these methods and
 were passed over), two different PCs, the multiplayer path (`isMultiplayer` was false), orders for the other packs (only Dark Eldar had
