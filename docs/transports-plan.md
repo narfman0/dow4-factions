@@ -55,7 +55,7 @@ Approved 2026-12-30, with the numbers in "Who gets what".
 - A destroyed transport throws its squads out with 40 % less health, whatever the vehicle. (The game kills the occupants of a destroyed relay.)
 - Orders go through the game's command stream, so they stay usable for multiplayer. (Not `EnterStructureCommand`, which takes
   buildings only: `MoveCommand` with the transport as its target, and `UseAbilityCommand` for the button.)
-- The computer player keeps using these units as tanks; it does not load them for now. A later task (Transports 5) changes that.
+- The computer player keeps using these units as tanks; it does not load them for now. The later task on the computer player as a whole (build orders, all units, abilities) covers it.
 
 ## Who gets what
 
