@@ -265,6 +265,13 @@ namespace DoW4Factions
             var rs = Battle.ReserveSystem;
             if (!rs.TryGetDeployableReservistModel(rs.GetDeployableForUnitEntityId(e), out var m) || m == null) return;
             if (!Read(m.DeployTypeId, out int carrier, out int with)) return;
+            // let out in this very tick: the reserve strikes the record only at the start of the next one, but it is not ready any more
+            if (!m.ReadyToDeploy)
+            {
+                Note($"{SimRead.Name(e)} is still in the reserve's record of #{carrier}, but on its way out: no passenger");
+                return;
+            }
+
             if (!Aboard.TryGetValue(carrier, out var l)) Aboard[carrier] = l = new Load { Slot = slot };
             if (l.Squads.Contains(e) || l.With.ContainsKey(e)) return;
             if (with >= 0) l.With[e] = with;

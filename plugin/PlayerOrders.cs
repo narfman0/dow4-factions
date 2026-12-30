@@ -38,8 +38,9 @@ namespace DoW4Factions
     ///   members unit-id [name [word]]        (log only: the squad's weapons, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
+    ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
-    ///   grant requisition power              fell unit-id             his health is pushed down until he falls
+    ///   grant requisition power              fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
@@ -291,6 +292,12 @@ namespace DoW4Factions
                     why = null;
                     return () => { };
 
+                case "phase":
+                    why = "waiting for the tick";
+                    if (_tick % (int)Num(w[3]) != (int)Num(w[2])) return null;
+                    why = null;
+                    return () => { };
+
                 case "grant":
                     Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Requisition, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[2]), false, -1, default);
                     Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Power, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[3]), false, -1, default);
@@ -311,7 +318,7 @@ namespace DoW4Factions
                     }
 
                     _felling = w[2];
-                    if (_tick % 16 != 0) return null;
+                    if (_tick % 16 != (w.Length > 3 ? (int)Num(w[3]) : 0)) return null;
                     int e = who[0];
                     if (Battle.CombatSystem.TryGetDamageModelId(e, out var dm)) Battle.CombatSystem.SetHealthRatio(dm, 0.002f);
                     Main.Enqueue((null, () => game.RequestKillEntity(KingArt.BattleLib.Entities.EntityType.Unit, e)));
