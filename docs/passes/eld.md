@@ -82,7 +82,7 @@ Scorpions and Jetbikes have no upgrade slots, so their passive abilities have no
 | | "Fusion Shot": one strong shot, 70 m; "Improved Fusion Shot" | the effect fits; the name no longer with decision 4 | Keep, renamed Reaper Shot and Reaper Shot: Honed. |
 | | "Shadow Cloak", "Veiled Command", "Autarch's Command", "Plasma Charge", "Master Strategist", "Mark Target", "Fusion Gun: Overcharge" | yes | Keep. |
 | Warlock | "Enhance": a charge, 50 m, cd 30, bought | no | **Swap: Destructor.** Psychic fire, area damage 60 at up to 35 m, cd 25, for the same price. The computer player never uses the charge; the fire has a setting it does use. |
-| | "Embolden": +40 % damage within 20 m for 10 s | yes | **Changed:** the computer player uses it in melee too, not only in a firefight. As the World Eaters. |
+| | "Embolden": +40 % damage within 30 m for 10 s | yes | **Changed:** the computer player uses it in melee too, not only in a firefight. As the World Eaters. |
 | | "Runes of Battle", "Warlock's Escort", "Empower", "Protect", "Quicken", "Defiant Spirit", "Jinx", "Runes of Life" | yes | Keep. |
 | Avatar of Khaine | "Webway Withdrawal": teleports to the reserve, cd 180, bought | no | **Swap: Khaine's Onslaught.** Charge up to 35 m, hits and knocks down who is there, cd 40 (decision 2). The Lord of Khorne's Headlong Charge. |
 | | "Burning Aura": +20 % health, -10 % damage taken, bought | no: nothing burns | **Swap, name kept:** every 5 s enemies within 15 m take a little damage and lose 2 armour for 5 s (decision 2). The Daemons' Creeping Rot. |
