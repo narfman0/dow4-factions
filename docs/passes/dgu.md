@@ -1,7 +1,7 @@
 # Death Guard: abilities and icons
 
-Proposal of 2026-12-30, approved the same day with every recommendation; built the same day, **not tested in a match yet** (branch `pass/dgu`). Pack `dgu`,
-Space Marine rules. The proposal below is unchanged; what came out is in "Result".
+**Approved, built and tested 2026-12-30**, not in a release yet; it needs a shared plugin newer than 0.4.7. Pack `dgu`, Space Marine rules. What came
+out of it is in [Result](#result); below that stands the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. What all five Chaos packs share is settled in the
 [Chaos Space Marines proposal](csm.md); it is listed here, but explained there. Other shared names come from the [World Eaters](wea.md),
@@ -9,30 +9,57 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
-weapons (decision 4) are not in the pack; they wait for the owner's eye.
+**As approved, except where it says so here.** One thing waits for the owner: the bought weapons shown on the models (decision 4) are built, were seen in a
+match on a trial copy, and are not in the pack.
 
 | | |
 |---|---|
-| Abilities | all 9 new ones, the swapped one and the 2 changes are in, with own names and texts; Poxwalkers start in melee with their guns silent |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 15 of them sculpted for this pack |
+| Abilities | all 9 new ones, the swapped one and the 2 changes are in, with own names and texts, and each was seen working in a match |
+| Computer player | uses all of them or has them always on, but for *Warp Step*, which it did not use in its one short match. The same entry was used by it in the Chaos Space Marines' and the Thousand Sons' packs |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 97 pictures, 15 of them sculpted for this pack |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
 | Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
 | Prices | Plaguebearers and Blight Drones 10 % up, as approved |
-| Simulator | +4 % (±1) against all four stock factions, before +8 %; early +7 % (before +12 %), late +1 % (before +5 %) |
+| Simulator | +4 % (±1) against all four stock factions, before +8 %; early +7 % (before +12 %), late +1 % (before +5 %). It counts no ability |
 
-**Different from the plan, or worth knowing:**
+**Different from the plan, or found in the test:**
 
-- **The simulator needs Poxwalkers in melee to be right.** It knows neither that rule nor silent guns, so both were put in by hand for this figure. If the
-  new damage counted for their carbines, the pack would stand at +16 %: should they still shoot in a match, that is the first thing to mend. No ability
-  is in the figure.
+- **Near Mortarion nobody took any damage; mended.** The game adds up all shares of damage taken. His *Daemonic Roar* (80 % less, the stock number) and the new
+  *Death Lord's Endurance* (20 % less) made 100 %: 22 times in the computer player's match a unit near him dropped to zero while the Roar lasted.
+  As the plan says, the Endurance went down first, to **10 %**; that alone does not do it, so the Roar takes **50 %** off instead of 80. Together a unit still takes 40 % of
+  the damage, with Unfeeling March 10 %, with Smoke Launchers 5 %. Only the Roar, the Endurance and the Herald's Litany of Endurance (40 %) at once still come to
+  nothing; by their tables the stock Space Marines can do the same with theirs. The two new numbers were set **after** the last match and have not been seen in one. The same change to the
+  Roar works in the Thousand Sons' match `tsopass-final2`.
+- **The simulator needs Poxwalkers in melee to be right.** It knows neither that rule nor silent guns, so both were put in by hand for this figure. In the match they
+  do fight by hand, so the figure stands.
 - **Creeping Rot** has the stock ability's numbers: every 5 s a little damage, and 2 armour less for 5 s.
 - **Raise the Dead is a piece of equipment** the Herald buys, as his charge was.
 - **Plague Marines have six places in the panel**, as the Chaos Space Marines, where the sixth was tried with mouse and key.
 - **97 pictures instead of 102:** some things share one.
-- **Decision 4 is built and waits outside the pack:** autocannon and flamer on the Terminators, plasma cannon on the Dreadnought, plasma pistol on the Lord, the
-  Plague Hulk's flamer arm, the Plague Marine's grenade launcher. The Blight Drones needed more than a table entry: their model has no clip that shows a
-  strike, so they got a short dive of our own.
+
+**Seen in the game** (runs in `out/runs/`, film, pictures and scripts in `out/passes/dgu/` on `ai`; no plugin fault and no `SimulationException` in any of them):
+
+- `dgupass-film` (plugin `bc71db64`, the code of `3919bac`): 17 scenes, film `film/film.mp4`. Read off the log: Unfeeling March x0.70 damage taken, Smoke Launchers x0.65,
+  Fire Frenzy x1.20, Corroding Fog x1.15 on the enemies, Warp Step 33 m, Creeping Rot every 5 s. Blight Shell on a point 45 m away hit a squad on the
+  move: 126 of its 1400 health within a second. The Blight Shell and the Plague Wind ordered at an enemy close by did not go off in this run; the computer player used both on enemies.
+- **Poxwalkers** (`dgupass-film`, `dgupass-final`): all five guns are off and the claws on, the style is fixed on melee, and no Poxwalker ever fired in the logs. Two squads alone with
+  Orks 30 m away walked up; the Orks lost one of five. A squad that is given no order stands until somebody comes close, as every melee squad does.
+- `dgupass-panels` (same plugin): every unit and commander with its buttons, the wargear menus, the research, the abilities' tooltips, Heldrake Strike and Warp Storm in the bar.
+- `dgupass-ai` (same plugin): the computer player, won in 52 s of play. It was given the units and the commanders' equipment; the use was its own: Unfeeling March, Corroding Fog, Smoke
+  Launchers on both tanks, Raise the Dead and Dark Sermon twice each, Filth-Caked Blades, Fire Frenzy and Blight Shell once, Creeping Rot and Mortarion's bonus always on.
+- `dgupass-final`: plugin `0db00013` (`f40fc8b`), pack `78073f6`, which is the pack as pushed but for the two numbers above: the Herald's Poxwalkers appear beside him,
+  Blight Shell at a squad, the Lord's menu, Curse of Chaos and Warp Sight in the bar.
+- 90 of the 97 pictures were shown in these runs. Not seen: Blightlords from the Warp, the listening post's third stage, Lord's Retinue, Sorcerer's Coven,
+  Herald's Procession, Champion's Warband, and the Havoc Launcher that no unit has.
+
+![Mortarion, the commanders' wargear, six units, three buildings](https://github.com/narfman0/dow4-death-guard/raw/main/docs/panels.jpg)
+
+**Not proven:** that several bearers of *Creeping Rot* count once. It is set, but with Plaguebearers and Blight Drones on the same squad the game lists both, 2 armour each, and that list does
+not say which of them it counts; at worst it is 4 armour less. Whether the computer player marches Poxwalkers into the attack: they fought and died beside the base, where the Orks
+came to them, and nobody looked further. No stratagem was called in this pack. The match against an easy opponent says nothing about the balance. Nobody clicked a button with a mouse.
+
+**A matter of taste:** Creeping Rot shows red streaks over the enemies and Corroding Fog lights up the place in red for a few seconds; both are the look of the stock abilities they come from and cannot
+be coloured. The pictures in the build menu stand on purple, as in all five Chaos packs.
 
 ## Summary
 

@@ -185,10 +185,10 @@ time without control, the damage keeps its 30 s).
 Built and tested on 2026-12-30: World Eaters (11 new, 6 swapped, 2 changed, [wea](passes/wea.md)). On a squad Blind Rage needs `"auto": "gorkanaut_selfDmgBuff"`, else
 the computer player leaves it alone (the Bloodthirster uses it as it is).
 
-Tested the same day: Thousand Sons (10 new, 3 swapped, 1 changed, [tso](passes/tso.md)).
+Tested the same day: Thousand Sons (10 new, 3 swapped, 1 changed, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md))
+and Death Guard (9 new, 1 swapped, 3 changed, [dgu](passes/dgu.md)). **Shares of damage taken add up**: a primarch's Battlecry (-80 %) and bonuses of 20 % together
+make a whole army untouchable. Look for `x0.00` in the "damage taken" lines of `AbilityLog`.
 
-Built on 2026-12-30 and not tested yet: Death Guard (9 new, 1 swapped, 2 changed, [dgu](passes/dgu.md)),
-Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md)).
 Built the same day and not tested yet either: Eldar (10 new, 6 swapped, 1 changed, [eld](passes/eld.md)), Sisters of Battle (11 new,
 5 swapped, 3 changed, [sob](passes/sob.md)), Inquisition (11 new, 2 swapped, 3 changed, [inq](passes/inq.md)), Adeptus Custodes (10 new, 8 swapped, 2 changed,
 [cus](passes/cus.md)) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).

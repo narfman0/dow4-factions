@@ -165,7 +165,7 @@ sculpts are for all five Chaos legions: they take them in their own colours (`"s
 left out: skulls beside a trim of metal.
 
 **World Eaters, Death Guard, Thousand Sons, Emperor's Children: drawn** (2026-12-30), 96, 97, 97 and 98 pictures, of them 13, 15, 16 and 20 for that pack alone; the rest are shared
-signs and the Chaos Space Marines' sculpts in the pack's colours. `tools/icon_check.py`: 0 open in each [checked]; not looked at in the game yet, but for the World Eaters' (84 of 96 seen) and the Thousand Sons' (90 of 97).
+signs and the Chaos Space Marines' sculpts in the pack's colours. `tools/icon_check.py`: 0 open in each [checked]; not looked at in the game yet, but for the World Eaters' (84 of 96 seen), the Thousand Sons' (90 of 97) and the Death Guard's (90 of 97).
 Whoever changes a part of `subjects_csm.py` redraws all four: [passes/wea.md](passes/wea.md), [passes/dgu.md](passes/dgu.md), [passes/tso.md](passes/tso.md), [passes/emc.md](passes/emc.md).
 
 **Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann: drawn** (2026-12-30), 91, 96, 92, 100 and 95 pictures, of them 58, 63, 60, 65 and 57
