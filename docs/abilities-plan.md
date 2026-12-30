@@ -176,10 +176,14 @@ Not proven:
 
 **Later packs.** Tested: Dark Eldar, [passes/dke.md](passes/dke.md), Tau (8 new, 2 swapped, [passes/tau.md](passes/tau.md)), Chaos Daemons (8 new, 6 swapped, 2 changed, [passes/dae.md](passes/dae.md))
 and Imperial Guard (9 new, 7 swapped, [passes/gua.md](passes/gua.md)). The Daemons are the first to use
-Creeping Rot (`abi_nec_skorpekhlduniq_auradot_burst`) and Blind Rage (`..._madness`; `duration` sets only the time without control, the damage keeps
-its 30 s).
+Creeping Rot (`abi_nec_skorpekhlduniq_auradot_burst`; `radius` does nothing to it, its 15 m stay) and Blind Rage (`..._madness`; `duration` sets only the
+time without control, the damage keeps its 30 s).
+
 Built on 2026-12-30 and not tested yet: World Eaters (11 new, 6 swapped, 2 changed, [wea](passes/wea.md)), Death Guard (9 new, 1 swapped, 2 changed, [dgu](passes/dgu.md)),
 Thousand Sons (10 new, 3 swapped, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md)).
+Built the same day and not tested yet either: Eldar (10 new, 6 swapped, 1 changed, [eld](passes/eld.md)), Sisters of Battle (11 new,
+5 swapped, 3 changed, [sob](passes/sob.md)), Inquisition (11 new, 2 swapped, 3 changed, [inq](passes/inq.md)), Adeptus Custodes (10 new, 8 swapped, 2 changed,
+[cus](passes/cus.md)) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).
 
 ## 4. The next pack
 

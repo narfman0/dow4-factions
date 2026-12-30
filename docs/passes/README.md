@@ -1,8 +1,8 @@
 # Faction passes: overview
 
 **Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons,
-the Tau, the Imperial Guard and the Chaos Space Marines, all tested. World Eaters, Death Guard, Thousand Sons and Emperor's Children are built and not tested yet
-(branch `pass/<pack>` of their repositories; what they share is on `main` here); the other packs are not built. New or
+the Tau, the Imperial Guard and the Chaos Space Marines, all tested. The other nine are built and not tested yet (branch `pass/<pack>` of their repositories; what they
+share is on `main` here): World Eaters, Death Guard, Thousand Sons, Emperor's Children, Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
@@ -16,11 +16,11 @@ changed models are shown to him before they go in. Votann's nine weapon models (
 | [Death Guard](dgu.md) | 5 | Poxwalkers in melee, Herald, Stealth stays, weapons shown, balance. Built, not tested; the shown weapons wait for the owner |
 | [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices. Built, not tested; decisions 2 and 3 wait for the owner |
 | [Emperor's Children](emc.md) | 4 | Stealth, Lord Exultant, sonic weapons, prices. Built, not tested; the sonic weapons' models wait for the owner |
-| [Eldar](eld.md) | 6 | Stealth from Reapers to Scorpions, Avatar, Autarch, bought weapons shown, Hawks as shooters (no), prices |
-| [Sisters of Battle](sob.md) | 5 | Legatines in melee, Stealth, Living Saint, bought weapons shown, prices |
-| [Inquisition](inq.md) | 6 | Land Speeders, Assassins, Interceptors, missing greatest heroes (also Eldar, Sisters), weapons shown, prices |
-| [Adeptus Custodes](cus.md) | 6 | Knight-Centura, Stealth, grenades, Trajann, weapons shown, price of the Venatari |
-| [Leagues of Votann](vot.md) | 4 | Pioneers, Iron-master, bought weapons shown, prices |
+| [Eldar](eld.md) | 6 | Stealth from Reapers to Scorpions, Avatar, Autarch, bought weapons shown, Hawks as shooters (no), prices. Built, not tested; models wait for the owner |
+| [Sisters of Battle](sob.md) | 5 | Legatines in melee, Stealth, Living Saint, bought weapons shown, prices. Built, not tested; models wait for the owner |
+| [Inquisition](inq.md) | 6 | Land Speeders, Assassins, Interceptors, missing greatest heroes (also Eldar, Sisters), weapons shown, prices. Built, not tested; models wait for the owner |
+| [Adeptus Custodes](cus.md) | 6 | Knight-Centura, Stealth, grenades, Trajann, weapons shown, price of the Venatari. Built, not tested; models wait for the owner |
+| [Leagues of Votann](vot.md) | 4 | Pioneers, Iron-master, bought weapons shown, prices. Built, not tested; its weapon models are a task of their own |
 
 72 decisions in all. [Tyranids](tyr.md): the abilities are built; the icon style is approved for all packs (decision 5 of the Dark Eldar).
 
@@ -53,6 +53,14 @@ Added by the Imperial Guard's pass, for every pack:
 Added by the Emperor's Children's pass, for every pack: `"without"` of an ability also takes actions out of its steps (`plugin/Abilities.cs`), not only out of its
 start and end. The Skorpekh aura without its damage (*Stupefying Musk*) needed it. Run `merge2-emc`:
 the log says that the action went out, the Fiends used the aura eight times and nothing broke; that no health is lost to it was not measured.
+
+Added by the passes of the Eldar and the Sisters, for every pack; both seen in run `merge3-sob`:
+
+- A greatest hero (`"primarch"` in `pack.json`) with an entry of his own in `units.json` `"offers"` is sold at that price only (`plugin/Hive.cs`): 1200 requisition and
+  150 power for the Phoenix Lord, the Archangel and the Supreme Grand Master, whatever a commander costs. The entry has to name him by the pack's id
+  (`unit_eld_phoenix_lord`), else he is on the menu twice. The Archangel was on the menu once, was bought and took the field.
+- `"silent"` works in `units.json` `"use"` too (`plugin/Units.cs`), for a model an upgrade puts into a squad: the Sisters' two bought Legatines have their guns off, only
+  the blade is on.
 
 The simulator (`dow4-balance`) leaves out a pack with `"style"`, `"silent"` or `"abilities"`, says the Death Guard's pass; its page tells how the figure was made all the same.
 

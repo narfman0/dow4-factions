@@ -21,14 +21,14 @@ upgrades that share one picture count once. [checked]
 | Chaos Daemons | Ork | 53 own | 17 own | 6 own | 10 own | 26 own |
 | Dark Eldar | Ork | 55 own | 17 own | 6 own | 10 own | 24 own |
 | Tyranids | Ork | 55 own | 18 own | 6 own | 10 own | 24 own |
-| Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
+| Adeptus Custodes | SpaceMarine | 85 own | 19 own | 6 own | 8 own | 28 own |
 | Chaos Space Marines | SpaceMarine | 79 own | 19 own | 6 own | 8 own | 26 own |
 | Death Guard | SpaceMarine | 79 own | 19 own | 6 own | 8 own | 24 own |
-| Eldar | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Eldar | SpaceMarine | 80 own | 19 own | 6 own | 8 own | 25 own |
 | Emperor's Children | SpaceMarine | 80 own | 19 own | 6 own | 8 own | 27 own |
-| Inquisition | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
-| Leagues of Votann | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
-| Sisters of Battle | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Inquisition | SpaceMarine | 82 own | 18 own | 6 own | 8 own | 24 own |
+| Leagues of Votann | SpaceMarine | 80 own | 18 own | 6 own | 8 own | 26 own |
+| Sisters of Battle | SpaceMarine | 83 own | 19 own | 6 own | 8 own | 26 own |
 | Thousand Sons | SpaceMarine | 80 own | 19 own | 6 own | 8 own | 27 own |
 | World Eaters | SpaceMarine | 80 own | 18 own | 6 own | 8 own | 30 own |
 
@@ -39,8 +39,8 @@ The Tyranid row is the state after step 4; before step 3: 30 card, 8 DONOR and 1
 - `DONOR`: the donor's picture. `stock`: another stock faction's (two Guard weapons).
 - `ability`: a stock ability's picture, on an ability or on the upgrade that brings it. Counted as open since 2026-12-30. For a pack with an
   ability table of its own the check follows that table: what was swapped, what is new.
-- Found on the way: the Custodes have models for all their buildings but no cards of them, so their build menu shows eight Space Marine
-  buildings. `tools/pack_cards.sh` makes such cards. The Daemons' cover wall has no model of its own either.
+- Found on the way: the Custodes had models for all their buildings but no cards of them, so their build menu showed eight Space Marine
+  buildings. `tools/pack_cards.sh` makes such cards; theirs are made since 2026-12-30. The Daemons' cover wall has no model of its own either.
 
 The numbers in the task text (50 / 41 / 41 upgrades) counted the unit dumps; the table counts what a skirmish player reaches.
 
@@ -168,7 +168,12 @@ left out: skulls beside a trim of metal.
 signs and the Chaos Space Marines' sculpts in the pack's colours. `tools/icon_check.py`: 0 open in each [checked]; not looked at in the game yet.
 Whoever changes a part of `subjects_csm.py` redraws all four: [passes/wea.md](passes/wea.md), [passes/dgu.md](passes/dgu.md), [passes/tso.md](passes/tso.md), [passes/emc.md](passes/emc.md).
 
-**Later, tasks of their own:** the other 5 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
+**Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann: drawn** (2026-12-30), 91, 96, 92, 100 and 95 pictures, of them 58, 63, 60, 65 and 57
+sculpted for the pack (`subjects_<pack>.py`), the rest mostly shared signs. `tools/icon_check.py`: 0 open in each [checked]; not seen in the game yet. Sisters, Inquisition and
+Custodes use parts of `subjects_csm.py` and `subjects_gua.py`, Votann of the first: whoever changes those redraws them. The Custodes' 8 missing building cards are made. [passes/eld.md](passes/eld.md),
+[passes/sob.md](passes/sob.md), [passes/inq.md](passes/inq.md), [passes/cus.md](passes/cus.md), [passes/vot.md](passes/vot.md).
+
+**All 15 packs have their pictures now.** For a new one: the 18 research signs and 17 ability signs are done: a pack needs only its
 colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] The Tau's pass added the signs the Mechanicus
 research needed. The Space Marine packs' signs are drawn too. Weapons, squads, points,
 commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).
