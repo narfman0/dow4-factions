@@ -112,6 +112,7 @@ MODS=$(cd "$MODS" && pwd)
 mkdir -p "$OUT"
 # one build and one state of the packs for all launches, whatever other sessions do meanwhile
 if [ -d "$OUT/installed" ]; then log "going on with the plugin and packs kept in $OUT/installed"
+  cmp -s "$DLL/DoW4Factions.dll" "$OUT/installed/DoW4Factions.dll" || log "NOTE: the kept plugin is NOT this checkout's build ($(sha256sum "$DLL/DoW4Factions.dll" | cut -c1-16)): for that one take a new out folder"
 else
   mkdir -p "$OUT/installed/packs"; cp "$DLL/DoW4Factions.dll" "$DLL/NVorbis.dll" "$OUT/installed/"
 fi

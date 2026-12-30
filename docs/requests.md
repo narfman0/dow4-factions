@@ -386,9 +386,14 @@ What stays: **on the move** a model can brush through him for about a second whi
 the escort (1.21 m); in `escort-stops-2` it happened once more to the escort (1.3 m, just after joining). With only his escort around him it was not
 seen. Curing that means changing how the squad walks.
 
-Same result when repeated: a recorded battle in which he is bought, joins a squad by his own ability and walks nine times was played again from the recording,
-3841 ticks with equal checksums, the same places given (`escort-determinism-2`, `tools/determinism.sh` step H with the new `GRANT`). An online match with
-it has not been played. Cost: about 0.7 ms more a tick on average, of 62.5 ms, in battles where the Tau play.
+Same result when repeated: a recorded battle in which he is bought, joins a squad by his own ability and walks nine times was played again from the recording
+with the escort code now on `main` (`escort-determinism-3`, commit 71698a5, build 6bb5ad79, `tools/determinism.sh` step H with `GRANT`). All 3841 ticks have equal checksums, and the
+hook moved the same eight places in both. The replay named here before, `escort-determinism-2`, had run on the older build 48b33191, not on 78608e92 as was
+written. An online match with it has not been played.
+
+Cost, median time of a tick (62.5 ms are allowed), old way against now: 5.5 against 6.1 ms in the general run (`escort-final`, `escort-all-final`), 5.3 against
+6.3 ms with six Commanders in squads (`escort-joins-old`, `escort-joins-final`). So 0.6 to 1.0 ms more in battles where the Tau play. Single runs: two
+runs of the first version were as far apart from each other (5.5 and 6.3 ms, `escort-final` and `escort-1`).
 
 Found on the way: every weapon upgrade of the Commander left a dead Commander lying behind him. Cured the same day in a task of its own
 (`docs/weapon-upgrades.md`).
@@ -396,7 +401,12 @@ Found on the way: every weapon upgrade of the Commander left a dead Commander ly
 Not seen: an online match, and the computer player's Commander looked at from near. His "Drone Escort" ability and the "Accompanied by Fire
 Warriors" line in the panel do not agree; the names belong to the Tau pass.
 
-Runs (`out/runs/`, not in git): `escort-joins-final`, `escort-all-final`, `escort-determinism-2` on commit dbfe39c, build 78608e92; `escort-joins-old`,
-`escort-joins-new`, `escort-all-2`, `escort-stops-2` on build 48b33191, the same change before the rebase. First version:
-`escort-final`, `escort-dies` on commit 495ba17, build 4b88e32e, and `escort-1`, `escort-stops-new`, `escort-stops-old`, `escort-gaps-new`, `-a`,
-`-b`, `-old` on earlier builds of it.
+Runs (`out/runs/`, not in git), by the plugin they ran on:
+
+| build | escort code | runs |
+|---|---|---|
+| 6bb5ad79 (71698a5) and 78608e92 | the one on `main`; the two differ only in the commit number written into the file | replay `escort-determinism-3` on the first; `escort-joins-final`, `escort-all-final` on the second |
+| 48b33191 | an earlier version of the rest hook: it read the Commander's place a second time after the game had packed the squad, now the first reading is kept | `escort-joins-new`, `escort-all-2`, `escort-stops-2`, `escort-joins-old` (hook off, `StockEscort=true`), replay `escort-determinism-2` |
+| 4b88e32e (495ba17) | first version, ring only | `escort-final`, `escort-dies` |
+| 53f6d7b1 | first version | `escort-1`, `escort-stops-new`, `escort-gaps-new`, `escort-stops-old` (escort only made visible) |
+| 5b5756f3 | the ways tried before it | `escort-gaps-a`, `escort-gaps-b`, `escort-gaps-old` (escort only made visible) |
