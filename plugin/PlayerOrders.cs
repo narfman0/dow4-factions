@@ -33,6 +33,11 @@ namespace DoW4Factions
     ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
     ///   style units melee | ranged           (the button that switches a squad)
     ///   upgrade unit-id upgrade-id            (in the place of what is there, when the place is taken)
+    ///   stratagem stratagem-id x y [degrees] (the call the game makes when its target has been clicked; the log says what the slot's table knows, what is
+    ///                                         paid, the cooldown, and everybody's health near the place before and 35 s after)
+    ///   pick stratagem-id x y name           (the same by the mouse: the button in the bar, then the ground; debug/pick_&lt;name&gt;.png)
+    ///   stratagems [slot]                    (log only: the slot's stratagems, their ids in its table, price, cooldown, conditions)
+    ///   buffs units                          (log only: what changes the unit's values now)
     ///   list                                 (log only: what the slot has and may buy)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
@@ -45,7 +50,9 @@ namespace DoW4Factions
     ///   arrive unit x y metres               (until the unit is that near)
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
-    ///   grant requisition power [own]        fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
+    ///   grant requisition power [own [command points]]
+    ///   save | load                          (the game's own quick save, and the last one loaded; the orders go on after it)
+    ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
@@ -158,7 +165,7 @@ namespace DoW4Factions
         }
 
         /// <summary>Everything ordered and nothing of it still at work (Pace.cs).</summary>
-        internal static bool Done => _next >= Orders.Count && Main.IsEmpty && !TipTour.Busy && !_screen && _track.id == null && _paid.id == null;
+        internal static bool Done => _next >= Orders.Count && Main.IsEmpty && !TipTour.Busy && !StratagemTest.Busy && !_screen && _track.id == null && _paid.id == null;
         internal static int TickNow => _tick;
 
         /// <summary>Main thread, every frame of a battle.</summary>
@@ -166,6 +173,7 @@ namespace DoW4Factions
         {
             while (Notes.TryDequeue(out var n)) Plugin.Note(n);
             TipTour.Tick();
+            StratagemTest.Tick();
             if (_screenUntil >= 0f && UnityEngine.Time.unscaledTime >= _screenUntil && UnityEngine.Time.frameCount >= _screenFrame)
             {
                 _screenUntil = -1f;
@@ -194,7 +202,7 @@ namespace DoW4Factions
             if (_paid.id != null) Paid();
             if (_track.id != null && __0 % 16 == 0) Track();
             if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
-            if (TipTour.Busy || _screen)
+            if (TipTour.Busy || StratagemTest.Busy || _screen)
             {
                 _last = __0;
                 return;
@@ -408,7 +416,33 @@ namespace DoW4Factions
                     Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Power, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[3]), false, -1, default);
                     if (w.Length > 4)   // what a pack on Ork rules has as its own (Biomass)
                         Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Waaagh, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[4]), false, -1, default);
+                    if (w.Length > 5)
+                        Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.CommandPoints, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[5]), false, -1, default);
                     return () => { };
+
+                case "stratagem":
+                    return StratagemTest.Order(w[2], Num(w[3]), Num(w[4]), w.Length > 5 ? Num(w[5]) : 0f, ref why);
+
+                case "pick":
+                    return StratagemTest.AskPick(w[2], Num(w[3]), Num(w[4]), w[5], ref why);
+
+                case "stratagems":
+                    StratagemTest.List(w.Length > 2 ? (int)Num(w[2]) : 1);
+                    return () => { };
+
+                case "buffs":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    foreach (int e in who) StratagemTest.Buffs(e);
+                    return () => { };
+                }
+
+                case "save":
+                    return () => KingArt.GameCore.ServiceLocator.GetService<Assets.Code.Serialization.ISaveGameManager>().QuickSave();
+
+                case "load":
+                    return () => KingArt.GameCore.ServiceLocator.GetService<Assets.Code.Serialization.ISaveGameManager>().LoadLatestQuickSave();
 
                 case "fell":
                 {
@@ -1235,6 +1269,19 @@ namespace DoW4Factions
                     return SimRead.Alive(point) && Battle.ConquerSystem.IsBeingConquered(point) ? "being captured" : null;
                 });
                 return $"{name} of slot {SimRead.Slot(point)} at {F(x)},{F(y)} by [{Names(Selected)}]";
+            }
+
+            if (c.TryCast<TriggerStratagemCommand>() is { } str)
+            {
+                var id = str.Identifier;
+                int slot = (int)str.BattleSlotId;
+                Expect("stratagem " + id, () =>
+                {
+                    var s = StratagemTest.Find(slot, id);
+                    return s != null && s.CurrentCooldown > 0f ? $"+done, in cooldown for {F(s.CurrentCooldown)} s" : null;
+                });
+                var to = str.StratagemTargets;
+                return $"{id} of slot {slot} at {(to != null && to.Count > 0 ? F(to[0].TargetPosition.X) + "," + F(to[0].TargetPosition.Y) + " building '" + to[0].StructureIdentifier + "'" : "no place")}";
             }
 
             if (c.TryCast<UseAbilityCommand>() is { } ab)

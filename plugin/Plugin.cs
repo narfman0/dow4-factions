@@ -212,6 +212,9 @@ namespace DoW4Factions
             Wargear.Off = Config.Bind("Test", "StockWargear", false, "Test: weapon upgrades of a pack's squads keep looking for the game's own models, as before 2026-12-29 (they are greyed out then).").Value;
             Wargear.Bodies = Config.Bind("Test", "SwapBodies", false, "Test: a vehicle or unit that an upgrade replaces falls over dead beside the new one, as before 2026-12-30.").Value;
             Abilities.Log = Config.Bind("Test", "AbilityLog", false, "Test: which unit of which slot used which ability: the first use as it happens, a table every minute.").Value;
+            Stratagems.OwnIds = Config.Bind("Test", "StratagemIds", true, "Test: a pack slot's stratagems are found under the pack's ids. false = as before 2026-12-30: they can be chosen and placed and nothing happens.").Value;
+            Stratagems.AddForces = Config.Bind("Test", "StratagemForces", true, "Test: the push of the Mechanicus' electricity stratagem, which the game does not load, is registered. false = using that stratagem breaks every tick from then on; the memory may run full.").Value;
+            StratagemTest.Log = Config.Bind("Test", "StratagemLog", false, "Test: every stratagem a slot orders and uses, what it paid, and the health of everybody near the target before and 35 s after.").Value;
             OrderLog.On = Config.Bind("Test", "OrderLog", false, "Test: every command the battle executes and what became of it, in debug/orders.tsv.").Value;
             Pace.On = Config.Bind("Test", "Pace", false, "Test: a scripted run (PlayerOrders, UnitFilm) goes at normal speed only while it films or reads tooltips, and closes the game when the script is through. tools/boxmatch.sh sets it.").Value && (PlayerOrders.On || UnitFilm.On);
             Pace.Grace = Config.Bind("Test", "PaceGrace", 20f, "Test, with Pace: seconds of game time after the last order.").Value;

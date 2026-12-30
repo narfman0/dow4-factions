@@ -306,6 +306,7 @@ namespace DoW4Factions
                             Researches++;
                             break;
                         case StratagemData st:
+                            DoW4Factions.Stratagems.Forces(st);
                             st.Register();
                             Stratagems++;
                             break;
@@ -743,10 +744,11 @@ namespace DoW4Factions
             }
 
             Pre(h, AccessTools.Method(typeof(KingArt.BattleLib.Stratagem.StratagemSystem), "RegisterStratagem"), nameof(RegisterStratagem));
+            DoW4Factions.Stratagems.Install(h);
             Plugin.Note($"hive: {_slotPatched} slot lookups hooked, {_slotActive} translate a donor id to the slot's own (SlotLookups={Lookups})");
         }
 
-        /// <summary>StratagemSystem.RegisterStratagem prefix (after the slot's whitelist check): pack slots get the twin.</summary>
+        /// <summary>StratagemSystem.RegisterStratagem prefix (after the slot's whitelist check): pack slots get the twin. Its id in the slot's table: Stratagems.cs.</summary>
         public static void RegisterStratagem(ref string __0, BattleSlotId __1)
         {
             var n = Translate((int)__1, __0);
