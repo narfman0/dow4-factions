@@ -41,6 +41,7 @@ u['leaders']={"unit_ork_choppaboy":{"figure":"bloodreaper","hp":1.2},"unit_ork_s
 u['dropResearch']=["res_ork_boost_waaagh_1"]
 u['ownUpgrades']=["upg_spm_phoboscptuniq_stealth"]
 u['stats']['unit_ork_stormboy']['stealth']=True
+u['stats']['unit_ork_gretchin'].update({"style":"melee","silent":True})   # like the Poxwalkers below, but the scripted player's own
 u['abilities']={
  "abi_dae_hunger":{"like":"abi_ork_gorkanaut_fire_rate_buff","give":["unit_ork_choppaboy"],"by":"upg_ork_boy_nob","without":["DamageTarget"],"cooldown":40,"duration":8,"buff":{"FiringRate":0.25}},
  "abi_dae_hounds":{"like":call,"give":["unit_ork_gretchin"],"calls":"unit_ork_beastboy_choppa_default","cooldown":120},
