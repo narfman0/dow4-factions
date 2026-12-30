@@ -2048,7 +2048,8 @@ namespace DoW4Factions
             if (a == Anim.Move && inst.Spec.MoveSpeed > 0.01f)
             {
                 float own = inst.Running && inst.Spec.Run.Length > 0 ? inst.Spec.RunSpeed : inst.Spec.MoveSpeed;
-                rate = inst.Speed > 0.3f ? Mathf.Clamp(inst.Speed / own, 0.6f, inst.Spec.MaxRate) : 1f;
+                // 0.45: the longest run clips are made for 12 m/s and their units do 4.5
+                rate = inst.Speed > 0.3f ? Mathf.Clamp(inst.Speed / own, 0.45f, inst.Spec.MaxRate) : 1f;
             }
             else if (strike != null && strike.Strike && strike.Duration > 0.1f)
             {

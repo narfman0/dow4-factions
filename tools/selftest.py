@@ -663,7 +663,7 @@ def test_check(tmp, repo, root):
     open(os.path.join(runs, "twins_tst.tsv"), "w").write("\r\n".join([
         "structure\tbdg_ork_hq_s1\tbdg_tst_hq_s1", "structure\tbdg_ork_hut_s1\tbdg_tst_hut_s1",
         "unit\tunit_ork_boyz\tunit_tst_boyz", "ability\tabi_ork_boyz_yell\tabi_tst_boyz_yell", ""]))
-    json.dump({"models": {"walker": {}, "spare": {}},
+    json.dump({"models": {"walker": {"move": ["run_1"]}, "spare": {"move": ["run_1"], "moveSpeed": 5}},
                "units": {"ork_boy*": "walker", "ork_boss*": "walker", "ork_infernus*": "walker", "mod_ork_boy*": "walker",
                          "bdg_tst_hq*": "walker", "bdg_tst_headquarter*": "walker", "ork_ghost": "nomodel"}},
               open(os.path.join(repo, "pack", "mapping.json"), "w"))
@@ -692,6 +692,7 @@ def test_check(tmp, repo, root):
     check("pack_check: keys that match nothing", [l.split()[0] for l in part("2a.")] == ["ork_infernus*", "bdg_tst_headquarter*", "ork_ghost"], part("2a."))
     check("pack_check: secondary keys apart", [l.split()[0] for l in part("2b.")] == ["mod_ork_boy*"], part("2b."))
     check("pack_check: key to an undefined model, unused model", part("2c.") == ["ork_ghost -> nomodel"] and part("2d.") == ["spare"], (part("2c."), part("2d.")))
+    check("pack_check: a model with a move clip and no moveSpeed", part("2f.") == ["walker"], part("2f."))
     check("pack_check: a commander card that is a model is not reported", part("3.") == [], part("3."))
     pk = json.load(open(os.path.join(repo, "pack", "pack.json")))
     pk["heroes"][0]["card"] = "saint"

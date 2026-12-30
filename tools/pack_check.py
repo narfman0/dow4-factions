@@ -11,7 +11,8 @@ Reports, each with a count and the list:
      a tls_ identifier also without its tls_; an identifier ending in _wreck only by a key that names it whole.
   2. mapping.json keys that match nothing the donor has (the stem "infernus": the Infernus squad's puppet is
      spm_intercessor_pyreblaster), keys and "cards" entries naming a model that mapping.json does not define,
-     models no key uses.
+     models no key uses; models with a "move" clip and no "moveSpeed" (2f): the plugin then takes 3 m/s, and as most run clips are
+     made for 4 to 12 the legs race. tools/leg_speed.py measures the value; 3 written out says that it was looked at.
   3. pack.json commanders whose "card" is not a model name (the picture is cards/<model>.png).
   4. voices.json voice sets that tools/pack_audio.py --list does not find (same folders, same environment:
      SPEECH_ROOTS; when that is not set and sets are missing, it says "speech root not set" instead of listing them).
@@ -584,6 +585,9 @@ def main():
     if cards:
         section('2e. "cards" entries naming a model that mapping.json does not define',
                 sorted(f"{k} -> {v}" for k, v in cards.items() if v not in models), f"of {len(cards)} entries")
+    walkers = sorted(m for m, v in models.items() if v.get("move") and "moveSpeed" not in v)
+    section('2f. models with a move clip and no "moveSpeed" (measure it: tools/leg_speed.py)', walkers, f"of {sum(bool(v.get('move')) for v in models.values())} with one")
+    summary["models without moveSpeed"] = len(walkers)
     summary["dead keys"] = len(dead) if (dump or twins_file) else "n/a"
     summary["keys to undefined models"] = len(undefined)
     summary["unused models"] = len(unused)

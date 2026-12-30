@@ -37,7 +37,7 @@
    "riptide": {"prefab": "TauRiptideBattlesuitModel00", "scale": 1.2, "moveSpeed": 7.4, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_02"], "melee": ["Fend"], "fire": ["Shoot_BurstCannon"], "die": ["Die"]},
    "marker_drone": {"prefab": "TauMarkerDroneModel00", "scale": 0.8, "idle": ["Idle_01", "Idle_02"], "move": ["Idle_01"], "die": ["TauTacticalDroneDie"], "lift": 1.9},
    "commander": {"prefab": "TauCommanderEnforcerModel00", "scale": 0.85, "moveSpeed": 10.8, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Fend"], "fire": ["Shoot_Gattling_02"], "die": ["Die_01"]},
-   "ethereal": {"prefab": "TauEtherealModel00", "scale": 1.0, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Melee_01", "Fend_01"], "fire": ["AbilityCast_01"], "die": ["Die_01"]}
+   "ethereal": {"prefab": "TauEtherealModel00", "scale": 1.0, "moveSpeed": 5.5, "idle": ["Idle_01", "Idle_02"], "move": ["Move_01"], "melee": ["Melee_01", "Fend_01"], "fire": ["AbilityCast_01"], "die": ["Die_01"]}
   }
  },
  "dae": {

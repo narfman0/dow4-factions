@@ -15,7 +15,7 @@ namespace DoW4Factions
     /// Test ([Test] UnitFilm = "unit id=model|..."): films units of the spawn slot in the running battle, in real time: an
     /// upgrade bought and finished (BuyUpgrade), a walk past a standing camera, a fight; or with "unit id=model=ability>target" one
     /// ability, used by order. Orders go to the simulation, so what
-    /// is seen is the game's own movement and melee. Frames: debug/uf_NN_scene_mmmmmm.rgbz (mmmmmm = milliseconds; zlib, 1280x720
+    /// is seen is the game's own movement and melee. UnitFilmScenes picks the scenes (walk, retreat, fight). Frames: debug/uf_NN_scene_mmmmmm.rgbz (mmmmmm = milliseconds; zlib, 1280x720
     /// RGB24, bottom row first).
     /// The simulation runs on a thread of its own and stops the match when its tables are read from another one at the wrong
     /// moment (CombatSystem.GetMaxHealth: "Collection was modified"), so everything asked of KingArt.BattleLib.Battle runs in
@@ -25,6 +25,8 @@ namespace DoW4Factions
     {
         internal static string Spec = "";
         internal static string[] Foes = Array.Empty<string>();
+        /// <summary>Which scenes each unit gets. With "retreat" (back over the way it walked) all fights come last, so that no enemy is left near a walk.</summary>
+        internal static string[] Kinds = { "walk", "fight" };
         internal static float Step = 1f / 24f, Walk = 26f;
         internal static bool On => Spec.Length > 0;
 
@@ -142,9 +144,12 @@ namespace DoW4Factions
                     _scenes.Add(new Scene { Kind = "upgrade", Unit = SpawnTest.BuyUnit, Model = "", Length = 75f });
                 }
 
-                _scenes.Add(new Scene { Kind = "walk", Unit = unit, Model = model, Length = 7.5f });
-                _scenes.Add(new Scene { Kind = "fight", Unit = unit, Model = model, Length = 16f });
+                if (Kinds.Contains("walk")) _scenes.Add(new Scene { Kind = "walk", Unit = unit, Model = model, Length = 7.5f });
+                if (Kinds.Contains("retreat")) _scenes.Add(new Scene { Kind = "retreat", Unit = unit, Model = model, Length = 6f });
+                if (Kinds.Contains("fight")) _scenes.Add(new Scene { Kind = "fight", Unit = unit, Model = model, Length = 16f });
             }
+
+            if (Kinds.Contains("retreat")) _scenes = _scenes.OrderBy(s => s.Kind == "fight" ? 1 : 0).ToList();   // OrderBy keeps the order of equals
         }
 
         static Instance Find(int unitId, string model)
@@ -305,7 +310,7 @@ namespace DoW4Factions
             if (!_ready)
             {
                 // the game only makes puppets for what its own camera sees
-                if (_wait == 0f) SpawnTest.Look(at.X + (sc.Kind == "walk" ? Walk * 0.4f : 0f), at.Y);
+                if (_wait == 0f) SpawnTest.Look(at.X + (sc.Kind == "walk" ? Walk * 0.4f : sc.Kind == "retreat" ? Walk * -0.4f : 0f), at.Y);
                 _wait += dt;
                 _inst = Find(id, sc.Model);
                 if (_wait < 3f || (_inst == null && _wait < 15f)) return;
@@ -324,6 +329,7 @@ namespace DoW4Factions
                 _look = here + Vector3.up * (h * 0.45f);
                 // map x = world x, map y = - world z: the walk goes along +x, the camera stands south of it
                 if (sc.Kind == "walk") _from = here + new Vector3(Walk * 0.55f, 0f, 0f) + new Vector3(0.25f, 0.24f, -1f) * (h * 3.0f);
+                else if (sc.Kind == "retreat") _from = here + new Vector3(Walk * -0.55f, 0f, 0f) + new Vector3(-0.25f, 0.24f, -1f) * (h * 3.0f);
                 else if (sc.Kind == "fight") _from = here + new Vector3(5f, 0f, 0f) + new Vector3(0.45f, 0.42f, -1f) * (h * 3.1f);
                 else _from = here + new Vector3(0.9f, 0.4f, -1f) * 15f;
                 Plugin.Note($"unit film {_n:00} {sc.Kind}: unit #{id} {KingArt.Entities.PuppetFactory.Instance.EntityService.GetEntityIdentifier(id)}, model {_inst.Spec.Name}, at {at.X:0.0},{at.Y:0.0}, health {known.Health}");
@@ -332,12 +338,17 @@ namespace DoW4Factions
                     var to = new Vectrics.Vector2D(at.X + Walk, at.Y);
                     Jobs.Enqueue(() => KingArt.BattleLib.Battle.BehaviourSystem.OrderMoveTo(id, to, new Vectrics.Vector2D(1f, 0f)));
                 }
+                else if (sc.Kind == "retreat")
+                {
+                    var to = new Vectrics.Vector2D(at.X - Walk * 1.5f, at.Y);
+                    Jobs.Enqueue(() => KingArt.BattleLib.Battle.BehaviourSystem.OrderRetreat(id, to, true));
+                }
                 else if (sc.Kind == "fight")
                 {
                     int k = 0;
                     foreach (var f in Foes)
                     {
-                        Lobby.CurrentGame.SpawnUnit(f, (BattleSlotId)SpawnTest.EnemySlot, 0, new Vectrics.Vector2D(at.X + 13f, at.Y + (k++ - (Foes.Length - 1) * 0.5f) * 8f), 180f, 1f,
+                        Lobby.CurrentGame.SpawnUnit(f, (BattleSlotId)SpawnTest.EnemySlot, 0, new Vectrics.Vector2D(at.X + (Kinds.Contains("retreat") ? 24f : 13f), at.Y + (k++ - (Foes.Length - 1) * 0.5f) * 8f), 180f, 1f,
                             KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
                     }
                 }
@@ -374,7 +385,7 @@ namespace DoW4Factions
                 if (foes != null)
                     foreach (var f in foes) fh.Add($"#{f} {(_known.TryGetValue(f, out var fk) ? fk.Health : "-")}");
                 Plugin.Note($"unit film {_n:00} {_s:0.0}s: {KingArt.Entities.PuppetFactory.Instance.EntityService.GetEntityIdentifier(id)} at {at.X:0.0},{at.Y:0.0}, health {known.Health}, " +
-                            $"model {(_inst == null ? "-" : _inst.Spec.Name + " " + _inst.State + " speed " + _inst.Speed.ToString("0.0"))}{(foes != null ? "; enemies " + string.Join(", ", fh) : "")}");
+                            $"model {(_inst == null ? "-" : _inst.Spec.Name + " " + _inst.State + " speed " + _inst.Speed.ToString("0.0") + " clip " + (_inst.Clip == null ? "-" : _inst.Clip.Name) + " at " + _inst.Rate.ToString("0.00") + "x")}{(foes != null ? "; enemies " + string.Join(", ", fh) : "")}");
             }
 
             // the puppet is another one after the swap, or comes back from the pool
@@ -694,7 +705,7 @@ namespace DoW4Factions
                     Plugin.Note($"unit film {_n:00}: the downed {sc.Model} lies at {aim.Holder.transform.position}, shown {aim.Shown}, the camera looks at {_look}");
                 }
 
-                if ((want - _look).magnitude < 8f || aim.Downed) _look = Vector3.Lerp(_look, want, sc.Kind == "walk" ? 0.25f : 0.08f);
+                if ((want - _look).magnitude < 8f || aim.Downed) _look = Vector3.Lerp(_look, want, sc.Kind == "walk" || sc.Kind == "retreat" ? 0.25f : 0.08f);
             }
 
             Frame(_from, _look, _n, sc.Kind, (int)(_s * 1000f));

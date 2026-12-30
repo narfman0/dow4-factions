@@ -165,6 +165,7 @@ namespace DoW4Factions
             DeathTest.Spec = Config.Bind("Test", "Deaths", "", "Test: slot>unit>foe+foe|slot>unit|... Units die one after the other, filmed when they have foes (see plugin/DeathTest.cs); no computer plays.").Value.Trim();
             Num(Config.Bind("Test", "DeathsHealth", "0.04", "Test: share of its health a unit of Deaths has left when its foes come.").Value, out DeathTest.Health);
             UnitFilm.Foes = Split(Config.Bind("Test", "UnitFilmFoes", "", "Test: enemy unit ids spawned for every fight of UnitFilm (comma-separated).").Value);
+            UnitFilm.Kinds = Split(Config.Bind("Test", "UnitFilmScenes", "walk,fight", "Test: which scenes of UnitFilm: walk, retreat (back over the way it walked; enemies then start 24 m away), fight.").Value);
             SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;
             var sp = Config.Bind("Test", "SpawnPos", "0;0", "Test: x;y map position.").Value.Split(';');

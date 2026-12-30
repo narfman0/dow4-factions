@@ -452,7 +452,10 @@ A GLB material's normal, metallic-roughness and occlusion pictures are used too 
 ### Feet that keep up
 
 `moveSpeed` in `mapping.json` is the ground speed (m/s, at the model's size in the game) at which the `move` clip's feet do
-not slide; the clip is played faster or slower to match the unit, up to `maxRate` times (2.2 when not given). `run` names
+not slide; the clip is played faster or slower to match the unit, from 0.45 up to `maxRate` times (2.2 when not given). Give it for
+every model with a `move` clip: without it 3 m/s is taken, and as most run clips are made for 4 to 12, the legs race.
+`tools/leg_speed.py <pack repo>` measures it from the built models (`--override` for your own ones), `tools/pack_check.py` (2f) names the
+models that lack it; a model that floats gets its unit's run speed. More: [docs/leg-speed.md](docs/leg-speed.md). `run` names
 clips for a fast unit and `runSpeed` their ground speed. A clip loops when its name contains idle, move, run or walk. When no
 clip can keep up, lower the unit's `speed` in `units.json`.
 
