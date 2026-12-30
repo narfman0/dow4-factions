@@ -24,12 +24,10 @@ match on a trial copy, and are not in the pack.
 
 **Different from the plan, or found in the test:**
 
-- **Near Mortarion nobody took any damage; mended.** The game adds up all shares of damage taken. His *Daemonic Roar* (80 % less, the stock number) and the new
-  *Death Lord's Endurance* (20 % less) made 100 %: 22 times in the computer player's match a unit near him dropped to zero while the Roar lasted.
-  As the plan says, the Endurance went down first, to **10 %**; that alone does not do it, so the Roar takes **50 %** off instead of 80. Together a unit still takes 40 % of
-  the damage, with Unfeeling March 10 %, with Smoke Launchers 5 %. Only the Roar, the Endurance and the Herald's Litany of Endurance (40 %) at once still come to
-  nothing; by their tables the stock Space Marines can do the same with theirs. The two new numbers were set **after** the last match and have not been seen in one. The same change to the
-  Roar works in the Thousand Sons' match `tsopass-final2`.
+- **Near Mortarion the shares add up to the game's minimum.** His *Daemonic Roar* (80 % less, the stock number) and the new *Death Lord's Endurance*
+  (20 % less) make 100 % while the Roar lasts (15 s): 22 times in the computer player's match a unit's share went to `x0.00`. That is not "no damage": the game
+  lets about 10 % of every hit through (read from the code, `dow4-decomp/spec/1-damage.md` section 4; the 10 % is DoW-study's value). An armoured unit is
+  almost there under the Roar alone, so both keep the approved numbers. They were lowered to 50 and 10 % for an hour (`a3812ad`) and set back.
 - **The simulator needs Poxwalkers in melee to be right.** It knows neither that rule nor silent guns, so both were put in by hand for this figure. In the match they
   do fight by hand, so the figure stands.
 - **Creeping Rot** has the stock ability's numbers: every 5 s a little damage, and 2 armour less for 5 s.
