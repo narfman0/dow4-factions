@@ -449,6 +449,7 @@ namespace DoW4Factions
             string likeId = OptionUnit(like);
             foreach (var hero in missing)
             {
+                if (pack.Native.Offers.Exists(o => o.Unit == hero.Id)) continue; // units.json "offers" sells him, at a price of his own
                 var spare = (StructureData)Graph.Runtime(U.Instantiate(src));
                 rewrite.Visited.Clear();
                 Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)spare, rewrite);

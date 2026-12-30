@@ -341,7 +341,7 @@ their models, weapons, animations and voices, and no file of its own (`plugin/Na
 | `looks` | donor unit id prefix -> stock unit whose card, icon, voice name and `Attach_*` tags it takes |
 | `drop` | donor unit id prefix, or an extra unit's id -> upgrade ids it does not offer; `"*"` = all |
 | `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., "cardFrom": ..., ...stats }`: a unit beyond the donor's roster. Its picture: `card` = a pack model's, `cardFrom` = a stock unit's (the game's own Cadian commander has none and shows a white box) |
-| `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }` |
+| `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }`. Also for a hero no building of the donor makes (`"primarch"` in `pack.json`): `at` the headquarters, `like` one of the commanders; he then has this price in place of a multiple of theirs |
 
 Ids are the game's identifiers, without `md_` or `vehicle_` for models (`imp_guardsman_lasgun`). In `voices.json` the voice `"game"` lets a unit
 speak its own stock lines. A puppet drawn over with a pack model is named `<pack>_x_<donor model id>` in `mapping.json` when an upgrade
