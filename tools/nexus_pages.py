@@ -47,7 +47,7 @@ PAGES = {
         "extra": ["[b]Abilities of their own:[/b] Synaptic Web, Leaping Assault, Burrow, Mind Lance, Battering Charge, Birth Spore Mines and more. They are built from abilities the game already has, with their names, targets and units changed.",
                   "[b]Own icons[/b] for upgrades, research and stratagems."],
         "resource": "fills from enemies killed (soldiers, vehicles, buildings, heroes) and from nothing else.",
-        "credits": ["[b]Tyranid Mod[/b] team, v0.5b3: most units, and voices ([url=https://www.moddb.com/mods/tyranid-mod]ModDB[/url])", UA.format("Tyranid models, unit pictures and voices"),
+        "credits": [UA.format("models, animations, unit pictures and voices, except the sculpts below"),
                     "[b]VOD[/b]: the 3D-print sculpts of the Zoanthrope / Neurothrope, Swarmlord and Old One Eye", "[b]Kaitech[/b]: the 3D-print sculpt of the Norn",
                     HUDPICS],
         "known": ["Weapon and impact sounds and effects are still Ork. The ability icons are those of the stock abilities they come from.", "Synaptic Surge works, but shows no effect on your units.",
