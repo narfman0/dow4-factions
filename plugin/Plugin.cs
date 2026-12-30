@@ -245,6 +245,7 @@ namespace DoW4Factions
             Determinism.Install(h);
             PlayerOrders.Install(h);
             Cover.Install(h);
+            Escort.Install(h);
             OrderLog.Install(h);
             Abilities.Install(h);
             if (Packs.All.Count == 0 && string.IsNullOrEmpty(DataDump.Faction))

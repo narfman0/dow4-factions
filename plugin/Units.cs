@@ -30,6 +30,8 @@ namespace DoW4Factions
             public bool? Melee;
             public string Tag;
             public float Aoc = 1;
+            /// <summary>"spacing": how many times farther from their vehicle the models of an escort appear (Escort.cs).</summary>
+            public float Spacing = 1;
             /// <summary>Population the unit takes; requisition and power it costs per minute (then `cost` leaves the upkeep alone).</summary>
             public int? Population;
             public float[] Upkeep;
@@ -90,6 +92,7 @@ namespace DoW4Factions
             s.Damage = F("damage", 1);
             s.Cost = F("cost", 1);
             s.Time = F("time", 1);
+            s.Spacing = F("spacing", 1);
             if (e.TryGetProperty("armor", out var a))
             {
                 if (Points(a, out var ai)) s.Armor = ai;
@@ -661,6 +664,12 @@ namespace DoW4Factions
                 // of two Vanguard models. Named alike, the escort's entry replaced the hero's in ModelAlias and the
                 // hero was drawn as his escort (unit_tau_commander as a fire warrior). The escort gets its own name.
                 u.Models[i].Model = ScaledModel(c, pack.Native.Swapped(u.Models[i].Model), md + (u.Vehicles.Count > 0 ? "_escort" : "") + (i == 0 ? "" : "_" + i), out speed0, out speed1);
+                if (Math.Abs(spec.Spacing - 1f) >= 0.001f)
+                {
+                    if (u.Vehicles.Count > 0) Escort.Add(u.Models[i].Model._identifier, spec.Spacing, log);
+                    else log.Add("\"spacing\" is for a vehicle with an escort; it does nothing here");
+                }
+
                 before += u.Models[i].Amount;
                 if (u.Models[i].Amount > 1) u.Models[i].Amount = Math.Max(1, (int)Math.Round(u.Models[i].Amount * spec.Squad));
                 after += u.Models[i].Amount;

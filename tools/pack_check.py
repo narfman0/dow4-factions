@@ -159,7 +159,7 @@ def side_show(units):
 
 
 # units.json keys the plugin reads (plugin/Units.cs ReadStats): multipliers, then combat keys with their ranges
-MULTIPLIERS = ("squad", "hp", "speed", "damage", "cost", "time")
+MULTIPLIERS = ("squad", "hp", "speed", "damage", "cost", "time", "spacing")
 TAGS = ("LightInfantry", "Infantry", "HeavyInfantry", "LightVehicle", "Vehicle", "HeavyVehicle", "Monster", "Hero", "Structure")
 
 

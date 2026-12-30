@@ -38,8 +38,10 @@ namespace DoW4Factions
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
     ///   members unit-id [name [word]]        (log only: ranged or melee, hidden or not, the squad's weapons on or off, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id.
     ///                                         "3:unit-id" = a unit of slot 3)
+    ///   track unit seconds                   (log only, once a second from now on: where it is, how wide its circle, how far each member stands from its vehicle)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
+    ///   arrive unit x y metres               (until the unit is that near)
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
     ///   grant requisition power [own]        fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
@@ -164,6 +166,7 @@ namespace DoW4Factions
         {
             _tick = __0;
             if (_paid.id != null) Paid();
+            if (_track.id != null && __0 % 16 == 0) Track();
             if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
             if (TipTour.Busy)
             {
@@ -193,6 +196,29 @@ namespace DoW4Factions
             _waits = null;
             _last = __0;
             _next++;
+        }
+
+        static (string id, int until) _track;
+
+        /// <summary>"track": one line a second about the squad on the ground.</summary>
+        static void Track()
+        {
+            if (_tick > _track.until) { _track = default; return; }
+            try
+            {
+                var who = Owned(_track.id);
+                if (who.Count == 0) { Notes.Enqueue($"track tick {_tick}: no {_track.id}"); return; }
+                Battle.SpatialSystem.TryGetPositionAndRadius(who[0], out var at, out float circle);
+                var squad = SimRead.Members(who[0]);
+                int him = squad.Find(m => Battle.UnitSystem.TryGetMemberInfo(m.id, out _, out var t) && t == KingArt.BattleLib.Entities.EntityType.Vehicle).id;
+                bool on = SimRead.At(him, out float x, out float y);
+                var apart = squad.FindAll(m => m.id != him).ConvertAll(m => $"{Battle.ConfigDataProviderSystem.GetDataIdentifier(m.id)} {(on ? SimRead.Far(m.id, x, y).ToString("0.00", CultureInfo.InvariantCulture) : "?")}");
+                Notes.Enqueue(string.Create(CultureInfo.InvariantCulture, $"track tick {_tick}: {SimRead.Name(who[0])} at {at.X:0.0},{at.Y:0.0} circle {circle:0.00}; {(on ? Battle.ConfigDataProviderSystem.GetDataIdentifier(him) : "no vehicle")}; metres from it: {string.Join(", ", apart)}"));
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 20) Notes.Enqueue("track: " + e.Message);
+            }
         }
 
         /// <summary>What the running battle says about a unit of the slot and about what the slot's units take together.</summary>
@@ -295,6 +321,20 @@ namespace DoW4Factions
                     if (_tick < _last + (int)Num(w[2])) return null;
                     why = null;
                     return () => { };
+
+                case "track":
+                    _track = (w[2], _tick + 16 * (int)Num(w[3]));
+                    return () => { };
+
+                case "arrive":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    why = "on the way";
+                    if (SimRead.Far(who[0], Num(w[3]), Num(w[4])) > Num(w[5])) return null;
+                    why = "there";
+                    return () => { };
+                }
 
                 case "phase":
                     why = "waiting for the tick";
@@ -826,11 +866,11 @@ namespace DoW4Factions
             return Battle.StructureSystem.IsStructure(e, out var s) ? Battle.StructureSystem.GetIdentifier(s) : "?";
         }
 
-        /// <summary>The living models of a squad: entity, "model id, health".</summary>
+        /// <summary>The living members of a squad, vehicles too: entity, "model id, health".</summary>
         internal static List<(int id, string text)> Members(int unit)
         {
             Ids.Clear();
-            Battle.UnitSystem.GetAliveModelEntityIds(unit, Ids);
+            Battle.UnitSystem.GetAliveMemberEntityIds(unit, Ids);
             var r = new List<(int, string)>();
             foreach (int m in Taken())
             {
