@@ -124,6 +124,7 @@ After the owner's yes (2026-12-29), with the finished pack:
 | `abi-11-player` | a human slot with scripted orders, through the calls behind the game's buttons (`Game.StartUpgrade`, `Game.UseAbility`) | four upgrades bought, 17 ability orders sent on time, none refused by the test; the game started 16. The Spore Sac's order was sent but not started here (target 55 m away); it is seen in `abi-15-film` |
 | `abi-12` | computer player with extra money, strong opponents | match won in 12 min; the list of optional upgrades is in the pack's ids; all abilities of the units it had were used |
 | `abi-14-film`, `abi-15-film` | every ability by order, filmed on open ground, away from the turrets | film and stills in `out/abilities-film/` (`film.mp4`, 4 min 36 s; `index.txt` has the times); Mind Shriek and Unseen Approach bought first |
+| `abi-16`, `abi-17-player` | the same two tests with the plugin as pushed, merged with the primarch and icon work (built from `1491994`, DLL sha256 `91dcf452...`) | match won in 5.8 min, leap and Spore Sac bought and used; the player's orders worked again. Panels: `out/abilities-film/panels.png` |
 
 No plugin fault in any of these. Measured in the film runs: Mind Lance takes 540 off its target, as set (1400 to 860). Mind Storm
 took 508, 568 and 228 off three squads at once, the Spore Sac 269 off one. Lost Termagants come back one at a time.
