@@ -476,7 +476,8 @@ Upgrades, research, stratagems and abilities show the donor's picture until `ico
 thing; a picture (`Icon_upg_ork_moremodels1`) changes everything that shares it, neutral points included. Abilities go by id, the pack's
 own ones too (`abi_tyr_leaping_assault`), and the upgrade that brings one gets the same picture under its own id. `"keep"` lists donor
 pictures that stay on purpose, with the reason. Size: 200 x 200, or 400 x 200 where the donor's name ends in `_wide`.
-Buildings show their card.
+Buildings show their card. One without a model of its own, such as a cover wall that stays the donor's, takes a picture for the build menu by
+its construction option's id (`con_ork_cover_s1`; style `card` of `draw_icons.py` gives it the ground of the cards).
 
 - `tools/icon_check.py <icons.json> <pack repo>... [--list] [--census <imagekeys.tsv>]` lists what is still the donor's, without the
   game; `--census` compares that with what a match really showed (a run with `Census=true`). Its first

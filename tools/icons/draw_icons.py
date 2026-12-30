@@ -7,6 +7,7 @@ flat signs drawn here, put on a ground that says what kind of icon it is.
 Reads pack/icons.json: "palette" (the pack's colours) and "draw": {picture name: {"style", "subject", ...}}. Styles:
 
     cut      weapon, squad or point upgrade: the subject alone, no ground; "wide" = 2:1; "steps" = 1-3 marks for its stage
+    card     a building without a card, for the build menu: the subject on the ground of tools/make_cards.py; "tint" = its colour
     passive  a commander's lasting bonus: the subject in a hexagon
     strat    stratagem: the subject before a burning sky ("sky": hue pair of its own, "streak": falling)
     sign     research: a worn flat sign on the pack's skin; drawn once here for all packs, coloured by the palette. "steps" = 1-3 marks
@@ -130,6 +131,15 @@ def cut(sub, spec, pal):
     im = sized(im, 0.80 if steps else 0.94, -0.09 if steps else 0, 0.07 if steps else 0, spec.get("wide", False))
     out = stack(behind(im, 6, 5, "#000000", 0.8), behind(im, 3, 0, "#0a070c", 1), im)
     return stack(out, marks(im.size, steps, pal)) if steps else out
+
+
+def card(sub, spec, pal):
+    im = sized(crisp(sub), 0.86, 0, 0.02)
+    x, y = grid()
+    tint = np.array(spec.get("tint", [70, 28, 64]), float)
+    a = (1 - 0.55 * (y + 1) / 2)[..., None] * tint
+    k = 0.35 * np.clip(1.25 - np.hypot(x / 0.8, (y + 0.1) / 0.8), 0, 1)[..., None]
+    return stack(picture(a * (1 - k) + (tint * 2 + 10) * k), behind(im, 3, 9, "#000000", 0.7), im)
 
 
 def glow(x, y, cx, cy, size):
@@ -832,7 +842,7 @@ def ability(sub, spec, pal):
     return stack(disc(pal), behind(im, 3, 11, pal["rim"], 0.45), behind(im, 3, 2, "#050406", 1), im)
 
 
-STYLES = {"ability": ability, "cut": cut, "passive": passive, "strat": strat}
+STYLES = {"ability": ability, "card": card, "cut": cut, "passive": passive, "strat": strat}
 
 
 def main():

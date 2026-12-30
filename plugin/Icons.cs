@@ -11,7 +11,8 @@ namespace DoW4Factions
     /// (upg_ork_boy_nob) or the donor's picture (Icon_upg_ork_moremodels1, which ten upgrades share) -> a picture in the
     /// pack's icons/ folder, named without .png; an id wins over a picture. The twins get the key "&lt;pack id&gt;_icon_&lt;name&gt;",
     /// which Cards answers. Whatever the table does not name keeps the donor's picture; "keep" in the same file says which
-    /// of those are meant to (tools/icon_check.py reads it, the plugin does not). Buildings show their card (cards/).
+    /// of those are meant to (tools/icon_check.py reads it, the plugin does not). Buildings show their card (cards/);
+    /// one without a model of its own takes a picture by its construction option's id (con_ork_cover_s1).
     /// </summary>
     internal static class Icons
     {
@@ -43,6 +44,9 @@ namespace DoW4Factions
             if (key != null && key.StartsWith(Atlas, StringComparison.Ordinal) && p.Icons.TryGetValue(key.Substring(Atlas.Length), out name)) return p.IconPrefix + name;
             return key;
         }
+
+        /// <summary>The picture in the build menu icons.json names for a construction option (con_ork_cover_s1), or null: then the building's card is shown.</summary>
+        internal static string ForBuilding(Pack p, string donorId) => p.Icons.TryGetValue(donorId, out var name) ? p.IconPrefix + name : null;
 
         /// <summary>A fresh twin, not yet registered.</summary>
         internal static void Apply(Pack p, string donorId, UnityEngine.Object twin)

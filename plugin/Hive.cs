@@ -562,7 +562,12 @@ namespace DoW4Factions
                     var built = ((ConstructionOptionData)it.Src).SimulationData?.StructureIdentifier;
                     if (built != null && pack.ToTwin.TryGetValue(built, out var tb)) built = tb;
                     var model = pack.Map.NameFor(built);
-                    if (built != null && Cards.Has(pack, model))
+                    if (Icons.ForBuilding(pack, it.Donor) is string drawn)
+                    {
+                        c.CardIdentifier = drawn;
+                        c.SubFactionOverrides?.Clear();
+                    }
+                    else if (built != null && Cards.Has(pack, model))
                     {
                         c.CardIdentifier = pack.CardPrefix + model;
                         c.SubFactionOverrides?.Clear();   // Space Marines: another picture per chapter
