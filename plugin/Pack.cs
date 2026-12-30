@@ -62,6 +62,9 @@ namespace DoW4Factions
         public readonly NativeTables Native = new NativeTables();
         /// <summary>units.json "abilities" (Abilities.cs).</summary>
         public readonly List<AbilityRule> Abilities = new List<AbilityRule>();
+        /// <summary>units.json "leaders", longest prefix first, and the upgrades copied for them (Leaders.cs).</summary>
+        public readonly List<Leader> Leaders = new List<Leader>();
+        public readonly List<Leaders.Copy> LeaderUpgrades = new List<Leaders.Copy>();
         /// <summary>Ability links the rules added to unit twins.</summary>
         public int AbilityGiven;
         /// <summary>A unit of the pack is a transport (Transports.cs).</summary>

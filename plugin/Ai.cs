@@ -237,11 +237,13 @@ namespace DoW4Factions
             return r;
         }
 
-        /// <summary>The pack's own copies of a donor upgrade (units.json "abilities", "by"): wanted wherever that one is.</summary>
+        /// <summary>The pack's own copies of a donor upgrade (units.json "abilities", "by", and "leaders"): wanted wherever that one is.</summary>
         static IEnumerable<string> Copies(Pack pack, string donor)
         {
             foreach (var r in pack.Abilities)
                 if (r.By != null && r.By == donor && r.Carrier != null) yield return r.CarrierId;
+            foreach (var c in pack.LeaderUpgrades)
+                if (c.Donor == donor) yield return c.Upgrade._identifier;
         }
 
         static IL.Dictionary<string, int> MapCounts(Pack pack, IL.Dictionary<string, int> src, Tally t)
@@ -889,7 +891,7 @@ namespace DoW4Factions
             {
                 var bb = __instance._blackBoard;
                 var pack = bb == null ? null : Packs.ForSlot((int)bb.BattleSlotId);
-                if (pack == null || pack.Abilities.Count == 0) return;
+                if (pack == null || pack.Abilities.Count + pack.LeaderUpgrades.Count == 0) return;
                 var own = __instance._optionalUpgrades;
                 var from = own?._options;
                 if (from == null) return;

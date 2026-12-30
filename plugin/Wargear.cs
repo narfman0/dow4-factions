@@ -255,7 +255,7 @@ namespace DoW4Factions
             Plugin.Note($"wargear {pack.Id}: {swaps.Select(s => s.Upgrade._identifier).Distinct().Count()} upgrades put a model into a squad: {made.Count} models copied for them, {lists} lists of models to take out rewritten, {squads.Count} squads offer them");
         }
 
-        static string Numbers(Units.Spec s) => s == null ? "the game's" : $"hp {s.Hp} speed {s.Speed} damage {s.Damage} ap {s.Ap} aoc {s.Aoc} tag {s.Tag} concealed {s.Concealed}";
+        static string Numbers(Units.Spec s) => s == null ? "the game's" : $"hp {s.Hp} speed {s.Speed} damage {s.Damage} ap {s.Ap} aoc {s.Aoc} tag {s.Tag} concealed {s.Concealed}{Fighting.Describe(s)}";
 
         /// <summary>
         /// After registration: what the simulation holds now. debug/wargear_[pack].tsv for tools/pack_check.py ("model=model it is a

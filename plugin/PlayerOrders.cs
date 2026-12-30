@@ -35,7 +35,8 @@ namespace DoW4Factions
     ///   list                                 (log only: what the slot has and may buy)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
-    ///   members unit-id [name [word]]        (log only: the squad's weapons, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id)
+    ///   members unit-id [name [word]]        (log only: ranged or melee, hidden or not, the squad's weapons on or off, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id.
+    ///                                         "3:unit-id" = a unit of slot 3)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
@@ -45,6 +46,7 @@ namespace DoW4Factions
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
     ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad)
+    ///   raise structure-id x y               (a finished building for slot 1)
     ///   hurt unit share                      (sets its health to this share, 0-1)
     ///   rightclick units carrier             the click itself: these units selected, the mouse said to rest on the carrier
     ///   tips name [path part]                every tooltip the screen offers now, one after the other (TipTour.cs); the next order waits for its end
@@ -276,7 +278,7 @@ namespace DoW4Factions
                     if (who.Count == 0) { why = "no such unit"; return null; }
                     int e = who[0], tick = _tick;
                     var squad = SimRead.Members(e);
-                    var head = $"members at tick {tick}: {SimRead.Name(e)}, {squad.Count} models, weapons [{SimRead.Weapons(e)}]";
+                    var head = $"members at tick {tick}: {SimRead.Name(e)}, {squad.Count} models, {Fighting.Live(e)}";
                     return () =>
                     {
                         Plugin.Note(head);
@@ -367,6 +369,9 @@ namespace DoW4Factions
 
                 case "spawn":
                     return () => game.SpawnUnit(w[2], Me, 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
+
+                case "raise":
+                    return () => game.SpawnStructure(w[2], Me, KingArt.BattleLib.Systems.StructurePhaseSpawnOption.FinishedStructure, new Vector2D(Num(w[3]), Num(w[4])), 0f);
 
                 case "hurt":
                 {
@@ -627,14 +632,21 @@ namespace DoW4Factions
 
         static List<int> Owned(string spec)
         {
+            int slot = 1;
+            if (spec.Length > 2 && spec[1] == ':' && char.IsDigit(spec[0]))
+            {
+                slot = spec[0] - '0';
+                spec = spec.Substring(2);
+            }
+
             bool all = spec.EndsWith("*", StringComparison.Ordinal);
             int hash = spec.IndexOf('#');
             int nth = hash < 0 ? 1 : int.Parse(spec.Substring(hash + 1), CultureInfo.InvariantCulture);
             var id = all ? spec.Substring(0, spec.Length - 1) : hash < 0 ? spec : spec.Substring(0, hash);
             var r = new List<int>();
-            foreach (int e in SimRead.Units(1))
+            foreach (int e in SimRead.Units(slot))
                 if (SimRead.Id(e) == id) r.Add(e);
-            foreach (int e in SimRead.Structures(1))
+            foreach (int e in SimRead.Structures(slot))
                 if (SimRead.Id(e) == id) r.Add(e);
             if (all) return r;
             return r.Count < nth ? new List<int>() : new List<int> { r[nth - 1] };
@@ -803,23 +815,6 @@ namespace DoW4Factions
             }
 
             return r;
-        }
-
-        /// <summary>The weapons of a unit and all its members: "3 of a, 1 of b".</summary>
-        internal static string Weapons(int unit)
-        {
-            var guns = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Combat.WeaponModelId>();
-            Battle.CombatSystem.FillAllWeaponIdsInto(unit, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers, guns);
-            var n = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            for (int i = 0; i < guns.Count; i++)
-            {
-                var id = Battle.CombatSystem.TryGetWeaponIdentifier(guns[i], out var x) ? x : "?";
-                n[id] = n.TryGetValue(id, out int had) ? had + 1 : 1;
-            }
-
-            var r = new List<string>();
-            foreach (var kv in n) r.Add($"{kv.Value} {kv.Key}");
-            return string.Join(", ", r);
         }
 
         internal static string Name(int e) => Id(e) + " #" + e.ToString(CultureInfo.InvariantCulture);

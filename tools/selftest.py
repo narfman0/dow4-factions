@@ -744,6 +744,26 @@ def test_check(tmp, repo, root):
     check("pack_check.stat_problems: transport and boards",
           pack_check.stat_problems("x", {"transport": {"squads": 2}, "boards": False}) == []
           and len(pack_check.stat_problems("x", {"transport": 1, "boards": 0})) == 2 and len(pack_check.stat_problems("x", {"transport": {"squads": 0}})) == 1)
+    check("pack_check.stat_problems: stealth, style and silent",
+          pack_check.stat_problems("x", {"stealth": False, "style": "melee", "silent": True}) == []
+          and pack_check.stat_problems("x", {"stealth": [30, 15], "silent": ["wpn_ork_slugga"]}) == []
+          and len(pack_check.stat_problems("x", {"stealth": [30], "style": "hand", "silent": ["slugga"]})) == 3
+          and len(pack_check.stat_problems("x", {"stealth": True, "concealed": 10})) == 1 and len(pack_check.stat_problems("x", {"style": "ranged", "silent": True})) == 1)
+    table = {"leaders": {"unit_ork_boy": {"figure": "champion", "hp": 1.2}}}
+    says = {"names": {"upg_tst_champion_name": "Champion", "upg_tst_champion_description": "Leads."}}
+    check("pack_check.leader_problems: a good table has none", pack_check.leader_problems(table, "tst", says, {"tst_champion": "boss"}) == [],
+          pack_check.leader_problems(table, "tst", says, {"tst_champion": "boss"}))
+    table["leaders"]["unit_ork_kopta"] = {"figure": "champion", "cost": 2}
+    table["leaders"]["unit_ork_nob"] = {"figure": "The Boss"}
+    probs = pack_check.leader_problems(table, "tst", {}, {})
+    check("pack_check.leader_problems: a figure twice, a bad name, a useless key, texts and mapping keys missing", len(probs) == 9, probs)
+    check("pack_check.list_problems: dropResearch and ownUpgrades",
+          pack_check.list_problems({"dropResearch": ["res_ork_x"], "ownUpgrades": ["upg_spm_y"]}, "ork") == []
+          and len(pack_check.list_problems({"dropResearch": ["res_spm_x", "upg_ork_x"], "ownUpgrades": ["upg_ork_y"]}, "ork")) == 3
+          and len(pack_check.list_problems({"dropResearch": "res_ork_x"}, "ork")) == 1)
+    check("pack_check.ability_problems: the unit an ability calls",
+          pack_check.ability_problems({"abilities": {"abi_ork_spawn": {"calls": "unit_ork_boy"}}}, "tst", text) == []
+          and len(pack_check.ability_problems({"abilities": {"abi_ork_spawn": {"calls": 3}}}, "tst", text)) == 1)
     check("pack_check.stat_problems: armor as a whole float is fine, a bool is no number",
           pack_check.stat_problems("x", {"armor": 3.0}) == [] and len(pack_check.stat_problems("x", {"armor": True, "invuln": False})) == 2)
     check("pack_check: summary counts units.json problems", f"units.json problems {len(want)}" in out, out[-300:])

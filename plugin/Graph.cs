@@ -27,6 +27,8 @@ namespace DoW4Factions
             public Func<UnityEngine.Object, UnityEngine.Object> Asset;
             /// <summary>Called for every string seen (path, value).</summary>
             public Action<string, string> Seen;
+            /// <summary>Called for every data object walked into, as its real class.</summary>
+            public Action<Il2CppObjectBase> Object;
             /// <summary>Called before every field read (crash hunting).</summary>
             public Action<string> Trace;
             /// <summary>Called for numbers, enums, bools and asset references (path, value) - full dumps.</summary>
@@ -161,6 +163,7 @@ namespace DoW4Factions
             o = Runtime(o);
             var t = o.GetType();
             if (!isRoot && UObj.IsAssignableFrom(t) && !(v.IntoAssets && typeof(UnityEngine.ScriptableObject).IsAssignableFrom(t))) return;
+            v.Object?.Invoke(o);
             foreach (var p in Fields(t))
             {
                 object val;

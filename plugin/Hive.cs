@@ -54,6 +54,8 @@ namespace DoW4Factions
             public Units.Spec Extra;
             /// <summary>units.json "abilities": the rule this ability copy follows.</summary>
             public AbilityRule Rule;
+            /// <summary>units.json "ownUpgrades": another faction's upgrade.</summary>
+            public bool Foreign;
             /// <summary>Something the donor does not have: no donor id or object stands for it.</summary>
             public bool Added => Extra != null || (Rule != null && Rule.Own);
         }
@@ -117,6 +119,20 @@ namespace DoW4Factions
                 return;
             }
 
+            foreach (var id in pack.Native.OwnUpgrades)
+            {
+                var t = DoW4Factions.Native.OwnId(pack, id);
+                if (pack.ToTwin.ContainsKey(id)) Plugin.Note($"hive {pack.Id}: {id} has a twin anyway, \"ownUpgrades\" does nothing for it");
+                else if (t == null || Packs.ToDonor.ContainsKey(t) || !UpgradeData.TryGetData(id, out var g) || g == null) Plugin.Note($"hive {pack.Id}: no own copy of {id}: {(t == null ? "not an upgrade id" : Packs.ToDonor.ContainsKey(t) ? t + " exists already" : "the game has none")}");
+                else
+                {
+                    items.Add(new Item { Kind = "upgrade", Donor = id, Twin = t, Src = g, Of = g, Foreign = true });
+                    pack.ToTwin[id] = t;
+                    Packs.ToDonor[t] = id;
+                    Plugin.Note($"hive {pack.Id}: {t} is the pack's own copy of {id}");
+                }
+            }
+
             foreach (var x in pack.Native.Extra)
             {
                 if (UnitData.TryGetData(x.Donor, out var from) && from != null) items.Add(new Item { Kind = "unit", Donor = x.Donor, Twin = x.Id, Src = from, Of = from, Extra = x });
@@ -168,6 +184,7 @@ namespace DoW4Factions
                             break;
                         case UpgradeData g:
                             g._identifier = it.Twin;
+                            if (it.Foreign) g.SimulationData.Faction = pack.Donor;
                             if (it.Rule != null) DoW4Factions.Abilities.SetBy(it.Rule, g);
                             Native.SetUpgrade(pack, it.Donor, (UpgradeData)it.Of, g);
                             Units.PriceUpgrade(pack, it.Donor, (UpgradeData)it.Src, g);
@@ -237,6 +254,8 @@ namespace DoW4Factions
                         OfferUnits(pack, it.Donor, (StructureData)it.Src, made, v, items);
                     }
 
+                    if (it.Rule?.Calls != null && it.Clone is AbstractAbilityData)
+                        DoW4Factions.Abilities.SetCalled(pack, it.Rule, items.Find(x => x.Clone is UnitData && (x.Twin == it.Rule.Calls || (x.Extra == null && x.Donor == it.Rule.Calls)))?.Clone as UnitData);
                     shared += FixUp(pack, it);
                 }
                 catch (Exception e)
@@ -247,6 +266,8 @@ namespace DoW4Factions
 
             Wargear.Fix(pack, items.Where(x => x.Clone is UnitData).Select(x => ((UnitData)x.Clone, x.Extra ?? pack.SpecForDonor(x.Donor))).ToList(),
                 items.Where(x => x.Clone is UpgradeData).Select(x => ((UpgradeData)x.Src, (UpgradeData)x.Clone)).ToList());
+            Leaders.Fix(pack, items.Where(x => x.Clone is UnitData).Select(x => ((UnitData)x.Clone, x.Donor, x.Extra ?? pack.SpecForDonor(x.Donor))).ToList());
+            Native.CheckResearch(pack, items.Where(x => x.Clone is ResearchData).Select(x => (ResearchData)x.Clone).ToList());
             Rewritten += v.Changed;
             // stats lines now: units first (step 1), then the structure twins' build options (step 2) added their price and time
             Units.FlushStats();
@@ -254,6 +275,7 @@ namespace DoW4Factions
                         $"{Units.LinksOk - lo0} linked, {Units.LinksBad - lb0} not linked");
 
             // 3. register; abilities with a rule before the units that name them
+            Leaders.Register(pack);
             foreach (var it in items.OrderBy(x => x.Rule == null))
             {
                 if (it.Clone == null) continue;
@@ -552,6 +574,7 @@ namespace DoW4Factions
                     var src = (StructureData)it.Src;
                     s.SpawnlordTags = null;
                     shared += Shared(src.UnitySystemData, s.UnitySystemData);
+                    Native.DropResearch(pack, s);
                     Units.ScaleStructure(pack, src, s);
                     try
                     {

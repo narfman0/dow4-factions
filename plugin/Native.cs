@@ -17,6 +17,9 @@ namespace DoW4Factions
     ///   "icons"  donor upgrade id -> the stock upgrade whose icons it shows.
     ///   "looks"  donor unit id prefix -> the stock unit whose unit card, icon and voice name it takes.
     ///   "drop"   donor unit id prefix (or an extra unit's id) -> donor upgrade ids its twins do not offer; "*" = all.
+    ///   "dropResearch"  donor research ids no building of the pack offers.
+    ///   "ownUpgrades"   upgrades of another faction that stand on the donor's units (the Stealth of the Mechanicus' assassins is the
+    ///            Space Marines'): the pack gets a twin, so it can give it a name and a picture of its own.
     ///   "extra"  units beyond the donor's roster: a second copy of a donor unit under an id of its own.
     ///   "offers" build options added to the pack's buildings, for an extra unit or a twin no building makes. The skirmish AI
     ///            plans in the donor's roster, so it never buys these.
@@ -35,6 +38,8 @@ namespace DoW4Factions
         public readonly Dictionary<string, string> Icons = new Dictionary<string, string>(StringComparer.Ordinal);
         public readonly List<(string prefix, string unit)> Looks = new List<(string, string)>();
         public readonly List<(string prefix, HashSet<string> upgrades)> Drop = new List<(string, HashSet<string>)>();
+        public readonly List<string> DropResearch = new List<string>(), OwnUpgrades = new List<string>();
+        public readonly HashSet<string> Dropped = new HashSet<string>(StringComparer.Ordinal);
         public readonly List<Units.Spec> Extra = new List<Units.Spec>();
         public readonly List<Offer> Offers = new List<Offer>();
 
@@ -43,7 +48,7 @@ namespace DoW4Factions
         /// <summary>The same by identifier, for the ids the simulation data repeats.</summary>
         public readonly Dictionary<string, string> SwapIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count > 0;
+        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count + DropResearch.Count + OwnUpgrades.Count > 0;
 
         public T Swapped<T>(T donor) where T : U => donor != null && Swap.TryGetValue(donor.Pointer, out var s) ? (T)s : donor;
 
@@ -92,6 +97,15 @@ namespace DoW4Factions
                 foreach (var x in e.Value.EnumerateArray()) l.Add(x.GetString());
                 n.Drop.Add((e.Name, l));
             });
+            void Ids(string key, List<string> to)
+            {
+                if (!root.TryGetProperty(key, out var t)) return;
+                if (t.ValueKind == JsonValueKind.Array && t.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String)) to.AddRange(t.EnumerateArray().Select(x => x.GetString()));
+                else Plugin.Note($"{p.Id}: units.json \"{key}\" must be a list of ids; ignored");
+            }
+
+            Ids("dropResearch", n.DropResearch);
+            Ids("ownUpgrades", n.OwnUpgrades);
             Each("extra", e =>
             {
                 if (!e.Name.StartsWith("unit" + p.Infix, StringComparison.Ordinal)) throw new Exception("the id must start with unit" + p.Infix);
@@ -115,7 +129,8 @@ namespace DoW4Factions
 
             if (n.Any)
                 Plugin.Note($"{p.Id}: other factions' data: {n.Use.Count} models, {n.UseUpgrades.Count} upgrades, {n.Icons.Count} icons, {n.Looks.Count} looks, " +
-                            $"{n.Drop.Count} drop rules, {n.Extra.Count} extra units, {n.Offers.Count} build options");
+                            $"{n.Drop.Count} drop rules, {n.Extra.Count} extra units, {n.Offers.Count} build options" +
+                            (n.DropResearch.Count + n.OwnUpgrades.Count == 0 ? "" : $", {n.DropResearch.Count} research dropped, {n.OwnUpgrades.Count} upgrades of its own"));
         }
 
         /// <summary>Before the units are copied: one scaled, registered copy per "use" entry.</summary>
@@ -243,6 +258,44 @@ namespace DoW4Factions
             }
 
             Plugin.Note($"native {pack.Id}: {extra.Id} shows the cards of {extra.CardFrom}: {from.CardSquareIdentifier}, {from.CardIdentifier}");
+        }
+
+        /// <summary>The pack's id for another faction's upgrade: upg_spm_phoboscptuniq_stealth -> upg_tau_phoboscptuniq_stealth.</summary>
+        internal static string OwnId(Pack pack, string upgrade)
+        {
+            var w = upgrade.Split('_', 3);
+            return w.Length == 3 && w[0] == "upg" ? "upg" + pack.Infix + w[2] : null;
+        }
+
+        /// <summary>"dropResearch": takes the research out of a building twin (ids inside are the pack's by now).</summary>
+        internal static void DropResearch(Pack pack, StructureData s)
+        {
+            var l = s.UnitySystemData?._list;
+            if (l == null || pack.Native.DropResearch.Count == 0) return;
+            for (int i = l.Count - 1; i >= 0; i--)
+            {
+                var id = l[i]?.TryCast<ResearchOptionData>()?.Research?._identifier;
+                var donor = pack.Native.DropResearch.Find(x => id != null && (x == id || (pack.ToTwin.TryGetValue(x, out var t) && t == id)));
+                if (donor == null) continue;
+                l.RemoveAt(i);
+                pack.Native.Dropped.Add(donor);
+                Plugin.Note($"native {pack.Id}: {s._identifier} goes without the research {id}");
+            }
+        }
+
+        /// <summary>After the buildings: a dropped research nobody offered, or one that another research waits for.</summary>
+        internal static void CheckResearch(Pack pack, List<ResearchData> research)
+        {
+            foreach (var x in pack.Native.DropResearch)
+            {
+                if (!pack.Native.Dropped.Contains(x)) Plugin.Note($"native {pack.Id}: no building of the pack offers the research {x}: nothing dropped");
+                pack.ToTwin.TryGetValue(x, out var twin);
+                foreach (var r in research)
+                {
+                    var on = r.SimulationData?.DependsOnResearch;
+                    if (!string.IsNullOrEmpty(on) && (on == x || on == twin)) Plugin.Note($"native {pack.Id}: {r._identifier} waits for the dropped {on}: nobody can research it now");
+                }
+            }
         }
 
         /// <summary>Takes upgrades off a unit twin (ids inside are the pack's by now): the options, and a slot that comes with one of them.</summary>

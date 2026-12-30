@@ -38,6 +38,11 @@ namespace DoW4Factions
             /// <summary>"transport": how many squads it carries (Transports.cs). "boards": false = it is never carried itself.</summary>
             public int Room;
             public bool? Boards;
+            /// <summary>Fighting.cs. Stealth: null = the donor's, empty = none, else the invisible and the concealed range.</summary>
+            public float[] Stealth;
+            public KingArt.BattleLib.Combat.CombatStyle? Style;
+            /// <summary>Weapons that never fire: donor id prefixes, or "*" alone.</summary>
+            public string[] Silent;
 
             /// <summary>A stats rule's numbers for one donor unit.</summary>
             public Spec For(string id, string donor)
@@ -159,6 +164,8 @@ namespace DoW4Factions
                 if (bo.ValueKind == JsonValueKind.True || bo.ValueKind == JsonValueKind.False) s.Boards = bo.GetBoolean();
                 else Bad("boards", "must be true or false");
             }
+
+            Fighting.Read(e, s, Bad);
         }
 
         internal static int BuildingsScaled;
@@ -182,6 +189,7 @@ namespace DoW4Factions
 
                 DoW4Factions.Native.Read(p, doc.RootElement);
                 DoW4Factions.Abilities.Read(p, doc.RootElement);
+                DoW4Factions.Leaders.Read(p, doc.RootElement);
                 var prefix = "unit" + p.Infix;
                 foreach (var e in doc.RootElement.GetProperty("units").EnumerateArray())
                 {
@@ -505,6 +513,8 @@ namespace DoW4Factions
             public bool WeaponsOn => DamageOn || Spec.Ap != 0;
             /// <summary>Weapons that are not copied (null = all are).</summary>
             public HashSet<IntPtr> Keep;
+            /// <summary>A model that joins by an upgrade: "silent": true does not mean its guns.</summary>
+            public bool Bought;
             /// <summary>The name of the one copy made with this (CopyProjectile).</summary>
             public string Fixed;
             public string Name(string kind) => Fixed ?? $"{kind}{Pack.Infix}{Short}_{P++}";
@@ -578,6 +588,7 @@ namespace DoW4Factions
             }
 
             Combat(c, m.UnitySystemData, srcM.UnitySystemData, id);
+            Fighting.Silence(spec, m.UnitySystemData, srcM.UnitySystemData, id, c.Bought, log);
             CloneWeapons(c, m.UnitySystemData);
             m.Register();
             // speeds are filled in by registration
@@ -591,9 +602,9 @@ namespace DoW4Factions
 
         /// <summary>The copy of a model that an upgrade puts into a squad, with the squad's numbers (Wargear.cs). keep: weapons an
         /// ability names; they stay the game's own, else the ability finds none.</summary>
-        internal static ModelData CopyWargear(Pack pack, Spec spec, ModelData src, string id, HashSet<IntPtr> keep)
+        internal static ModelData CopyWargear(Pack pack, Spec spec, ModelData src, string id, HashSet<IntPtr> keep, bool bought = true)
         {
-            var c = new Ctx { Pack = pack, Spec = spec, Short = id.Substring(("md" + pack.Infix).Length), Keep = keep };
+            var c = new Ctx { Pack = pack, Spec = spec, Short = id.Substring(("md" + pack.Infix).Length), Keep = keep, Bought = bought };
             var m = ScaledModel(c, src, id, out float s0, out float s1);
             if (Math.Abs(s0 - s1) > 1e-4f) c.Log.Add($"speed {s0:0.##}->{s1:0.##}");
             Plugin.Note($"wargear {id} from {src._identifier}, numbers of {spec.Id}: {string.Join("; ", c.Log)}");
@@ -635,6 +646,7 @@ namespace DoW4Factions
                 vs.MotionSpeed *= spec.Speed;
                 speed1 = vs.MotionSpeed;
                 Combat(c, v.UnitySystemData, srcVeh.UnitySystemData, v._identifier);
+                Fighting.Silence(spec, v.UnitySystemData, srcVeh.UnitySystemData, v._identifier, false, log);
                 CloneWeapons(c, v.UnitySystemData);
                 v.Register();
                 u.Vehicles[i].Vehicle = v;
@@ -655,6 +667,8 @@ namespace DoW4Factions
             }
 
             Combat(c, u.UnitySystemData, src.UnitySystemData, "unit");
+            Fighting.Panel(pack, spec, u, log);
+            Fighting.Style(spec, u, log);
             CloneWeapons(c, u.UnitySystemData);
             var s = u.SimulationData;
             var o = s._skirmishOverrides;
@@ -720,10 +734,10 @@ namespace DoW4Factions
             Plugin.Note($"unit {spec.Id} from {spec.Donor}: models {before} -> {after}, speed {speed0:0.0} -> {speed1:0.0}, weapons cloned {c.K}");
             // the stats line waits for the structure twins: their build options carry this unit's price and build time
             PendingStats[spec.Id] = (spec, log);
-            if (spec.Armor != 0 || spec.Invuln.HasValue || spec.Melee.HasValue || spec.Tag != null || spec.Concealed.HasValue || Math.Abs(spec.Aoc - 1f) >= 0.001f)
+            if (spec.Armor != 0 || spec.Invuln.HasValue || spec.Melee.HasValue || spec.Tag != null || spec.Concealed.HasValue || Math.Abs(spec.Aoc - 1f) >= 0.001f || Fighting.Describe(spec) != "")
                 Expect[spec.Id] = $"armor {s._armor} invuln {s._invulnerabilitySave:0.##} melee {s.IsMeleeSpecialist}" +
                                   (spec.Tag != null ? " tag " + spec.Tag : "") + (spec.Concealed.HasValue ? $" concealed {spec.Concealed.Value:0.#}" : "") +
-                                  (Math.Abs(spec.Aoc - 1f) >= 0.001f ? $" aoc x{spec.Aoc:0.##}" : "");
+                                  (Math.Abs(spec.Aoc - 1f) >= 0.001f ? $" aoc x{spec.Aoc:0.##}" : "") + Fighting.Describe(spec);
         }
 
         /// <summary>The population a unit takes: a system data entry of the unit, which the stock commanders do not have.</summary>
@@ -1034,7 +1048,8 @@ namespace DoW4Factions
                 dm.DetermineVisibilityStatUsage(out float conc, out float inv);
                 Plugin.Note($"combat {unit} ({modelId}) entity {entity}: tag {dm.Tag} size {dm.Size} armor {dm.Armor:0.##} melee {dm.IsMeleeSpecialist} " +
                             $"invuln {dm.SyncInvulnerabilitySave:0.##} aoc {(dm.HasArmourOfContempt ? $"max {dm.MaxArmourOfContempt:0} per model kill {dm.ArmorOfContemptMultiplierPerModelKill:0.###}" : "none")} " +
-                            $"gains aoc {dm.GainArmourOfContemptPerKill} visibility stats {dm.HasVisibilityStats} concealed {conc:0.#} invisible {inv:0.#} max hp {dm.SyncMaxHealth:0}{data}; want {want}");
+                            $"gains aoc {dm.GainArmourOfContemptPerKill} visibility stats {dm.HasVisibilityStats} concealed {conc:0.#} invisible {inv:0.#} max hp {dm.SyncMaxHealth:0}{data}; want {want}" +
+                            (KingArt.BattleLib.Battle.UnitSystem.TryGetUnit(entity, out int squad) ? "; " + Fighting.Live(squad) : ""));
             }
             catch (Exception e)
             {
@@ -1052,7 +1067,7 @@ namespace DoW4Factions
         {
             var spec = c.Spec;
             bool aoc = Math.Abs(spec.Aoc - 1f) >= 0.001f;
-            if (list == null || (spec.Tag == null && !spec.Concealed.HasValue && !aoc)) return;
+            if (list == null || (spec.Tag == null && !spec.Concealed.HasValue && !aoc && spec.Stealth == null)) return;
             var donor = new HashSet<IntPtr>();
             foreach (var d in Find<KingArt.Data.CombatData>(srcList))
             {
@@ -1078,6 +1093,7 @@ namespace DoW4Factions
                     if (t0 != cs.Tag) parts.Add($"tag {t0}->{cs.Tag}");
                 }
 
+                Fighting.Ranges(spec, cs, where == "unit", parts);
                 if (spec.Concealed.HasValue)
                 {
                     float c0 = cs.ConcealedRange;

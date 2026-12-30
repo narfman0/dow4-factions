@@ -18,7 +18,8 @@ Reports, each with a count and the list:
   5. names.json "prefixes" that match no twin id of the pack (twin list twins_<id>.tsv of a Census run).
   6. units.json values the plugin refuses or ignores: multipliers that are not positive numbers (or far outside
      0.5-2.0), combat keys out of range or of the wrong type (armor/ap whole points -10..10, invuln 0..1, concealed
-     0..200 m, aoc 0..5, melee true/false, tag a DamageModelTag name), unknown keys, unit ids without the pack infix.
+     0..200 m, aoc 0..5, melee true/false, tag a DamageModelTag name, stealth, style, silent), unknown keys, unit ids
+     without the pack infix; the tables "abilities", "leaders", "dropResearch" and "ownUpgrades".
   7. pack.json "resource" (the pack's own income rule for its donor's faction resource, docs/resources.md): wrong
      types, unknown keys and entity kinds, amounts that are no number >= 0 or suspiciously large, "perStructure"
      stems that no building twin of the pack starts with, a rule that switches the donor's income off and earns nothing.
@@ -204,6 +205,19 @@ def stat_problems(where, entry, extra=()):
         elif k == "boards":
             if not isinstance(v, bool):
                 out.append(f"{where}: boards {v!r} must be true or false")
+        elif k == "stealth":
+            if not isinstance(v, bool) and not (isinstance(v, list) and len(v) == 2 and all(is_num(x) and 0 < x <= 200 for x in v)):
+                out.append(f"{where}: stealth {v!r} must be true, false or [invisible, concealed] in metres")
+            elif "concealed" in entry:
+                out.append(f"{where}: stealth and concealed together: concealed overrules the second range (drop one)")
+        elif k == "style":
+            if v not in ("melee", "ranged"):
+                out.append(f"{where}: style {v!r} must be 'melee' or 'ranged'")
+        elif k == "silent":
+            if not isinstance(v, bool) and not (isinstance(v, list) and v and all(isinstance(x, str) and x.startswith("wpn_") for x in v)):
+                out.append(f"{where}: silent {v!r} must be true or a list of donor weapon ids (wpn_...)")
+            elif v and entry.get("style") == "ranged" and v is True:
+                out.append(f"{where}: silent true and style 'ranged': the squad keeps its distance and never fires")
         else:
             out.append(f"{where}: unknown key {k!r} (the plugin ignores it)")
     return out
@@ -236,7 +250,7 @@ def ability_problems(doc, pid, names=None):
                 ok = num(v) and v > 0
             elif f == "charges":
                 ok = isinstance(v, int) and not isinstance(v, bool) and v >= 0
-            elif f in ("like", "auto", "icon", "by"):
+            elif f in ("like", "auto", "icon", "by", "calls"):
                 ok = isinstance(v, str)
             elif f in ("give", "take", "without"):
                 ok = texts(v)
@@ -261,6 +275,52 @@ def ability_problems(doc, pid, names=None):
         key = "tooltip_abi_" + (k[4:] if own else pid + "_" + k.split("_", 2)[-1]) + "_"
         if names is not None and (own or "like" in e):
             out += [f"{w}: no text {key}{t} in names.json" for t in ("title", "content") if key + t not in named]
+    return out
+
+
+# what a leader entry can use of the unit numbers: the figure is one model, not a squad
+LEADER_STATS = ("hp", "speed", "damage", "ap", "aoc", "tag", "silent")
+
+
+def leader_problems(doc, pid, names=None, keys=None):
+    """Problems of units.json "leaders" (plugin/Leaders.cs). names = names.json, keys = the "units" table of mapping.json."""
+    out, seen = [], set()
+    named = (names or {}).get("names", {})
+    for prefix, e in doc.get("leaders", {}).items():
+        if prefix.startswith("_"):
+            continue
+        w = f"leaders {prefix}"
+        fig = e.get("figure") if isinstance(e, dict) else None
+        if not (isinstance(fig, str) and re.fullmatch(r"[a-z0-9_]+", fig)):
+            out.append(f"{w}: \"figure\" must be lower-case letters, digits and _ (the plugin skips the entry)")
+            continue
+        if fig in seen:
+            out.append(f"{w}: the figure {fig} stands in another entry already (the plugin skips this one)")
+        seen.add(fig)
+        out += [f"{w}: {k} does nothing for a leader" for k in e if k not in LEADER_STATS and k != "figure" and not k.startswith("_")]
+        out += stat_problems(w, {k: v for k, v in e.items() if k in LEADER_STATS})
+        if names is not None:
+            out += [f"{w}: no text upg_{pid}_{fig}_{t} in names.json" for t in ("name", "description") if f"upg_{pid}_{fig}_{t}" not in named]
+        if keys is not None and f"{pid}_{fig}" not in {k.lower() for k in keys}:
+            out.append(f"{w}: no key {pid}_{fig} in mapping.json: he looks like the leader he stands for")
+    return out
+
+
+def list_problems(doc, word):
+    """units.json "dropResearch" and "ownUpgrades": lists of the game's ids."""
+    out = []
+    for key, start in (("dropResearch", "res_"), ("ownUpgrades", "upg_")):
+        v = doc.get(key, [])
+        if not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
+            out.append(f"{key}: must be a list of ids")
+            continue
+        for x in v:
+            if not x.startswith(start):
+                out.append(f"{key}: {x} is not a {start}... id")
+            elif key == "dropResearch" and word != "?" and not x.startswith(f"res_{word}_"):
+                out.append(f"{key}: {x} is not a research of the donor (res_{word}_...)")
+            elif key == "ownUpgrades" and x.startswith(f"upg_{word}_"):
+                out.append(f"{key}: {x} is the donor's own, it has a twin anyway")
     return out
 
 
@@ -490,6 +550,12 @@ def main():
     # a units.json clone of a vehicle with an escort names the escort's puppets md_<stem>_escort (plugin/Units.cs)
     universe |= {t[len("unit_"):] + "_escort" for t in twin_units if t.startswith("unit_")}
     universe |= {Keys.strip(i[4:]).lower() for i in list(universe) if i.startswith("tls_")}
+    upath = os.path.join(pd, "units.json")
+    try:
+        leaders = load_jsonc(upath).get("leaders", {}) if os.path.exists(upath) else {}
+    except ValueError:
+        leaders = {}  # said in section 6
+    universe |= {f"{pid}_{e['figure']}" for e in leaders.values() if isinstance(e, dict) and isinstance(e.get("figure"), str)}
     dead, dead_mod, unchecked = [], [], 0
     for key in units:
         k = key.rstrip("*").lower()
@@ -580,7 +646,8 @@ def main():
         try:
             doc = load_jsonc(upath)
             npath = os.path.join(pd, "names.json")
-            probs = units_problems(doc, pid) + ability_problems(doc, pid, load_jsonc(npath) if os.path.exists(npath) else {})
+            texts = load_jsonc(npath) if os.path.exists(npath) else {}
+            probs = units_problems(doc, pid) + ability_problems(doc, pid, texts) + leader_problems(doc, pid, texts, units) + list_problems(doc, word)
         except ValueError as e:
             probs = [f"units.json does not parse: {e}"]
         section("6. units.json values the plugin refuses or ignores", probs)

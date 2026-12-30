@@ -233,6 +233,23 @@ namespace DoW4Factions
                         l.Add(new UpgradesWhitelistEntry(rule.CarrierId, like == null ? default : like.Status));
                         u++;
                     }
+
+                // and a squad leader's own copy of his upgrade, as free as what it was made from
+                if (un > 0)
+                    foreach (var copy in pack.LeaderUpgrades)
+                    {
+                        UpgradesWhitelistEntry like = null;
+                        bool there = false;
+                        for (int i = 0; i < l.Count; i++)
+                        {
+                            if (l[i]?.Identifier == copy.Of) like = l[i];
+                            if (l[i]?.Identifier == copy.Upgrade._identifier) there = true;
+                        }
+
+                        if (there || like == null) continue;
+                        l.Add(new UpgradesWhitelistEntry(copy.Upgrade._identifier, like.Status));
+                        u++;
+                    }
             }
             catch (Exception e)
             {

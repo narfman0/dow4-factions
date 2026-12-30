@@ -25,7 +25,8 @@ namespace DoW4Factions
     ///   "by"              a donor upgrade that brings an ability: the "give" units are offered a copy of it that brings this ability
     ///                     instead (two squads can share an upgrade and get different abilities from it)
     ///   cooldown, duration, radius, range, amount, period, charges   plain values, in the game's units
-    ///   damage            multiplier on the explosions, areas and projectiles the ability makes
+    ///   damage            multiplier on the explosions, areas and projectiles the ability makes, and on the hits it deals by itself
+    ///   calls             the unit it brings to the field instead of its own: a donor unit id, or one of the pack's
     ///   buff              { "AllDamage": 0.2, ... } values of the stat changes its buff has; 0 takes one out
     ///   with              [["buff_adm_...", "FiringRate", 0.3], ...] stat changes copied from another stock buff
     ///   stack             false: the buff of several units of this kind counts once (areas: only for Armor, IncomingDamageMultiplier,
@@ -42,7 +43,7 @@ namespace DoW4Factions
     /// </summary>
     internal sealed class AbilityRule
     {
-        public string Id, Like, Auto, Icon, By;
+        public string Id, Like, Auto, Icon, By, Calls;
         public readonly List<string> Give = new List<string>(), Take = new List<string>();
         public float? Cooldown, Duration, Radius, Range, Amount, Period;
         public int? Charges;
@@ -62,14 +63,14 @@ namespace DoW4Factions
 
         public bool Copies => Own || Like != null || Changes;
         bool Changes => Cooldown != null || Duration != null || Radius != null || Range != null || Amount != null || Period != null || Charges != null ||
-                        Damage != 1f || Buff.Count + With.Count + Without.Count > 0 || !Stack || Auto != null || Icon != null;
+                        Damage != 1f || Buff.Count + With.Count + Without.Count > 0 || !Stack || Auto != null || Icon != null || Calls != null;
     }
 
     internal static class Abilities
     {
         static readonly string[] Keys =
         {
-            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "without", "auto", "icon", "_comment"
+            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "without", "auto", "icon", "calls", "_comment"
         };
 
         internal static void Read(Pack p, JsonElement root)
@@ -95,6 +96,7 @@ namespace DoW4Factions
                     r.Auto = S("auto");
                     r.Icon = S("icon");
                     r.By = S("by");
+                    r.Calls = S("calls");
                     L("give", r.Give);
                     L("take", r.Take);
                     r.Cooldown = F("cooldown");
@@ -219,17 +221,17 @@ namespace DoW4Factions
                 }
             }
 
-            Assets_(p, r, a, log);
+            Assets_(p, r, src, a, log);
             Plugin.Note($"abilities {p.Id}: {a._identifier} from {src._identifier}: {(log.Count == 0 ? "as it is" : string.Join("; ", log))}");
         }
 
         /// <summary>The buffs, areas and projectiles the ability names: own copies of those the rule changes.</summary>
-        static void Assets_(Pack p, AbilityRule r, AbstractAbilityData a, List<string> log)
+        static void Assets_(Pack p, AbilityRule r, AbstractAbilityData src, AbstractAbilityData a, List<string> log)
         {
             bool buffs = r.Buff.Count + r.With.Count > 0 || r.Radius != null || !r.Stack, damage = Math.Abs(r.Damage - 1f) > 0.001f;
             if (!buffs && !damage) return;
             var made = new Dictionary<IntPtr, U>();
-            int n = 0;
+            int n = 0, hits = 0;
             var short_ = a._identifier.StartsWith("abi_", StringComparison.Ordinal) ? a._identifier.Substring(4) : a._identifier;
             U Copy(U x)
             {
@@ -243,8 +245,52 @@ namespace DoW4Factions
                 return made[x.Pointer] = c ?? x;
             }
 
-            Graph.Walk(a, new Graph.Visitor { Asset = Copy, MaxDepth = 12 });
-            if (n == 0) log.Add("nothing in it to change with buff, with, radius or damage");
+            // a charge or a bite deals its hit in an action of its own, which belongs to the copied ability
+            var theirs = new Graph.Visitor { MaxDepth = 12 };
+            if (damage) Graph.Walk(src, theirs);
+            void Hit(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase o)
+            {
+                if (!damage || theirs.Visited.Contains(o.Pointer)) return;
+                if (o is KingArt.BattleLib.Data.Actions.CreateDamageCircleActionConfigSimulationData c)
+                {
+                    log.Add($"hit {c.Damage:0.##}->{c.Damage * r.Damage:0.##}");
+                    c.Damage *= r.Damage;
+                    hits++;
+                }
+                else if (o is KingArt.BattleLib.Data.Actions.DamageTargetActionConfigSimulationData t)
+                {
+                    log.Add($"hit {t.Damage:0.##}->{t.Damage * r.Damage:0.##}");
+                    t.Damage *= r.Damage;
+                    hits++;
+                }
+            }
+
+            Graph.Walk(a, new Graph.Visitor { Asset = Copy, Object = Hit, MaxDepth = 12 });
+            if (n + hits == 0) log.Add("nothing in it to change with buff, with, radius or damage");
+        }
+
+        /// <summary>"calls": after the ids in the copy are the pack's, before it is registered. unit = that unit's twin (or an extra unit).</summary>
+        internal static void SetCalled(Pack p, AbilityRule r, UnitData unit)
+        {
+            if (unit == null)
+            {
+                Plugin.Note($"abilities {p.Id}: {r.Id} cannot call {r.Calls}: no such unit; it calls what it did");
+                return;
+            }
+
+            var was = new List<string>();
+            Graph.Walk(r.Made, new Graph.Visitor
+            {
+                Object = o =>
+                {
+                    if (!(o is SpawnUnitActionConfigData s)) return;
+                    was.Add(s.UnitData?._identifier ?? "nobody");
+                    s.UnitData = unit;
+                    if (s.SimulationData != null) s.SimulationData.UnitIdentifier = unit._identifier;
+                },
+                MaxDepth = 12
+            });
+            Plugin.Note($"abilities {p.Id}: {r.Made._identifier} " + (was.Count == 0 ? "calls nobody, \"calls\" is ignored" : $"calls {unit._identifier} (was {string.Join(", ", was)})"));
         }
 
         static string Stat(string componentClass) =>
@@ -523,7 +569,7 @@ namespace DoW4Factions
             r.Carrier = g;
         }
 
-        static UpgradeSlotData NewSlot(UpgradeData carrier)
+        internal static UpgradeSlotData NewSlot(UpgradeData carrier)
         {
             if (!UnitData.TryGetData(SlotUnit, out var u) || u == null) return null;
             foreach (var s in Units.Find<UpgradeSlotsData>(U.Instantiate(u).UnitySystemData))
