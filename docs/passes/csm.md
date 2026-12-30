@@ -50,6 +50,37 @@ the pack yet. Left what is seen today whatever was bought, beside it the new one
 burst: a stock effect, its colour cannot be changed. That Run Them Down adds its 50 % against retreating enemies is read from the game's tables, not
 measured. Dread Presence and Wall of Noise were not tried on the same enemies.
 
+### For the other packs on Space Marine rules
+
+Taken from this pass's runs and tables; do it right at once.
+
+**Tables**
+
+- An ability a commander has to buy (*Gather the Faithful*, on the donor's charge) cannot be used before its upgrade: a scene or order has to buy it first
+  (`veteran`, then `upgrade`).
+- Healing copied from `abi_adm_tchnoarchuniq_selfrepair` stops at what the standing members can hold: use `"fallen": true`, and read the health number in the
+  panel. `amount` and `period` work only with a plugin from `46e0343` on.
+- A leader made from a campaign unit (the Lion: Abaddon, the primarchs, Trajann, High Kâhl) has two buttons no Space Marine player ever has. Rerun
+  `tools/icon_check.py` from today's `main`: an older one calls the right entries a fault.
+- A debuff on an area copied from `abi_spm_termcptuniq_offense_debuff` with `"stack": false` has no effect on damage taken, armour and speed (found by the Tau
+  pass, which repairs it in the plugin). Look at `AbilityLog`, not only at the button.
+- Every pack needs `!pack/icons/*.png` in its `.gitignore`, else its icons never reach the repository.
+- A weapon model that sticks out of the body makes the unit shrink: correct `height` until the scale in the log is that of the ordinary model.
+
+**Computer player**
+
+- These it used as they stand here: buffs on oneself on `abi_ork_gorkanaut_fire_rate_buff`, the jump on `abi_nec_deathmark_teleportjump` with `"auto": "general_charge"`,
+  the debuff around the squad with `"auto": "gorkanaut_selfDmgBuff"`, the call on `abi_nec_skorpekhlduniq_spawn_skorpekh`. It does not buy the commanders' equipment
+  reliably: buy it by order in the test, the use is its own.
+
+**Matches**
+
+- To play the pack on slot 1: `SLOT=1` and the map `HiveCity_HighStratum_mp_2p_01`. On the usual map slot 1 belongs to the Orks, and foot squads stay out of the picture.
+  Give `SpawnPos`, else scenes have no ground.
+- Four runs proved nearly everything: every ability once by order (`film.sh`), all panels, menus and research (`panels.py`, `final.sh`), the computer player with bought
+  equipment (`ai2.sh`), a last one on the pushed state. The slot shows two stratagems at a time, so four take two runs. Scripts: `out/passes/csm/` on `ai`.
+- Test a frozen copy of the pack (`snap.sh`), so that work can go on beside the run.
+
 ## Summary
 
 - **New (11):** Chaos Space Marines *Dark Bargain*, Berzerkers *Blood Rage*, Noise Marines *Wall of Noise*, Havocs *Braced Fire*, Terminators
