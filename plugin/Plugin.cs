@@ -199,6 +199,8 @@ namespace DoW4Factions
             Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
             PlayerOrders.Human = Config.Bind("Test", "HumanPlayer", false, "Test: in a battle AutoPlay starts from the lobby, the local player's slot gets a human operator, as with the start button; without it a computer plays that slot too (docs/multiplayer.md).").Value;
             PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list, heroes; see plugin/PlayerOrders.cs, also for the verbs that stage a test). Wants HumanPlayer.").Value.Trim();
+            Cover.Off = Config.Bind("Test", "StockCover", false, "Test: a pack's larger squads keep the donor's places behind walls and in garrisons, too few for them, as before 2026-12-30 (docs/garrisons.md).").Value;
+            Cover.Watch = Config.Bind("Test", "CoverWatch", false, "Test: log every squad behind a wall or in a garrison: its models, the places, how many got one, and walls still held by a squad that is gone.").Value;
             Wargear.Off = Config.Bind("Test", "StockWargear", false, "Test: weapon upgrades of a pack's squads keep looking for the game's own models, as before 2026-12-29 (they are greyed out then).").Value;
             Abilities.Log = Config.Bind("Test", "AbilityLog", false, "Test: which unit of which slot used which ability: the first use as it happens, a table every minute.").Value;
             OrderLog.On = Config.Bind("Test", "OrderLog", false, "Test: every command the battle executes and what became of it, in debug/orders.tsv.").Value;
@@ -242,6 +244,7 @@ namespace DoW4Factions
             // before the way out below: without a pack installed this records a battle the plugin does not touch at all
             Determinism.Install(h);
             PlayerOrders.Install(h);
+            Cover.Install(h);
             OrderLog.Install(h);
             Abilities.Install(h);
             if (Packs.All.Count == 0 && string.IsNullOrEmpty(DataDump.Faction))
@@ -420,6 +423,7 @@ namespace DoW4Factions
             if (Lobby.CurrentGame == null) return;
             Arena.Tick();
             PlayerOrders.Tick();
+            Cover.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run

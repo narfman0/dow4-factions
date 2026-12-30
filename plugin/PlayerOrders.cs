@@ -29,6 +29,7 @@ namespace DoW4Factions
     ///   build construction-id x y degrees    produce unit-id [n]      research research-id     (n = orders in the same tick)
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6)
+    ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
     ///   upgrade unit-id upgrade-id
     ///   list                                 (log only: what the slot has and may buy)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
@@ -453,6 +454,16 @@ namespace DoW4Factions
 
                     why = "nobody has a place for it";
                     return null;
+                }
+
+                case "cover":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    int e = who[0], wall = Cover.Nearest(e, Num(w[3]), Num(w[4]), w.Length > 5);
+                    if (wall < 0) { why = "no such wall for it"; return null; }
+                    why = $"{SimRead.Name(e)} to #{wall}";
+                    return () => { Select(game, e); game.EnterManableStructure(wall, false); };
                 }
 
                 case "move":

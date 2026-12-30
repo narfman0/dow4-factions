@@ -654,7 +654,12 @@ namespace DoW4Factions
             }
 
             if (spec.Population.HasValue) SetPopulation(u, src, spec.Population.Value, log);
-            if (before != after) log.Insert(0, $"squad {before}->{after}");
+            if (before != after)
+            {
+                log.Insert(0, $"squad {before}->{after}");
+                Add(log, Cover.Fit(src, u, after));
+            }
+
             if (Math.Abs(speed0 - speed1) > 1e-4f) log.Add($"speed {speed0:0.##}->{speed1:0.##}");
 
             // combat keys on the unit
