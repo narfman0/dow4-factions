@@ -1,6 +1,6 @@
 # World Eaters: abilities and icons
 
-**Approved 2026-12-30 ("yes" to every recommendation) and built the same day; not tested in a match yet**, not in a release. It needs a shared plugin
+**Approved 2026-12-30 ("yes" to every recommendation), built and tested in matches the same day**, not in a release. It needs a shared plugin
 newer than 0.4.7. Pack `wea`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands the
 proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). What all five Chaos
 packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed here, but explained there. Other shared names come from the
@@ -8,26 +8,51 @@ packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed 
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
-weapons and the Khorne hull (decision 5) are not in the pack; they wait for the owner's eye.
+**As approved, except where it says so here.** One thing waits for the owner: the bought weapons on Red Butchers and Dreadnought and the Khorne hull
+(decision 5) are built, were seen in a match on a trial copy, and are not in the pack.
 
 | | |
 |---|---|
-| Abilities | all 11 new, 6 swapped and 2 changed ones are in, with own names and texts; Jakhals and Autocannon Havocs have lost their Stealth, *Shrouding Rites* is off the research menu |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 96 pictures, 13 of them sculpted for this pack |
+| Abilities | all 11 new, 6 swapped and 2 changed ones are in, with own names and texts, and each was seen in a match; Jakhals and Autocannon Havocs have lost their Stealth, *Shrouding Rites* is off the research menu |
+| Computer player | uses every one of them |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 96 pictures, 13 of them sculpted for this pack |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
 | Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
 | Prices | up as approved: Jakhals 7 %, Berzerkers 8 %, Blood Slaughterer 7 %, Possessed 10 % |
 | Simulator | 0 % (±1) against all four stock factions, before +7 %. It leaves out Warp-Knit Flesh and Run Them Down |
 
-**Different from the plan:**
+**Different from the plan, or found in the test:**
 
 - **The simulator says 0 %, the proposal expected +3 %.** The prices take 4 points, the lost Stealth 3. With the old prices the finished pack stands at
   +4 %, where the stock Space Marines are. The prices stay as approved until real matches say otherwise; if the pack turns out weak, they go back first.
+- **Blind Rage has another rule for the computer player** (`"auto": "gorkanaut_selfDmgBuff"`): with the stock one two squads of Red Butchers never used
+  it in a whole match, with this one they did six times. Nothing changes for the player.
 - **Boiling Blood counts once** however many Princes shout, as the other packs' marking abilities do.
 - **Warp-Knit Flesh** has the repair of the Chaos Space Marines' pass (`"fallen"`) from the start.
 - **Legionaries have six places in the panel**, as in the Chaos Space Marines' pack, where the sixth was tried with mouse and key.
 - **96 pictures instead of 101:** some things share one.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/wea/` on `ai`; no plugin fault and no `SimulationException` in any of them):
+
+- `weapass-film` (plugin `333c36f6`, the code of `3919bac`): 20 scenes, each ability once, the 17 active ones by a player's order; all 17 started. Lord, Prince and
+  Apostle reach the place they are sent to (26 to 32 m) and walk on afterwards, none stays stuck. Claim the Skull works on the Prince's body and heals him; he was
+  nearly at full health, so the full 800 were not measured. Film: `film1/film.mp4`.
+- `weapass-panels` (same plugin): every unit and commander with its buttons, 14 wargear menus, the abilities' tooltips. With the swap bought, *Reaping Blow* takes the
+  place of *Claim the Skull*. Possessed hurt to 28 % rise from 739 to 1381 health within about 10 s; 500 of that is the ability by its table,
+  the rest probably the ordinary healing. Blind Rage: a move order 3 s after it was ignored, one 15 s after it was obeyed. Boiling Blood: enemies take 1.2 times the damage.
+  Heldrake Strike and Warp Storm by order.
+- `weapass-ai` (same plugin, on the trial copy with the four models): the computer player, won. It was given the units and the commanders' equipment; the use was its own: Howling Rush 3 times,
+  Smoke Launchers, Claw Rush, Boiling Blood and Reaping Blow 2 each, Fire Frenzy 2, Blood Price, Blood Rage, Headlong Charge, Descent of Wrath, Claim the Skull, Dark Zeal and Dark Sermon at least once.
+- `weapass-last`: plugin `f30ebf24` (`f40fc8b` here) and the pack as pushed (`4c95851`) but for one number: Warp-Knit Flesh stood at 2.4 instead of 3.125 a tick, which healed too little and went back
+  to the value of the runs before. The computer player, won: Braced Fire 11 times, Blind Rage 6, Fire Frenzy 6, Suppressing Fire 5,
+  Howling Rush 5, Blood Price 3, Smoke Launchers on the Vindicator 3. The panels of nine buildings with their research. Dark Favour and Butchers Unleashed by order.
+- 84 of the 96 pictures were shown in these runs. Not seen: the generator's three stages, the listening post's first and third, Curse of Chaos, Warp Sight, Lord's Retinue,
+  Apostle's Congregation, Champion's Warband, Hatred of Sorcery, and the Havoc Launcher that no unit has.
+
+**Not proven:** the stratagems Curse of Chaos and Warp Sight were not tried in this pack (the slot takes two at a time). How much Run Them Down and Red Angel's Rage add was
+not measured, only that both are on. The matches against an easy opponent say nothing about the balance. Nobody has listened to the Autocannon Havocs' new voice.
+
+**A matter of taste:** Suppressing Fire and Boiling Blood light up the whole place in red for about a second. That is the look of the stock ability they come from.
 
 ## Summary
 

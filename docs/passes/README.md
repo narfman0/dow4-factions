@@ -1,8 +1,8 @@
 # Faction passes: overview
 
 **Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons,
-the Tau, the Imperial Guard, the Chaos Space Marines and the Emperor's Children, all tested. The other eight are built and not tested yet (branch `pass/<pack>` of their repositories; what they
-share is on `main` here): World Eaters, Death Guard, Thousand Sons, Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann. New or
+the Tau, the Imperial Guard, the Chaos Space Marines, the Emperor's Children and the World Eaters, all tested. The other seven are built and not tested yet (branch `pass/<pack>` of their repositories; what they
+share is on `main` here): Death Guard, Thousand Sons, Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
@@ -12,7 +12,7 @@ changed models are shown to him before they go in. Votann's nine weapon models (
 | [Tau Empire](tau.md) | 4 | bodyguards as drones, Ethereal, Hammerhead guns, prices. Built and tested |
 | [Imperial Guard](gua.md) | 6 | Castellan and Commissar, Commissar shooting his men (no), Psyker, Rough Riders, the game's own Guard icons, prices. Built and tested |
 | [Chaos Space Marines](csm.md) | 5 | Noise Marines, Icon Bearer, bought weapons shown, the flamer squad nobody can build, prices |
-| [World Eaters](wea.md) | 6 | Daemon Prince, Stealth, Lord, Red Butchers, bought weapons shown, prices. Built, not tested; four models wait for the owner |
+| [World Eaters](wea.md) | 6 | Daemon Prince, Stealth, Lord, Red Butchers, bought weapons shown, prices. Built and tested; four models wait for the owner |
 | [Death Guard](dgu.md) | 5 | Poxwalkers in melee, Herald, Stealth stays, weapons shown, balance. Built, not tested; the shown weapons wait for the owner |
 | [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices. Built, not tested; decisions 2 and 3 wait for the owner |
 | [Emperor's Children](emc.md) | 4 | Stealth, Lord Exultant, sonic weapons, prices. Built and tested; the sonic weapons' models wait for the owner |
