@@ -6,7 +6,7 @@
 #           "unit film NN ability done: ... started by the game 1 times" per scene; NEVER ORDERED or 0 times = fault
 #   panels  every unit and both commanders selected, their ability tooltips read, wargear menus open, research menus, three stratagems
 #   ai      the computer player with every unit and enemies beside them: grep 'ability log\|ability uses' <out>/factions/factions.log
-#   final   short: both Hammerheads, the other two stratagems, the upgrades of the points
+#   final   short: battlesuits' jump and Markerlights filmed, both Hammerheads, Target Lock's weapons, the Piranha's speed, the other two stratagems, menus
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ $# -ge 3 ] || { sed -n '2,10p' "$0"; exit 2; }
@@ -16,7 +16,7 @@ FIRE=unit_tau_skivanguard_radium_default PATH_=unit_tau_skiranger_galvrifle_defa
 VESPID=unit_tau_electropriest_gauntlets_default CRISIS=unit_tau_kastelan_incencomb_default KROOTOX=unit_tau_katabreach_hvyarcrifle_default
 BROAD=unit_tau_katadestroy_gravcannon_default PIRANHA=unit_tau_ironstrider_cognisauto_default SKYRAY=unit_tau_dunecrawler_eradicbeamer_default
 HAMMER=unit_tau_skorpius_belleroscannon_default RAIL=unit_tau_skorpius_ferrumitecannon RIPTIDE=unit_tau_knightcastellan_standard_default
-DRONE=unit_tau_datasmith_standard_default COM=unit_tau_commander ETH=unit_tau_ethereal
+DRONE=unit_tau_datasmith_standard_default CRISISL=unit_tau_kastelan_hvyphosphor COM=unit_tau_commander ETH=unit_tau_ethereal
 CHOPPA=unit_ork_choppaboy_choppa_default SHOOTA=unit_ork_shootaboy_shoota_default DREAD=unit_ork_deffdread_bigshoota_default
 ALL="$FIRE $PATH_ $KROOT $VESPID $CRISIS $KROOTOX $BROAD $PIRANHA $SKYRAY $HAMMER $RIPTIDE $DRONE"
 E=upg_tau_tchnoarchuniq M=upg_tau_skimarshaluniq
@@ -35,7 +35,7 @@ film)
   f $FIRE "" "abi_tau_photon_grenades>self"
   f $PATH_ "" "abi_tau_markerlights>self"
   f $VESPID vespid "abi_tau_diving_strike>30"
-  f $CRISIS crisis_suit "abi_tau_jet_pack_jump>30"
+  f $CRISIS crisis_suit_flamer "abi_tau_jet_pack_jump>30"
   f $KROOTOX krootox "abi_tau_trample>26"
   f $BROAD broadside "abi_tau_braced_fire>self"
   f $PIRANHA piranha "abi_tau_hit_and_run>self"
@@ -69,11 +69,16 @@ ai)
   run AbilityLog=true RichSlot=1 "PlayerOrders=$ORDERS" SpawnSlot=1 "SpawnPos=110;-300" SpawnAt=20 "SpawnUnits=$(join $ALL $ETH $ETH)" \
     EnemySlot=4 EnemyAt=55 "EnemyPos=110;-250" "EnemyUnits=$(join $CHOPPA $CHOPPA $SHOOTA $SHOOTA $CHOPPA $DREAD $SHOOTA $CHOPPA $DREAD $CHOPPA $SHOOTA $CHOPPA)" "$@" ;;
 final)
+  # filmed first: the jump of the battlesuits and the Markerlights ("damage taken: slot 4 ... x1.15" in the log); the orders start after it
+  N=1400
   S=10 o grant 9000 5000 300; S=20 o select $HAMMER; S=6 o shot hammer_ion; S=20 o select $RAIL; S=6 o shot hammer_rail
   S=10 o members $HAMMER hammer_ion_model; S=10 o members $RAIL hammer_rail_model
-  export SPEED=5 SECS=${SECS:-150} MAXREAL=700 SHOT=30 EXTRA; EXTRA=$(extra 0 0)
-  run HumanPlayer=true "PlayerOrders=$ORDERS" SelectMoney=true SpawnSlot=1 SpawnAt=15 "SpawnUnits=$(join $HAMMER $RAIL $COM)" "SpawnPos=110;-300" \
-    Stratagems=strat_adm_reinforce_fortification,strat_adm_knight_castellan SpawnStructures=bdg_tau_listeningpost_s1,bdg_tau_powergenerator_s1 \
-    SelectShots=bdg_tau_listeningpost,bdg_tau_powergenerator,bdg_tau_turretsmall "$@" ;;
+  S=10 o members $CRISISL; S=200 o upgrade $CRISISL upg_tau_kastelan_protocol_protector; S=20 o members $CRISISL
+  S=4 o track $PIRANHA 14; S=112 o move $PIRANHA 20 -198; S=4 o ability $PIRANHA abi_tau_hit_and_run self; S=112 o move $PIRANHA -32 -198
+  for b in hq production1 listeningpost powergenerator turretsmall; do S=100 o menu bdg_tau_$b "menu_$b"; done
+  export SPEED=5 SECS=${SECS:-300} MAXREAL=700 SHOT=30 EXTRA; EXTRA=$(extra 0 0)
+  run HumanPlayer=true AbilityLog=true OrderLog=true "PlayerOrders=$ORDERS" SelectMoney=true SpawnSlot=1 SpawnAt=15 "SpawnUnits=$(join $HAMMER $RAIL $COM $CRISIS $CRISISL $PATH_ $PIRANHA)" \
+    "SpawnPos=-32;-198" "UnitFilm=$CRISIS=crisis_suit_flamer=abi_tau_jet_pack_jump>30|$PATH_==abi_tau_markerlights>self" "UnitFilmFoes=$(join $CHOPPA $SHOOTA $DREAD)" \
+    Stratagems=strat_adm_reinforce_fortification,strat_adm_knight_castellan SpawnStructures=bdg_tau_production1_s1,bdg_tau_listeningpost_s1,bdg_tau_powergenerator_s1 "$@" ;;
 *) sed -n '2,10p' "$0"; exit 2 ;;
 esac

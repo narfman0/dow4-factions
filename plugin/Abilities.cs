@@ -409,6 +409,7 @@ namespace DoW4Factions
                     }
 
                 log.Add(once != null ? "does not stack" : "no NonStacking part to copy");
+                if (once != null) OwnerPart(c, log);
             }
 
             if (r.Radius != null && c.CommonComponents?._list != null)
@@ -424,6 +425,43 @@ namespace DoW4Factions
 
             c.Register();
             return c;
+        }
+
+        /// <summary>
+        /// The game's code for buffs that count once passes over a buff marked "processed by its owner" as a whole, unless it changes damage
+        /// dealt: a debuff like abi_spm_termcptuniq_offense_debuff with more damage taken then did nothing at all. The stock aura that has both
+        /// (buff_adm_skimarshaluniq_aurabuff) carries the mark on its damage part alone, so it is moved there.
+        /// </summary>
+        static void OwnerPart(MultipleComponentBasedBuffData c, List<string> log)
+        {
+            var common = c.CommonComponents._list;
+            ComponentData mark = null;
+            for (int i = common.Count - 1; i >= 0; i--)
+            {
+                if (common[i]?.TryCast<ProcessBuffByOwnerComponentData>() == null) continue;
+                mark = common[i];
+                common.RemoveAt(i);
+            }
+
+            if (mark == null) return;
+            int parts = 0;
+            var sets = c.EachBuffComponents.ComponentSets;
+            for (int i = 0; i < sets.Count; i++)
+            {
+                var stat = StatOf(sets[i], out _);
+                if (stat == null || !stat.Contains("Damage") || stat.Contains("Incoming") || stat.Contains("Taken")) continue;
+                var old = sets[i].Components;
+                bool has = false;
+                foreach (var x in old) has |= x?.TryCast<ProcessBuffByOwnerComponentData>() != null;
+                if (has) continue;
+                var more = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<ComponentData>(old.Length + 1);
+                for (int k = 0; k < old.Length; k++) more[k] = old[k];
+                more[old.Length] = mark;
+                sets[i].Components = more;
+                parts++;
+            }
+
+            log.Add($"owner's mark on {parts} damage parts only");
         }
 
         static AreaEffectData CopyArea(AbilityRule r, AreaEffectData e, string id, List<string> log)
