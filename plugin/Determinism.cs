@@ -140,8 +140,10 @@ namespace DoW4Factions
                     if (!__5)
                     {
                         Configs.Configurations.GameConfiguration.MainGameConfig.ForceComputeChecksumAlwaysActive = true;
+                        Systems();
                         if (Seed != 0) __7 = Seed;
                     }
+
                     Plugin.Note("checksums: this battle is recorded in online/" + Path.GetFileName(_folder));
                 }
 

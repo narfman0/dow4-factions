@@ -30,9 +30,15 @@ From 0.4.6 on (older versions play no packs online), packs can be picked in **pr
    online match out of sync, even one between stock factions. The plugin warns you when it sees this.
 2. **Every player needs this plugin and the same version of each pack that is played.** Extra packs that nobody plays do no harm.
 3. **The host sets the lobby to Private.** New lobbies are public; the packs appear in the faction list after the switch.
-4. **Compare the codes.** In the lobby every pack has a code behind its name, like `Eldar [4F2A]`. It must be the same on every player's
-   screen. If it is not, somebody has another version of the plugin or the pack, or changed a setting under `[Test]`.
+4. **Watch for the warning.** The players' plugins compare their versions through the lobby, and a message says who has something else, for
+   example "Alex has another version of Death Guard". Do not start then. Whether the game's server passes this on is not tested yet, so also
+   compare the code behind each faction's name, like `Eldar [4F2A]`: it must be the same on every player's screen.
 5. **Do not start when a player's faction shows no proper name.** One of you does not have that pack.
+
+For the comparison the plugin sends one line to the lobby, only in private lobbies and only once somebody has picked a pack: the plugin's version, the
+packs picked or played earlier, and check codes. No names, no folders, nothing about the PC. `Check = block` under `[Multiplayer]` makes a match with
+differences impossible to start instead of only warning. If a part of the plugin fails during an online match, the match ends with a message that names it.
+(All of this comes after version 0.5.0.)
 
 To keep packs out of online lobbies altogether: `Packs = false` under `[Multiplayer]` in `BepInEx/config/narfman0.dow4.factions.cfg`.
 What was tested and what was not: [docs/multiplayer.md](docs/multiplayer.md).

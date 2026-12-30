@@ -11,6 +11,7 @@ Exit code 0 = every pair the same, 1 = something differs, 2 = no answer (nothing
 """
 import argparse
 import os
+import re
 import sys
 import tempfile
 import zipfile
@@ -37,14 +38,18 @@ def battles(root):
     return found, notes
 
 
+# a PC reports that it has shown a notification: sent by the picture's side, at another tick on every PC when they do not share a server
+NOT_ORDERS = "TriggerNotificationReceived"
+
+
 def commands(folder):
-    """The orders of all players as the battle executed them: [(tick, text)]"""
+    """The orders of all players as the battle executed them: [(tick, text without the running number)]"""
     try:
         with open(os.path.join(folder, "orders.tsv"), encoding="utf-8", errors="replace") as f:
             rows = [x.rstrip("\n").split("\t", 2) for x in f if x.endswith("\n")]
     except OSError:
         return None
-    return [(int(r[0]), r[2]) for r in rows if len(r) == 3 and r[1] == "command"]
+    return [(int(r[0]), re.sub(r" request \d+ ", " ", r[2])) for r in rows if len(r) == 3 and r[1] == "command" and NOT_ORDERS not in r[2]]
 
 
 def orders(a, b, names, last, out):
@@ -119,6 +124,7 @@ def selftest():
         cases = [("both battles the same, one PC ran longer", make("same", "x", 11, 2100), 0, "SAME, 1 battle"),
                  ("a difference", make("diff", "x", 11, differs=1500), 1, "DIVERGED at tick 1500"),
                  ("another order", make("order", "x", 11, cmds=((5, "Move"), (10, "Attack"))), 1, "orders: DIFFERENT from number 2"),
+                 ("only a notification differs", make("note", "x", 11, cmds=((5, "Move"), (7, "operator 0 request 1 " + NOT_ORDERS), (9, "Attack"))), 0, "orders: the same 2"),
                  ("the server's report", make("async", "x", 11, heads=("async-error 100 200",)), 1, "out of sync, ticks 100 200"),
                  ("no common battle", make("none", "x", 33), 2, "no battle was recorded on both"),
                  ("a short battle", make("short", "x", 11, 100), 2, "only 100 ticks"),
