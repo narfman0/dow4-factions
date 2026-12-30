@@ -87,8 +87,8 @@ Possessed and Bloodcrushers have no upgrade slots, so their passive abilities ha
 | | "Sorcerer's Coven": he and his squad resist psychic attacks and status effects | the effect fits very well, the name does not | Keep, renamed Hatred of Sorcery. |
 | | "Coven: Warp Fury": +2 armour, +3 armour penetration, +100 % attack rate for him and his squad | the effect fits, the name does not | Keep, renamed Blood-Mad Escort. |
 | Blood Apostle | "Dark Zeal": charge, 50 m, cd 30 | yes | **Changed:** the computer player may use it; in the stock game it never does. He keeps it where the CSM's Icon Bearer calls Cultists. |
-| | "Dark Sermon": +40 % damage within 20 m for 10 s | yes | **Changed:** the computer player uses it in melee too, not only in a firefight. |
-| | "Litany of Despair": 40 % less damage taken within 20 m for 10 s | the effect fits, the name does not | Keep, renamed Litany of Endurance (CSM). |
+| | "Dark Sermon": +40 % damage within 30 m for 10 s | yes | **Changed:** the computer player uses it in melee too, not only in a firefight. |
+| | "Litany of Despair": 40 % less damage taken within 30 m for 10 s | the effect fits, the name does not | Keep, renamed Litany of Endurance (CSM). |
 | | "The Red Creed", "Bearer's Congregation", "Litany of Slaughter", "Litany of Wrath", "Litany of Defiance", "Bloodied Fervour", "Aura of Dread" | yes | Keep. The second is renamed Apostle's Congregation: he is no Icon Bearer. |
 | Skull Hunter | "Shroud of Shadow", "Warband: Shrouded": he and his squad are unseen from a distance | half | Keep: he stalks his prey, and the donor's whole set hangs on it. |
 | | "Blight Charge": a hidden mine | the effect fits, the name is Nurgle's | Keep, renamed Skull Mine. |

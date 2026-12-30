@@ -77,7 +77,7 @@ Daemonettes and Fiends have no upgrade slots, so their passive abilities have no
 | | "Lord's Retinue", "Retinue: Hardened", "Pain Is Pleasure", "Perfect Parry", "Flawless Strikes", "Maddening Allure", "Fire Overwatch" | yes | Keep. |
 | Sorcerer of Slaanesh | "Doombolt", "Doombolt: Warp Lightning", "Chains of Torment", "Warp Shield", "Warptime", "Sorcerer's Coven", "Coven: Warp Fury" | yes | Keep. |
 | Herald of Slaanesh | "Dark Zeal": charge, 50 m, cd 30, bought | yes: she is the fast one of the four | **Changed:** the computer player may use it; in the stock game it never does. As the World Eaters. Renamed Headlong Dance. She keeps it where the CSM's Icon Bearer calls Cultists. |
-| | "Dark Sermon": +40 % damage within 20 m for 10 s, bought | the effect fits, the name does not | **Changed:** the computer player uses it in melee too. As the World Eaters. Renamed Quickening Rhythm. |
+| | "Dark Sermon": +40 % damage within 30 m for 10 s, bought | the effect fits, the name does not | **Changed:** the computer player uses it in melee too. As the World Eaters. Renamed Quickening Rhythm. |
 | | "Litany of Despair", "Litany of Slaughter", "Litany of Wrath", "Litany of Defiance", "Bloodied Fervour", "Bearer's Congregation" | the effects fit, the names do not: a dancing daemon reads no litanies and bears no icon | Keep, renamed Dazzling Steps, Flashing Blades, Opening Step, Last Dance, Final Flourish, Dancing Troupe. |
 | | "Dance of Excess", "Aura of Dread" | yes | Keep. |
 | Lord Kakophonist | "Shroud of Shadow" | no | **Removed** (decision 1). |

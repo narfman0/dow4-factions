@@ -74,7 +74,7 @@ The two passive ones have no button: Possessed and Bikers have no upgrade slots.
 | | "Lord's Retinue", "Retinue: Hardened", "Thrive on Slaughter", "Dread Presence", "Fleshmetal Plate", "Hatred of Ages", "Warp Withdrawal", "Fire Overwatch" | yes | Keep. |
 | Sorcerer | "Doombolt", "Doombolt: Warp Lightning", "Chains of Torment", "Warp Shield", "Warptime", "Sorcerer's Coven", "Coven: Warp Fury" | yes | Keep. |
 | Icon Bearer | "Dark Zeal": charge, 50 m, cd 30 | half | **Swap: Gather the Faithful.** Calls one squad of Cultists, cd 120 (decision 2). |
-| | "Litany of Despair": 40 % less damage taken within 20 m for 10 s | the effect fits, the name does not | Keep, renamed Litany of Endurance. |
+| | "Litany of Despair": 40 % less damage taken within 30 m for 10 s | the effect fits, the name does not | Keep, renamed Litany of Endurance. |
 | | "Icon of the Dark Gods", "Bearer's Congregation", "Dark Sermon", "Litany of Slaughter", "Litany of Wrath", "Litany of Defiance", "Bloodied Fervour", "Aura of Dread" | yes | Keep. |
 | Aspiring Champion | "Killing Shot", "Killing Shot: Honed", "Blight Charge", "Dark Omen", "Shroud of Shadow", "Champion's Warband", "Warband: Shrouded", "Mark for Death", "Raid Planner" | yes | Keep. |
 

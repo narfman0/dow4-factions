@@ -80,8 +80,8 @@ Plaguebearers and Blight Drones have no upgrade slots, so Creeping Rot has no bu
 | Malignant Plaguecaster | "Chains of Torment": area damage 120 at 50 m, cd 50, bought | the effect fits, the name does not | Keep, renamed Plague Wind. |
 | | "Doombolt", "Doombolt: Warp Lightning", "Warp Shield", "Warptime", "Sorcerer's Coven", "Coven: Warp Fury" | yes | Keep. |
 | Herald of Nurgle | "Dark Zeal": charge, 50 m, cd 30, bought | no: he creeps on a slug's body | **Swap: Raise the Dead.** Calls one squad of Poxwalkers, cd 120 (decision 2). The CSM's Gather the Faithful. |
-| | "Dark Sermon": +40 % damage within 20 m for 10 s, bought | yes | **Changed:** the computer player uses it in melee too, not only in a firefight. As the World Eaters. |
-| | "Litany of Despair": 40 % less damage taken within 20 m for 10 s, bought | the effect fits, the name does not | Keep, renamed Litany of Endurance (CSM). |
+| | "Dark Sermon": +40 % damage within 30 m for 10 s, bought | yes | **Changed:** the computer player uses it in melee too, not only in a firefight. As the World Eaters. |
+| | "Litany of Despair": 40 % less damage taken within 30 m for 10 s, bought | the effect fits, the name does not | Keep, renamed Litany of Endurance (CSM). |
 | | "Bearer's Congregation": he and his squad deal more melee damage | the effect fits, the name does not | Keep, renamed Herald's Procession: he bears no icon. |
 | | "Nurgle's Blessing", "Litany of Slaughter", "Litany of Wrath", "Litany of Defiance", "Bloodied Fervour", "Aura of Dread" | yes | Keep. |
 | Plague Champion | "Shroud of Shadow" | the effect fits, the name does not | Keep, renamed Shroud of Flies. |
