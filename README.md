@@ -15,6 +15,7 @@ Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mech
 match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
 one zip per faction under the Releases of its own repository (links below), with this plugin inside; they go over each other, so
 take as many as you like. This repository's Releases hold the plugin alone, to update it without the art.
+Faction downloads from Nexus Mods hold the faction only and need this plugin beside them; when it is older than a faction asks for, the lobby says so.
 
 ## Multiplayer: experimental, read this first
 
@@ -60,9 +61,9 @@ for 3D printing, rigged and animated by this project; who made them: [its CREDIT
 
 **New in 0.4.0:** World Eaters, Death Guard, Thousand Sons and Emperor's Children, on Space Marine rules, each with its primarch as
 a commander, and Abaddon for the Chaos Space Marines. All five have won a test match with their leader on the field.
-**From the first release after 0.4.7** these five are no longer on the lobby's commander list: you pick another commander and can buy the
+**Since 0.5.0** these five are no longer on the lobby's commander list: you pick another commander and can buy the
 primarch (or Abaddon) at the headquarters in every match, beside him. Computer players do not get him yet.
-In the packs Magnus, Mortarion and Fulgrim are stand-ins made from Ultimate Apocalypse's daemon princes. Where each model and
+Magnus, Mortarion, Fulgrim and Abaddon are 3D-print sculpts ([CREDITS.md](CREDITS.md)). Where each model and
 animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
 
 In-game pictures; each links to the faction's repository, with a picture of nearly every unit and building. The models,

@@ -278,6 +278,7 @@ namespace DoW4Factions
                     }
 
                     All.Add(p);
+                    NeedsPlugin.Check(p);
                     Plugin.Note($"pack {p.Id} \"{p.Name}\": on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Commanders.Count} commanders{(p.Commanders.Count < p.Heroes.Count ? " and a primarch" : "")}, " +
                                 $"{p.Map.Models.Count} models ({p.Map.Overrides} local overrides, {p.Map.Absent} named but not built), {p.Specs.Count} unit specs, {p.Names.Count} texts");
                 }

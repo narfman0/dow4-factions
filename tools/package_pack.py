@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The release zips: dist/DoW4<Name>-<version>.zip per faction and dist/DoW4Factions-<version>.zip, the plugin alone.
 
-    package_pack.py [--tables] [--all] [--out DIR] [--dll FILE] [pack repo ...]
+    package_pack.py [--tables] [--all] [--split] [--out DIR] [--dll FILE] [pack repo ...]
 
 Default repos: every sibling pack; the plugin alone (to update it without the art) is packed then too. A faction's zip unpacks into the game folder (next
 to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin and its packs, with their models, unit
@@ -12,6 +12,10 @@ Never packed: stand-ins made from other games by better_models.py (the "override
 --all also makes DoW4Factions-<version>-all.zip with every pack: one file to test them together, not for a release (GitHub
 takes less than 2 GiB a file).
 --tables leaves the art out: dist/tables/, to test what the plugin does without models.
+
+--split makes the Nexus set: the faction zips hold their pack folder only, without the plugin, which players get from its own page; the plugin
+alone is packed as ever. A short README takes the place of the repository's (that one tells how to install the GitHub zip).
+Every pack folder carries needs-plugin.txt, the plugin version it was packed with (plugin/NeedsPlugin.cs warns when the plugin is older).
 
 Nothing is rebuilt: the DLL is the one in build/ (or --dll), so what was tested is what is packed.
 """
@@ -28,6 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP = "BepInEx/plugins/DoW4Factions/"
 STORED = (".png", ".ogg", ".tyrm", ".paint")  # packed already
 ART = {"models": (".tyrm", ".paint"), "cards": (".png",), "audio": (".ogg", ".json"), "hud": (".png",)}
+VERSION = re.search(r"<Version>(.*?)</Version>", open(os.path.join(ROOT, "plugin", "DoW4Factions.csproj")).read()).group(1)
 GITHUB = 2 ** 31  # a release file has to be smaller
 
 
@@ -36,7 +41,7 @@ def pack_files(repo, tables):
     pack = json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(repo, "pack", "pack.json")).read(), flags=re.M))
     name = "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
     inside = f"{TOP}packs/{pack['id']}/"
-    files = {inside + "README.md": os.path.join(repo, "README.md")}
+    files = {inside + "README.md": os.path.join(repo, "README.md"), inside + "needs-plugin.txt": VERSION.encode()}
     credits = os.path.join(repo, "CREDITS.md")
     if os.path.exists(credits):  # a pack with third-party sculpts names their makers in the download itself
         files[inside + "CREDITS.md"] = credits
@@ -63,11 +68,40 @@ def pack_files(repo, tables):
     return name, files
 
 
+SPLIT_README = """# {name} for Dawn of War IV
+
+A faction pack for the DoW4 Factions plugin. This download holds the faction only: without the plugin (version {version} or newer) nothing shows up in the game.
+
+1. Install the DoW4 BepInEx Pack and start the game once.
+2. Install DoW4 Factions, version {version} or newer.
+3. Unpack this zip into the game folder, next to DawnOfWar4.exe. It adds BepInEx/plugins/DoW4Factions/packs/{id}/.
+4. Pick {name} in the skirmish lobby's faction list.
+
+To uninstall, delete BepInEx/plugins/DoW4Factions/packs/{id}/.
+
+Who made the art and voices: CREDITS.md. Source: https://github.com/narfman0/{repo}
+"""
+
+
+def split_files(repo, files):
+    """a pack's files for a zip without the plugin: its own README text and always a CREDITS.md"""
+    inside = next(n for n in files if n.endswith("/pack.json"))[:-len("pack.json")]
+    pack = json.loads(re.sub(r"^\s*//.*$", "", open(files[inside + "pack.json"]).read(), flags=re.M))
+    files.setdefault(inside + "CREDITS.md", os.path.join(ROOT, "CREDITS.md"))
+    files[inside + "README.md"] = SPLIT_README.format(name=pack["name"], id=pack["id"], repo=os.path.basename(repo), version=VERSION).encode()
+    return files
+
+
 def write(out, files):
+    """files: {name in the zip: path of a file, or its content as bytes}"""
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for n in sorted(files):
-            z.write(files[n], n, zipfile.ZIP_STORED if n.endswith(STORED) else zipfile.ZIP_DEFLATED)
+            how = zipfile.ZIP_STORED if n.endswith(STORED) else zipfile.ZIP_DEFLATED
+            if isinstance(files[n], bytes):
+                z.writestr(n, files[n], how)
+            else:
+                z.write(files[n], n, how)
     size = os.path.getsize(out)
     print(f"{out}: {size / 1e6:.1f} MB, {len(files)} files" + (", TOO LARGE for a GitHub release" if size >= GITHUB else ""))
 
@@ -77,10 +111,11 @@ def main():
     ap.add_argument("repos", nargs="*")
     ap.add_argument("--tables", action="store_true")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--split", action="store_true")
     ap.add_argument("--out", help="folder for the zips instead of dist/")
     ap.add_argument("--dll", default=os.path.join(ROOT, "build", "DoW4Factions", "DoW4Factions.dll"))
     a = ap.parse_args()
-    version = re.search(r"<Version>(.*?)</Version>", open(os.path.join(ROOT, "plugin", "DoW4Factions.csproj")).read()).group(1)
+    version = VERSION
     if f'Version = "{version}"' not in open(os.path.join(ROOT, "plugin", "Plugin.cs")).read():
         sys.exit("DoW4Factions.csproj and Plugin.Version in Plugin.cs name different versions: bump both")
     repos = a.repos or sorted(os.path.dirname(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "..", "dow4-*", "pack", "pack.json"))
@@ -89,11 +124,11 @@ def main():
               TOP + "NVorbis.dll": os.path.join(ROOT, "build", "DoW4Factions", "NVorbis.dll"),
               TOP + "NVorbis-LICENSE.txt": os.path.join(ROOT, "docs", "licenses", "NVorbis-LICENSE.txt"),
               TOP + "LICENSE": os.path.join(ROOT, "LICENSE"), TOP + "CREDITS.md": os.path.join(ROOT, "CREDITS.md")}
-    dist = os.path.abspath(a.out) if a.out else os.path.join(ROOT, "dist", *(["tables"] if a.tables else []))
+    dist = os.path.abspath(a.out) if a.out else os.path.join(ROOT, "dist", *(["tables"] if a.tables else ["nexus"] if a.split else []))
     every = dict(shared, **{TOP + "README.md": os.path.join(ROOT, "README.md")})
     for repo in repos:
         name, files = pack_files(os.path.realpath(repo), a.tables)
-        write(os.path.join(dist, f"{name}-{version}.zip"), dict(shared, **files))
+        write(os.path.join(dist, f"{name}-{version}.zip"), split_files(repo, dict(files)) if a.split else dict(shared, **files))
         every.update(files)
     if a.all:
         write(os.path.join(dist, f"DoW4Factions-{version}-all.zip"), every)
