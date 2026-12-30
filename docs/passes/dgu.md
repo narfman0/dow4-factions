@@ -30,7 +30,9 @@ weapons (decision 4) are not in the pack; they wait for the owner's eye.
 - **Raise the Dead is a piece of equipment** the Herald buys, as his charge was.
 - **Plague Marines have six places in the panel**, as the Chaos Space Marines, where the sixth was tried with mouse and key.
 - **97 pictures instead of 102:** some things share one.
-- **Decision 4, the Blight Drones' strike:** their model has no strike of its own, the new one is a short jolt.
+- **Decision 4 is built and waits outside the pack:** autocannon and flamer on the Terminators, plasma cannon on the Dreadnought, plasma pistol on the Lord, the
+  Plague Hulk's flamer arm, the Plague Marine's grenade launcher. The Blight Drones needed more than a table entry: their model has no clip that shows a
+  strike, so they got a short dive of our own.
 
 ## Summary
 
