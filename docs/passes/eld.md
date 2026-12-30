@@ -1,9 +1,36 @@
-# Eldar: abilities and icons, proposal
+# Eldar: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `eld`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
-Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
-pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
-[Chaos Space Marines](csm.md) (same donor), [Dark Eldar](dke.md), [Tau](tau.md), [World Eaters](wea.md) and [Thousand Sons](tso.md) proposals.
+**Approved 2026-12-30 ("Yes" to every recommendation) and built the same day; not tested in a match yet**, not in a release. It needs a shared
+plugin newer than 0.4.7. Pack `eld`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands
+the proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared things
+have the names of the [Chaos Space Marines](csm.md) (same donor), [Dark Eldar](dke.md), [Tau](tau.md), [World Eaters](wea.md) and
+[Thousand Sons](tso.md) pages.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The models of
+decision 4 (Exarchs, winged Autarch with three weapons, Wraithlord, Warlock) are made, but not in the pack; they wait for the owner's eye.
+
+| | |
+|---|---|
+| Abilities | all 10 new, 6 swapped and the changed one are in, with own names and texts; Striking Scorpions are hidden from a distance, Dark Reapers no longer |
+| Phoenix Lord | on sale at the headquarters for 1200 requisition and 150 power, not in the lobby (Inquisition decision 4, price from #49) |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 91 pictures, 58 of them from 54 sculpts of this pack |
+| Names | the table "Names left over" is in, without the rows marked "4"; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | unchanged, as approved |
+| Simulator | +4 % (±1) against all four stock factions, before +6 %; stock Space Marines +4 %. It leaves out Run Them Down and the Phoenix Lord |
+
+**Different from the plan:**
+
+- **The Phoenix Lord can be bought from the start.** "Only after the third production building is upgraded", his population and his upkeep come for all
+  greatest heroes together (#49); that was not on `main`.
+- **The weapon names marked "4" wait with the models.** The Autarch has no wings yet when he leaps.
+- **Skyleap hits for 15 times the stormboys' damage**, because a commander jumps alone, as with the Daemons' Bloodthirster.
+- **Burning Aura counts once** on an enemy, however many Avatars stand near, and leaves out the Necrons' status effect from the start. So does Living Legend count once.
+- **Path of Command's second half**, the uncovering of hidden enemies, cannot be taken off the upgrade; its radius is 0.1 m now, so it finds nobody.
+- **Guardian Defenders have six places in the panel**, as the Chaos Legionaries, where the sixth was tried with mouse and key.
+- **91 pictures instead of 98:** some things share one, and two wait with the models.
 
 ## Summary
 
