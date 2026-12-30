@@ -79,7 +79,20 @@ namespace DoW4Factions
         static readonly ConcurrentQueue<(string text, Action act)> Main = new ConcurrentQueue<(string, Action)>();
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
         static int _next, _errors, _tick, _last;
-        static string _waits, _felling;
+        static volatile string _waits, _felling;
+
+        /// <summary>At game speed 5 several ticks fall into one frame, and with them "select a|shot a|select b|shot b": one picture, of b. So the orders
+        /// after a look or a selection wait until the screen has followed, and those after a picture until it is taken.</summary>
+        static volatile bool _screen;
+        static float _screenUntil = -1f;
+        static int _screenFrame;
+        static bool ForScreen(string verb) => verb == "select" || verb == "selectfoe" || verb == "look" || verb == "lookat" || verb == "shot";
+
+        static void Followed(string verb)
+        {
+            _screenUntil = UnityEngine.Time.unscaledTime + (verb == "shot" ? 0f : 0.3f);
+            _screenFrame = UnityEngine.Time.frameCount + (verb == "shot" ? 2 : 4);
+        }
         /// <summary>The slot's models and vehicles when the last upgrade was ordered.</summary>
         static readonly HashSet<int> _before = new HashSet<int>();
         /// <summary>The purchase just ordered: what it takes is read off the slot's money when it is gone.</summary>
@@ -144,11 +157,21 @@ namespace DoW4Factions
             return string.Join(", ", r);
         }
 
+        /// <summary>Everything ordered and nothing of it still at work (Pace.cs).</summary>
+        internal static bool Done => _next >= Orders.Count && Main.IsEmpty && !TipTour.Busy && !_screen && _track.id == null && _paid.id == null;
+        internal static int TickNow => _tick;
+
         /// <summary>Main thread, every frame of a battle.</summary>
         internal static void Tick()
         {
             while (Notes.TryDequeue(out var n)) Plugin.Note(n);
             TipTour.Tick();
+            if (_screenUntil >= 0f && UnityEngine.Time.unscaledTime >= _screenUntil && UnityEngine.Time.frameCount >= _screenFrame)
+            {
+                _screenUntil = -1f;
+                _screen = false;
+            }
+
             while (Main.TryDequeue(out var o))
             {
                 try
@@ -171,7 +194,7 @@ namespace DoW4Factions
             if (_paid.id != null) Paid();
             if (_track.id != null && __0 % 16 == 0) Track();
             if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
-            if (TipTour.Busy)
+            if (TipTour.Busy || _screen)
             {
                 _last = __0;
                 return;
@@ -189,7 +212,21 @@ namespace DoW4Factions
                     if (__0 < Math.Max(o.At, _last) + (o.Words[1] == "fell" ? 2 * PatienceTicks : PatienceTicks)) return;
                     Notes.Enqueue($"player order GIVEN UP at tick {__0}: {o.Text}: {why}");
                 }
-                else Main.Enqueue(($"tick {__0} (planned {o.At}): {o.Text}{(why == null ? "" : " [" + why + "]")}", act));
+                else
+                {
+                    if (ForScreen(o.Words[1]))
+                    {
+                        _screen = true;
+                        var order = act;
+                        act = () =>
+                        {
+                            try { order(); }
+                            finally { Followed(o.Words[1]); }
+                        };
+                    }
+
+                    Main.Enqueue(($"tick {__0} (planned {o.At}): {o.Text}{(why == null ? "" : " [" + why + "]")}", act));
+                }
             }
             catch (Exception e)
             {

@@ -38,7 +38,7 @@ ID=$1; NAME=$2; shift 2
 RC=$W/out/$NAME.rc; rm -f "$RC"; exec >"$W/out/$NAME.away.log" 2>&1
 YIELD=$W/yield; rm -f "$YIELD"
 echo $$ > "$RUN/$UNIT.pid"; echo $$ > "$RUN/$UNIT.shared"      # .shared: this run bears another one beside it (box_away.sh looks)
-rm -f "$RUN/$UNIT.big"; [ -z "${PICTURE:-}" ] || : > "$RUN/$UNIT.big"
+rm -f "$RUN/$UNIT.big"; case "${PICTURE:-}" in ''|*low) ;; *) false ;; esac || : > "$RUN/$UNIT.big"
 mkdir -p "$DOW4_BOX/game/DawnOfWar4/BepInEx/plugins/DoW4AutoPlay" "$HOME/dow4-test/runs"      # a sandbox that was never used lacks them
 [ -d "$M/.git" ] || git init -q "$M"      # boxrun.sh asks git where its main checkout is
 finish() {

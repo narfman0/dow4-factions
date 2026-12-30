@@ -24,6 +24,8 @@ namespace DoW4Factions
         /// <summary>For the simulation thread.</summary>
         static readonly System.Collections.Concurrent.ConcurrentQueue<Action> Jobs = new System.Collections.Concurrent.ConcurrentQueue<Action>();
         static string _selected;
+        /// <summary>Pictures ordered with "menu" are taken. What SelectShots itself lists may never come: that is not waited for.</summary>
+        internal static bool Done => _selected == null && !Wanted.Exists(Names.ContainsKey);
         static bool _menu;
         static float _t, _next;
 

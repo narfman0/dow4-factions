@@ -14,7 +14,10 @@ namespace DoW4Factions
     /// </summary>
     internal static class TipTour
     {
-        const float Stay = 1.2f;
+        /// <summary>A tooltip that reads the same twice, a tenth of a second apart, is up; one that stays empty gets Stay seconds.</summary>
+        const float Stay = 1.2f, Fade = 0.35f;
+        static float _openedAt;
+        static string _before;
         static readonly List<(Behaviour tip, string path)> Queue = new List<(Behaviour, string)>();
         static readonly HashSet<string> Seen = new HashSet<string>();
         static volatile string _name;
@@ -104,6 +107,14 @@ namespace DoW4Factions
                             }
                     }
 
+                    var text = string.Join(" | ", read);
+                    if (Time.unscaledTime < _openedAt + Stay && (text.Length == 0 || text != _before || Time.unscaledTime < _openedAt + Fade))
+                    {
+                        _before = text;
+                        _next = Time.unscaledTime + 0.1f;
+                        return;
+                    }
+
                     if (read.Count > 0) ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, $"tip_{_name}_{_at:00}.png"));
                     Plugin.Note($"tooltip {_name} {_at:00} at {_openPath}: {(read.Count == 0 ? "nothing shown" : string.Join(" | ", read))}");
                     var was = _open;
@@ -126,7 +137,9 @@ namespace DoW4Factions
                     _open = tip;
                     _openPath = path;
                     Mouse(tip, true);
-                    _next = Time.unscaledTime + Stay;
+                    _before = null;
+                    _openedAt = Time.unscaledTime;
+                    _next = _openedAt + 0.15f;
                     return;
                 }
 

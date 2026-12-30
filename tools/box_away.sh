@@ -10,7 +10,7 @@
 # When its user opens Steam or a game there, or makes the no-games file, the run stops and waits for the sandbox here, at its
 # old place in the line. His Steam is never closed. A lost connection does not stop the run: the result is fetched later.
 # Two runs fit there side by side, each in a sandbox of its own (box1, box2); measured, neither gets slower. Here only one does.
-# Two runs with a big PICTURE would fill the graphics memory there (16 GB): of those only one at a time.
+# Two runs with a PICTURE of medium or high quality would fill the graphics memory there (16 GB): of those only one at a time.
 # Several packs, SPIKE and DOW4_BOX run here only. --status: who is free, what runs and who waits.
 #
 # The other machine's name: env DOW4_AWAY, else ~/.config/dow4/game-host. No name = always here.
@@ -27,24 +27,29 @@ place() {   # 1 or 2: the folder, service, sandbox and lock of that place on the
   W=dow4-test/away$x; UNIT=dow4-away$x; B0=dow4-test/box$N/game/DawnOfWar4/BepInEx; AWAY_LOCK=${XDG_RUNTIME_DIR:-$HOME/.cache}/dow4-box-away$x.lock; }
 SSH="ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 $HOST"
 . "$ROOT/tools/box_wait.sh"
+case "${PICTURE:-}" in ''|*low) BIG= ;; *) BIG=big ;; esac
+PASS=   # pass: older runs wait before us, but only such as cannot start beside the big picture that runs there now
+may_look() { PASS=; box_first any && return 0; [ -z "$BIG" ] && box_first_small && PASS=pass; }
 
-why_not() {   # prints why the place chosen with place() is not free; nothing = free
+why_not() {   # BIG=big: this run needs much graphics memory. Prints why the place chosen with place() is not free; nothing = free
   [ -n "$HOST" ] || { echo "no other machine named"; return; }
   # tests of other sessions in the installed game there are driven from here and copy files first, before anything runs there
   pgrep -f 'tools/(testrun|autorun|matchrun|showcase)\.sh' >/dev/null && { echo "another session tests there"; return; }
-  timeout 20 $SSH "bash -s $N $([ -z "${PICTURE:-}" ] || echo big)" 2>/dev/null <<'EOF' || echo "it does not answer"
+  timeout 20 $SSH "bash -s $N ${BIG:-small} $PASS" 2>/dev/null <<'EOF' || echo "it does not answer"
 [ -e ~/.config/dow4/no-games ] && { echo "switched off there (~/.config/dow4/no-games)"; exit 0; }
 run=/run/user/$(id -u); me=dow4-away; other=dow4-away2; [ "$1" = 1 ] || { me=dow4-away2; other=dow4-away; }
 at_work() { systemctl --user is-active -q "$1" || { [ -e "$run/$1.pid" ] && kill -0 "$(cat "$run/$1.pid")" 2>/dev/null; }; }
 at_work $me && { echo "a test runs there"; exit 0; }
 if at_work $other; then      # beside it: Steam and one test copy are expected, but not his Steam and not another game
   cmp -s "$run/$other.pid" "$run/$other.shared" || { echo "the test there was started by an older box_away.sh and has to be alone"; exit 0; }
+  [ -z "${3:-}" ] || [ -e "$run/$other.big" ] || { echo "an older run goes first"; exit 0; }
   [ "${2:-}" != big ] || [ ! -e "$run/$other.big" ] || { echo "a run with a big picture is there already"; exit 0; }
   net=$(readlink /proc/self/ns/net)
   for p in $(pgrep -x steam); do [ "$(readlink "/proc/$p/ns/net")" = "$net" ] && { echo "Steam is open there"; exit 0; }; done
   ps -eo args | grep -E '^[^ ]*/reaper SteamLaunch AppId=' | grep -qv 'AppId=2272360 ' && { echo "a game runs there"; exit 0; }
   ps -eo args | grep -qE '^[A-Z]:.*[D]awnOfWar4\.exe' && { echo "a game runs there"; exit 0; }
 else
+  [ -z "${3:-}" ] || { echo "an older run goes first"; exit 0; }
   pgrep -x steam >/dev/null && { echo "Steam is open there"; exit 0; }
   ps -eo args | grep -qE '[S]teamLaunch AppId|^[A-Z]:.*\.[e]xe' && { echo "a game runs there"; exit 0; }
 fi
@@ -86,7 +91,7 @@ away() {
   if [ -n "${RELEASE_ZIP:-}" ]; then rsync -aL "$RELEASE_ZIP" "$HOST:$W/release.zip" || return 90; v+=("RELEASE_REQ=$(printf %q "$RELEASE_REQ")"); fi
   if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
   trap 'echo "away: stopping the run on $HOST"; $SSH "touch ~/$W/cancel"; exit 143' TERM INT HUP
-  $SSH "rm -f ~/$W/cancel; systemd-run --user --collect -q -p KillMode=process --unit=$UNIT env SLOT_AWAY=$N ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $([ $# = 0 ] || printf '%q ' "$@")" || { trap - TERM INT HUP; return 90; }
+  $SSH "rm -f ~/$W/cancel; systemctl --user kill $UNIT.service 2>/dev/null && sleep 1; systemctl --user reset-failed $UNIT.service 2>/dev/null; systemd-run --user --collect -q -p KillMode=process --unit=$UNIT env SLOT_AWAY=$N ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $([ $# = 0 ] || printf '%q ' "$@")" || { trap - TERM INT HUP; return 90; }
   while :; do
     sleep 5
     r=$(timeout 30 $SSH "systemctl --user is-active -q $UNIT && echo running || cat ~/$O.rc 2>/dev/null || echo gone")
@@ -119,7 +124,7 @@ KIND=any; [ -n "$HOST" ] && [ "$(wc -w <<< "$PACKS")" = 1 ] && [ -z "${SPIKE:-}$
 box_join $KIND; said=; look=0
 while :; do
   [ "${ONLY_AWAY:-0}" != 1 ] && box_try && here "$@"
-  if [ $KIND = any ] && [ $SECONDS -ge $look ] && box_first any && { [ "${ONLY_AWAY:-0}" = 1 ] || ! box_first || ! here_idle; }; then
+  if [ $KIND = any ] && [ $SECONDS -ge $look ] && may_look && { [ "${ONLY_AWAY:-0}" = 1 ] || ! box_first || ! here_idle; }; then
     look=$((SECONDS + 10))
     all=
     for n in $PLACES; do

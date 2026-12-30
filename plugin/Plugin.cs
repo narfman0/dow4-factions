@@ -213,6 +213,8 @@ namespace DoW4Factions
             Wargear.Bodies = Config.Bind("Test", "SwapBodies", false, "Test: a vehicle or unit that an upgrade replaces falls over dead beside the new one, as before 2026-12-30.").Value;
             Abilities.Log = Config.Bind("Test", "AbilityLog", false, "Test: which unit of which slot used which ability: the first use as it happens, a table every minute.").Value;
             OrderLog.On = Config.Bind("Test", "OrderLog", false, "Test: every command the battle executes and what became of it, in debug/orders.tsv.").Value;
+            Pace.On = Config.Bind("Test", "Pace", false, "Test: a scripted run (PlayerOrders, UnitFilm) goes at normal speed only while it films or reads tooltips, and closes the game when the script is through. tools/boxmatch.sh sets it.").Value && (PlayerOrders.On || UnitFilm.On);
+            Pace.Grace = Config.Bind("Test", "PaceGrace", 20f, "Test, with Pace: seconds of game time after the last order.").Value;
 
             LobbyProbe.On = Config.Bind("Test", "LobbyProbe", false, "Test, ONLINE: opens one private lobby on the account Steam is logged in with, tries two user properties, leaves and closes the game (debug/lobby_probe.tsv, docs/multiplayer.md). Nothing else of the plugin runs. Only for tools/lobby_probe.sh.").Value;
             LobbyProbe.OwnRequest = Config.Bind("Test", "LobbyProbeOwnRequest", false, "Test: with LobbyProbe: the probe may make the lobby with a request of its own that is private from the start (the game's own request is public and cannot be hooked). false = it stops before it makes a lobby.").Value;
@@ -442,6 +444,7 @@ namespace DoW4Factions
             if (Lobby.CurrentGame == null) return;
             Arena.Tick();
             PlayerOrders.Tick();
+            Pace.Tick();
             Cover.Tick();
             if (!Packs.AnySlots)
             {

@@ -47,6 +47,16 @@ box_first() {   # nobody alive before us? box_first any = among those who can al
   done
   return 0
 }
+box_first_small() {   # as box_first any, but runs that want a big PICTURE do not count (box_away.sh: they cannot use a second place beside each other)
+  local t p
+  for t in "$_BOX_Q"/*.any; do
+    [ "$t" = "$BOX_TICKET" ] && return 0
+    [ -e "$t" ] && ! flock -n "$t" true 2>/dev/null || continue
+    p=${t##*/}; p=${p#*.}
+    case "$(tr '\0' '\n' < "/proc/${p%%.*}/environ" 2>/dev/null | sed -n 's/^PICTURE=//p')" in ''|*low) return 1 ;; esac
+  done
+  return 1
+}
 box_try() {   # one look, to be called once a second; 0 = the sandbox is ours. 3 looks in a row: nobody is between installing and starting
   if ! box_first || _box_running || _box_reserved; then _BOX_FREE=0; return 1; fi
   _BOX_FREE=$((_BOX_FREE + 1)); [ $_BOX_FREE -ge 3 ] || return 1

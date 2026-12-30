@@ -18,6 +18,8 @@
 #      PACKS_FROM  a folder of pack snapshots to look in first (tools/pack_snapshot.py)
 #      SLOW     "110-125 700-760": normal speed only between these seconds of game time, for pictures and films that need
 #               it; the rest runs at SPEED. Better than SPEED=1 for the whole match, which takes 3 to 5 times as long
+#      A run with UnitFilm=, or with HumanPlayer=true and PlayerOrders=, needs neither SLOW nor SPEED=1 nor an exact SECS: it goes at normal speed
+#      only while it films or reads tooltips and closes the game 20 s of game time after the last order (Pace=false, PaceGrace=<s>).
 #      SPEED    game speed step (default 5; 1 = normal)      SECS  seconds of game time at most (default 900)
 #      MAXREAL  seconds of real time at most (default 900)   SHOT  seconds between AutoPlay screenshots (default 60)
 #      SLOT     the pack's slot (default by donor, see above; another faction's slot crashes as the battle starts,
@@ -64,8 +66,13 @@ case "$DONOR" in Ork) DS=1 ;; AdeptusMechanicus) DS=2 ;; SpaceMarine) DS=3 ;; *)
 SLOT=${SLOT:-$DS}
 
 ARGS=()
+# a script of orders or a film ends the run by itself (plugin/Pace.cs); Pace=false = play on until SECS. A film also needs AutoPlay's speed control
+case " $* " in *" UnitFilm="*|*" HumanPlayer=true "*" PlayerOrders="*|*" PlayerOrders="*" HumanPlayer=true "*) PACE="Pace=true" ;; *) PACE= ;; esac
+case " $* " in *" Pace=false "*) PACE= ;; esac
+[ -z "$PACE" ] || [ -z "${SLOW:-}" ] || { echo "SLOW is not needed with Pace=true and is left out (Pace=false to use it)"; SLOW=; }
+[ -z "$PACE" ] || [ "${SECS%.*}" -ge 1500 ] || SECS=1500      # the script ends the run; MAXREAL stays the limit in real time
 have() { local k=$1 a; shift; for a in "$@"; do [ "${a%%=*}" = "$k" ] && return 0; done; return 1; }
-for kv in "LobbySlots=$SLOT:$ID" Census=true "Follow=$ID" FollowEvery=10; do
+for kv in $PACE "LobbySlots=$SLOT:$ID" Census=true "Follow=$ID" FollowEvery=10; do
   [ "${FOLLOW:-1}" = 0 ] && case "$kv" in Follow*) continue ;; esac
   have "${kv%%=*}" "$@" || ARGS+=("$kv")
 done

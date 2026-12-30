@@ -29,6 +29,10 @@ namespace DoW4Factions
         internal static string[] Kinds = { "walk", "fight" };
         internal static float Step = 1f / 24f, Walk = 26f;
         internal static bool On => Spec.Length > 0;
+        /// <summary>For Pace: a scene is being filmed or about to be; all are through and written.</summary>
+        internal static bool Filming => On && _wanted && (_scenes == null || _i < _scenes.Count);
+        internal static bool Done => !On || (_scenes != null && _i >= _scenes.Count && Frames.Count == 0);
+        static bool _wanted;
 
         class Scene
         {
@@ -181,6 +185,8 @@ namespace DoW4Factions
         internal static void Tick(float dt, float t)
         {
             if (!On || t < 6f) return;
+            _wanted = true;
+            if (_scenes == null && !Pace.Ready) return;
             try
             {
                 if (_scenes == null)
