@@ -8,7 +8,10 @@ pack's tables and the game's data (Patch 2), no match was run for it.
 ## Result
 
 **As approved, except where it says so here.** One thing waits for the owner: the Kabalite with the splinter cannon (decision 4) is built and
-is not in the pack yet.
+is not in the pack yet. Left what the squad's bought member looks like today, right the new one; seen in a match, runs `dkepass-cannon0`
+and `dkepass-cannon1`. Files and the change to the pack's tables: `out/passes/dke/cannon/`.
+
+![Kabalite with the heavy weapon, today and new](dke-cannon.jpg)
 
 | | |
 |---|---|
@@ -36,6 +39,9 @@ is not in the pack yet.
 - `dkepass-film1`: each new, swapped and changed ability once, by a player's order. All 17 started, the passive one worked by itself. In the log: the
   Talos kills and heals, Soul Trap heals the Archon to full, Loose the Pack brings a Khymerae Pack. Film `film1/film.mp4`.
 - `dkepass-panels1` to `3`: every unit and commander with its buttons, the wargear menus, the research of four buildings, and the tooltips.
+- `dkepass-final`: the pushed state, `2b69b17` here (plugin `39c7451f`) and `a9126db` in the pack: the other three stratagems, the upgrades of the
+  points, the shortened descriptions; no plugin fault. The earlier runs had the same tables but for the changes named above.
+- `dkepass-show`: every model once; no dark patch on cloth, wings or whips as on the Broodlord's horn.
 - `dkepass-ai1`, `ai3`: the computer player. In `ai3` the commanders' equipment was bought for it by order, the use was its own.
 
 **Weak spots:** self buffs (Perfect Stroke, Lance Volley, Night Veil, Hit and Run, Splinter Racks) show no effect on the unit. Paralysing Vapours is a red
