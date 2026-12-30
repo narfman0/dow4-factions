@@ -30,6 +30,7 @@ the pack yet. Left what is seen today whatever was bought, beside it the new one
 - *Power of the Machine Spirit* on the vehicles' repair button has a name of its own; the text check had let it through (mended by the Tau pass).
 - **Warp-Knit Flesh healed 6 health instead of 500** as the stock ability stands: it stops at what the figures still standing can hold, and at 30 % health
   only one of three stands. A new key, `"fallen"`, lifts that limit. Now a squad at 25 % gets 500 health within 10 s; the fallen do not get up again.
+- **The keys `amount` and `period`** had never worked: an ability that used one was left out of the match. Mended in the plugin.
 - **Sixth place in the unit panel** (left open by [unit-panel.md](../unit-panel.md)): Dark Bargain stands there. Used once by a mouse click and once by its
   key, K; both work (run `csmpass-click2`). It is the fifth button, because the weapon's takes two places; a real sixth button, with Ctrl and a key, does
   not occur in this pack.

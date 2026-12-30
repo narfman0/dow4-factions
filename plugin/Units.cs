@@ -1469,7 +1469,7 @@ namespace DoW4Factions
         internal static string SetF(SkirmishOverrideCollection c, string key, string label, ref float field, float value)
         {
             string ov = null;
-            if (c != null && c.TryGetFloatOverride(key, out var v))
+            if (c != null && key != null && c.TryGetFloatOverride(key, out var v))  // null: a number the game has no override for
             {
                 c.SetFloatOverride(key, value);
                 if (Math.Abs(v - value) > 1e-5f) ov = $" (override {v:0.##}->{value:0.##})";
