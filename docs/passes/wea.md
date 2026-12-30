@@ -25,13 +25,6 @@ packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed 
 
 - **The simulator says 0 %, the proposal expected +3 %.** The prices take 4 points, the lost Stealth 3. With the old prices the finished pack stands at
   +4 %, where the stock Space Marines are. The prices stay as approved until real matches say otherwise; if the pack turns out weak, they go back first.
-- **Angron's *Daemonic Roar* takes 50 % off the damage taken, not 80 %.** Found in the review: the game adds up all shares of damage taken, and with
-  the new Smoke Launchers (35 %) a tank near him came to 115 %, so x0.00. Now it comes to x0.15. What else takes a share off in this pack: the Apostle's
-  Litany of Endurance 40 % (he has to buy it), Lord's Retinue 10 % for the squad the Lord has joined, his Collar of Brass 10 % for himself, being hidden 30 %
-  (Skull Hunter and his squad), retreating 30 % (every unit). Any two of these leave something, Roar and Litany x0.10. **Three at once can still come to
-  x0.00:** Roar and Litany with any third one, or a retreat on top of two of the bigger ones. It lasts as long as the shortest of them, 10 s at most
-  with the Litany. The Death Guard's page has the same remainder; with the Roar's old number, Roar and Litany alone were enough. By the decompiled code
-  a hit that is not dodged never falls below a floor all the same (10 %, a value from another project's study, not measured by us).
 - **Blind Rage has another rule for the computer player** (`"auto": "gorkanaut_selfDmgBuff"`): with the stock one two squads of Red Butchers never used
   it in a whole match, with this one they did six times. Nothing changes for the player.
 - **Boiling Blood counts once** however many Princes shout, as the other packs' marking abilities do.
@@ -54,15 +47,16 @@ packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed 
 - `weapass-last`: plugin `f30ebf24` (`f40fc8b` here) and the pack as pushed (`4c95851`) but for one number: Warp-Knit Flesh stood at 2.4 instead of 3.125 a tick, which healed too little and went back
   to the value of the runs before. The computer player, won: Braced Fire 11 times, Blind Rage 6, Fire Frenzy 6, Suppressing Fire 5,
   Howling Rush 5, Blood Price 3, Smoke Launchers on the Vindicator 3. The panels of nine buildings with their research. Dark Favour and Butchers Unleashed by order.
-- `weapass-roar` (plugin `af942f7f`, the code of `c26d933`; the pack as pushed, with the Roar's new number): the computer player, 264 s of game time, stopped by the clock, no winner.
-  Angron, Predator, Vindicator and four squads against Orks; Roar 3 times, Smoke Launchers 3 and 4 times, partly by order. No "damage taken" line of slot 1 below x0.50: Roar x0.50, Smoke
-  Launchers x0.65. The two never lay on the same tank at the same moment, so x0.15 was not seen; that shares add up was: Legionaries with Roar and
-  Blood Price (15 % more) stood at x0.65. The Litany was not bought in this match.
+- `weapass-roar` (plugin `af942f7f`, the code of `c26d933`; the pack as pushed but for one number: Angron's Roar took 50 % off the damage taken for this run, and
+  went back to the approved 80 % afterwards): the computer player, 264 s of game time, stopped by the clock, no winner, no fault. It shows that shares of damage taken add up:
+  Legionaries under the Roar and their own Blood Price (15 % more) stood at x0.65.
 - 84 of the 96 pictures were shown in these runs. Not seen: the generator's three stages, the listening post's first and third, Curse of Chaos, Warp Sight, Lord's Retinue,
   Apostle's Congregation, Champion's Warband, Hatred of Sorcery, and the Havoc Launcher that no unit has.
 
-**Not proven:** that a squad walks a whole way by order after Blind Rage; the Daemons' Bloodthirster, who has the same ability, did on open ground. Roar and Smoke
-Launchers at once on one tank (x0.15 by the sum). The stratagems Curse of Chaos and Warp Sight were not tried in this pack (the slot takes two at a time). How much Run Them Down and Red Angel's Rage add was
+**Not proven:** that a squad walks a whole way by order after Blind Rage; the Daemons' Bloodthirster, who has the same ability, did on open ground. What
+a tank near Angron still takes when his Roar (80 % less) and its own Smoke Launchers (35 % less) are on together: shares add up, so this one, like the Roar with the
+Apostle's Litany of Endurance (40 % less), adds up to the game's minimum of about 10 % of the hit (read from the code, `dow4-decomp/spec/1-damage.md` section 4; the 10 % is
+DoW-study's value). Neither pair came up in a match. The numbers stay as approved. The stratagems Curse of Chaos and Warp Sight were not tried in this pack (the slot takes two at a time). How much Run Them Down and Red Angel's Rage add was
 not measured, only that both are on. The matches against an easy opponent say nothing about the balance. Nobody has listened to the Autocannon Havocs' new voice.
 
 **A matter of taste:** Suppressing Fire and Boiling Blood light up the whole place in red for about a second. That is the look of the stock ability they come from.
@@ -134,7 +128,7 @@ Possessed and Bloodcrushers have no upgrade slots, so their passive abilities ha
 
 | Commander | Now | Fits? | Proposal |
 |---|---|---|---|
-| Angron | "Daemonic Roar": +75 % damage, -80 % damage taken within 30 m for 15 s, cd 45 | yes | Keep. **Since the test -50 % damage taken**, see [Result](#result). |
+| Angron | "Daemonic Roar": +75 % damage, -80 % damage taken within 30 m for 15 s, cd 45 | yes | Keep. |
 | | "Daemonic Charge": 52 m, three charges | yes | Keep. |
 | | nothing passive | - | **New, passive: Red Angel's Rage.** World Eaters within 25 m deal 20 % more damage. The approved name; the bonus it belonged to works only in a campaign mission. |
 | Lord of Khorne | "Dark Glory": +75 % damage within 30 m for 10 s | the effect fits, the name does not | Keep, renamed Call to Slaughter (CSM). |
