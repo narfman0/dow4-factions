@@ -35,6 +35,7 @@ value.
 | Set by eye, filmed after: Wrack, Haemonculus, Great Beast, Talos, Angron, World Eaters Prince | no racing, no feet that visibly slide |
 | Custodes, Votann, Tyranids | no value of a walking model changed, and the new lower limit changes nothing at run speed; a whole match with a Custodes computer player (`legs-match-cus`), won, no plugin fault |
 | Retreat | ordered as a retreat, the units go back at their run speed, so with the same legs as walking |
+| The commit as merged | Tau match with 3e774a2 (`legs-match-tau`), won, no plugin fault; the films before it with 27f2bd3 and 47fd219, same leg code |
 
 Not checked: the other by-eye models and the stand-in models in the game (reckoned only).
 
