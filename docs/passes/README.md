@@ -11,7 +11,7 @@ changed models are shown to him before they go in. Votann's nine weapon models (
 | [Chaos Daemons](dae.md) | 5 | Bloodthirster, squad leaders, Juggernaut, cover wall, prices. Built and tested; three models wait for the owner |
 | [Tau Empire](tau.md) | 4 | bodyguards as drones, Ethereal, Hammerhead guns, prices. Built and tested |
 | [Imperial Guard](gua.md) | 6 | Castellan and Commissar, Commissar shooting his men (no), Psyker, Rough Riders, the game's own Guard icons, prices. Built and tested |
-| [Chaos Space Marines](csm.md) | 5 | Noise Marines, Icon Bearer, bought weapons shown, the flamer squad nobody can build, prices |
+| [Chaos Space Marines](csm.md) | 5 | Noise Marines, Icon Bearer, bought weapons shown, the flamer squad nobody can build, prices. Built and tested |
 | [World Eaters](wea.md) | 6 | Daemon Prince, Stealth, Lord, Red Butchers, bought weapons shown, prices. Built and tested; four models wait for the owner |
 | [Death Guard](dgu.md) | 5 | Poxwalkers in melee, Herald, Stealth stays, weapons shown, balance. Built and tested; the shown weapons wait for the owner |
 | [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices. Built and tested; decisions 2 and 3 wait for the owner |

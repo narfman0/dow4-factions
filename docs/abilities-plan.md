@@ -183,7 +183,11 @@ and Imperial Guard (9 new, 7 swapped, [passes/gua.md](passes/gua.md)). The Daemo
 Creeping Rot (`abi_nec_skorpekhlduniq_auradot_burst`; `radius` does nothing to it, its 15 m stay) and Blind Rage (`..._madness`; `duration` sets only the
 time without control, the damage keeps its 30 s).
 
-Built and tested on 2026-12-30: World Eaters (11 new, 6 swapped, 2 changed, [wea](passes/wea.md)). On a squad Blind Rage needs `"auto": "gorkanaut_selfDmgBuff"`, else
+Built and tested on 2026-12-30, the first on Space Marine rules: Chaos Space Marines (11 new, 1 swapped, [csm](passes/csm.md)). The Noise Marines lost their Stealth, the
+Icon Bearer calls Cultists instead of charging, and the Possessed's healing brought the key `"fallen"` (section 2). Its result page ends with a list for the other packs on
+these rules.
+
+Built and tested the same day: World Eaters (11 new, 6 swapped, 2 changed, [wea](passes/wea.md)). On a squad Blind Rage needs `"auto": "gorkanaut_selfDmgBuff"`, else
 the computer player leaves it alone (the Bloodthirster uses it as it is).
 
 Tested the same day: Thousand Sons (10 new, 3 swapped, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md))

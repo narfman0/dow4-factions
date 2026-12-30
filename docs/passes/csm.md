@@ -16,7 +16,7 @@ pack. Left what was seen before, whatever was bought, beside it the new ones.
 | | |
 |---|---|
 | Abilities | all 11 new ones and the swapped one are in, with own names and texts; the Noise Marines have lost their Stealth |
-| Computer player | used ten of the twelve by itself or had them always on. Not seen with it: Warp-Knit Flesh, which needs no decision (no squad of Possessed fell below 30 % in those runs) |
+| Computer player | used eleven of the twelve by itself or had them always on. Not seen with it: Warp-Knit Flesh, which needs no decision (no squad of Possessed fell below 30 % in those runs) |
 | Bought weapons | seen on the model: Terminators' autocannon and heavy flamer, Dreadnought's plasma cannon, Chaos Lord's maul and autocannon |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 64 of them sculpted for Chaos, 33 shared signs |
 | Names | the table "Names left over" is in; `tools/text_check.py` finds no Space Marine word |
@@ -48,8 +48,9 @@ pack. Left what was seen before, whatever was bought, beside it the new ones.
 - `csmpass-guns1`, `guns2`: the five models with bought weapons, in a trial copy of the pack: bought, firing, Lord and Dreadnought also falling.
 - `csmpass-last1`: the last match, everything together on the merged `main` (plugin of `1a14bc3`, checksum `d6a0c1e6`; pack with the five models). The
   computer player had all units, the weapons and equipment were bought by order. It won. All five models were loaded and drawn, and by itself it used Dark
-  Bargain, Blood Rage, Wall of Noise, Braced Fire, Warp Step, Fire Frenzy, Claw Rush and the Icon Bearer's call; Run Them Down was on. Not used in this
-  short match: Smoke Launchers (seen in `ai1`). No close picture of the Dreadnought here, it is in `guns1`. `icon_check.py --census`: 0 open.
+  Bargain, Blood Rage, Wall of Noise, Braced Fire, Warp Step, Fire Frenzy, Claw Rush, the Icon Bearer's call and, on the Predator,
+  Smoke Launchers (damage taken x0.65, then x1.00 again; too late for the log's last `ability uses` summary); Run Them Down was on. No close picture of the
+  Dreadnought's plasma cannon here: `f3` to `f6_dreadplasma.png` show the ordinary Dreadnought, the plasma one is in `guns1`. `icon_check.py --census`: 0 open.
 
 **Weak spots:** the buffs on oneself (Dark Bargain, Blood Rage, Braced Fire, Fire Frenzy, Smoke Launchers) show no effect on the unit. Wall of Noise is a red
 burst: a stock effect, its colour cannot be changed. The better Terminator and Dreadnought a player converts from Space Marine 2 have no models for the
