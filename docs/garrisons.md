@@ -36,7 +36,7 @@ What a player saw **[game]**: seven of nine models at the wall, the other two up
 ## What the plugin does now (`plugin/Cover.cs`)
 
 When a pack changes a squad's size, every list too short for it is replaced. Needed are the models, those its upgrades can add, and one for a
-leader who joins. The replacement is the game's own next longer list for that kind of wall ("10 infantry", "25 infantry"). Garrisons have
+leader who joins (so a squad of 7 gets a longer list too). The replacement is the game's own next longer list for that kind of wall ("10 infantry", "25 infantry"). Garrisons have
 none beyond 25: there the copy gets extra places behind the first ones. The `stats` line in `factions.log` says so: `places for 10: 5
 infantry 7->10 infantry 12`. Stock units and squads of the donor's size keep their lists.
 
@@ -55,7 +55,13 @@ when the wall is free again, and walls held by a squad that is gone.
 | `gar-08-staged-new` | by order, High Stratum: two squads one after the other at one wall, one squad in a garrison | 3, all with a place | 0 | 0 |
 | `gar-11-staged-old` | the same with `StockCover` | 1, 7 of 9 with a place; the second squad was refused | 1 | 1,068 |
 
-@FINAL@
+Then one match with three packs at once, `gar-14-final`: Eldar, Imperial Guard and World Eaters won, no plugin fault, 0 error lines, 0 "already
+full". World Eaters' Infiltrators took cover three times with 9 of 9 models placed, Guard Rangers twice with 20 of 20; every wall was free
+again. Eldar took no cover; the longer lists of their squads are in the log. Chaos, Emperor's Children and Thousand Sons were not run: same
+code, same rule as Death Guard.
+
+Builds: `gar-01` to `gar-13` plugin sha256 `54c205a5` (this change on `2e1e59a`), `gar-14-final` `1f13147b`, built from commit `c33eb90`. What
+was pushed after that is documents only.
 
 Not proven, or open:
 
