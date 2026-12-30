@@ -73,6 +73,8 @@ A few of these belong to items no player reaches, and some Space Marine names su
 - `FactionText`: leave `unit_` and `bdg_` texts alone when a stock slot of the donor is in the match.
 - Result screen: the pack's commander picture and faction badge in place of the donor's portrait, for all packs.
 
+The names proposed for steps 3 and 4, pack by pack, for approval: [donor-names.md](donor-names.md).
+
 **Step 3. Tau and Guard**, then **step 4. the ten Space Marine packs**. 53 of the names are the same keys in all ten, so they are one
 list with ten columns; Sisters needs 86.
 
