@@ -92,12 +92,15 @@ that has a tooltip and logs and photographs each one):
 
 | Run | What it shows |
 |---|---|
-| `words-04-dae` | Daemons: meter FAVOURS in the pack's red; 129 tooltips (stratagems, build menus, research, equipment, commander), the only one with an Ork word belongs to an enemy Ork; the enemy squad reads "Shoota Boyz" and shows its own portrait; result screen with the Bloodthirster and the pack's badge; 159 of 159 logged texts as predicted |
-| `words-04-tyr` | Tyranids: the same, 142 tooltips, 145 of 145 texts; BIOMASS on the meter |
-| `words-02-dke` | Dark Eldar: the same, 128 tooltips, 157 of 157 texts, meter ESSENCE. Run on an earlier build of the same day |
+| `words-04-dae` | Daemons: meter FAVOURS in the pack's red; 125 tooltips (stratagems, build menus, research, equipment, commander), the only one with an Ork word belongs to an enemy Ork; the enemy squad reads "Shoota Boyz" and shows its own portrait; result screen with the Bloodthirster and the pack's badge; 159 of 159 logged texts as predicted |
+| `words-04-tyr` | Tyranids: the same, 140 tooltips, 145 of 145 texts; BIOMASS on the meter |
+| `words-05-dke` | Dark Eldar: the same, 126 tooltips, 167 of 167 texts, meter ESSENCE, result screen with the Archon |
 | `words-02-eld`, `words-03-eld` | Eldar, Space Marine rules, for the shared code: an allied stock Space Marine slot keeps its names; result screen with the Farseer |
 
-Tested in the game: plugin build `a295adf4...` (`build.txt` of the `words-04` runs), made from commit `b60a408`, which is the one pushed.
+Tested in the game: plugin build `a295adf4...` (`build.txt` of the `words-04` runs), made from commit `b60a408`, which is the one pushed;
+`words-05-dke` on build `6bfd5a44...`, made from `8e15c53`, the same code with this page added. The tooltip numbers are those that opened: one to
+four more places per run showed nothing (the card of a selected building, some equipment slots). An earlier Dark Eldar run, `words-02-dke`,
+opened only 34 of 128 and does not count as proof for the tooltips.
 
 **Changed:**
 
