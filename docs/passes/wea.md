@@ -1,10 +1,33 @@
-# World Eaters: abilities and icons, proposal
+# World Eaters: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `wea`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
-Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
-pack's tables, its models and the game's data (Patch 2), no match was run for it. What all five Chaos packs share is settled in the
-[Chaos Space Marines proposal](csm.md); it is listed here, but explained there. Other shared names come from the [Dark Eldar](dke.md),
-[Daemons](dae.md), [Tau](tau.md) and [Guard](gua.md) proposals.
+**Approved 2026-12-30 ("yes" to every recommendation) and built the same day; not tested in a match yet**, not in a release. It needs a shared plugin
+newer than 0.4.7. Pack `wea`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands the
+proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). What all five Chaos
+packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed here, but explained there. Other shared names come from the
+[Dark Eldar](dke.md), [Daemons](dae.md), [Tau](tau.md) and [Guard](gua.md) pages.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
+weapons and the Khorne hull (decision 5) are not in the pack; they wait for the owner's eye.
+
+| | |
+|---|---|
+| Abilities | all 11 new, 6 swapped and 2 changed ones are in, with own names and texts; Jakhals and Autocannon Havocs have lost their Stealth, *Shrouding Rites* is off the research menu |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 96 pictures, 13 of them sculpted for this pack |
+| Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | up as approved: Jakhals 7 %, Berzerkers 8 %, Blood Slaughterer 7 %, Possessed 10 % |
+| Simulator | 0 % (±1) against all four stock factions, before +7 %. It leaves out Warp-Knit Flesh and Run Them Down |
+
+**Different from the plan:**
+
+- **The simulator says 0 %, the proposal expected +3 %.** The prices take 4 points, the lost Stealth 3. With the old prices the finished pack stands at
+  +4 %, where the stock Space Marines are. The prices stay as approved until real matches say otherwise; if the pack turns out weak, they go back first.
+- **Boiling Blood counts once** however many Princes shout, as the other packs' marking abilities do.
+- **Warp-Knit Flesh** has the repair of the Chaos Space Marines' pass (`"fallen"`) from the start.
+- **Legionaries have six places in the panel**, as in the Chaos Space Marines' pack, where the sixth was tried with mouse and key.
+- **96 pictures instead of 101:** some things share one.
 
 ## Summary
 
