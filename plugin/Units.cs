@@ -554,6 +554,7 @@ namespace DoW4Factions
             int mh = ms._maxHealth;
             Add(c.Log, ScaleI(ms._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
             ms._maxHealth = mh;
+            Fighting.Silence(spec, m.UnitySystemData, src.UnitySystemData, id, false, c.Log);
             CloneWeapons(c, m.UnitySystemData);
             m.Register();
             ms.RunSpeed *= spec.Speed;
