@@ -33,6 +33,10 @@ So the two faults were one: **Tyranid Warriors** have six slots of one place (th
   commander's row does the same for itself. Rows of five places or fewer are not touched.
 - The buttons are kept in the order of the game's list. The game moves them itself while others come and go, and in a row of six the last two (or more)
   could end up changed over: seen in run `panel6-01`, and the log of `panel6-06` names each time it was put right.
+- With the wargear menu open the buttons of a smaller row stay level. In the first version two of them sank half out of the panel (the case: a commander with
+  six places in a squad, run `panel6-05`): a button grows upwards with its options, the commander's row grows with it (140 to 580 units with three lines of options,
+  695 with four), and Unity's row layout, told that the buttons are scaled, lets each lower button sink by a share of the difference. At full
+  size that share is nothing, so the game itself never shows it. The layout is now told the scale for the width only.
 - While a commander is with the squad, the squad's sixth and later slots have no hotkey (they would share Ctrl+F with his first); a click works.
 
 Not chosen: a second line in the panel (the commander's row is there), and moving abilities without a click elsewhere (the button is the only
@@ -53,15 +57,21 @@ Today, 2026-12-30, over all packs: two kinds of unit, both Tyranid, with six pla
 ## Proven
 
 Runs in the main checkout's `out/runs/`, made by `tools/panel_test.sh`; plugin checksum in each `build.txt`. Before and after on one page:
-`panel6-06/before-after.png`.
+`panel6-06/before-after.png`, with the wargear menu open `panel6-10/menu-open.png`.
 
 | Run | What | Seen |
 |---|---|---|
-| `panel6-06` | 1920 x 1080, the Tyranid pack as it is, final code (`c5ed9aff...`) | Warriors and Termagants before and after their upgrades, with the wargear menu open and with a Hive Tyrant in the squad: every picture there and in order, all three stance buttons free |
-| `panel6-07` | 2560 x 1440, final code, a trial pack whose Warrior Brood has seven places | the same, and seven buttons in one row |
+| `panel6-06` | 1920 x 1080, the Tyranid pack as it is (`c5ed9aff...`) | Warriors and Termagants before and after their upgrades, with the wargear menu open and with a Hive Tyrant in the squad: every picture there and in order, all three stance buttons free |
+| `panel6-07` | 2560 x 1440, the same build, a trial pack whose Warrior Brood has seven places | the same, and seven buttons in one row |
 | `panel6-04` | 3440 x 1440, the build before (`fa0bdee1...`, without the order fix) | the same picture |
-| `panel6-05` | the Space Marine panel: a trial Chaos pack, six places in the squad's row and in the commander's (`fa0bdee1...`) | both rows end before the stance buttons |
+| `panel6-05` | the Space Marine panel: a trial Chaos pack, six places in the squad's row and in the commander's (`fa0bdee1...`) | both rows end before the stance buttons; with the menu open two of the commander's buttons are sunk (fixed since) |
+| `panel6-08` | as 06, on commit d418294 (`de8447a5...`) | the same as 06 |
+| `panel6-09` | the Space Marine panel, 1920 x 1080, the build with the level buttons (`a48bb740...`), the trial Chaos pack: Chaos Marines and Chaos Lord with six places each | menu open for the squad, the Lord alone and the Lord in the squad (three lines of options): every button level and whole |
+| `panel6-10` | the Ork panel, 2560 x 1440, the same build, a trial Tyranid pack: Hive Tyrant with six places, Warrior Brood with seven | the same for three squads, the Tyrant alone (four lines of options) and the Tyrant in three of them |
+| `panel6-11` | 1920 x 1080, the same build, the Tyranid pack as it is | as 06, and the menu open with the Tyrant in the squad |
+| `panel6-12` | as 09, on the pushed commit (rebased on the escort work) | the same as 09 |
 
+- The log of runs 09 to 12 has the place of each button (`unit panel at ...`): in every row all buttons have the same lower edge, menu open or closed.
 - Rows of five or fewer (Hormagaunts, Warrior Brood, Hive Tyrant) are drawn at full size as before.
 - The check and the plugin count the same for all 54 Tyranid units, with the pack as it is and with the trial one.
 
