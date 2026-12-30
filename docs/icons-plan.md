@@ -6,8 +6,9 @@ in the source, not seen.
 
 ## What a player sees today
 
-Unit cards, commander pictures, the lobby's faction icon and the building pictures are the packs' own (a building shows its card). What is
-left is one kind of picture: the icons of upgrades, research, stratagems and abilities, all from the game's `UpgradeIconsAtlas`.
+Unit cards, commander pictures, the lobby's faction icon and the building pictures are the packs' own (a building shows its card; in the
+build menu only since the fix of 2026-12-29, see State). What is left is one kind of picture: the icons of upgrades, research, stratagems
+and abilities, all from the game's `UpgradeIconsAtlas`.
 
 `tools/icon_dump.py` reads the game's own files (Game Patch 2) and follows what a faction can build, research, upgrade and call in on the
 skirmish maps. Campaign and Last Stand are left out. `tools/icon_check.py` then applies the plugin's rules to a pack. Pictures, not ids: ten
@@ -19,7 +20,7 @@ upgrades that share one picture count once. [checked]
 | Tau Empire | AdeptusMechanicus | 15 ability, 28 card, 11 DONOR | 10 card, 14 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
 | Chaos Daemons | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 9 own, 1 DONOR | 17 ability |
 | Dark Eldar | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 10 own | 17 ability |
-| Tyranids | Ork | 14 ability, 30 card, 8 DONOR | 2 card, 16 DONOR | 5 card, 1 DONOR | 10 own | 17 ability |
+| Tyranids | Ork | 14 ability, 38 own | 18 own | 6 own | 10 own | 14 ability, 3 own |
 | Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
 | Chaos Space Marines | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | Death Guard | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
@@ -30,6 +31,8 @@ upgrades that share one picture count once. [checked]
 | Sisters of Battle | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | Thousand Sons | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | World Eaters | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+
+The Tyranid row is the state after step 3; before it: 30 card and 8 DONOR upgrades, 2 and 16 research, 5 and 1 stratagems.
 
 - `card`: today a unit card of the pack stands in, because the donor's unit is named in the picture's name (a Carnifex card on each of the
   Carnifex's guns). Not the donor's look, but it says nothing about the upgrade. Counted as open.
@@ -115,20 +118,41 @@ in about 15 seconds for six pictures.
 
 ## State
 
-**Step 1, shared part: done.** `plugin/Icons.cs`, `tools/icon_dump.py`, `tools/icon_check.py`, `tools/icons/`, packing; self-test 271 of 271.
+**Step 1, shared part: done.** `plugin/Icons.cs`, `tools/icon_dump.py`, `tools/icon_check.py`, `tools/icons/`, packing.
 
-**Step 2, style: waiting for the owner.** Six Tyranid samples are drawn: squad upgrade, point upgrade, weapon, commander's bonus, research,
-stratagem. The pictures are not in the Tyranid repository until he says yes.
+**Step 2, style: approved by the owner for all packs** (2026-12-29), with two changes, both made: the armour sign is a breastplate (as
+three plates it looked like the stage marks), and the point upgrade is one tall tower with two hooks and no ring.
 
-- All six show in the player's own HUD, in the stratagem bar, the wargear menus of the Hive Tyrant and the Termagants, the Brood Nest's
-  research row and the panel of the pack's requisition building (run `icons-04`, plugin `2cb8e445`). [seen]
-- The upgrades of a neutral requisition or power point under the pack's pictures: no run has asked for one yet. [code]
+**Step 3, the Tyranid set: done.** 62 pictures for the 38 upgrade, 18 research and 6 stratagem icons. `tools/icon_check.py` finds none
+open; what is left are 14 ability pictures on upgrades and 14 on abilities, which belong to the ability work. [checked]
+
+- Seen in the player's own HUD, runs `icons-07` (18 menus) and `icons-08` (the other three stratagems), plugin `62c472df`; all of them on
+  one page: `out/runs/icons-07/tyranid-icons.png`. Build menu, research of four buildings, wargear of three commanders and six squads and
+  monsters, stages of requisition and power points (taken neutral points too), all six stratagems. The check compared with the picture
+  keys of both runs (`--census`) finds no picture of the donor's. [seen]
+- **Fault found on the way, all packs: the build menu showed the donor's buildings**, recoloured, although the packs have cards for them and
+  the check called them own. The card was looked up by a field the game fills in later. Fixed in `plugin/Hive.cs`; the log now names every
+  building that keeps the donor's picture, and `icon_check.py --census` finds such a thing in any run's log. The menu itself is seen for Tyranids;
+  for Chaos (run `icons-09-csm`) the log shows all eight own cards asked for and no Space Marine one, without a picture of the open menu.
+  The other packs were not run. [seen]
+- One picture has not been seen in a menu: `synapse`, for the bonus the Hive Tyrant has from the start (`attach_buff`); the wargear menu does
+  not list it. [code]
+- Three of the bonuses' pictures also stand for abilities of the same commanders, as in the stock game.
+- A weak spot: the cards of the Chitin Barricade and the Bio-Artillery Node are nearly the same at HUD size, because their models are.
 - `package_pack.py` takes the folder along: no zip has been built and played with it. [code]
-- Every pack without an `icons.json` keeps its pictures: the code changes nothing for them; no other pack was run. [code]
+- A pack without an `icons.json` keeps its pictures, but gets its building cards in the build menu through the fix above.
 
-**Step 3, after his yes:** the rest of the Tyranid upgrades, research and stratagems, then a match. Abilities are not part of it.
+**Later, tasks of their own:** the other 14 packs. The 18 research signs are done for them too: a pack needs only its colours
+(`"palette"`) and the table. Still to draw as signs for the other two donors: vision, reserves, reserve speed. Weapons, squads, points,
+commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).
 
-**Later, tasks of their own:** the other 14 packs.
+### Tools for the next pack
 
-To photograph the menus: `[Test] SelectShots=<ids>` selects each unit or building and saves the screen, a unit with its wargear menu open;
-`SelectMoney=true` pays for it first and keeps the slot's computer player from spending it.
+- `tools/icons/draw_icons.py <pack repo> [name ...] [--out DIR]`: all 62 Tyranid pictures in 2.5 minutes on `ai`.
+- `tools/icons/sheet.py <folder> <out.png> [name ...]`: large and at 56 pixels, side by side. Look at the small one: the sculpts that
+  failed there had too many small parts, or lay on a ground as bright as themselves.
+- To photograph the menus: `[Test] SelectShots=<ids>` selects each unit or building and saves the screen, a unit with its wargear menu
+  open; `<id>:closed` leaves the menu shut, which shows a builder's build menu. `SelectMoney=true` pays first and keeps the slot's
+  computer player from spending it. `Stratagems=<donor ids>` puts other stratagems into the bar: it has room for three, and the commander
+  chosen in the lobby decides which of the faction's six they are.
+- Points: `SpawnStructures=bdg_com_requisition_s1,bdg_<pack>_powernode_edge_s1` gives the slot a taken requisition and power point.

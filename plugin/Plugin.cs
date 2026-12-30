@@ -96,8 +96,9 @@ namespace DoW4Factions
             Overlay.Gallery = Config.Bind("Test", "PhotoGallery", false, "Test: photos for a gallery: one per model, 1920x1080, squads framed whole, idle preferred.").Value;
 
             SpawnTest.Units = Split(Config.Bind("Test", "SpawnUnits", "", "Test: unit ids to spawn (comma-separated).").Value);
-            SelectShots.Wanted.AddRange(Split(Config.Bind("Test", "SelectShots", "", "Test: id prefixes (comma-separated). The local player's first unit or building of each is selected and the screen saved: debug/select_<id>.png.").Value));
+            SelectShots.Wanted.AddRange(Split(Config.Bind("Test", "SelectShots", "", "Test: id prefixes (comma-separated). The local player's first unit or building of each is selected and the screen saved: debug/select_<id>.png. A unit's wargear menu is opened, not with :closed behind its id.").Value));
             SelectShots.Money = Config.Bind("Test", "SelectMoney", false, "Test: SelectShots: the local player's slot gets resources before each picture and its computer player buys nothing.").Value;
+            SelectShots.Stratagems = Split(Config.Bind("Test", "Stratagems", "", "Test: donor stratagem ids (comma-separated, up to three) that slot SpawnSlot gets in place of the ones its commander brings.").Value);
             SpawnTest.Structures = Split(Config.Bind("Test", "SpawnStructures", "", "Test: structure ids to spawn finished (comma-separated), 5 per row.").Value);
             var spp = Config.Bind("Test", "StructPos", "0;0", "Test: x;y of the first test structure.").Value.Split(';');
             if (spp.Length == 2)

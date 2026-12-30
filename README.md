@@ -417,10 +417,12 @@ thing; a picture (`Icon_upg_ork_moremodels1`) changes everything that shares it,
 pictures that stay on purpose, with the reason. Size: 200 x 200, or 400 x 200 where the donor's name ends in `_wide`.
 Buildings show their card.
 
-- `tools/icon_check.py <icons.json> <pack repo>... [--list]` lists what is still the donor's, without the game. Its first
+- `tools/icon_check.py <icons.json> <pack repo>... [--list] [--census <imagekeys.tsv>]` lists what is still the donor's, without the
+  game; `--census` compares that with what a match really showed (a run with `Census=true`). Its first
   argument comes from `tools/icon_dump.py`, which reads the game's own files.
 - `tools/icons/draw_icons.py <pack repo> [name ...]` draws the pictures from `"palette"` and `"draw"` in the same file:
   small sculpts (`tools/icons/scene.py`, needs Blender) and flat signs. General subjects are drawn once and take each pack's colours.
+- `tools/icons/sheet.py <folder> <out.png> [name ...]` puts them on one page, large and at the size of the HUD.
 - With `Census=true` the log names every icon shown and its size on screen (`card shown (icon) ...`).
 
 What is done and what is open: [docs/icons-plan.md](docs/icons-plan.md).

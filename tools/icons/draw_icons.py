@@ -145,7 +145,7 @@ def passive(sub, spec, pal):
     x, y = grid()
     hexa = np.maximum(abs(x) * 0.866 + abs(y) * 0.5, abs(y))
     n = noise(S, S, 5, 11)
-    back = ramp(0.55 * glow(x, y, 0, 0.1, 0.9) + 0.35 * n, *pal["calm"])
+    back = ramp(0.36 * glow(x, y, 0, 0.1, 0.9) + 0.26 * n, *pal["calm"])  # darker than the subject, or it drowns at 48 pixels
     outside = ramp(0.30 * n + 0.05, *pal["calm"])
     a = np.where((hexa < 0.90)[..., None], back, outside * 0.55)
     line = np.exp(-((hexa - 0.90) / 0.028) ** 2)
@@ -209,10 +209,225 @@ class Sign:
         self.poly([(-x, y) for x, y in points], on)
 
 
+    def line(self, points, w=0.05, on=False):
+        """A stroke, usually cut out of what is there."""
+        self.poly(blade([(x, y, w / 2) for x, y in points]), on)
+
+    def lines(self, points, w=0.05, on=False):
+        self.line(points, w, on)
+        self.line([(-x, y) for x, y in points], w, on)
+
+    def disc(self, x, y, r, on=True, ry=None):
+        self.d.ellipse([(x - r + 1) * S, (1 - y - (ry or r)) * S, (x + r + 1) * S, (1 - y + (ry or r)) * S], fill=255 if on else 0)
+
+
+# parts that come back in several signs
+
+
+def star(s, x, y, r, on=True):
+    s.poly([(x + r * (1 if i % 2 == 0 else 0.42) * math.sin(math.pi * i / 5), y + r * (1 if i % 2 == 0 else 0.42) * math.cos(math.pi * i / 5)) for i in range(10)], on)
+
+
+def cross(s, x, y, r, w, on=True):
+    s.poly([(x - r, y - w), (x + r, y - w), (x + r, y + w), (x - r, y + w)], on)
+    s.poly([(x - w, y - r), (x + w, y - r), (x + w, y + r), (x - w, y + r)], on)
+
+
+def down(s, x, y, k=1.0):
+    """Arrow down: costs less."""
+    s.poly([(x - 0.13 * k, y + 0.48 * k), (x + 0.13 * k, y + 0.48 * k), (x + 0.13 * k, y - 0.02 * k), (x + 0.34 * k, y - 0.02 * k), (x, y - 0.48 * k), (x - 0.34 * k, y - 0.02 * k), (x - 0.13 * k, y - 0.02 * k)])
+
+
+def up(s, x, y, k=1.0):
+    s.poly([(x - 0.13 * k, y - 0.48 * k), (x + 0.13 * k, y - 0.48 * k), (x + 0.13 * k, y + 0.02 * k), (x + 0.34 * k, y + 0.02 * k), (x, y + 0.48 * k), (x - 0.34 * k, y + 0.02 * k), (x - 0.13 * k, y + 0.02 * k)])
+
+
+def fast(s, x, y, k=1.0, n=2):
+    """Two arrowheads to the right, as on a player: faster."""
+    for i in range(n):
+        q = x + 0.34 * k * i
+        s.poly([(q, y + 0.36 * k), (q + 0.36 * k, y), (q, y - 0.36 * k)])
+
+
+def bust(s, x, y, k=1.0):
+    """A fighter of any people: helmet and shoulders."""
+    s.disc(x, y + 0.36 * k, 0.29 * k, True, 0.34 * k)
+    s.poly(spline([(x - 0.62 * k, y - 0.62 * k), (x - 0.58 * k, y - 0.22 * k), (x - 0.30 * k, y - 0.02 * k), (x, y - 0.12 * k), (x + 0.30 * k, y - 0.02 * k), (x + 0.58 * k, y - 0.22 * k), (x + 0.62 * k, y - 0.62 * k)], 40))
+    s.poly([(x - 0.23 * k, y + 0.46 * k), (x + 0.23 * k, y + 0.46 * k), (x + 0.20 * k, y + 0.34 * k), (x + 0.05 * k, y + 0.32 * k), (x + 0.05 * k, y + 0.0 * k), (x - 0.05 * k, y + 0.0 * k), (x - 0.05 * k, y + 0.32 * k), (x - 0.20 * k, y + 0.34 * k)], False)
+
+
+SHIELD = [(0.0, 0.86), (0.36, 0.74), (0.70, 0.70), (0.70, 0.10), (0.52, -0.36), (0.26, -0.68), (0.0, -0.88)]
+
+
+def shield(s, x, y, k, on=True):
+    s.poly([(x + a * k, y + b * k) for a, b in SHIELD] + [(x - a * k, y + b * k) for a, b in SHIELD[::-1]], on)
+
+
+# the signs
+
+
 def sign_armour(s):
-    """Three plates, one over the other, in the shape of a shield."""
-    for top, w, low in ((0.74, 0.62, 0.22), (0.22, 0.58, -0.26), (-0.26, 0.42, -0.78)):
-        s.both([(0.04, top - 0.14), (w * 0.55, top - 0.02), (w, top + 0.10), (w * 0.98, top - 0.26), (w * 0.60, low + 0.10), (0.04, low)])
+    """A breastplate."""
+    s.both([(0.0, 0.48), (0.16, 0.52), (0.27, 0.80), (0.56, 0.72), (0.52, 0.46), (0.56, 0.30), (0.74, 0.20), (0.68, -0.20), (0.54, -0.56), (0.30, -0.74), (0.0, -0.84)])
+    s.line([(0, 0.52), (0, -0.90)], 0.05)
+    s.lines([(0.0, -0.10), (0.30, -0.12), (0.52, 0.02), (0.70, 0.20)], 0.07)
+    s.lines([(0.0, -0.36), (0.30, -0.36), (0.62, -0.26)], 0.06)
+    s.lines([(0.0, -0.58), (0.26, -0.57), (0.56, -0.48)], 0.06)
+
+
+def sign_armour_heavy(s):
+    """Armour of the big ones: a riveted shield."""
+    shield(s, 0, 0, 1.0)
+    shield(s, 0, 0.0, 0.80, False)
+    shield(s, 0, 0.0, 0.70)
+    s.line([(0, 0.70), (0, -0.70)], 0.06)
+    s.line([(-0.60, 0.14), (0.60, 0.14)], 0.06)
+    for x, y in ((0.30, 0.40), (0.30, -0.12)):
+        s.disc(x, y, 0.075, False)
+        s.disc(-x, y, 0.075, False)
+
+
+def sign_guard(s):
+    """Tougher in the melee: a shield over crossed blades."""
+    for m in (1, -1):
+        s.poly(blade([(0.80 * m, -0.84, 0.05), (0.30 * m, -0.30, 0.07), (-0.40 * m, 0.42, 0.11), (-0.70 * m, 0.70, 0.08), (-0.88 * m, 0.90, 0.003)]))
+        s.poly(blade([(0.40 * m, -0.80, 0.05), (0.62 * m, -0.60, 0.07), (0.86 * m, -0.44, 0.05)]))
+    shield(s, 0, -0.02, 0.72, False)
+    shield(s, 0, -0.02, 0.62)
+    s.line([(0, 0.42), (0, -0.50)], 0.05)
+
+
+def sign_health(s):
+    """A heart with a cross in it."""
+    s.both(spline([(0.0, 0.46), (0.16, 0.70), (0.46, 0.78), (0.76, 0.58), (0.80, 0.22), (0.58, -0.18), (0.28, -0.52), (0.0, -0.80)], 60) + [(0, 0)])
+    cross(s, 0, 0.12, 0.34, 0.11, False)
+
+
+def sign_melee(s):
+    """Two hooked blades, crossed."""
+    for m in (1, -1):
+        s.poly(blade([(0.62 * m, -0.88, 0.07), (0.44 * m, -0.56, 0.075), (0.30 * m, -0.34, 0.06)]))
+        s.poly(blade([(0.52 * m, -0.24, 0.05), (0.30 * m, -0.36, 0.07), (0.06 * m, -0.52, 0.05)]))
+        if m == -1:  # the upper blade gets a clear edge
+            s.poly(blade([(0.34 * m, -0.34, 0.16), (-0.06 * m, 0.10, 0.20), (-0.40 * m, 0.46, 0.20), (-0.86 * m, 0.60, 0.10)]), False)
+        s.poly(blade([(0.32 * m, -0.34, 0.10), (-0.02 * m, 0.10, 0.135), (-0.32 * m, 0.52, 0.15), (-0.62 * m, 0.78, 0.09), (-0.90 * m, 0.80, 0.003)]))
+
+
+def sign_ranged(s):
+    """Three shots, up and away."""
+    c = math.cos(math.radians(45))
+    for x, y, k in ((0.30, 0.34, 1.0), (-0.22, 0.44, 0.78), (0.44, -0.22, 0.78)):
+        t = lambda u, v: (x + (u * c + v * c) * k, y + (u * c - v * c) * k)
+        s.poly([t(0.60, 0), t(0.38, 0.13), t(0.12, 0.17), t(-0.16, 0.17), t(-0.16, -0.17), t(0.12, -0.17), t(0.38, -0.13)])
+        s.poly([t(-0.24, 0.17), t(-0.34, 0.17), t(-0.34, -0.17), t(-0.24, -0.17)])
+        for v, l in ((0.11, 0.86), (-0.11, 0.98)):
+            s.poly([t(-0.44, v + 0.05), t(-0.44, v - 0.05), t(-l, v)])
+
+
+def sign_turret(s):
+    """A gun tower that fires."""
+    s.poly([(-0.92, -0.86), (0.36, -0.86), (0.24, -0.56), (-0.80, -0.56)])
+    s.poly([(-0.62, -0.48), (0.06, -0.48), (-0.04, -0.04), (-0.52, -0.04)])
+    s.poly([(-0.86, 0.04), (0.14, 0.04), (0.14, 0.40), (-0.06, 0.62), (-0.70, 0.62), (-0.86, 0.44)])
+    for y in (0.14, 0.38):
+        s.poly([(0.20, y - 0.07), (0.62, y - 0.07), (0.62, y + 0.07), (0.20, y + 0.07)])
+    s.poly([(-0.66, 0.28), (-0.24, 0.28), (-0.24, 0.42), (-0.66, 0.42)], False)
+    for a, l in ((-58, 0.30), (-26, 0.26), (0, 0.32), (26, 0.26), (58, 0.30)):
+        w = math.radians(a)
+        x, y = 0.66, 0.26
+        s.poly([(x + 0.07 * math.cos(w - 0.9), y + 0.07 * math.sin(w - 0.9) + 0.14 * math.sin(w)), (x + l * math.cos(w), y + l * 1.5 * math.sin(w)), (x + 0.07 * math.cos(w + 0.9), y + 0.07 * math.sin(w + 0.9) + 0.14 * math.sin(w))])
+
+
+def sign_pierce(s):
+    """Through the armour: a spike breaks a plate."""
+    s.poly([(0.02, 0.86), (0.34, 0.86), (0.34, 0.34), (0.20, 0.22), (0.30, 0.12), (0.02, 0.16)])
+    s.poly([(0.02, -0.86), (0.34, -0.86), (0.34, -0.34), (0.20, -0.22), (0.30, -0.12), (0.02, -0.16)])
+    s.poly([(-0.92, 0.10), (0.40, 0.10), (0.40, 0.27), (0.92, 0.0), (0.40, -0.27), (0.40, -0.10), (-0.92, -0.10)])
+    for m in (1, -1):
+        s.poly([(-0.10, 0.24 * m), (-0.36, 0.52 * m), (-0.20, 0.22 * m)])
+        s.poly([(-0.10, 0.44 * m), (-0.20, 0.80 * m), (-0.02, 0.48 * m)])
+        s.poly([(-0.30, 0.18 * m), (-0.70, 0.36 * m), (-0.44, 0.17 * m)])
+
+
+def sign_price_building(s):
+    """Buildings cost less."""
+    s.poly([(-0.86, -0.78), (-0.86, 0.30), (-0.62, 0.30), (-0.62, 0.72), (-0.22, 0.72), (-0.22, 0.12), (0.18, 0.12), (0.18, -0.78)])
+    s.poly([(-0.44, -0.80), (-0.44, -0.44), (-0.20, -0.44), (-0.20, -0.80)], False)
+    for x, y in ((-0.50, 0.44), (-0.70, 0.0), (-0.42, 0.0), (-0.06, -0.16)):
+        s.poly([(x, y - 0.09), (x + 0.12, y - 0.09), (x + 0.12, y + 0.09), (x, y + 0.09)], False)
+    down(s, 0.58, 0.0, 1.05)
+
+
+def sign_price_squad(s):
+    """Troops cost less."""
+    bust(s, -0.32, -0.06, 0.96)
+    down(s, 0.60, 0.10, 0.96)
+
+
+def sign_price_elite(s):
+    """Elite troops cost less: the crest."""
+    bust(s, -0.32, -0.20, 0.96)
+    s.poly([(-0.60, 0.36), (-0.70, 0.84), (-0.46, 0.62), (-0.32, 0.94), (-0.18, 0.62), (0.06, 0.84), (-0.04, 0.36), (-0.14, 0.46), (-0.32, 0.51), (-0.50, 0.46)])
+    down(s, 0.60, 0.0, 0.96)
+
+
+def sign_speed_squad(s):
+    """Troops arrive faster."""
+    bust(s, -0.36, -0.06, 0.92)
+    fast(s, 0.22, 0.30, 1.0)
+
+
+def sign_speed_all(s):
+    """Everything is made faster: a clock."""
+    s.disc(-0.24, 0.0, 0.66)
+    s.disc(-0.24, 0.0, 0.52, False)
+    s.poly(blade([(-0.24, 0.40, 0.045), (-0.24, 0.0, 0.055)]))
+    s.poly(blade([(-0.27, 0.0, 0.055), (0.04, -0.20, 0.045)]))
+    s.disc(-0.24, 0, 0.08)
+    s.poly([(0.10, 0.52), (1.0, 0.52), (1.0, -0.52), (0.10, -0.52)], False)
+    fast(s, 0.18, 0.0, 1.10)
+
+
+def sign_capture(s):
+    """Points are taken faster: a flag."""
+    s.poly([(-0.72, 0.90), (-0.58, 0.90), (-0.58, -0.88), (-0.72, -0.88)])
+    top = spline([(-0.52, 0.82), (-0.20, 0.88), (0.14, 0.74), (0.52, 0.82)], 30)
+    s.poly([tuple(p) for p in top] + [(0.34, 0.46)] + [(x, y - 0.72) for x, y in top[::-1]])
+    fast(s, -0.36, -0.46, 1.05)
+
+
+def sign_xp(s):
+    """More experience."""
+    star(s, -0.18, 0.08, 0.80)
+    star(s, -0.18, 0.08, 0.36, False)
+    s.poly([(0.36, -0.88), (0.92, -0.88), (0.92, 0.02), (0.36, 0.02)], False)
+    up(s, 0.62, -0.38, 0.90)
+
+
+def sign_veteran(s):
+    """Troops that come with experience."""
+    bust(s, -0.24, -0.14, 1.04)
+    s.disc(0.52, 0.46, 0.50, False)
+    star(s, 0.52, 0.46, 0.46)
+
+
+def sign_resource(s):
+    """More of the faction's own resource: a drop."""
+    s.poly(spline([(-0.20, 0.88), (-0.02, 0.46), (0.28, 0.02), (0.36, -0.34), (0.20, -0.70), (-0.20, -0.84), (-0.60, -0.70), (-0.76, -0.34), (-0.68, 0.02), (-0.38, 0.46), (-0.20, 0.88)], 80))
+    s.line([(-0.52, -0.20), (-0.50, -0.46), (-0.30, -0.62)], 0.10)
+    up(s, 0.60, 0.34, 0.98)
+
+
+def sign_repair(s):
+    """Heals by itself: a cross in a turning ring."""
+    for a in (20, 200):
+        s.poly(blade([(0.66 * math.cos(math.radians(a + t)), 0.66 * math.sin(math.radians(a + t)), 0.085) for t in range(0, 126, 25)]))
+        w = math.radians(a + 128)
+        x, y = 0.66 * math.cos(w), 0.66 * math.sin(w)
+        t = (-math.sin(w), math.cos(w))
+        n = (math.cos(w), math.sin(w))
+        s.poly([(x + 0.24 * n[0], y + 0.24 * n[1]), (x + 0.36 * t[0], y + 0.36 * t[1]), (x - 0.24 * n[0], y - 0.24 * n[1])])
+    cross(s, 0, 0, 0.38, 0.135)
 
 
 SIGNS = {k[5:]: v for k, v in globals().items() if k.startswith("sign_")}

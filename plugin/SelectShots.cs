@@ -11,7 +11,8 @@ namespace DoW4Factions
     /// <summary>
     /// Test ([Test] SelectShots = "id prefix,..."): selects the local player's first unit or building of each id as soon as it has
     /// one, and saves the game's own screen: debug/select_&lt;id&gt;.png. For what only a selection shows: the build menu of a
-    /// building, the unit panel, the card in the unit bar. A unit is shown with its wargear menu open. [Test] SelectMoney: the
+    /// building, the unit panel, the card in the unit bar. A unit is shown with its wargear menu open, without it
+    /// when its entry ends in ":closed" (it covers the build menu of a builder). [Test] SelectMoney: the
     /// slot gets resources first, else what it cannot pay for is drawn red, and no computer player, who would spend them.
     /// </summary>
     internal static class SelectShots
@@ -29,8 +30,24 @@ namespace DoW4Factions
 
         public static void Selected(KingArt.UI.DataBindingItems.InGameHud.Upgrades.UpgradeModuleViewModel __instance) => _wargear = __instance;
 
+        /// <summary>[Test] Stratagems: these in place of the ones the slot's commander brings, in the same order. The bar has room for
+        /// three, and which three of the faction's it shows depends on the commander chosen in the lobby.</summary>
+        internal static string[] Stratagems = Array.Empty<string>();
+        static int _placed;
+
+        public static void OtherStratagem(ref string __0, BattleSlotId __1)
+        {
+            if ((int)__1 != SpawnTest.Slot || _placed >= Stratagems.Length) return;
+            var id = Hive.Translate((int)__1, Stratagems[_placed++]);
+            Plugin.Note($"select shots: stratagem {__0} -> {id}");
+            __0 = id;
+        }
+
         internal static void Install(HarmonyLib.Harmony h)
         {
+            if (Stratagems.Length > 0)
+                h.Patch(HarmonyLib.AccessTools.Method(typeof(KingArt.BattleLib.Stratagem.StratagemSystem), "RegisterStratagem"),
+                    prefix: new HarmonyLib.HarmonyMethod(typeof(SelectShots), nameof(OtherStratagem)));
             if (Wanted.Count > 0)
                 h.Patch(HarmonyLib.AccessTools.Method(typeof(KingArt.UI.DataBindingItems.InGameHud.Upgrades.UpgradeModuleViewModel), "RefreshSelection"),
                     postfix: new HarmonyLib.HarmonyMethod(typeof(SelectShots), nameof(Selected)));
@@ -118,12 +135,12 @@ namespace DoW4Factions
                     for (int i = 0; i < ids.Count; i++)
                     {
                         var id = es.GetEntityIdentifier(ids[i]);
-                        var want = id == null ? null : Wanted.Find(w => id.StartsWith(w, StringComparison.Ordinal));
+                        var want = id == null ? null : Wanted.Find(w => id.StartsWith(w.Split(':')[0], StringComparison.Ordinal));
                         if (want == null) continue;
                         KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>().SelectEntity(ids[i], true);
                         Wanted.Remove(want);
-                        _selected = want;
-                        _menu = kind == EntityType.Unit;
+                        _selected = want.Split(':')[0];
+                        _menu = kind == EntityType.Unit && _selected == want;
                         if (Money) Pay();
                         Plugin.Note($"select shots: {id} #{ids[i]}");
                         return;

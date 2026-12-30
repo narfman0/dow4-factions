@@ -525,8 +525,16 @@ namespace DoW4Factions
                 }
                 case ConstructionOptionData c:
                 {
-                    var model = pack.Map.NameFor(c.SimulationData?.StructureIdentifier);
-                    if (Cards.Has(pack, model)) c.CardIdentifier = pack.CardPrefix + model;
+                    // the twin's own StructureIdentifier is empty until Register fills it from the preview structure
+                    var built = ((ConstructionOptionData)it.Src).SimulationData?.StructureIdentifier;
+                    if (built != null && pack.ToTwin.TryGetValue(built, out var tb)) built = tb;
+                    var model = pack.Map.NameFor(built);
+                    if (built != null && Cards.Has(pack, model))
+                    {
+                        c.CardIdentifier = pack.CardPrefix + model;
+                        c.SubFactionOverrides?.Clear();   // Space Marines: another picture per chapter
+                    }
+                    else Plugin.Note($"hive {pack.Id}: {it.Twin} keeps the donor's picture in the build menu ({built} -> {model ?? "no model"}, no card)");
                     Units.ScaleConstruction(pack, (ConstructionOptionData)it.Src, c);
                     break;
                 }

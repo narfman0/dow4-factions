@@ -228,7 +228,12 @@ namespace DoW4Factions
             var local = Packs.Local;
             if (local == null) return null;
             var neutral = Icons.ForNeutral(local, key);
-            if (neutral != null) return Icon(local, neutral);
+            if (neutral != null)
+            {
+                if (_keys != null && Traced.Add("neutral " + key)) _keys.WriteLine(key + "\t" + neutral + "\tserved");
+                return Icon(local, neutral);
+            }
+
             var ck = local.Id + "|" + key;
             if (!KeyModel.TryGetValue(ck, out var m))
             {

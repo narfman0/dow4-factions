@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which icons of a pack are still the donor's, without the game.
 
-    tools/icon_check.py <icons.json> <pack repo>... [--list] [--markdown]
+    tools/icon_check.py <icons.json> <pack repo>... [--list] [--markdown] [--census <imagekeys.tsv>]
 
 icons.json: every icon a skirmish player of the donor can meet (tools/icon_dump.py; game data, never publish it). A pack
 replaces them in pack/icons.json: "icons" maps a donor id or a donor picture to pack/icons/<name>.png, "keep" names the
@@ -13,6 +13,9 @@ ones that stay the donor's on purpose, with the reason. The rules are those of p
     stock    another stock faction's picture (units.json "icons" and "useUpgrades")
     card     a unit card of the pack stands in (names its model by the donor's word in the picture's name)
     DONOR    the donor's picture
+
+--census compares with what a match really asked for (debug/imagekeys.tsv of a run with Census=true, the pack on the local
+player's slot): a donor picture shown there although the rules say it is the pack's own is a fault.
 
 Counted are pictures, not ids: ten upgrades that share one picture are one line. Exit 1 when a pack has open ones (card, stock,
 DONOR), an entry in icons.json that fits nothing, a picture that is missing or one nobody uses.
@@ -95,13 +98,25 @@ class Pack:
                 [f"icons/{n}.png is used by nothing" for n in sorted(have - set(self.icons.values()))])
 
 
+def shown(path):
+    """The donor's pictures a match put on the screen: asked for by the game's key, and not answered by the pack."""
+    asked, served = set(), set()
+    for line in open(path, encoding="utf-8"):
+        c = line.strip().split("\t")
+        (served if c[-1] == "served" else asked).add(c[0].split("$$")[-1])
+    return asked - served
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("icons")
     ap.add_argument("repos", nargs="+")
     ap.add_argument("--list", action="store_true", help="every picture with its state")
     ap.add_argument("--markdown", action="store_true", help="one table row per pack")
+    ap.add_argument("--census", help="imagekeys.tsv of a match with the (one) pack")
     a = ap.parse_args()
+    if a.census and len(a.repos) > 1:
+        ap.error("--census goes with one pack")
     icons = json.load(open(a.icons))
     bad = False
     if a.markdown:
@@ -109,6 +124,9 @@ def main():
     for repo in a.repos:
         p = Pack(repo)
         rows, faults = p.rows(icons), p.faults(icons)
+        if a.census:
+            seen = shown(a.census)
+            faults += [f"{icon}: the match showed the donor's picture, not {shows}" for _, icon, state, shows, _ in rows if state == "own" and icon in seen]
         count = {k: Counter(r[2] for r in rows if r[0] == k) for k in KINDS}
         text = {k: ", ".join(f"{c[s]} {s}" for s in STATES if c[s]) for k, c in count.items()}
         still = [r for r in rows if r[2] in ("stock", "card", "DONOR")]
