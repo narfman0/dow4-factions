@@ -1,9 +1,37 @@
-# Tau Empire: abilities and icons, proposal
+# Tau Empire: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `tau`, Adeptus Mechanicus rules. **Nothing here is in the game yet**; pack and plugin are
-unchanged. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out
-from the pack's tables, its models, logs of earlier runs and the game's data (Patch 2), no match was run for it. Shared things have the names of the
-[Dark Eldar](dke.md) and [Daemons](dae.md) proposals. This is the first pack on Mechanicus rules, so the Imperial Guard can take over what is marked so.
+Proposal of 2026-12-30, approved the same day. **Built on branch `pass/tau`, not tested in a match yet**; the result stands first, the proposal
+below it as it was approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared
+things have the names of the [Dark Eldar](dke.md) and [Daemons](dae.md) proposals. This is the first pack on Mechanicus rules, so the Imperial
+Guard can take over what is marked so.
+
+## Result
+
+**As approved, except where it says so here.** Everything in this section is worked out by the tools or read in the source; no ability, name or icon
+of it has been seen in the game.
+
+| | |
+|---|---|
+| Abilities | all 8 new and 2 swapped ones are in the tables, with own names and texts |
+| Icons | 88 pictures; `tools/icon_check.py`: 0 open, nothing on `keep` |
+| Names | the table "Names left over" is in; `tools/text_check.py`: 0 slips |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 320 of 320 |
+| Prices | unchanged. Simulator, against all four stock factions: +2 % (±1) before and after. It counts no ability on a button, so it only shows that nothing else moved |
+| Models | none new. The Hammerhead's two models changed places |
+
+**Different from the plan:**
+
+- **The escort stays Fire Warriors** (decision 1 was overtaken). *Drone Escort* is therefore called *Bodyguard*, *Added Bodyguards* keeps its name, and
+  the icons show Fire Warriors, not drones.
+- **The Hammerhead's Seeker Missile probably did nothing until now.** The pack raises the tank's damage, and for that the plugin gave each of its weapons a
+  copy under a new id; the ability looks for its weapon by the old one [code]. Fixed for all packs in the Imperial Guard's pass. The missile
+  now does the stock damage, without the tank's +15 %.
+- **Roles:** Piranha and Sky Ray are called skimmers, no longer walkers.
+- **Trample** deals a quarter of the stock charge's damage, as the Dark Eldar's Razor Pass had to be cut too.
+- **Markerlights and the new self buffs** use rules for the computer player that worked for the Dark Eldar or the Tyranids, not `melee_damage`.
+- **Icon tools:** research signs can carry stage marks; the outlines for `more` stand in `tools/icons/signs_<pack>.py`.
+
+**Matches to run:** `tools/pass_test_tau.sh film|panels|ai|final`.
 
 ## Summary
 
