@@ -142,6 +142,9 @@ open; what is left are 14 ability pictures on upgrades and 14 on abilities, whic
 - `package_pack.py` takes the folder along: no zip has been built and played with it. [code]
 - A pack without an `icons.json` keeps its pictures, but gets its building cards in the build menu through the fix above.
 
+**Step 4, the Tyranids' ability pictures: samples drawn, waiting for the owner.** Which ability takes which picture, and the question whether all
+packs get one shared set of signs on a dark disc: [passes/tyr.md](passes/tyr.md). Nothing of it is in the pack.
+
 **Later, tasks of their own:** the other 14 packs. The 18 research signs are done for them too: a pack needs only its colours
 (`"palette"`) and the table. Still to draw as signs for the other two donors: vision, reserves, reserve speed. Weapons, squads, points,
 commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).
