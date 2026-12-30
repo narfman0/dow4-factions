@@ -635,7 +635,9 @@ picture's colour), A smoothness. The game's own units sit at a brightness of 55 
 
 `"surface"` in `sources.json`, for the pack or in a model's entry, sets the options of `tools/surface_glb.py`:
 `{"organic": true}` for flesh (grey is not metal), `"lift"`, `"relief"`, `"edges"`, `"glow"` (strengths, 1 = normal), `"solid"`
-(no holes), `"size"`, or `false` to leave the model as converted. A build line ending in `LOOK:` names what is worth a look.
+(no holes), `"trim"` (0.5 = leave out triangles that are more than half see-through: a skirt round a small part, as on the
+Broodlord's horn, is drawn black otherwise), `"size"`, or `false` to leave the model as converted.
+A build line ending in `LOOK:` names what is worth a look.
 Needs numpy, Pillow (11.2 or newer for the packed pictures, else they stay PNG) and Blender, no graphics card;
 a pack takes three to five minutes on 24 threads. Delete `out/surface/` and run `tools/pack_models.py` to go back.
 

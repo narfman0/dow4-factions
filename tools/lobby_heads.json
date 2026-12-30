@@ -13,7 +13,7 @@
   "tau/commander": {"zoom": 1.2, "shift": [-0.1, 0]},
   "tau/ethereal": {"zoom": 2.2, "shift": [0.03, 0.4]},
   "tso/changer": {"zoom": 0.9, "shift": [-0.12, -0.05]},
-  "tyr/broodlord": {"glb": "ua/broodlord_allparts.glb", "show": ["broodlord_body", "broodlord_extra", "broodlord_tail", "broodlord_head_1"], "zoom": 1.3, "shift": [-0.05, 0.12]},
+  "tyr/broodlord": {"zoom": 1.3, "shift": [-0.05, 0.12]},
   "tyr/hive_tyrant": {"bone": ["headbone05", "headbone00", "headbone01"], "yaw": 10, "zoom": 1.6, "shift": [0, -0.2]},
   "tyr/swarmlord": {"yaw": -25, "zoom": 1.6, "shift": [0, 0.05]},
   "vot/grimnyr": {"yaw": -35},

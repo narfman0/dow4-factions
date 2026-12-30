@@ -421,6 +421,19 @@ def source_maps(lib, mat, colour):
 
 # ---- the work ---------------------------------------------------------------------------------------------------------
 
+def shown(g, j, prim, uv):
+    """per triangle the share of it where its colour picture is not see-through (uv as in the GLB, v down)"""
+    t = j["materials"][prim["material"]].get("pbrMetallicRoughness", {}).get("baseColorTexture") if "material" in prim else None
+    if t is None:
+        return np.ones(len(uv))
+    alpha = np.asarray(g.picture(t["index"]).convert("RGBA"))[..., 3]
+    k = 16
+    b = np.array([(x + 1 / 3, y + 1 / 3) for x in range(k) for y in range(k - x)]) / k
+    at = np.einsum("pc,tcx->tpx", np.concatenate([1 - b.sum(1, keepdims=True), b], 1), uv) % 1
+    h, w = alpha.shape
+    return (alpha[(at[..., 1] * h).astype(int) % h, (at[..., 0] * w).astype(int) % w] > 127).mean(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inp")
@@ -434,6 +447,9 @@ def main():
     ap.add_argument("--relief", type=float, default=1.0, help="strength of the relief read from the colour picture")
     ap.add_argument("--edges", type=float, default=1.0, help="width of the rounded edges, 0 = none")
     ap.add_argument("--glow", type=float, default=1.0)
+    ap.add_argument("--trim", type=float, default=0, help="leave out the triangles whose old picture shows less than this share "
+                    "(0.5 = half) of something: a see-through skirt round a small part is no hole worth cutting and is drawn black "
+                    "otherwise (default 0 = keep all)")
     ap.add_argument("--solid", action="store_true", help="no holes, whatever the old picture's transparency says")
     ap.add_argument("--upscale", action="store_true", help="use tools/upscale.py's versions of the old pictures (made when missing)")
     ap.add_argument("--keep", default=None, help="folder for the pictures as loose files (to look at)")
@@ -460,6 +476,9 @@ def main():
             uv = g.acc(at["TEXCOORD_0"]).astype(np.float64) if "TEXCOORD_0" in at else np.zeros((len(pos), 2))
             idx = (g.acc(p["indices"]).reshape(-1) if "indices" in p else np.arange(len(pos))).astype(np.int64)
             idx = idx[:len(idx) // 3 * 3].reshape(-1, 3)
+            if a.trim and len(idx):
+                keep = shown(g, j, p, uv[idx]) >= a.trim
+                idx = idx[keep] if keep.any() else idx
             if not len(idx):
                 continue
             if "skin" not in n:
