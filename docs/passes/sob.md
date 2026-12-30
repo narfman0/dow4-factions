@@ -82,9 +82,9 @@ Celestians and Arco-flagellants have no upgrade slots, so their passive abilitie
 | | "Condemning Shot", "Condemning Shot: Honed", "Melta Charge", "Vigilance", "War of Faith", "Marked for Judgement", "Canoness's Retinue" | yes | Keep. |
 | | "Combi-plasma: Overcharge" | the effect fits, the name does not: she carries a pistol | Keep, renamed Plasma Pistol: Overcharge. |
 | Confessor | "Litany of Hate": he deals more melee damage, bought | the effect fits, the name is the Space Marines' | Keep, renamed **Litany of Castigation**. |
-| | "Litany of Faith": 40 % less damage taken within 20 m for 10 s, bought | the same: it is the stock game's own name | Keep, renamed Litany of Protection. |
+| | "Litany of Faith": 40 % less damage taken within 30 m for 10 s, bought | the same: it is the stock game's own name | Keep, renamed Litany of Protection. |
 | | "Zealous Charge": 50 m, cd 30, bought | yes | **Changed:** the computer player may use it; in the stock game it never does. As the World Eaters. |
-| | "Fiery Sermon": +40 % damage within 20 m for 10 s, bought | yes | **Changed:** the computer player uses it in melee too. As the World Eaters. |
+| | "Fiery Sermon": +40 % damage within 30 m for 10 s, bought | yes | **Changed:** the computer player uses it in melee too. As the World Eaters. |
 | | "Fire of Faith", "Confessor's Flock", "Litany of Zeal", "Litany of Martyrdom", "Spirit of the Martyr", "Fear of Judgement" | yes | Keep. |
 | Living Saint | "Miraculous Intervention": +50 % attack rate, abilities ready 30 % sooner, bought | no: that is no miracle | **Swap, name kept:** when she would fall, she cannot be hurt and heals 100 health a second until she is whole, at most every 180 s (decision 3). |
 | | "Wrath of the Saint", "Wrath of the Saint: Lightning", "Ardent Blade", "Shield of Faith", "Saint's Protection", "Saint's Protection: Zeal" | yes | Keep. |
