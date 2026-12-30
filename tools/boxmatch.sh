@@ -16,6 +16,8 @@
 # env: PACKS    pack repos to install (default: only the repo of <pack id>, found among ../dow4-*/pack/pack.json and
 #               $PACKS_FROM/*/pack/pack.json; fewer packs load faster)
 #      PACKS_FROM  a folder of pack snapshots to look in first (tools/pack_snapshot.py)
+#      SLOW     "110-125 700-760": normal speed only between these seconds of game time, for pictures and films that need
+#               it; the rest runs at SPEED. Better than SPEED=1 for the whole match, which takes 3 to 5 times as long
 #      SPEED    game speed step (default 5; 1 = normal)      SECS  seconds of game time at most (default 900)
 #      MAXREAL  seconds of real time at most (default 900)   SHOT  seconds between AutoPlay screenshots (default 60)
 #      SLOT     the pack's slot (default by donor, see above; another faction's slot crashes as the battle starts,
@@ -33,7 +35,7 @@
 # the isolated Steam itself when no Steam runs, and refuses when a Steam with a network runs.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-[ $# -ge 2 ] || { sed -n '2,29p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,33p' "$0"; exit 2; }
 ID=$1; OUT=$2; shift 2
 case "$ID" in *[!a-z0-9]*|'') echo "pack id must be lower-case letters and digits, got '$ID'" >&2; exit 2 ;; esac
 PY=/usr/bin/python3; [ -x "$PY" ] || PY=python3
@@ -69,14 +71,16 @@ for kv in "LobbySlots=$SLOT:$ID" Census=true "Follow=$ID" FollowEvery=10; do
 done
 for kv in "$@"; do case "$kv" in *=*) ARGS+=("$kv") ;; *) echo "not a key=value: '$kv'" >&2; exit 2 ;; esac; done
 
-REQ=$("$PY" - "$MAP" "$SECS" "$MAXREAL" "$SHOT" "$SPEED" "$ALLIES" "$ENEMIES" "${EXTRA:-}" <<'PYEOF'
+REQ=$("$PY" - "$MAP" "$SECS" "$MAXREAL" "$SHOT" "$SPEED" "$ALLIES" "$ENEMIES" "${EXTRA:-}" "${SLOW:-}" <<'PYEOF'
 import json, sys
-m, secs, maxreal, shot, speed, allies, enemies, extra = sys.argv[1:9]
+m, secs, maxreal, shot, speed, allies, enemies, extra, slow = sys.argv[1:10]
 a, e = int(allies), int(enemies)
 r = {"scenario": m, "mode": "lobby", "seconds": float(secs), "maxSeconds": float(maxreal), "shotEvery": float(shot),
-     "fast": True, "untilFinished": True, "difficulty": {"1": a, "2": a, "3": a, "4": e, "5": e, "6": e}}
+     "fast": True, "untilFinished": True, "endingGrace": 12, "difficulty": {"1": a, "2": a, "3": a, "4": e, "5": e, "6": e}}
 if float(speed) != 1:
     r["speed"] = float(speed)
+if slow:
+    r["slow"] = [[float(x) for x in w.split("-")] for w in slow.split()]
 r.update(json.loads(extra or "{}"))
 print(json.dumps(r))
 PYEOF

@@ -76,7 +76,7 @@ if [ "$STEPS" != A ]; then
   done
   case " $PACK1 $PACK2 $PACK3 " in *" $EXTRA "*) echo "EXTRA must be a pack that does not play" >&2; exit 2 ;; esac
 fi
-REC_REQ="{\"scenario\": \"$MAP\", \"mode\": \"lobby\", \"seconds\": 0, \"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true, \"speed\": 5, \"difficulty\": {\"1\": 4, \"2\": 4, \"3\": 4, \"4\": 4, \"5\": 4, \"6\": 4}}"
+REC_REQ="{\"scenario\": \"$MAP\", \"mode\": \"lobby\", \"seconds\": 0, \"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true, \"speed\": 5, \"ticksPerFrame\": 1, \"difficulty\": {\"1\": 4, \"2\": 4, \"3\": 4, \"4\": 4, \"5\": 4, \"6\": 4}}"
 REP_REQ="{\"seconds\": 0, \"maxSeconds\": $MAXREAL, \"shotEvery\": 60, \"fast\": true}"
 DLL=$ROOT/build/DoW4Factions
 [ -f "$DLL/DoW4Factions.dll" ] && [ -f "$DLL/NVorbis.dll" ] || { echo "build the plugin first (tools/build.sh)" >&2; exit 2; }
