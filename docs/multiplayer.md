@@ -150,6 +150,7 @@ tick 1700 as in H, once with the pack and once as stock Orks, plugin `006b4c609d
 
 In a normal match the level comes from fighting: the computer player of the pack bought `upg_dke_boy_nob` for five squads within three minutes,
 and seven "more models" upgrades (`out/runs/syb-c-ai`, `upgrade log` lines, no refusal in `Player.log`). [seen]
+The Dark Eldar run was repeated with the code as merged (commit `99c5c55`, plugin `74e212271048eec8`, `out/runs/syb-a3-dke`): the same.
 The option's status is `Visible` whether or not the condition holds, so that status says nothing about it. `PlayerOrders` now writes the conditions
 into the line of every `upgrade` order and has the verb `conditions <unit>`. Not looked at: the leader and weapon upgrades of packs on other
 donors, whose conditions can name a research.
