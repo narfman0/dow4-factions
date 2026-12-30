@@ -1,5 +1,7 @@
 # Commander, primarch, avatar: plan (steps 1, 1b, 2 and 3 done, the rest not started)
 
+**Steps 4 to 8 are for the release after next (the owner, 2026-12-30).** The primarchs' price, condition and purchase by computer players stay in the next one.
+
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
 Steps 1 to 3 have run in the game on the same day ([step 1](#result-of-step-1), [step 1b](#result-of-step-1b-the-primarch-in-every-match),
 [steps 2 and 3](#result-of-steps-2-and-3-the-avatar-as-a-purchase)); **nothing else here has.** Marks: **[game]** seen in a match

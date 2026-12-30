@@ -1,5 +1,8 @@
 # Transports: plan, step 1 done
 
+**Held back for the release after next (the owner, 2026-12-30), all transports together.** The Chimera's entry is out of the Guard pack since dow4-guard `8e67fb9`;
+`git revert 8e67fb9` there brings it back. `tools/transport_test.sh` needs a pack copy with it.
+
 Written 2026-12-29 from the game's code (Game Patch 2), DoW4 ModKit 0.5.0 (decompiled, read only) and the pack tables.
 **The Imperial Guard Chimera carries a squad since 2026-12-30: [result of step 1](#result-of-step-1-the-guard-chimera).** Everything
 else here is still a plan. Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own

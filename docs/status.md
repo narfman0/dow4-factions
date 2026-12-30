@@ -129,10 +129,18 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
 - `SlotLookups=all`.
 
-**5. Begun: transports**
+**5. What goes into which release (the owner, 2026-12-30)**
+
+- **Next release** (after 0.5.0): the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
+  purchase by computer players.
+- **The one after:** transports, avatars, Genestealer Cults, Death Korps of Krieg as a faction of its own.
+- So the Guard's Chimera carries nobody for now: dow4-guard `8e67fb9` took it out of the pack, the code stays in the plugin and does nothing without a pack that
+  uses it. `git revert 8e67fb9` in dow4-guard brings it back, the first step of Transports 2.
+
+**6. Begun: transports**
 
 Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs, 12 of which have a hull already. The Imperial Guard
-Chimera does it since 2026-12-30, seen in the game; the others are open. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
+Chimera did it on 2026-12-30, seen in the game, and is held back for the release after next (point 5); the others are open. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
 
 ## Rules that hold
 
