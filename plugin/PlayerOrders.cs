@@ -38,7 +38,7 @@ namespace DoW4Factions
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
     ///   members unit-id [name [word]]        (log only: ranged or melee, hidden or not, the squad's weapons on or off, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id.
     ///                                         "3:unit-id" = a unit of slot 3)
-    ///   track unit seconds                   (log only, once a second from now on: where it is, how wide its circle, how far each member stands from its vehicle)
+    ///   track units seconds                  (log only, once a second from now on: where it is, how wide its circle, how far each member stands from its vehicle, and the nearest of the squad joined with it)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
     ///   swapped unit-id                      (until the last upgrade has put a new model or vehicle into it, or made it out of another unit)
@@ -46,7 +46,7 @@ namespace DoW4Factions
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
     ///   grant requisition power [own]        fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
-    ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
+    ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
@@ -210,13 +210,24 @@ namespace DoW4Factions
             try
             {
                 var who = Owned(_track.id);
-                if (who.Count == 0) { Notes.Enqueue($"track tick {_tick}: no {_track.id}"); return; }
-                Battle.SpatialSystem.TryGetPositionAndRadius(who[0], out var at, out float circle);
-                var squad = SimRead.Members(who[0]);
-                int him = squad.Find(m => Battle.UnitSystem.TryGetMemberInfo(m.id, out _, out var t) && t == KingArt.BattleLib.Entities.EntityType.Vehicle).id;
-                bool on = SimRead.At(him, out float x, out float y);
-                var apart = squad.FindAll(m => m.id != him).ConvertAll(m => $"{Battle.ConfigDataProviderSystem.GetDataIdentifier(m.id)} {(on ? SimRead.Far(m.id, x, y).ToString("0.00", CultureInfo.InvariantCulture) : "?")}");
-                Notes.Enqueue(string.Create(CultureInfo.InvariantCulture, $"track tick {_tick}: {SimRead.Name(who[0])} at {at.X:0.0},{at.Y:0.0} circle {circle:0.00}; {(on ? Battle.ConfigDataProviderSystem.GetDataIdentifier(him) : "no vehicle")}; metres from it: {string.Join(", ", apart)}"));
+                if (who.Count == 0) Notes.Enqueue($"track tick {_tick}: no {_track.id}");
+                foreach (int unit in who)
+                {
+                    Battle.SpatialSystem.TryGetPositionAndRadius(unit, out var at, out float circle);
+                    var squad = SimRead.Members(unit);
+                    int him = squad.Find(m => Battle.UnitSystem.TryGetMemberInfo(m.id, out _, out var t) && t == KingArt.BattleLib.Entities.EntityType.Vehicle).id;
+                    bool on = SimRead.At(him, out float x, out float y);
+                    var apart = squad.FindAll(m => m.id != him).ConvertAll(m => $"{Battle.ConfigDataProviderSystem.GetDataIdentifier(m.id)} {(on ? SimRead.Far(m.id, x, y).ToString("0.00", CultureInfo.InvariantCulture) : "?")}");
+                    var with = "";
+                    if (Battle.UnitSystem.IsUnitAttachedToAnotherUnit(unit, out int host, out _) || Battle.UnitSystem.IsAnotherUnitAttached(unit, out host, out _))
+                    {
+                        var men = SimRead.Members(host).ConvertAll(m => SimRead.Far(m.id, x, y));
+                        men.Sort();
+                        with = string.Create(CultureInfo.InvariantCulture, $"; with #{host}, its {men.Count} from {(men.Count > 0 ? men[0] : -1f):0.00}");
+                    }
+
+                    Notes.Enqueue(string.Create(CultureInfo.InvariantCulture, $"track tick {_tick}: {SimRead.Name(unit)} at {at.X:0.0},{at.Y:0.0} circle {circle:0.00}; {(on ? Battle.ConfigDataProviderSystem.GetDataIdentifier(him) : "no vehicle")} at {x:0.0},{y:0.0}; metres from it: {string.Join(", ", apart)}{with}"));
+                }
             }
             catch (Exception e)
             {
@@ -415,6 +426,13 @@ namespace DoW4Factions
 
                 case "look":
                     return () => SpawnTest.Look(Num(w[2]), Num(w[3]));
+
+                case "lookat":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0 || !SimRead.At(who[0], out float x, out float y)) { why = "no such unit"; return null; }
+                    return () => SpawnTest.Look(x, y);
+                }
 
                 case "shot":
                     return () =>

@@ -26,6 +26,8 @@
 #      EXTRA=tyr      the extra pack of C              SEED=0   the battle's seed, 0 = the game picks one
 #      MAXREAL=900    real seconds a launch may take   MIN=1000 ticks needed for "same"
 #      ORDERS=...     H's orders, "tick verb arguments|..." (plugin/PlayerOrders.cs); the default is for PACK1=dke
+#      GRANT="20 grant 3000 2000"  H: money for slot 1 at that tick, in the recording and in the replay (it is no command, so the
+#                     recording alone would lack it)
 #      NEED, DONE     H: the commands the recording must hold, the orders that must be carried out
 #      MAP, DONORS    another map and the donors of its slots 1-3 (a Mechanicus pack on slot 1:
 #                     MAP=HiveCity_Manufactorum_Custom_AdmTest_6P DONORS="AdeptusMechanicus Ork SpaceMarine")
@@ -231,15 +233,19 @@ for s in $STEPS; do
       grep -q "^[0-9:.]* online battle: " "$OUT/L2-record/factions/factions.log" || die "L2-record: the battle did not take the online way"
       compare L L1-record L2-record ;;
     H)
-      record H "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "HumanPlayer=true" "OrderLog=true" "PlayerOrders=$ORDERS"
+      record H "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "HumanPlayer=true" "OrderLog=true" "PlayerOrders=${GRANT:+$GRANT|}$ORDERS"
       hr=$OUT/H-record/factions; hp=$OUT/H-replay/factions
       grep -q '^# operators 1 human' "$hr/checksums.tsv" || die "H-record: no human player on slot 1 (see '# operators')"
       for k in $DONE; do grep -qP "\tcarried out\t$k " "$hr/orders.tsv" || { WORST=2; log "H-record: NOT CARRIED OUT: $k (see factions/orders.tsv)"; }; done
       "$PY" "$ROOT/tools/replay_commands.py" "$hr/mp_replay.json" --orders "$hr/orders.tsv" --need "${NEED// /,}" > "$OUT/H.commands.txt" || { WORST=2; log "H-record: the recorded stream lacks something, see H.commands.txt"; }
       log "H-record: $(grep -v '^ ' "$OUT/H.commands.txt" | paste -sd';')"
-      launch H-replay replay "$hr/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "OrderLog=true" "ChecksumTicks=$TICKS"
-      ! grep -qi "player order" "$hp/factions.log" || die "H-replay: the script was on"
-      grep -q '^PlayerOrders\|^HumanPlayer' "$OUT/H-replay/config.cfg" && die "H-replay: the script was on"
+      launch H-replay replay "$hr/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "OrderLog=true" "ChecksumTicks=$TICKS" ${GRANT:+"PlayerOrders=$GRANT"}
+      if [ -n "${GRANT:-}" ]; then
+        [ "$(grep -c "player order sent" "$hp/factions.log")" = 1 ] || die "H-replay: more than GRANT was given"
+      else
+        ! grep -qi "player order" "$hp/factions.log" || die "H-replay: the script was on"
+        grep -q '^PlayerOrders\|^HumanPlayer' "$OUT/H-replay/config.cfg" && die "H-replay: the script was on"
+      fi
       "$PY" "$ROOT/tools/replay_commands.py" "$hr/mp_replay.json" --orders "$hr/orders.tsv" --replayed "$hp/orders.tsv" | grep -v '^ ' > "$OUT/H.orders.txt" || WORST=1
       log "H: $(tail -1 "$OUT/H.orders.txt")"
       compare H H-record H-replay ;;

@@ -3,6 +3,8 @@
 # and does he still get through narrow places? A player's scripted orders for slot 1, one unattended run through box_away.sh.
 #   tools/escort_test.sh <pack repo with built out/> <out dir> [key=value...]
 #   WHAT=stops: short walks in all directions, 4 s of rest after each, alone and then in a squad he has joined
+#   WHAT=joins: six commanders each join a squad 30 m away, from six sides (three put into it at once, three by his own ability, which makes
+#     the squad join him), then six short walks; compare with StockEscort=true. Read it with tools/escort_rests.py <out>/factions/factions.log
 #   WHAT=dies: only the end: the escort of two is shot beside him, then he falls
 #   WHAT=gaps: only the narrow places, for a comparison with a copy of the pack without "spacing"
 # He stands, walks, goes through seven gaps about 6 m wide, buys each weapon and the larger escort,
@@ -10,7 +12,7 @@
 # Read: grep -aE "spacing|track|player order|member" <out>/factions/factions.log. Pictures: <out>/factions/*.png
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,11p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,13p' "$0"; exit 2; }
 REPO=$(realpath "$1") OUT=$2; shift 2
 export PACKS=$REPO
 C=unit_tau_commander S=unit_tau_skivanguard_radium_default F=unit_ork_shootaboy_shoota_default
@@ -18,7 +20,23 @@ X=104 Y=-300
 N=100 ORDERS= W=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); [ "$1" != wait ] || W=$((W + $2)); }
 go() { o move $C "$1" "$2"; o arrive $C "$1" "$2" "${3:-5}"; W=$((W + 160)); }
+if [ "${WHAT:-all}" = joins ]; then
+  S0=(74,-300 125,-248 126,-246 187,-307 145,-328 100,-316) C0=(104,-300 140,-274 98,-255 159,-291 172,-321 74,-292)
+  o look 104 -300
+  for i in 0 1 2 3 4 5; do o spawn $S ${S0[i]/,/ }; o wait 8; o spawn $C ${C0[i]/,/ }; o wait 8; done
+  o wait 64; o track "$C*" 900
+  for i in 0 1 2; do o attach $C#$((i + 1)) $S#$((i + 2)); done     # squad #1 is the one the battle starts with
+  for i in 3 4 5; do o ability $C#$((i + 1)) abi_tau_skimarshaluniq_attach_character $S#$((i + 2)); done
+  o wait 320; o list
+  shots() { for i in 0 1 2 3 4 5; do o lookat $C#$((i + 1)); o wait 24; o members $C#$((i + 1)) $1_$((i + 1)); o shot $1_$((i + 1)); o wait 4; done; }
+  shots 20_joined
+  k=0; for d in "7 0" "0 7" "-7 -7" "9 3" "-9 5" "0 -8"; do
+    for i in 0 1 2 3 4 5; do x=${S0[i]%,*} y=${S0[i]#*,}; S0[i]=$((x + ${d% *})),$((y + ${d#* })); [ $i -lt 3 ] && o move $S#$((i + 2)) ${S0[i]/,/ } || o move $C#$((i + 1)) ${S0[i]/,/ }; done; o wait 170
+    k=$((k + 1)); [ $k = 3 ] && shots 21_walked; done
+  shots 22_end
+else
 o look $X $Y; o spawn $C $X $Y; o wait 60; o track $C 900; o grant 3000 2000; go $X $Y; o wait 64
+fi
 if [ "${WHAT:-all}" = all ]; then
   o members $C 01_stands; o select $C; o wait 10; o shot 01_stands
   o move $C $((X - 6)) $((Y + 45)); o look $((X - 3)) $((Y + 22)); o wait 40; o members $C 02_walks; o wait 24; o members $C 02_walks_b; o arrive $C $((X - 6)) $((Y + 45)) 5

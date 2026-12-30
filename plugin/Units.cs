@@ -30,7 +30,7 @@ namespace DoW4Factions
             public bool? Melee;
             public string Tag;
             public float Aoc = 1;
-            /// <summary>"spacing": how many times farther from their vehicle the models of an escort appear (Escort.cs).</summary>
+            /// <summary>"spacing": how much room a commander who is a vehicle with an escort gets in his squad (Escort.cs).</summary>
             public float Spacing = 1;
             /// <summary>Population the unit takes; requisition and power it costs per minute (then `cost` leaves the upkeep alone).</summary>
             public int? Population;
@@ -666,7 +666,7 @@ namespace DoW4Factions
                 u.Models[i].Model = ScaledModel(c, pack.Native.Swapped(u.Models[i].Model), md + (u.Vehicles.Count > 0 ? "_escort" : "") + (i == 0 ? "" : "_" + i), out speed0, out speed1);
                 if (Math.Abs(spec.Spacing - 1f) >= 0.001f)
                 {
-                    if (u.Vehicles.Count > 0) Escort.Add(u.Models[i].Model._identifier, spec.Spacing, log);
+                    if (u.Vehicles.Count > 0) Escort.Add(spec.Id, u.Models[i].Model._identifier, spec.Spacing, log);
                     else log.Add("\"spacing\" is for a vehicle with an escort; it does nothing here");
                 }
 
