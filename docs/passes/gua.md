@@ -13,7 +13,7 @@ from the pack's tables, its models and the game's data (Patch 2), no match was r
 |---|---|
 | Abilities | all 9 new and 7 swapped ones are in the tables, with own names and texts; the renamed ones too |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts, 0 slips |
-| Icons | `tools/icon_check.py`: 0 open. 76 own pictures; the rest are the game's own Guard ones, listed under `keep` |
+| Icons | `tools/icon_check.py`: 0 open. 76 own pictures (77 planned); the rest are the game's own Guard ones, listed under `keep` |
 | Prices | unchanged. Simulator, against all four stock factions: -2 % (+-1) before and after. It counts *Fresh Recruits* (it works unasked), not the abilities on a button |
 | Models | none new or changed |
 
