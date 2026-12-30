@@ -104,7 +104,8 @@ Run folders are in `out/runs/` of the main checkout:
 | `abi-02` | new abilities in slots of their own, `auto` corrected | every new or swapped ability used at least once except the two below; buttons with icon and key on seven panels (`factions/select_*.png`) |
 | `abi-03` | the finished draft with all texts (DLL sha256 `43da3762...`) | match won in 180 s, no plugin fault, own name and text for every new or swapped ability on screen |
 | `abi-04` | the Tyranid pack of `main` without the table, same plugin | no rule applied, only the Ork abilities used, no plugin fault |
-| `abi-05` | the finished draft, plugin merged with 0.4.7 (commit `2165165` before its last rebase, DLL sha256 `db882365...`) | match won in 178 s, no plugin fault, all 18 rules loaded; every new or swapped ability used, except the two below |
+| `abi-05` | the finished draft, plugin merged with 0.4.7 (DLL sha256 `db882365...`) | match won in 178 s, no plugin fault, all 18 rules loaded; every new or swapped ability used, except the two below |
+| `abi-06` | short run of the committed plugin (`559c212`, with the pack icons of `bd8804a`; DLL sha256 `de4c7aed...`) | same abilities used, no plugin fault; stopped by its time limit |
 
 Static Discharge was used in `abi-01`, `abi-02` and `abi-05`, not in `abi-03`.
 
