@@ -16,7 +16,7 @@ the pack yet. Left what is seen today whatever was bought, beside it the new one
 | | |
 |---|---|
 | Abilities | all 11 new ones and the swapped one are in, with own names and texts; the Noise Marines have lost their Stealth |
-| Computer player | uses all of them; the two always-on ones of Bikers and Abaddon work for it as well |
+| Computer player | used ten of the twelve by itself or had them always on. Not seen with it: Warp-Knit Flesh, which needs no decision (no squad of Possessed fell below 30 % in those runs) |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 64 of them sculpted for Chaos, 33 shared signs |
 | Names | the table "Names left over" is in; `tools/text_check.py` finds no Space Marine word |
 | Prices | Possessed 10 % up as approved, nothing else. Simulator, against all four stock factions: +4 % (±1), before +5 %, stock Space Marines +4 % in the same run. It counts no ability on a button, no healing and no called squad |
@@ -28,7 +28,8 @@ the pack yet. Left what is seen today whatever was bought, beside it the new one
   buttons no Space Marine player ever has, and called the right entries a fault. It knows now; the four legions, Custodes and Votann have the
   same two pictures open.
 - *Power of the Machine Spirit* on the vehicles' repair button has a name of its own; the text check had let it through (mended by the Tau pass).
-- **Warp-Knit Flesh** heals the squad's common health, so it works as planned for three figures. Those who have fallen do not come back.
+- **Warp-Knit Flesh healed 6 health instead of 500** as the stock ability stands: it stops at what the figures still standing can hold, and at 30 % health
+  only one of three stands. A new key, `"fallen"`, lifts that limit. Now a squad at 25 % gets 500 health within 10 s; the fallen do not get up again.
 - **Sixth place in the unit panel** (left open by [unit-panel.md](../unit-panel.md)): Dark Bargain stands there. Used once by a mouse click and once by its
   key, K; both work (run `csmpass-click2`). It is the fifth button, because the weapon's takes two places; a real sixth button, with Ctrl and a key, does
   not occur in this pack.
@@ -37,7 +38,9 @@ the pack yet. Left what is seen today whatever was bought, beside it the new one
 
 - `csmpass-film1`: each new ability once by a player's order, on open ground. All started; the call brought a squad of Cultists. Film `film1/film.mp4`.
 - `csmpass-panels1`: every unit and commander with its buttons, the wargear menus, the research of four buildings, the tooltips.
-- `csmpass-final1`: Abaddon with his own pictures, Curse of Chaos and Warp Sight, the points, Warp-Knit Flesh setting in at a quarter of the health.
+- `csmpass-final1`: Abaddon with his own pictures, Curse of Chaos and Warp Sight, the points.
+- `csmpass-final2`: all panels again after the merge with the Daemons, Tau and Guard passes, the last two stratagems.
+- `csmpass-heal1`, `heal3`, `heal4`: Warp-Knit Flesh read off the health number, before, after, and with the final amount.
 - `csmpass-ai1`, `ai2`: the computer player. In `ai2` the commanders' equipment was bought for it by order, the use was its own; the Icon Bearers called
   three times, and it won.
 - `csmpass-guns1`, `guns2`: the five models with bought weapons, in a trial copy of the pack.

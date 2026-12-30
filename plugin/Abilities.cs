@@ -31,6 +31,7 @@ namespace DoW4Factions
     ///   with              [["buff_adm_...", "FiringRate", 0.3], ...] stat changes copied from another stock buff
     ///   stack             false: the buff of several units of this kind counts once (areas: only for Armor, IncomingDamageMultiplier,
     ///                     MotionSpeed and the damage stats, the game has no code for the others)
+    ///   fallen            true: healing also counts for the squad's fallen members; by itself it ends at what those still standing can hold
     ///   without           ["DamageTarget", ...] actions of the ability that are left out, by the first part of their class name
     ///   auto              the AutoAbilityInfo that tells the computer player when to use it (docs/abilities-plan.md)
     ///   icon              the button's picture, atlas$$name
@@ -47,7 +48,7 @@ namespace DoW4Factions
         public readonly List<string> Give = new List<string>(), Take = new List<string>();
         public float? Cooldown, Duration, Radius, Range, Amount, Period;
         public int? Charges;
-        public bool Stack = true;
+        public bool Stack = true, Fallen;
         public readonly HashSet<string> Without = new HashSet<string>(StringComparer.Ordinal);
         public float Damage = 1f;
         public readonly Dictionary<string, float> Buff = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
@@ -63,14 +64,14 @@ namespace DoW4Factions
 
         public bool Copies => Own || Like != null || Changes;
         bool Changes => Cooldown != null || Duration != null || Radius != null || Range != null || Amount != null || Period != null || Charges != null ||
-                        Damage != 1f || Buff.Count + With.Count + Without.Count > 0 || !Stack || Auto != null || Icon != null || Calls != null;
+                        Damage != 1f || Buff.Count + With.Count + Without.Count > 0 || !Stack || Fallen || Auto != null || Icon != null || Calls != null;
     }
 
     internal static class Abilities
     {
         static readonly string[] Keys =
         {
-            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "without", "auto", "icon", "calls", "_comment"
+            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "fallen", "without", "auto", "icon", "calls", "_comment"
         };
 
         internal static void Read(Pack p, JsonElement root)
@@ -112,6 +113,7 @@ namespace DoW4Factions
                     if (e.Value.TryGetProperty("with", out var w))
                         foreach (var x in w.EnumerateArray()) r.With.Add((x[0].GetString(), x[1].GetString(), x[2].GetSingle()));
                     if (e.Value.TryGetProperty("stack", out var st)) r.Stack = st.GetBoolean();
+                    if (e.Value.TryGetProperty("fallen", out var fa)) r.Fallen = fa.GetBoolean();
                     if (e.Value.TryGetProperty("without", out var wo))
                         foreach (var x in wo.EnumerateArray()) r.Without.Add(x.GetString());
                     if (r.Own && r.Like == null) throw new Exception("an ability of the pack's own needs \"like\"");
@@ -186,6 +188,13 @@ namespace DoW4Factions
                 Set(r.Range, "OVERRIDE_KEY_MaxRange", "range", () => aid._range, x => aid._range = x);
                 Set(r.Amount, null, "amount", () => aid.AidAmount, x => aid.AidAmount = x);
                 Set(r.Period, null, "period", () => aid.AidPeriod, x => aid.AidPeriod = x);
+                if (r.Fallen)
+                {
+                    // Register() fills the simulation's switch from the object, so it is the object's that counts
+                    var data = a.TryCast<KingArt.Data.AidAbilityData>();
+                    log.Add(data == null ? "fallen: no AidAbilityData, ignored" : $"heals beyond the standing members (limit was {data.LimitAidToModelsHealth})");
+                    if (data != null) data.LimitAidToModelsHealth = false;
+                }
             }
             else No(r.Duration, "duration");
 
@@ -194,6 +203,7 @@ namespace DoW4Factions
             {
                 No(r.Amount, "amount");
                 No(r.Period, "period");
+                if (r.Fallen) log.Add("fallen does not exist on this ability: ignored");
             }
 
             if (r.Auto != null)

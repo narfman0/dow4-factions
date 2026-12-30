@@ -78,8 +78,11 @@ table behaves as before.
   called `upg_<pack>_<ability>` and needs its name and description.
 - Numbers: `cooldown`, `duration`, `radius`, `range`, `amount`, `period`, `charges`, `damage` (a multiplier; also on the
   hit a charge or bite deals by itself), `buff` (the stat
-  changes by name, 0 takes one out), `with` (a stat change copied from another stock buff), `stack`, `without` (an action left
+  changes by name, 0 takes one out), `with` (a stat change copied from another stock buff), `stack`, `fallen`, `without` (an action left
   out, such as an effect), `auto` (when the computer player uses it), `icon`.
+- `fallen: true` is for healing given to a squad (new 2026-12-30). Many stock healing abilities stop at what the members still standing can hold; "at 30 %
+  health" means one of three stands, so the Possessed got 6 health instead of 500. With it the health goes on rising; the fallen do not get up. [checked,
+  `csmpass-heal1` and `heal3`] An `amount` counts per simulation tick, 16 a second, when the period is 0.1 s.
 - `calls` names the unit an ability brings to the field instead of its own: a donor unit's id or one of the pack's. The game's ability for it
   is `abi_nec_skorpekhlduniq_spawn_skorpekh` (free, cooldown 120 s, the squad appears 10 m in front, the computer player uses it).
 - An ability that fires a weapon (`TriggerWeapon` in section 5) finds it by the game's id among the unit's weapons. Since 2026-12-30 such a weapon is
