@@ -25,6 +25,7 @@ SUMMARY_MAX = 350
 UA = "[b]Ultimate Apocalypse[/b] mod team, with their permission: {} ([url=https://www.moddb.com/mods/ultimate-apocalypse-mod]ModDB[/url])"
 RELIC = "[b]Relic Entertainment[/b] (Dawn of War, Dark Crusade and Soulstorm, Soulstorm with Iron Lore): {}"
 DAEMONS = "[b]Chaos Daemons mod[/b] team, as carried by Ultimate Apocalypse: {}"
+HUDPICS = "Interface pictures: made from Dawn of War IV's own"
 LEGION_UA = [UA.format("most models and animations, voices"), DAEMONS.format("daemon models and voices"), RELIC.format("some models and voices")]
 CC = "[url=https://creativecommons.org/licenses/by-nc-sa/{0}/]CC BY-NC-SA {0}[/url]"
 
@@ -48,7 +49,7 @@ PAGES = {
         "resource": "fills from enemies killed (soldiers, vehicles, buildings, heroes) and from nothing else.",
         "credits": ["[b]Tyranid Mod[/b] team, v0.5b3: most units, and voices ([url=https://www.moddb.com/mods/tyranid-mod]ModDB[/url])", UA.format("Tyranid models, unit pictures and voices"),
                     "[b]VOD[/b]: the 3D-print sculpts of the Zoanthrope / Neurothrope, Swarmlord and Old One Eye", "[b]Kaitech[/b]: the 3D-print sculpt of the Norn",
-                    "Interface pictures: Dawn of War IV's own, recoloured"],
+                    HUDPICS],
         "known": ["Weapon and impact sounds and effects are still Ork. The ability icons are those of the stock abilities they come from.", "Synaptic Surge works, but shows no effect on your units.",
                   "Do you still have the old standalone plugin (BepInEx/plugins/DoW4Tyranids)? Delete it first, the two clash."]},
     "eldar": {
@@ -59,8 +60,8 @@ PAGES = {
     "dark-eldar": {
         "intro": "Raiders from Commorragh as a faction of their own: every kill feeds them.",
         "summary": "Adds the Dark Eldar to skirmish, for you or the AI: Archon, Succubus, Haemonculus and Beastmaster, Kabalites, Wyches, Incubi, Scourges, Mandrakes, Talos and Raiders, with own models, buildings, voices and eight kabal colours. Needs the DoW4 Factions plugin.",
-        "credits": [RELIC.format("14 units and many of the voices"), UA.format("the other models, animations and voices")],
-        "known": ["The resource meter still reads \"WAAAGH!\", in the faction's colours."]},
+        "credits": [RELIC.format("14 units and many of the voices"), UA.format("the other models, animations and voices"), HUDPICS],
+        "known": []},
     "sisters": {
         "intro": "The Adepta Sororitas as a faction of their own: their faith grows with every Sister who falls.",
         "summary": "Adds the Sisters of Battle to skirmish, for you or the AI: Canoness, Confessor, Living Saint and Palatine, Battle Sisters, Seraphim, Repentia, Retributors, Penitent Engines, Immolator and Exorcist, with own models, buildings, voices and eight order colours. Needs the DoW4 Factions plugin.",
@@ -73,8 +74,8 @@ PAGES = {
         "intro": "The daemons of all four gods as a faction of their own: every death on the field earns favour, their own as well.",
         "summary": "Adds the Chaos Daemons to skirmish, for you or the AI: Bloodthirster, Lord of Change and two Heralds, Bloodletters, Pink Horrors, Plaguebearers, Flesh Hounds, Fiends, Soul Grinder and Brass Scorpion, with own models, buildings, voices and eight colour schemes. Needs the DoW4 Factions plugin.",
         "skip": ["Target Dummy"],
-        "credits": [DAEMONS.format("most models and voices"), UA.format("the other models and animations")],
-        "known": ["The resource meter still reads \"WAAAGH!\", in the faction's colours.", "One building, the Star Gateway, has not been seen standing in the game."]},
+        "credits": [DAEMONS.format("most models and voices"), UA.format("the other models and animations"), HUDPICS],
+        "known": ["One building, the Star Gateway, has not been seen standing in the game."]},
     "world-eaters": {
         "intro": "Khorne's legion as a faction of its own: every death pays the Blood Tithe, their own as well.",
         "summary": "Adds the World Eaters to skirmish, for you or the AI: Jakhals, Berzerkers, Red Butchers, Bloodcrushers and Blood Slaughterers, four commanders, and Angron to buy in the match, with own models, buildings, voices and ten colour schemes. Needs the DoW4 Factions plugin.",
@@ -181,10 +182,10 @@ def faction(key):
     known = list(d["known"])
     if pack["donor"] != "AdeptusMechanicus":
         known.append("Some squads cannot buy some of their weapon upgrades: the button stays grey. A fix is being worked on.")
-    known += [("" if key == "tyranids" else "Many ability, upgrade and stratagem icons are the " + rules + " ones. ") + f"Some ability and stratagem texts may still be the {rules} ones.",
+    known += [("" if key == "tyranids" else "Many ability, upgrade and stratagem icons are the " + rules + " ones. ") + ("" if pack["donor"] == "Ork" else f"Some ability and stratagem texts may still be the {rules} ones."),
               "Balance is a first pass. Saving and loading a match has not been tested, nor running it beside factions made with the DoW4 ModKit.",
               "Private multiplayer lobbies are experimental and nobody has played a match in one yet. Read the plugin's page first."]
-    t += [lst(known), "Reports are very welcome.", "", "[size=4][b]Credits[/b][/size]", lst(d["credits"])]
+    t += [lst(x.strip() for x in known if x.strip()), "Reports are very welcome.", "", "[size=4][b]Credits[/b][/size]", lst(d["credits"])]
     if d.get("sculpts"):
         t += ["[b]Units: fan sculpts made for 3D printing[/b], coloured, thinned, rigged and animated for this mod. \"Not found\" means that neither the file nor a page I could open names it. If one is yours, tell me and I will credit it properly or take it out.", lst(sculpts(repo))]
     t += ["Everything here stays its makers' property. If something of yours is in here and you want it credited differently or taken out, leave a comment and it will be done.",
