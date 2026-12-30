@@ -41,6 +41,7 @@ namespace DoW4Factions
     ///   track unit seconds                   (log only, once a second from now on: where it is, how wide its circle, how far each member stands from its vehicle)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
+    ///   swapped unit-id                      (until the last upgrade has put a new model or vehicle into it, or made it out of another unit)
     ///   arrive unit x y metres               (until the unit is that near)
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
@@ -79,6 +80,8 @@ namespace DoW4Factions
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
         static int _next, _errors, _tick, _last;
         static string _waits, _felling;
+        /// <summary>The slot's models and vehicles when the last upgrade was ordered.</summary>
+        static readonly HashSet<int> _before = new HashSet<int>();
         /// <summary>The purchase just ordered: what it takes is read off the slot's money when it is gone.</summary>
         static (string id, float req, float power, int until) _paid;
 
@@ -322,6 +325,16 @@ namespace DoW4Factions
                     why = null;
                     return () => { };
 
+                case "swapped":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    why = "still the old one";
+                    if (SimRead.Members(who[0]).TrueForAll(x => _before.Contains(x.id))) return null;
+                    why = null;
+                    return () => { };
+                }
+
                 case "track":
                     _track = (w[2], _tick + 16 * (int)Num(w[3]));
                     return () => { };
@@ -547,6 +560,9 @@ namespace DoW4Factions
                 {
                     var us = Battle.UpgradeSystem;
                     if (!us.TryGetUpgradeOption(Me, w[3], out var opt) || opt == null) { why = "no such upgrade option"; return null; }
+                    _before.Clear();
+                    foreach (int u in SimRead.Units(1))
+                        foreach (var (id0, _) in SimRead.Members(u)) _before.Add(id0);
                     var id = opt.ModelId;
                     foreach (int e in Owned(w[2]))
                     {

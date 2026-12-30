@@ -370,6 +370,7 @@ Seen in the game (`tools/escort_test.sh`, AdmTest map, scripted orders):
 Open, found on the way, not part of this and not changed: **every weapon upgrade of the Commander leaves a dead Commander lying behind him** for a
 while (`escort-final/factions/04_*.png`). The upgrade replaces the whole vehicle, the old entity goes, and the plugin plays its death (`body commander
 e1288: clip die_2` right after the upgrade, once per weapon). Infantry has a guard for swapped models (`plugin/Wargear.cs`), vehicles do not.
+(Repaired later that day for every vehicle and unit that an upgrade replaces: [weapon-upgrades.md](weapon-upgrades.md#upgrades-that-replace-a-vehicle-or-a-whole-unit-2026-12-30).)
 
 Not seen: an online match, and the computer player's Commander looked at from near. His "Drone Escort" ability and the "Accompanied by Fire
 Warriors" line in the panel do not agree; the names belong to the Tau pass.

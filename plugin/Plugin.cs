@@ -208,6 +208,7 @@ namespace DoW4Factions
             Cover.Off = Config.Bind("Test", "StockCover", false, "Test: a pack's larger squads keep the donor's places behind walls and in garrisons, too few for them, as before 2026-12-30 (docs/garrisons.md).").Value;
             Cover.Watch = Config.Bind("Test", "CoverWatch", false, "Test: log every squad behind a wall or in a garrison: its models, the places, how many got one, and walls still held by a squad that is gone.").Value;
             Wargear.Off = Config.Bind("Test", "StockWargear", false, "Test: weapon upgrades of a pack's squads keep looking for the game's own models, as before 2026-12-29 (they are greyed out then).").Value;
+            Wargear.Bodies = Config.Bind("Test", "SwapBodies", false, "Test: a vehicle or unit that an upgrade replaces falls over dead beside the new one, as before 2026-12-30.").Value;
             Abilities.Log = Config.Bind("Test", "AbilityLog", false, "Test: which unit of which slot used which ability: the first use as it happens, a table every minute.").Value;
             OrderLog.On = Config.Bind("Test", "OrderLog", false, "Test: every command the battle executes and what became of it, in debug/orders.tsv.").Value;
 

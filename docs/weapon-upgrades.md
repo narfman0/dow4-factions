@@ -65,6 +65,109 @@ disappearance for a death. `Wargear.OnReplace` marks it now; no body in `wg-11-i
 Not proven: the overcharge of the Assault Intercessors' leader did not fire in `wg-11-inq` (its target had probably been cut down already; not
 followed up). The other packs were not run; they use the same code. `StockWargear` was not run.
 
+## Upgrades that replace a vehicle or a whole unit (2026-12-30)
+
+After such an upgrade a dead copy lay beside the new one: the Tau Commander after every weapon, a second Dreadnought, three dead Noise
+Marines at the feet of the living ones.
+
+![Before and after: Tau, Chaos and Tyranid units 3 seconds after the upgrade, and killed afterwards](img/swap-bodies.jpg)
+
+**Cause [code, game].** The game never changes the weapon on the vehicle that stands there. It makes a new entity and takes the old one out of
+the battle, and the plugin took "the entity is gone" for a death (`Overlay.Release`). Two ways lead there, and squads go the second one too:
+
+| Kind | What the game does | Who |
+|---|---|---|
+| vehicle | the unit stays, its vehicle is replaced (`UnitSystem.ReplaceVehicle`) | the commanders with a choice of weapons, on foot too; the Kastelan (Crisis Suits), one suit per upgrade |
+| unit | the whole unit becomes another unit | dreadnoughts, walkers, tanks, transports, and some squads (Eliminators, Eradicators, Kataphron Destroyers, Assault Intercessors who get jump packs) |
+
+**Repair.** Both end in `UnitSystem.RemoveMember`, which is told why: "Replace" or "Converted" here, "FatalDamage" for a death. `Wargear.OnRemove`
+reads that and marks the entity; a marked one leaves no body. The new vehicle has a new entity number each time, so its own death later is
+not touched **[game]**. Should the drawing ever be quicker than the mark, the body is taken away again and the log says so; it never was.
+
+**Since when.** Since the first version (0.1.0) **[code]**: the line that takes a missing entity for a death is that old. Seen in the game with 0.5.0
+(`147cd4a`; the release's tag `264975b` has the same line) and with the vehicle deaths (`fecd811`), the same bodies in both, so the vehicle deaths did not cause it. The squad repair in
+`bad4dc2` covers only upgrades that replace single models of a squad.
+
+**Test.** `tools/swap_test.sh <pack repo> <out dir> <unit>:<upgrade>,... ...` buys the upgrades by order, photographs each unit half a second and
+3 seconds later, then kills it. `tools/swap_upgrades.py --log <factions.log>` gives the verdict: nothing replaced left a body, every dead vehicle
+left exactly one. `[Test] SwapBodies=true` brings the fault back. `tools/selftest.py` covers the list and the verdict.
+
+Runs in `out/runs/`; the first three are the repaired plugin, `ae4e8949`:
+
+| Run | Replaced, no body | Killed afterwards, one body each |
+|---|---|---|
+| `sw-tau-1` (Mechanicus rules) | Commander twice, joined to a squad; Ethereal; one of two Crisis Suits; Piranha; Hammerhead; three Broadsides | 6 vehicles, 3 Broadsides |
+| `sw-csm-1` (Space Marine rules) | Lord, Champion, Dreadnought, Predator to Vindicator, Defiler, three Noise Marines | 5 vehicles, 3 Noise Marines |
+| `sw-tyr-1` (Ork rules) | Hive Tyrant, Broodlord, Swarmlord, Carnifex to Norn and back, Biovore | 5 vehicles |
+| `sw-tau-old`, `sw-csm-old` (`SwapBodies=true`) | every one of them left a body | |
+| `sw-tau-050b`, `sw-tau-fecd811b` (old builds) | every one of them left a body | |
+
+The two old builds have one line of the test script changed: their order "upgrade" could not change a weapon that is already there
+(`sw-tau-050` and `sw-tau-fecd811` without it: no upgrade was carried out).
+
+Seen in the log only, not in a picture: the Piranha (another vehicle stands in front of it) and the Defiler (a wall stood before the camera).
+Not tried: the other twelve packs (same code), an upgrade that finishes out of the player's view, and one in the middle of a paired melee move.
+
+**All packs.** From the tables (`tools/swap_upgrades.py --md <pack repos>`; `*` = the pack's id). "a -> b" = another model afterwards; without an
+arrow the unit looks the same and the bought weapon does not show. "game's ..." = the game's own model, which never had the fault.
+
+| Rules | Kind | Upgrade | Models |
+|---|---|---|---|
+| AdeptusMechanicus | unit | `upg_*_dunecrawler_deadalus` | gua leman_russ/leman_russ_vanquisher -> hydra, tau sky_ray |
+| AdeptusMechanicus | unit | `upg_*_dunecrawler_eradicbeamer` | gua hydra/leman_russ_vanquisher -> leman_russ, tau sky_ray |
+| AdeptusMechanicus | unit | `upg_*_dunecrawler_neutronlaser` | gua hydra/leman_russ -> leman_russ_vanquisher, tau sky_ray |
+| AdeptusMechanicus | unit | `upg_*_ironstrider_cognisauto` | gua game's imp_sentinel_missile -> game's imp_sentinel_multilas, tau piranha_fusion -> piranha |
+| AdeptusMechanicus | unit | `upg_*_ironstrider_cognislas` | gua game's imp_sentinel_multilas -> game's imp_sentinel_missile, tau piranha -> piranha_fusion |
+| AdeptusMechanicus | unit | `upg_*_katadestroy_cognisflamer` | gua kasrkin -> kasrkin_flamer, tau broadside |
+| AdeptusMechanicus | unit | `upg_*_katadestroy_cognisflamer_plasculv` | gua kasrkin_flamer, tau broadside |
+| AdeptusMechanicus | unit | `upg_*_katadestroy_plasculv` | gua kasrkin -> kasrkin_plasma, tau broadside |
+| AdeptusMechanicus | unit | `upg_*_katadestroy_plasculv_cognisflamer` | gua kasrkin_plasma -> kasrkin_flamer, tau broadside |
+| AdeptusMechanicus | unit | `upg_*_skorpius_belleroscannon` | tau hammerhead_ion -> hammerhead |
+| AdeptusMechanicus | unit | `upg_*_skorpius_ferrumitecannon` | tau hammerhead -> hammerhead_ion |
+| AdeptusMechanicus | vehicle | `upg_*_kastelan_hyvphosphor_3` | gua game's imp_sentinel_missile/game's imp_sentinel_plasmacannon, tau crisis_suit/crisis_suit_flamer |
+| AdeptusMechanicus | vehicle | `upg_*_kastelan_incencomb` | gua game's imp_sentinel_missile -> game's imp_sentinel_plasmacannon, tau crisis_suit -> crisis_suit_flamer |
+| AdeptusMechanicus | vehicle | `upg_*_skimarshaluniq_weapon_arcrifle` | gua general, tau commander |
+| AdeptusMechanicus | vehicle | `upg_*_skimarshaluniq_weapon_plasmacaliver` | gua general, tau commander |
+| AdeptusMechanicus | vehicle | `upg_*_skimarshaluniq_weapon_tasergoad` | gua general, tau commander |
+| AdeptusMechanicus | vehicle | `upg_*_tchnoarchuniq_weapon_default` | gua psyker, tau ethereal |
+| AdeptusMechanicus | vehicle | `upg_*_tchnoarchuniq_weapon_mechadendrites` | gua psyker, tau ethereal |
+| AdeptusMechanicus | vehicle | `upg_*_tchnoarchuniq_weapon_phosphorblaster` | gua psyker, tau ethereal |
+| AdeptusMechanicus | vehicle | `upg_*_tchnoarchuniq_weapon_plasmacaliver` | gua psyker, tau ethereal |
+| Ork | unit | `upg_*_deffdread_megablasta` | dae soul_grinder, dke talos, tyr carnifex/norn |
+| Ork | unit | `upg_*_deffdread_melee` | dae soul_grinder, dke talos, tyr carnifex -> norn |
+| Ork | unit | `upg_*_deffdread_rokkit` | dae soul_grinder, dke talos, tyr carnifex/norn |
+| Ork | unit | `upg_*_deffdread_skorcha` | dae soul_grinder, dke talos, tyr carnifex/norn |
+| Ork | unit | `upg_*_gunwagon_killkannon` | dae slaughterer, dke raider, tyr biovore |
+| Ork | unit | `upg_*_gunwagon_zzapgun` | dae slaughterer, dke raider, tyr biovore |
+| Ork | vehicle | `upg_*_bbosssquiguniq_weapon_axelarge` | dae juggernaut, dke beastmaster, tyr swarmlord |
+| Ork | vehicle | `upg_*_bbosssquiguniq_weapon_axesmall` | dae juggernaut, dke beastmaster, tyr swarmlord |
+| Ork | vehicle | `upg_*_bbosssquiguniq_weapon_default` | dae juggernaut, dke beastmaster, tyr swarmlord |
+| Ork | vehicle | `upg_*_bbosssquiguniq_weapon_kustombigshoota` | dae juggernaut, dke beastmaster, tyr swarmlord |
+| Ork | vehicle | `upg_*_bbossuniq_weapon_default` | dae herald, dke succubus, tyr broodlord |
+| Ork | vehicle | `upg_*_bbossuniq_weapon_knockback` | dae herald, dke succubus, tyr broodlord |
+| Ork | vehicle | `upg_*_bbossuniq_weapon_meleeswing` | dae herald, dke succubus, tyr broodlord |
+| Ork | vehicle | `upg_*_warbossuniq_weapon_default` | dae bloodthirster, dke archon, tyr hive_tyrant |
+| Ork | vehicle | `upg_*_warbossuniq_weapon_kustom` | dae bloodthirster, dke archon, tyr hive_tyrant |
+| Ork | vehicle | `upg_*_warbossuniq_weapon_shokk` | dae bloodthirster, dke archon, tyr hive_tyrant |
+| Ork | vehicle | `upg_*_warbossuniq_weapon_twin` | dae bloodthirster, dke archon, tyr hive_tyrant |
+| SpaceMarine | unit | `upg_*_asintjumppack_chainswd` | csm berzerker/raptor, cus venatari/vigilator, dgu plague_cleaver/raptor, eld banshee/swooping_hawk, emc flawless_blade/raptor, inq death_cultist/interceptor, sob repentia/seraphim, tso rubric_blade/screamer, vot beserk/salvager_jump, wea berzerker/raptor |
+| SpaceMarine | unit | `upg_*_dreadnoughtrdm_onsgatling` | csm dreadnought, cus achillus, dgu dreadnought, eld wraithlord_dcannon -> wraithlord, emc dreadnought, inq dreadnought, sob penitent_engine, tso dreadnought, vot steeljack, wea dreadnought |
+| SpaceMarine | unit | `upg_*_dreadnoughtrdm_plasmainci` | csm dreadnought, cus achillus, dgu dreadnought, eld wraithlord -> wraithlord_dcannon, emc dreadnought, inq dreadnought, sob penitent_engine, tso dreadnought, vot steeljack, wea dreadnought |
+| SpaceMarine | unit | `upg_*_eliminator_lasfusil` | csm noise_champion/noise_marine, cus sagittarum/sagittarum_leader, dgu blight_launcher/plague_champion, eld dark_reaper, emc noise_champion/noise_marine, inq marksman, sob retributor/superior, tso cabalist, vot hearthkyn_rail, wea autocannon |
+| SpaceMarine | unit | `upg_*_eradic_heavymeltarifle` | csm havoc, cus custodian_warden, dgu plague_melta, eld fire_dragon, emc blastmaster, inq purgation, sob melta_retributor -> multimelta_retributor, tso havoc, vot thunderkyn, wea havoc |
+| SpaceMarine | unit | `upg_*_gladiator_reaper` | csm vindicator -> predator, cus caladius -> pallas, dgu vindicator -> predator, eld fire_prism -> falcon, emc vindicator -> predator, inq predator -> razorback, sob exorcist -> immolator, tso vindicator -> predator, vot sagitaur_beamer -> sagitaur, wea vindicator -> predator |
+| SpaceMarine | unit | `upg_*_gladiator_valiant` | csm predator -> vindicator, cus pallas -> caladius, dgu predator -> vindicator, eld falcon -> fire_prism, emc predator -> vindicator, inq razorback -> predator, sob immolator -> exorcist, tso predator -> vindicator, vot sagitaur -> sagitaur_beamer, wea predator -> vindicator |
+| SpaceMarine | unit | `upg_*_invictor_incendium` | csm defiler, cus telemon, dgu plague_hulk, eld war_walker_lance -> war_walker, emc seducer, inq dreadknight, sob penitent_engine, tso deceiver, vot steeljack_gauntlet, wea slaughterer |
+| SpaceMarine | unit | `upg_*_invictor_twinautocannon` | csm defiler, cus telemon, dgu plague_hulk, eld war_walker -> war_walker_lance, emc seducer, inq dreadknight, sob penitent_engine, tso deceiver, vot steeljack_gauntlet, wea slaughterer |
+| SpaceMarine | unit | `upg_*_repulsorexec_lasdestroyer` | csm land_raider, cus coronus, dgu land_raider, eld wave_serpent -> wave_serpent_lance, emc land_raider, inq land_raider, sob incarcerator, tso land_raider, vot hekaton, wea land_raider |
+| SpaceMarine | unit | `upg_*_repulsorexec_plasmainci` | csm land_raider, cus coronus, dgu land_raider, eld wave_serpent_lance -> wave_serpent, emc land_raider, inq land_raider, sob incarcerator, tso land_raider, vot hekaton, wea land_raider |
+| SpaceMarine | vehicle | `upg_*_phoboscptuniq_weapon_debuff` | csm champion, cus shield_captain, dgu champion, eld autarch, emc kakophonist, inq inquisitor, sob canoness, tso exalted, vot iron_master, wea executioner |
+| SpaceMarine | vehicle | `upg_*_phoboscptuniq_weapon_default` | csm champion, cus shield_captain, dgu champion, eld autarch, emc kakophonist, inq inquisitor, sob canoness, tso exalted, vot iron_master, wea executioner |
+| SpaceMarine | vehicle | `upg_*_phoboscptuniq_weapon_plasma` | csm champion, cus shield_captain, dgu champion, eld autarch, emc kakophonist, inq inquisitor, sob canoness, tso exalted, vot iron_master, wea executioner |
+| SpaceMarine | vehicle | `upg_*_termcptuniq_weapon_assaultcannon` | csm lord, cus allarus_captain, dgu lord, eld avatar, emc lord, inq grandmaster, sob palatine, tso lord, vot einhyr_champion, wea lord |
+| SpaceMarine | vehicle | `upg_*_termcptuniq_weapon_default` | csm lord, cus allarus_captain, dgu lord, eld avatar, emc lord, inq grandmaster, sob palatine, tso lord, vot einhyr_champion, wea lord |
+| SpaceMarine | vehicle | `upg_*_termcptuniq_weapon_hammer` | csm lord, cus allarus_captain, dgu lord, eld avatar, emc lord, inq grandmaster, sob palatine, tso lord, vot einhyr_champion, wea lord |
+
 ## Not changed, worth knowing
 
 - **The new model looks like the rest of the squad.** The packs map `ork_shootaboy*` to one model, so the Kabalite with the heavy weapon

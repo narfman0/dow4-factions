@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using HarmonyLib;
+using KingArt.BattleLib.Combat;
+using KingArt.BattleLib.Entities;
 using KingArt.BattleLib.Public.Control.Actions;
 using KingArt.Data;
 
@@ -21,7 +23,10 @@ namespace DoW4Factions
         /// <summary>[Test] StockWargear: leave the upgrades as they were, to see the fault.</summary>
         internal static bool Off;
 
-        /// <summary>Models an upgrade took out of their squad. They are gone, not dead: Overlay must not let them fall over.</summary>
+        /// <summary>[Test] SwapBodies: what an upgrade replaced falls over dead, as before 2026-12-30.</summary>
+        internal static bool Bodies;
+
+        /// <summary>Models and vehicles an upgrade took out of their unit. They are gone, not dead: Overlay must not let them fall over.</summary>
         static readonly ConcurrentDictionary<int, bool> Taken = new ConcurrentDictionary<int, bool>();
 
         internal static void Install(Harmony h)
@@ -34,10 +39,30 @@ namespace DoW4Factions
             {
                 Plugin.Note("wargear: could not hook the model swap, swapped models will die on the spot: " + e.Message);
             }
+
+            if (Bodies) return;
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(UnitSystem), "RemoveMember", new[] { typeof(int), typeof(EntityRemovalType) }), prefix: new HarmonyMethod(typeof(Wargear), nameof(OnRemove)));
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("wargear: could not hook the removal of unit members, replaced vehicles will die on the spot: " + e.Message);
+            }
         }
 
         /// <summary>Simulation thread, before the model is taken out.</summary>
         public static void OnReplace(int __0) => Taken[__0] = true;
+
+        /// <summary>
+        /// Simulation thread, before a member leaves the battle for good. Every upgrade that puts something else in its place ends
+        /// here: "Replace" for a commander's or walker's new weapon (the game makes a new vehicle) and for a squad's new model,
+        /// "Converted" where the whole unit becomes another one (dreadnoughts, tanks, some squads). Real deaths are "FatalDamage".
+        /// </summary>
+        public static void OnRemove(int __0, EntityRemovalType __1)
+        {
+            if (__1 == EntityRemovalType.Replace || __1 == EntityRemovalType.Converted) Taken[__0] = true;
+        }
 
         internal static bool TookOut(int entity) => Taken.ContainsKey(entity);
         internal static void Forget() => Taken.Clear();

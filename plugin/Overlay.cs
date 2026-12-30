@@ -1087,7 +1087,12 @@ namespace DoW4Factions
             Instances.Remove(ptr);
             if (inst.Watched) Combat.Forget(inst.Entity);
             RestoreDonor(inst);
-            if (mayDie && Wargear.TookOut(inst.Entity)) mayDie = false; // an upgrade put another model in its place
+            if (mayDie && Wargear.TookOut(inst.Entity))
+            {
+                mayDie = false; // an upgrade put another model, vehicle or unit in its place
+                if (Plugin.CensusOn && _swapNotes++ < 200) Plugin.Note($"replaced: {inst.Spec.Name} e{inst.Entity} ({inst.Id}) slot {inst.Slot}, no body");
+            }
+
             bool alive = !wreck && EntityAlive(inst);
             var death = mayDie ? SyncMoves.TakeDeath(inst, alive) : null;
             if (!mayDie) SyncMoves.Forget(inst);
@@ -1143,7 +1148,7 @@ namespace DoW4Factions
 
                     if (!inst.Holder.activeSelf) inst.Holder.SetActive(true);
                     Ghosts.Add(inst);
-                    if (Plugin.CensusOn && _bodyNotes++ < 40) Plugin.Note($"body {inst.Spec.Name} e{inst.Entity}: {Where(inst)}");
+                    if (Plugin.CensusOn && _bodyNotes++ < 200) Plugin.Note($"body {inst.Spec.Name} e{inst.Entity}: {Where(inst)}");
                     RecentDeaths.Add(inst.Holder.transform.position);
                     DeadEntities[inst.Entity] = _now + 3f;
                     _corpseScanUntil = _now + (death != null ? 6f : 3f);
@@ -1246,7 +1251,7 @@ namespace DoW4Factions
             Plugin.Note($"downed hero {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: {(from == null ? "falls from the start" : from.Death != null ? "after the paired death of e" + from.Entity : $"goes on from e{from.Entity} at {inst.DownT:0.00} s")}");
         }
 
-        static int _bodyNotes;
+        static int _bodyNotes, _swapNotes;
 
         /// <summary>Test: where a body lies and whether anything of it is drawn.</summary>
         static string Where(Instance g)
@@ -1272,6 +1277,14 @@ namespace DoW4Factions
                 g.GhostT += dt;
                 try
                 {
+                    if (Wargear.TookOut(g.Entity) && !g.Wreck)
+                    {
+                        // the drawing was quicker than the simulation's word that it was replaced
+                        Plugin.Note($"replaced: {g.Spec.Name} e{g.Entity} slot {g.Slot}, body taken away after {g.GhostT:0.00} s");
+                        DropGhost(g);
+                        continue;
+                    }
+
                     // a vehicle lies there until the donor's wreck has blown up
                     // and as long as its remains, a real obstacle, are on the field: they are not drawn, our body stands for them
                     if (g.Wreck && g.GhostT > g.SinkAt - 2f && g.GhostT <= g.SinkAt && ((g.GhostT < 60f && Wrecks.ContainsKey(g.Entity)) || g.Fallen?.Lies() == true)) g.SinkAt = g.GhostT + 2f;

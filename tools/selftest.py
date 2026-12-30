@@ -1801,6 +1801,36 @@ def test_words(tmp):
     check("package_pack stops at the donor's words", said.startswith("2 texts") and "bdg_spm_c_description" in said, said)
 
 
+def test_swaps(tmp):
+    """tools/swap_upgrades.py: which upgrades replace a vehicle or unit, and what a run's log says of it."""
+    import swap_upgrades as sw
+    repo = os.path.join(tmp, "swaprepo")
+    os.makedirs(os.path.join(repo, "pack"))
+    put = lambda name, d: json.dump(d, open(os.path.join(repo, "pack", name), "w"))  # noqa: E731
+    put("pack.json", {"id": "tst", "donor": "Ork"})
+    put("mapping.json", {"units": {"ork_deffdread*": "walker", "ork_deffdread_melee": "ripper", "ork_warbossuniq*": "boss"}})
+    put("units.json", {"units": [{"id": "unit_tst_boss", "donor": "unit_ork_warbossuniq_default"}], "drop": {"unit_ork_gunwagon": ["*"]}})
+    rows = sw.of_pack(repo)
+    walker = [r for r in rows if r[1] == "unit_tst_deffdread_bigshoota_default" and r[2] == "upg_tst_deffdread_melee"]
+    check("swap_upgrades: a walker's upgrade turns the unit into the pack's other one, with its model",
+          len(walker) == 1 and walker[0][0] == "unit" and walker[0][3:6] == ("walker", "ripper", "unit_tst_deffdread_melee"), walker)
+    boss = [r for r in rows if r[1] == "unit_tst_boss"]
+    check("swap_upgrades: a commander's weapons replace his vehicle and leave the unit, the one he comes with is left out",
+          boss and all(r[0] == "vehicle" and r[3:6] == ("boss", "boss", "unit_tst_boss") for r in boss) and not any(r[2].endswith("weapon_default") for r in boss), boss)
+    check("swap_upgrades: upgrades the pack dropped are not listed", not any("gunwagon" in r[1] for r in rows), rows)
+    good = "\n".join(["replaced: walker e12 (md_tst_walker) slot 1, no body", "vehicle dies: md_tst_ripper e20 slot 1, donor's wreck timed 5.00 s",
+                      "body ripper e20: clip die_1 t 0.0", "body ripper e20 after 1 s: clip die_1 t 1.0", "vehicle dies: ork_deffdread e30 slot 4, donor's wreck none 0.00 s"])
+    check("swap_upgrades --log: a replaced walker without a body and a dead one with one body pass, stock vehicles do not count", sw.check_log(good, 1)[1] == [], sw.check_log(good, 1))
+    late = good + "\nbody boss e13: clip die_1 t 0.0\nreplaced: boss e13 slot 1, body taken away after 0.02 s"
+    check("swap_upgrades --log: a body that was taken away at once is told, not a fault", sw.check_log(late)[1] == [] and any("for a moment" in x for x in sw.check_log(late)[0]), sw.check_log(late))
+    bad = good + "\nbody walker e12: clip die_2 t 0.0"
+    check("swap_upgrades --log: a replaced walker that left a body is a fault", sw.check_log(bad)[1] == ["walker e12 was replaced and left a body"], sw.check_log(bad))
+    check("swap_upgrades --log: a dead vehicle without a body, a missing death and a run without a swap are faults",
+          [len(sw.check_log(t, n)[1]) for t, n in ((good.replace("body ripper e20: ", ""), None), (good, 2), ("", None))] == [1, 1, 1])
+    code = open(os.path.join(HERE, "..", "plugin", "Wargear.cs"), encoding="utf-8").read()
+    check("plugin: both ways the game removes what an upgrade replaced are marked as no death", "EntityRemovalType.Replace || __1 == EntityRemovalType.Converted" in code)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1830,6 +1860,7 @@ def main():
         test_surface(tmp)
         test_icons(tmp)
         test_words(tmp)
+        test_swaps(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))
