@@ -699,6 +699,12 @@ def test_check(tmp, repo, root):
     rc, out2 = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
                    {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
     check("pack_check: a commander card that is no model is", "unit_tst_boss: card 'saint'" in out2, out2)
+    check("pack_check: no primarch marked", "3b. primarch marks: 0  (of 0 marked (none))" in out, out)
+    pk["heroes"][0]["primarch"] = True
+    json.dump(pk, open(os.path.join(repo, "pack", "pack.json"), "w"))
+    rc, out3 = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                   {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    check("pack_check: the only hero marked as primarch is a fault", "3b. primarch marks: 1  (of 1 marked (unit_tst_boss))" in out3, out3)
     check("pack_check: voice sets not found", part("4.")[:1] == ["tau/krootox"], part("4."))
     check("pack_check: name prefixes without a twin (ability prefixes count)", part("5.") == ["bdg_tst_rok -> Rok"], part("5."))
     six = part("6.")

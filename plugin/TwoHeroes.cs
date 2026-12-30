@@ -101,7 +101,7 @@ namespace DoW4Factions
 
         // ---- simulation thread ----
 
-        static string Book(BattleSlotId slot, string id, out int unit)
+        internal static string Book(BattleSlotId slot, string id, out int unit)
         {
             unit = -1;
             var lim = Battle.LimitedUnitSystem;
@@ -112,7 +112,7 @@ namespace DoW4Factions
         }
 
         /// <summary>The build option of a unit on the slot's buildings: is it there, and does its condition hold?</summary>
-        static string Option(BattleSlotId slot, string id, out int option, out int producer)
+        internal static string Option(BattleSlotId slot, string id, out int option, out int producer)
         {
             option = producer = -1;
             var ps = Battle.ProductionSystem;

@@ -30,7 +30,13 @@ namespace DoW4Factions
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
     ///   ability units ability-id x y | self  upgrade unit-id upgrade-id
     ///   list                                 (log only: what the slot has and may buy)
-    /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks.
+    ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
+    ///   wait ticks                           (from the order before it)
+    /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
+    ///   grant requisition power              fell unit-id             his health is pushed down until he falls
+    ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
+    /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks
+    /// after its own tick or the order before it, whichever is later.
     /// </summary>
     internal static class PlayerOrders
     {
@@ -51,8 +57,10 @@ namespace DoW4Factions
         static readonly List<Order> Orders = new List<Order>();
         static readonly ConcurrentQueue<(string text, Action act)> Main = new ConcurrentQueue<(string, Action)>();
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
-        static int _next, _errors;
+        static int _next, _errors, _tick, _last;
         static string _waits;
+        /// <summary>The purchase just ordered: what it takes is read off the slot's money when it is gone.</summary>
+        static (string id, float req, float power, int until) _paid;
 
         // ------------------------------------------------------------------------------------------ install
 
@@ -122,7 +130,7 @@ namespace DoW4Factions
                 try
                 {
                     o.act();
-                    Plugin.Note("player order sent: " + o.text);
+                    if (o.text != null) Plugin.Note("player order sent: " + o.text);
                 }
                 catch (Exception e)
                 {
@@ -135,6 +143,8 @@ namespace DoW4Factions
 
         public static void BeforeTick(int __0)
         {
+            _tick = __0;
+            if (_paid.id != null) Paid();
             if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
             var o = Orders[_next];
             if (__0 < o.At) return;
@@ -145,7 +155,7 @@ namespace DoW4Factions
                 {
                     if (why != _waits) Notes.Enqueue($"player order at tick {__0} waits: {o.Text}: {why}");
                     _waits = why;
-                    if (__0 < o.At + PatienceTicks) return;
+                    if (__0 < Math.Max(o.At, _last) + (o.Words[1] == "fell" ? 2 * PatienceTicks : PatienceTicks)) return;
                     Notes.Enqueue($"player order GIVEN UP at tick {__0}: {o.Text}: {why}");
                 }
                 else Main.Enqueue(($"tick {__0} (planned {o.At}): {o.Text}{(why == null ? "" : " [" + why + "]")}", act));
@@ -156,7 +166,23 @@ namespace DoW4Factions
             }
 
             _waits = null;
+            _last = __0;
             _next++;
+        }
+
+        static float Have(KingArt.BattleLib.Resources.ResourceType t) => Battle.ResourceSystem.GetResource(Me, t);
+
+        static void Paid()
+        {
+            float req = Have(KingArt.BattleLib.Resources.ResourceType.Requisition), power = Have(KingArt.BattleLib.Resources.ResourceType.Power);
+            if (req >= _paid.req && _tick < _paid.until)
+            {
+                _paid = (_paid.id, req, power, _paid.until);   // income until the price is taken
+                return;
+            }
+
+            Notes.Enqueue(req >= _paid.req ? $"player order: {_paid.id} was not paid for" : $"player order: PAID for {_paid.id} at tick {_tick}: {_paid.req - req:0} requisition, {_paid.power - power:0} power ({_paid.req:0} -> {req:0}, {_paid.power:0} -> {power:0})");
+            _paid = default;
         }
 
         static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
@@ -172,6 +198,53 @@ namespace DoW4Factions
                 case "list":
                     List();
                     return () => { };
+
+                case "heroes":
+                    foreach (var h in Packs.ForSlot(1)?.Heroes ?? new List<Hero>())
+                    {
+                        var book = TwoHeroes.Book(Me, h.Id, out int unit);
+                        Notes.Enqueue($"heroes at tick {_tick}: {h.Id}{(h.Primarch ? " (primarch)" : "")}: {book}; {(unit < 0 ? "" : $"unit #{unit}, health {SpawnTest.Health(unit)}; ")}{TwoHeroes.Option(Me, h.Id, out _, out _)}");
+                    }
+
+                    return () => { };
+
+                case "wait":
+                    why = "waiting";
+                    if (_tick < _last + (int)Num(w[2])) return null;
+                    why = null;
+                    return () => { };
+
+                case "grant":
+                    Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Requisition, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[2]), false, -1, default);
+                    Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Power, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[3]), false, -1, default);
+                    return () => { };
+
+                case "fell":
+                {
+                    if (Battle.HeroSystem.IsHeroDowned(Me, w[2])) return () => { };
+                    var who = Owned(w[2]);
+                    why = "not down yet";
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    if (_tick % 16 != 0) return null;
+                    int e = who[0];
+                    if (Battle.CombatSystem.TryGetDamageModelId(e, out var dm)) Battle.CombatSystem.SetHealthRatio(dm, 0.002f);
+                    Main.Enqueue((null, () => game.RequestKillEntity(KingArt.BattleLib.Entities.EntityType.Unit, e)));
+                    return null;
+                }
+
+                case "select":
+                {
+                    if (w[2] == "none") return () => Select(game);
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit or building"; return null; }
+                    return () => KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>().SelectEntity(who[0], true);
+                }
+
+                case "look":
+                    return () => SpawnTest.Look(Num(w[2]), Num(w[3]));
+
+                case "shot":
+                    return () => UnityEngine.ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"order_{w[2]}.png"));
 
                 case "build":
                 {
@@ -209,6 +282,7 @@ namespace DoW4Factions
                             if (m == null || m.Identifier != w[2]) continue;
                             if (Short(m.BuildCosts, out why)) return null;
                             why = $"{SimRead.Name(s)}, status {m.Status}, cost {Price(m.BuildCosts)}";
+                            _paid = (w[2], Have(KingArt.BattleLib.Resources.ResourceType.Requisition), Have(KingArt.BattleLib.Resources.ResourceType.Power), _tick + 80);
                             return () => game.StartProduction(s, Me, id);
                         }
                     }

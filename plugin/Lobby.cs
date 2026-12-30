@@ -77,6 +77,38 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>
+        /// The slots a person plays. From the battle's operator list, not from Slot.AIType: that says Skirmish for the player's own
+        /// slot too. The game has the list ready before Game.SetupBattle (offline from the lobby; online ServiceGame.SetupClientAsync
+        /// makes it from the relay server's list of players) and builds the battle's operators from it, so it is the same on every client.
+        /// </summary>
+        static HashSet<int> People(BattleSetup setup)
+        {
+            var r = new HashSet<int>();
+            var ops = setup?.OperatorsConfig?.Operators;
+            for (int i = 0; ops != null && i < ops.Count; i++)
+                if (ops[i]?.TryCast<KingArt.BattleLib.Config.OperatorConfigs.HumanOperatorConfig>() != null) r.Add((int)ops[i].BattleSlotId);
+            return r;
+        }
+
+        /// <summary>
+        /// The hero list of a pack slot (donor ids): the primarch is never the commander, whatever an earlier lobby or a recording
+        /// left there. A person's slot gets him as a second hero, which is what makes his build option work (docs/avatars-plan.md);
+        /// a computer player's does not.
+        /// </summary>
+        static void Primarchs(Pack pack, Il2CppSystem.Collections.Generic.List<string> heroes, int slot, bool person)
+        {
+            for (int i = heroes.Count - 1; i >= 0; i--)
+                if (pack.Heroes.Exists(h => h.Primarch && h.Donor == heroes[i])) heroes.RemoveAt(i);
+            if (heroes.Count == 0 && pack.Commanders.Count > 0) heroes.Add(pack.Commanders[0].Donor);
+            foreach (var h in pack.Heroes)
+            {
+                if (!h.Primarch) continue;
+                if (person) heroes.Add(h.Donor);
+                Plugin.Note($"slot {slot}: primarch {h.Id} {(person ? "can be bought beside the commander" : "is not for computer players")}");
+            }
+        }
+
         /// <summary>Game.SetupBattle prefix: find pack slots, hand them to their donor faction, swap commanders.</summary>
         public static void SetupBattle(Game __instance, KingArt.BattleLib.Config.ScenarioConfig __1, BattleSetup __4, bool __5)
         {
@@ -107,18 +139,20 @@ namespace DoW4Factions
                 if (Arena.On && !online)
                     foreach (var p in Packs.All) Hive.Prepare(p);
                 if (!online) Determinism.Prepare();
+                var people = People(__4);
                 foreach (var s in slots)
                 {
                     if (s == null) continue;
                     int id = (int)s.BattleSlotId;
                     if (Arena.On && !online) NoAIFor(__4, s, id);
                     var pack = online ? Online.ForFaction(s.ChosenFaction) : Packs.ForFaction(s.ChosenFaction);
+                    bool mission = false;
                     if (pack == null && !online)
                     {
                         // test: a donor-faction slot named in the config plays the pack
                         foreach (var p in Packs.All)
                             if (p.TestSlots.Contains(id) && s.ChosenFaction == p.Donor) pack = p;
-                        if (pack == null) pack = MissionPack(__1?.Identifier, id, s.ChosenFaction);
+                        if (pack == null) mission = (pack = MissionPack(__1?.Identifier, id, s.ChosenFaction)) != null;
                     }
 
                     var heroes = s.ChosenHeroIdentifiers;
@@ -138,7 +172,8 @@ namespace DoW4Factions
                     if (pack != null)
                     {
                         Hive.Prepare(pack);
-                        if (heroes != null && heroes.Count == 0 && pack.Heroes.Count > 0) heroes.Add(pack.Heroes[0].Donor);
+                        // a scripted mission names its heroes itself
+                        if (heroes != null && (!mission || heroes.Count == 0)) Primarchs(pack, heroes, id, people.Contains(id) && !mission);
                         if (heroes != null)
                         {
                             // pack commanders are units of their own
@@ -311,7 +346,7 @@ namespace DoW4Factions
 
                 if (!have)
                 {
-                    foreach (var hero in pack.Heroes)
+                    foreach (var hero in pack.Commanders)
                     {
                         string ic = hero.Card != null && Cards.Has(pack, hero.Card) ? pack.CardPrefix + hero.Card
                             : donorIcon.TryGetValue(hero.Donor, out var di) ? di : anyIcon;
@@ -332,14 +367,14 @@ namespace DoW4Factions
                 for (int i = entries.Count - 1; i >= 0; i--)
                 {
                     var t = entries[i]?.Text;
-                    if (t == null || !pack.HeroById.ContainsKey(t)) entries.RemoveAt(i);
+                    if (!pack.IsCommander(t)) entries.RemoveAt(i);
                 }
 
                 var chosen = bsetup.ChosenHeroIdentifiers;
                 // another player's row: only show what he chose. Choosing here would be sent as our own commander.
                 bool mine = Online.Now == Online.Place.Offline || __instance.AssignedSetupSlot.MayChangeProperties;
-                if (mine && pack.Heroes.Count > 0 && (chosen == null || chosen.Count == 0 || chosen[0] == null || !pack.HeroById.ContainsKey(chosen[0])))
-                    Select(__instance, pack.Heroes[0].Id);
+                if (mine && pack.Commanders.Count > 0 && (chosen == null || chosen.Count == 0 || !pack.IsCommander(chosen[0])))
+                    Select(__instance, pack.Commanders[0].Id);
                 else ShowChosen(__instance);
                 // The game knows no commanders for a pack's faction value: it has just emptied this list, chosen nothing and
                 // locked it, so the commander column stayed blank until something else refreshed the row. Asked again, now
@@ -353,11 +388,35 @@ namespace DoW4Factions
             }
         }
 
-        /// <summary>[Test] LobbyClicks: "row:pack" picks, made one after the other through the lobby's own faction lists.</summary>
+        /// <summary>[Test] LobbyClicks: "row:pack" picks, made one after the other through the lobby's own faction lists. Also row:number =
+        /// that commander, row:list = open the commander list for the picture, row:left=hero id = a choice left from an earlier lobby,
+        /// row:refresh = the game fills the row again.</summary>
         internal static readonly List<(int row, string pack)> Clicks = new List<(int row, string pack)>();
         static float _clickAt = -1f;
         static int _click;
         static bool _clickLook;
+        static KingArt.Ui.Public.Components.SingleSelectDropdown _clickOpen, _clickClose;
+
+        /// <summary>The commander lists drawn in a slot's row: as many entries as the row's list, and the same ones.</summary>
+        static List<KingArt.Ui.Public.Components.SingleSelectDropdown> CommanderLists(int row, List<KingArt.Ui.Public.Components.SingleSelectDropdown> factions)
+        {
+            var r = new List<KingArt.Ui.Public.Components.SingleSelectDropdown>();
+            float y = factions[row - 1].transform.position.y, line = Math.Abs(factions[0].transform.position.y - factions[1].transform.position.y);
+            foreach (var vm in Rows)
+            {
+                if (vm.AssignedSetupSlot?.BattleSetup == null || (int)vm.AssignedSetupSlot.BattleSetup.BattleSlotId != row) continue;
+                var entries = vm.FactionHeroSetting.AvailableEntries;
+                foreach (var d in UnityEngine.Object.FindObjectsOfType<KingArt.Ui.Public.Components.SingleSelectDropdown>(true))
+                {
+                    if (entries.Count == 0 || d.options.Count != entries.Count || Math.Abs(d.transform.position.y - y) >= 0.3f * line) continue;
+                    bool same = true;
+                    for (int i = 0; i < entries.Count; i++) same &= d.options[i]?.text == entries[i]?.Text;
+                    if (same) r.Add(d);
+                }
+            }
+
+            return r;
+        }
 
         public static void Tick()
         {
@@ -372,6 +431,16 @@ namespace DoW4Factions
                     if (d.isActiveAndEnabled && d.options.Count > 0 && FactionList.IsFactionList(d)) lists.Add(d);
                 _clickAt = now + 1f;
                 if (lists.Count < row) return;   // the lobby is not open yet
+                // the sandbox always has the game's telemetry question open, in front of what the pictures are to show
+                var ui = KingArt.GameCore.ServiceLocator.GetService<KingArt.Ui.Public.Services.IPopUpManager>();
+                if (ui != null && ui.HasOpenPopUp())
+                {
+                    ui.Hide(true);
+                    return;
+                }
+
+                if (_clickClose != null) _clickClose.Hide();
+                _clickClose = null;
                 lists.Sort((a, b) => b.transform.position.y.CompareTo(a.transform.position.y));
                 if (!_clickLook)
                 {
@@ -379,17 +448,40 @@ namespace DoW4Factions
                     if (int.TryParse(id, out var pick))
                     {
                         // a number: that entry of the row's commander list
+                        foreach (var d in CommanderLists(row, lists))
+                            if (pick < d.options.Count)
+                            {
+                                Plugin.Note($"lobby clicks: row {row} picks commander {d.options[pick].text}");
+                                d.value = pick;
+                            }
+
+                        _clickLook = true;
+                        return;
+                    }
+
+                    if (id == "list" || id == "refresh" || id.StartsWith("left=", StringComparison.Ordinal))
+                    {
+                        if (id == "list")
+                            foreach (var d in CommanderLists(row, lists))
+                            {
+                                if (!d.gameObject.activeInHierarchy) continue;
+                                var names = new List<string>();
+                                foreach (var x in d.options) names.Add(x?.text);
+                                Plugin.Note($"lobby clicks: row {row} opens its commander list: [{string.Join(", ", names)}]");
+                                d.Show();
+                                _clickOpen = d;
+                            }
+
                         foreach (var vm in Rows)
                         {
-                            if (vm.AssignedSetupSlot?.BattleSetup == null || (int)vm.AssignedSetupSlot.BattleSetup.BattleSlotId != row) continue;
-                            var h = vm.FactionHeroSetting;
-                            foreach (var d in UnityEngine.Object.FindObjectsOfType<KingArt.Ui.Public.Components.SingleSelectDropdown>(true))
-                                if (d.options.Count == h.AvailableEntries.Count && Math.Abs(d.transform.position.y - lists[row - 1].transform.position.y) < 0.3f * Math.Abs(lists[0].transform.position.y - lists[1].transform.position.y)
-                                    && pick < d.options.Count && d.options[pick]?.text == h.AvailableEntries[pick]?.Text)
-                                {
-                                    Plugin.Note($"lobby clicks: row {row} picks commander {d.options[pick].text}");
-                                    d.value = pick;
-                                }
+                            var bs = vm.AssignedSetupSlot?.BattleSetup;
+                            if (bs == null || (int)bs.BattleSlotId != row) continue;
+                            if (id == "refresh") vm.RefreshFactionHeroes(false);
+                            if (!id.StartsWith("left=", StringComparison.Ordinal) || bs.ChosenHeroIdentifiers == null) continue;
+                            bs.ChosenHeroIdentifiers.Clear();
+                            bs.ChosenHeroIdentifiers.Add(id.Substring(5));
+                            Plugin.Note($"lobby clicks: slot {row} has {id.Substring(5)} chosen, as if left from an earlier lobby");
+                            break;
                         }
 
                         _clickLook = true;
@@ -427,6 +519,8 @@ namespace DoW4Factions
                 }
 
                 UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, $"click_{_click + 1}.png"));
+                if (_clickOpen != null && _click + 1 < Clicks.Count) _clickClose = _clickOpen;
+                _clickOpen = null;
                 _clickLook = false;
                 _click++;
             }

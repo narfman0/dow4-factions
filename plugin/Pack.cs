@@ -10,6 +10,8 @@ namespace DoW4Factions
     internal sealed class Hero
     {
         public string Id, Donor, Name, Blurb, Card;
+        /// <summary>pack.json "primarch": true: not offered in the lobby; a person's slot can buy him beside its commander.</summary>
+        public bool Primarch;
     }
 
     /// <summary>
@@ -49,6 +51,9 @@ namespace DoW4Factions
         public readonly HashSet<string> KeepEffects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly List<Hero> Heroes = new List<Hero>();
         public readonly Dictionary<string, Hero> HeroById = new Dictionary<string, Hero>(StringComparer.Ordinal);
+        /// <summary>The heroes the lobby offers, in pack.json's order; the first is the default. Without the primarch.</summary>
+        public readonly List<Hero> Commanders = new List<Hero>();
+        public bool IsCommander(string id) => id != null && HeroById.TryGetValue(id, out var h) && !h.Primarch;
         public Mapping Map;
         public readonly List<Units.Spec> Specs = new List<Units.Spec>();
         /// <summary>units.json tables that borrow from factions other than the donor (Native.cs).</summary>
@@ -242,10 +247,14 @@ namespace DoW4Factions
                                 Name = h.TryGetProperty("name", out var hn) ? hn.GetString() : null,
                                 Blurb = h.TryGetProperty("blurb", out var hb) ? hb.GetString() : null,
                                 Card = h.TryGetProperty("card", out var hc) ? hc.GetString() : null,
+                                Primarch = h.TryGetProperty("primarch", out var hp) && hp.ValueKind == JsonValueKind.True,
                             };
                             p.Heroes.Add(hero);
                             p.HeroById[hero.Id] = hero;
+                            if (!hero.Primarch) p.Commanders.Add(hero);
                         }
+
+                        if (p.Heroes.Count > 0 && p.Commanders.Count == 0) throw new Exception("every hero is marked \"primarch\": the lobby needs a commander to offer");
                     }
 
                     p.Map = new Mapping(p);
@@ -264,7 +273,7 @@ namespace DoW4Factions
                     }
 
                     All.Add(p);
-                    Plugin.Note($"pack {p.Id} \"{p.Name}\": on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Heroes.Count} commanders, " +
+                    Plugin.Note($"pack {p.Id} \"{p.Name}\": on {p.Donor} rules ({p.DonorInfix} -> {p.Infix}), {p.Commanders.Count} commanders{(p.Commanders.Count < p.Heroes.Count ? " and a primarch" : "")}, " +
                                 $"{p.Map.Models.Count} models ({p.Map.Overrides} local overrides, {p.Map.Absent} named but not built), {p.Specs.Count} unit specs, {p.Names.Count} texts");
                 }
                 catch (Exception e)

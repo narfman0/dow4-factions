@@ -468,6 +468,13 @@ def main():
     bad = [f"{h.get('id')}: card {h.get('card')!r}" for h in pack.get("heroes", []) if h.get("card") not in models]
     section("3. commanders whose card is not a model name", bad, f"of {len(pack.get('heroes', []))} commanders")
     summary["bad cards"] = len(bad)
+    # "primarch": true takes a hero off the lobby's list (Lobby.cs)
+    marked = [h.get("id") for h in pack.get("heroes", []) if h.get("primarch") is True]
+    bad = [f"{h.get('id')}: \"primarch\" is {h['primarch']!r}, not true or false" for h in pack.get("heroes", []) if not isinstance(h.get("primarch", False), bool)]
+    if marked and len(marked) == len(pack["heroes"]):
+        bad.append("every hero is a primarch: the lobby has no commander to offer, the plugin does not load the pack")
+    section("3b. primarch marks", bad, f"of {len(marked)} marked ({', '.join(marked) or 'none'})")
+    summary["bad primarch marks"] = len(bad)
 
     # 4. voice sets
     vpath, spath = os.path.join(pd, "voices.json"), os.path.join(pd, "sources.json")
