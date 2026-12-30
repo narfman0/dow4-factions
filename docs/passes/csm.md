@@ -41,7 +41,7 @@ the pack yet. Left what is seen today whatever was bought, beside it the new one
 - `csmpass-panels1`: every unit and commander with its buttons, the wargear menus, the research of four buildings, the tooltips.
 - `csmpass-final1`: Abaddon with his own pictures, Curse of Chaos and Warp Sight, the points.
 - `csmpass-final2`: all panels again after the merge with the Daemons, Tau and Guard passes, the last two stratagems.
-- `csmpass-heal1`, `heal5`: Warp-Knit Flesh read off the health number: 660 to 666 before, 660 to 1161 now. `heal5` is the last run, plugin `21f79327`.
+- `csmpass-heal1`, `heal5`: Warp-Knit Flesh read off the health number: 660 to 666 before, 660 to 1161 now. The run on the pushed state is `csmpass-heal6`, plugin `72ab8f30`.
 - `csmpass-ai1`, `ai2`: the computer player. In `ai2` the commanders' equipment was bought for it by order, the use was its own; the Icon Bearers called
   three times, and it won.
 - `csmpass-guns1`, `guns2`: the five models with bought weapons, in a trial copy of the pack.
