@@ -1,7 +1,7 @@
-# Commander, primarch, avatar: plan (step 1 done, the rest not started)
+# Commander, primarch, avatar: plan (steps 1 and 1b done, the rest not started)
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
-Step 1 has run in the game on the same day ([result](#result-of-step-1)); **nothing else here has.** Marks: **[game]** seen in a match
+Steps 1 and 1b have run in the game on the same day ([step 1](#result-of-step-1), [step 1b](#result-of-step-1b-the-primarch-in-every-match)); **nothing else here has.** Marks: **[game]** seen in a match
 of ours, **[code]** read in our plugin or its docs, **[data]** seen in the dump or a log,
 **[name]** only the class or field name was seen, **[inferred]** concluded from those, **[owner]** the owner's decision.
 
@@ -11,8 +11,8 @@ Every Chaos pack gets three tiers of leader. All three may be on the field toget
 
 | Tier | What | How you get it | When it dies |
 |---|---|---|---|
-| Commander | a mortal lord, early game | as today | lies there until revived, as today |
-| Primarch | very expensive late hero | production building, mostly resources | revived like a commander, at a high price |
+| Commander | a mortal lord, early game | picked in the lobby, bought at the headquarters | lies there until revived, as today |
+| Primarch | very expensive late hero | not in the lobby **[owner]**; bought at the headquarters in every match, beside the commander | revived like a commander, at a high price |
 | Avatar | an original creature carrying a shard of the god's power, not the god itself | only from a sacrificial building | gone for good; leaves a zone (blight, fire, warp) |
 
 Black Legion has no primarch: Abaddon, a mortal warlord, takes that tier.
@@ -49,7 +49,7 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 
 | Need | Found | State |
 |---|---|---|
-| Buildable primarch | `Hive.OfferHeroes` copies another commander's build option for a hero no building makes [code] | the option is there, but it can only be used for a hero on the slot's list of chosen heroes [game]; the lobby puts one there |
+| Buildable primarch | `Hive.OfferHeroes` copies another commander's build option for a hero no building makes [code] | the option is there, but it can only be used for a hero on the slot's list of chosen heroes [game]; the lobby puts one there, `Lobby.SetupBattle` adds the primarch for a person's slot (step 1b) |
 | One at a time | the option's `IsHeroUnspawned` condition, rewritten to the pack's own id [data]; behind it `LimitedUnitSystem`, limit 1 per listed hero [game] | works for commander and primarch side by side; avatar is no hero and needs its own limit |
 | Limit for the avatar | `HasStructureCondition`, `UnitLimitConditionStates`, `GetUnitCountForBattleSlotWithIdentifier` [name] | to be read |
 | Population per unit | `OVERRIDE_KEY_PopulationCost` on a unit [data], `PopulationCostSimulationData` [name]; the plugin does not set it yet [code] | small addition to `units.json` |
@@ -71,6 +71,8 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 ## Steps (Death Guard first)
 
 1. **Two heroes. Done 2026-12-29, [result](#result-of-step-1).** Commander and primarch out together in one match. Answers 1 and 3. *Done when: both seen fighting in one picture, and in the log.*
+   **1b. The primarch in every match. Done 2026-12-29, [result](#result-of-step-1b-the-primarch-in-every-match).** Off the lobby's
+   commander list, bought beside the commander; persons only, computer players get him with step 5.
 2. **Avatar as a plain purchase.** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
 3. **Population and upkeep** as keys in `units.json`. *Done when: read back in the battle, not only in the stats line.*
 4. **The building**, placeholder look. Answers 2. Then sacrifice, meter, spawn, loss when destroyed. Answers 5.
@@ -115,16 +117,70 @@ pushed down and a kill order given to make him fall.
 
 Not proven, or open:
 
-- **Players cannot do it yet.** The second name on the list is put there by the test only. For a release the packs need a mark for the
-  primarch, and the plugin has to add him in `Lobby.SetupBattle`. If he stays selectable in the lobby as well, the case "primarch chosen
-  there" needs a rule.
+- ~~Players cannot do it yet.~~ They can since step 1b.
 - The computer player: `HeroAgent` keeps one hero, and what it picks from a list of two was not tried (step 5).
-- The build menu, both cards in the unit bar and reviving on the field were not looked at: the pack was not on the player's own slot.
-- What the second purchase cost was not read back.
-- The Lord fell too, three seconds before Mortarion. So buying a fallen primarch again was only seen with both heroes down, not while
-  the commander still stands.
+- Reviving on the field was not looked at. The build menu, the cards, the price of the second purchase and buying him again while the
+  commander stands: see step 1b.
 - For step 6: Mortarion was hard to bring down. With his health set to 0.2 % every second he stood for 25 s, and for 10 s more under kill
   orders. In an earlier run he was back at 10,595 of 17,500 forty seconds after one such push. The cause was not looked for.
+
+## Result of step 1b: the primarch in every match
+
+**[owner]** Primarchs are off the lobby's commander list. You pick another commander and can buy the primarch in every match.
+On `main` since 2026-12-29, in no release yet (the last one is 0.4.7).
+
+![The lobby's list without Mortarion; the headquarters selling both; both on the field; Mortarion down and on sale again](img/avatars-primarch-bought.jpg)
+
+**How it works**
+
+- `pack.json`: `"primarch": true` on Mortarion, Angron, Fulgrim, Magnus and Abaddon. No other pack has the mark; the Custodes' and
+  Votann's hero on the Lion's rules stays a normal commander.
+- Lobby: a marked hero is not offered. The default is the first hero without the mark. A primarch still chosen when the row is filled
+  is replaced by that default.
+- `Lobby.SetupBattle` takes a marked hero out of every pack slot's hero list, puts the default commander in if nothing is left, and
+  adds the primarch after the commander on slots a person plays.
+- **Computer players get a normal commander and no primarch** until step 5 (task "Avatars 4"). Before, one with a legion had its primarch.
+- Who is a person comes from the battle's operator list, not from the slot: `Slot.AIType` says `Skirmish` for the player's own slot
+  too [game]. Online the game makes that list from the server's list of players before `Game.SetupBattle` [code] and builds the battle
+  from it, so every client gets the same. No online match has been played.
+- Scripted missions keep the heroes they name; one that names none gets the default commander.
+
+**In the match** (Death Guard, prices as in the pack): the headquarters shows the squad, the chosen commander and the primarch. Commanders you did not pick are not shown.
+
+| Purchase, read from the slot's money | Requisition | Power |
+|---|---|---|
+| Lord of Contagion | 445 (450 less the income of that moment) | 50 |
+| Mortarion | 700 | 60 |
+| Mortarion again, fallen, with the Lord standing at 3000 of 3000 | 700 | 60 |
+
+He came back after the full 45 s as the same unit with full health. So coming back costs what he costs, as step 1 expected.
+A hero's build button is gone while he is in production or alive, so both buttons and both living heroes never show together;
+both buttons beside both cards are in `order_6_both_down.png`, where both have fallen.
+
+**If the headquarters is selected when he falls, his button does not appear** until you select something else and then the headquarters
+again (`av1b-dgu/factions/order_4_fallen.png`). The game fills that menu on a selection, a purchase or a finished unit, and nothing in
+it reacts to a hero's fall [code]; a stock commander should behave the same, not tried.
+
+| Run (`out/runs/`) | Shows |
+|---|---|
+| `av1b-dgu2` | the whole way above, on the player's slot; the lobby by clicks |
+| `av1b-dgu` | the same, with the headquarters selected all the time as he falls |
+| `av1b-dgu-ai` | whole match, computer players only, Death Guard on slots 1 and 3: won, `heroes [unit_dgu_lord]` on both, each bought him, 0 plugin faults |
+| `av1b-csm`, `av1b-wea`, `av1b-emc`, `av1b-tso` | battle start: slot 1 (person) `heroes [unit_csm_lord,unit_csm_abaddon]` and so on, slot 3 (computer) `heroes [unit_csm_lord]`; pictures of the headquarters' menu |
+
+All with plugin DLL sha256 `8b843a6e`, built from commit `424c2fc`; on `main` that is `c25d72f`, rebased over changes to test scripts only, with the same `plugin/` files. To repeat: `tools/primarch_test.sh player|start|ai ...`.
+Staged: 3,000 requisition and 500 power as a gift, orders by script through the calls the buttons make, and Mortarion's fall (health
+pushed down, kill order).
+
+Not proven, or open:
+
+- Clicking the buttons with a mouse, and a person playing a match with him: nobody has.
+- Removing a leftover primarch in `SetupBattle` itself: in the runs the lobby had replaced him before.
+- Any online match; a recorded battle with a primarch played again.
+- `av1b-dgu-ai` has 7,897 lines `ManableStructureSystem: We have a unit that does not exist anymore!`. Not from this change: the release
+  matches of 0.4.2 and 0.4.7 on the same map (Labyrinth of Steel) have over 2,200 each. Beside them the game complains that a garrison
+  with 7 places holds 8 or 9: probably our large squads in a garrison. Not looked into.
+- Whether 700 requisition and 60 power is the right price for a hero everybody can now add to his commander: step 6.
 
 ## Art rules
 

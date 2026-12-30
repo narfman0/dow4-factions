@@ -196,7 +196,8 @@ commander's id, in the two properties the game sends anyway.
 - **Codes.** Behind each pack's name: 4 characters of a hash over the plugin's DLL, the `[Test]` settings in use, and the pack's id, number and
   tables. Players compare them by eye. It is a check, not a lock: a match with different codes can be started.
 - **Warnings.** A popup at the first multiplayer lobby of a session, and one whenever a pack was played earlier in the session.
-- **Battle start.** Decided by the slots alone, not by the lobby's visibility or the setting: all clients see the same slots, and packs on for
+- **Battle start.** Decided by the slots alone, not by the lobby's visibility or the setting (the primarch of a Chaos pack also by the
+  battle's list of operators, which the game makes from the server's list of players): all clients see the same slots, and packs on for
   one client only is a certain desync. The packs are prepared in id order. Test slots, missions and the arena are left out.
 - **Not done:** blocking the start, comparing by machine, ending the match when a hook fails (6 below), unloading a pack.
 

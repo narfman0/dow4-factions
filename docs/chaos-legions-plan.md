@@ -2,7 +2,8 @@
 
 Status 2026-12-29: **all four are built and won an AI match in the sandbox; `dow4-chaos` has Abaddon.** World Eaters, Thousand
 Sons, Death Guard and Emperor's Children are factions of their own beside `dow4-chaos`. Released as 0.4.0 on 2026-12-29. Nobody has played
-them by hand. Read with [faction-plan.md](faction-plan.md) and [status.md](status.md).
+them by hand. Since 2026-12-29 (`main`, not released) the leaders below are no lobby commanders any more but bought in the match, and
+computer players do not get them: [avatars-plan.md](avatars-plan.md#result-of-step-1b-the-primarch-in-every-match). Read with [faction-plan.md](faction-plan.md) and [status.md](status.md).
 
 | | Models seen in the game | AI match | Leader | Leader's model now | Local stand-in |
 |---|---|---|---|---|---|
