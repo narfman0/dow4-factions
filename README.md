@@ -436,7 +436,8 @@ skeleton's head bone; `tools/lobby_heads.json` holds the angle, size and place f
 
 Upgrades, research, stratagems and abilities show the donor's picture until `icons.json` names another:
 `"icons": { "<donor id or donor picture>": "<name>" }` shows `icons/<name>.png`. An id (`upg_ork_boy_nob`) changes that one
-thing; a picture (`Icon_upg_ork_moremodels1`) changes everything that shares it, neutral points included. `"keep"` lists donor
+thing; a picture (`Icon_upg_ork_moremodels1`) changes everything that shares it, neutral points included. Abilities go by id, the pack's
+own ones too (`abi_tyr_leaping_assault`), and the upgrade that brings one gets the same picture under its own id. `"keep"` lists donor
 pictures that stay on purpose, with the reason. Size: 200 x 200, or 400 x 200 where the donor's name ends in `_wide`.
 Buildings show their card.
 
@@ -444,7 +445,8 @@ Buildings show their card.
   game; `--census` compares that with what a match really showed (a run with `Census=true`). Its first
   argument comes from `tools/icon_dump.py`, which reads the game's own files.
 - `tools/icons/draw_icons.py <pack repo> [name ...]` draws the pictures from `"palette"` and `"draw"` in the same file:
-  small sculpts (`tools/icons/scene.py`, needs Blender) and flat signs. General subjects are drawn once and take each pack's colours.
+  small sculpts (`tools/icons/scene.py`, needs Blender) and flat signs. General subjects are drawn once and take each pack's colours:
+  the research signs, and the ability signs `abi_...` (style `ability`; the rim is the palette's `"rim"`, else that of `"sculpt"`).
 - `tools/icons/sheet.py <folder> <out.png> [name ...]` puts them on one page, large and at the size of the HUD.
 - With `Census=true` the log names every icon shown and its size on screen (`card shown (icon) ...`).
 

@@ -51,7 +51,7 @@ Reinforce, healing out of combat, retreat and joining a squad stay as they are o
 
 What the player will notice:
 
-- **Pictures:** new and swapped abilities show the icon of the stock ability they come from, for now.
+- **Pictures:** every ability has one of the pack's own since 2026-12-30 ([passes/tyr.md](passes/tyr.md)).
 - **Effects and sounds** are stock too, and an ability from another faction may show no effect at all (section 3).
 - **Yellow rings** under squads inside a Synaptic Web: probably the game's own mark for a buff. They were not there without the table.
 - **Strength:** eight kinds of unit and the Neurothrope gain something for free. Both kinds of Tyranid Warriors cost 1.2 times as much for it (section 3, balance).
@@ -161,7 +161,7 @@ Not proven:
 
 ## 4. The next pack
 
-Tyranids need nothing more here but their own ability pictures, which are the icon plan's work ([icons-plan.md](icons-plan.md)).
+Tyranids need nothing more here; their ability pictures are done too ([icons-plan.md](icons-plan.md), [passes/tyr.md](passes/tyr.md)).
 
 1. List what its units have, as in section 1, from the donor's unit data and `tools/ability_list.py`.
 2. Fill the table with keep, change, swap, new or remove. Prefer stock abilities with the right effect; check "Needs" in section 5.

@@ -31,7 +31,7 @@ namespace DoW4Factions
     ///   board units carrier                  (the order of a right click on a transport)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6) | unit-id (an own unit)
     ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
-    ///   upgrade unit-id upgrade-id
+    ///   upgrade unit-id upgrade-id            (in the place of what is there, when the place is taken)
     ///   list                                 (log only: what the slot has and may buy)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
@@ -500,6 +500,8 @@ namespace DoW4Factions
                                 int sid = slots[i].Id;
                                 // the game's status says "Visible" and the order goes out all the same: only the conditions tell
                                 why = $"{SimRead.Name(e)}, status {opt.Status}, cost {Price(opt.UpgradeCost)}, {Conditions(e, id)}";
+                                // a place that is taken, such as a commander's weapon: the game's button replaces what is there
+                                if (slots[i].SlotState == KingArt.BattleLib.Public.Upgrades.UpgradeSlotState.Installed) return () => game.ReplaceUpgrade(e, Me, id, sid);
                                 return () => game.StartUpgrade(e, Me, id, sid);
                             }
                     }
@@ -1046,11 +1048,12 @@ namespace DoW4Factions
                 return $"{id} in {SimRead.Name(res.ResearcherEntityId)}";
             }
 
-            if (c.TryCast<KingArt.BattleLib.Upgrades.Commands.StartUpgradeCommand>() is { } upg)
+            if (c.TryCast<KingArt.BattleLib.Upgrades.Commands.StartUpgradeCommand>() is { } upg) return Upgrade(upg.EntityId, upg.UpgradeSlotId, upg.BattleSlotId, upg.UpgradeOptionId);
+            if (c.TryCast<KingArt.BattleLib.Upgrades.Commands.ReplaceUpgradeCommand>() is { } rpl) return Upgrade(rpl.EntityId, rpl.UpgradeSlotId, rpl.BattleSlotId, rpl.UpgradeOptionId);
+
+            string Upgrade(int e, int place, BattleSlotId slot, KingArt.BattleLib.Upgrades.UpgradeOptionId want)
             {
-                int e = upg.EntityId, place = upg.UpgradeSlotId;
-                var want = upg.UpgradeOptionId;
-                var id = Battle.UpgradeSystem.GetUpgradeOption(upg.BattleSlotId, want)?.Identifier ?? "?";
+                var id = Battle.UpgradeSystem.GetUpgradeOption(slot, want)?.Identifier ?? "?";
                 Expect("upgrade " + id, () => Battle.UpgradeSystem.HasUpgradeSlotted(e, place, out var got) && got.Equals(want) ? "+installed in " + SimRead.Name(e) : Battle.UpgradeSystem.HasUpgradeInProgress(e) ? "in progress" : null);
                 return $"{id} in {SimRead.Name(e)}, place {place}";
             }

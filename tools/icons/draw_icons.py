@@ -10,6 +10,8 @@ Reads pack/icons.json: "palette" (the pack's colours) and "draw": {picture name:
     passive  a commander's lasting bonus: the subject in a hexagon
     strat    stratagem: the subject before a burning sky ("sky": hue pair of its own, "streak": falling)
     sign     research: a worn flat sign on the pack's skin; drawn once here for all packs, coloured by the palette
+    ability  an ability's button: a dark disc with a glowing rim in the pack's colour, on it a flat sign (subject abi_..., drawn once
+             here for all packs) or a sculpt of the pack's own
 
 200 x 200 (wide 400 x 200), twice the game's own icons. Blender: env BLENDER, default the system's.
 """
@@ -197,12 +199,14 @@ def blade(points, n=40):
 
 
 class Sign:
+    """on: True draws, False cuts out, a number between them draws fainter."""
+
     def __init__(self):
         self.im = Image.new("L", (S * 2, S * 2))
         self.d = ImageDraw.Draw(self.im)
 
     def poly(self, points, on=True):
-        self.d.polygon([((x + 1) * S, (1 - y) * S) for x, y in points], fill=255 if on else 0)
+        self.d.polygon([((x + 1) * S, (1 - y) * S) for x, y in points], fill=round(255 * on))
 
     def both(self, points, on=True):
         self.poly(points, on)
@@ -218,7 +222,7 @@ class Sign:
         self.line([(-x, y) for x, y in points], w, on)
 
     def disc(self, x, y, r, on=True, ry=None):
-        self.d.ellipse([(x - r + 1) * S, (1 - y - (ry or r)) * S, (x + r + 1) * S, (1 - y + (ry or r)) * S], fill=255 if on else 0)
+        self.d.ellipse([(x - r + 1) * S, (1 - y - (ry or r)) * S, (x + r + 1) * S, (1 - y + (ry or r)) * S], fill=round(255 * on))
 
 
 # parts that come back in several signs
@@ -249,10 +253,10 @@ def fast(s, x, y, k=1.0, n=2):
         s.poly([(q, y + 0.36 * k), (q + 0.36 * k, y), (q, y - 0.36 * k)])
 
 
-def bust(s, x, y, k=1.0):
+def bust(s, x, y, k=1.0, on=True):
     """A fighter of any people: helmet and shoulders."""
-    s.disc(x, y + 0.36 * k, 0.29 * k, True, 0.34 * k)
-    s.poly(spline([(x - 0.62 * k, y - 0.62 * k), (x - 0.58 * k, y - 0.22 * k), (x - 0.30 * k, y - 0.02 * k), (x, y - 0.12 * k), (x + 0.30 * k, y - 0.02 * k), (x + 0.58 * k, y - 0.22 * k), (x + 0.62 * k, y - 0.62 * k)], 40))
+    s.disc(x, y + 0.36 * k, 0.29 * k, on, 0.34 * k)
+    s.poly(spline([(x - 0.62 * k, y - 0.62 * k), (x - 0.58 * k, y - 0.22 * k), (x - 0.30 * k, y - 0.02 * k), (x, y - 0.12 * k), (x + 0.30 * k, y - 0.02 * k), (x + 0.58 * k, y - 0.22 * k), (x + 0.62 * k, y - 0.62 * k)], 40), on)
     s.poly([(x - 0.23 * k, y + 0.46 * k), (x + 0.23 * k, y + 0.46 * k), (x + 0.20 * k, y + 0.34 * k), (x + 0.05 * k, y + 0.32 * k), (x + 0.05 * k, y + 0.0 * k), (x - 0.05 * k, y + 0.0 * k), (x - 0.05 * k, y + 0.32 * k), (x - 0.20 * k, y + 0.34 * k)], False)
 
 
@@ -418,16 +422,181 @@ def sign_resource(s):
     up(s, 0.60, 0.34, 0.98)
 
 
-def sign_repair(s):
+def sign_repair(s, k=1.0):
     """Heals by itself: a cross in a turning ring."""
     for a in (20, 200):
-        s.poly(blade([(0.66 * math.cos(math.radians(a + t)), 0.66 * math.sin(math.radians(a + t)), 0.085) for t in range(0, 126, 25)]))
+        s.poly(blade([(0.66 * k * math.cos(math.radians(a + t)), 0.66 * k * math.sin(math.radians(a + t)), 0.085 * k) for t in range(0, 126, 25)]))
         w = math.radians(a + 128)
-        x, y = 0.66 * math.cos(w), 0.66 * math.sin(w)
+        x, y = 0.66 * k * math.cos(w), 0.66 * k * math.sin(w)
         t = (-math.sin(w), math.cos(w))
         n = (math.cos(w), math.sin(w))
-        s.poly([(x + 0.24 * n[0], y + 0.24 * n[1]), (x + 0.36 * t[0], y + 0.36 * t[1]), (x - 0.24 * n[0], y - 0.24 * n[1])])
-    cross(s, 0, 0, 0.38, 0.135)
+        s.poly([(x + 0.24 * k * n[0], y + 0.24 * k * n[1]), (x + 0.36 * k * t[0], y + 0.36 * k * t[1]), (x - 0.24 * k * n[0], y - 0.24 * k * n[1])])
+    cross(s, 0, 0, 0.38 * k, 0.135 * k)
+
+
+# the signs of abilities: they lie on a disc, so nothing reaches further out than 0.72 from the middle
+
+
+def sign_abi_leap(s):
+    """A jump: an arc, and the mark where it lands."""
+    arc = [(-0.60, -0.34, 0.045), (-0.50, 0.06, 0.075), (-0.24, 0.42, 0.095), (0.08, 0.46, 0.105), (0.30, 0.22, 0.105), (0.36, 0.02, 0.105)]
+    s.poly(blade(arc))
+    s.poly([(0.08, 0.06), (0.68, 0.06), (0.38, -0.34)])
+    s.disc(0.38, -0.46, 0.34, True, 0.15)
+    s.disc(0.38, -0.46, 0.21, False, 0.07)
+    s.poly([(0.16, 0.0), (0.60, 0.0), (0.38, -0.44)], False)  # a gap between the arrow and the mark
+    s.poly([(0.08, 0.10), (0.68, 0.10), (0.38, -0.32)])
+    s.poly([(-0.74, -0.44), (-0.44, -0.44), (-0.48, -0.56), (-0.70, -0.56)])
+
+
+def sign_abi_rally(s):
+    """Fight harder, all of you: a raised blade with rays."""
+    s.poly([(0.0, 0.76), (0.13, 0.52), (0.13, -0.18), (-0.13, -0.18), (-0.13, 0.52)])
+    s.line([(0, 0.50), (0, -0.14)], 0.04)
+    s.poly([(-0.34, -0.20), (0.34, -0.20), (0.28, -0.34), (-0.28, -0.34)])
+    s.poly([(-0.075, -0.36), (0.075, -0.36), (0.075, -0.60), (-0.075, -0.60)])
+    s.disc(0, -0.64, 0.11)
+    for a, near, far in ((36, 0.36, 0.72), (68, 0.32, 0.70), (100, 0.34, 0.66)):
+        w = math.radians(a)
+        d, n = (math.sin(w), math.cos(w)), (math.cos(w), -math.sin(w))
+        x, y = 0.0, 0.12
+        s.both([(x + d[0] * near - n[0] * 0.03, y + d[1] * near - n[1] * 0.03), (x + d[0] * far - n[0] * 0.085, y + d[1] * far - n[1] * 0.085),
+                (x + d[0] * far + n[0] * 0.085, y + d[1] * far + n[1] * 0.085), (x + d[0] * near + n[0] * 0.03, y + d[1] * near + n[1] * 0.03)])
+
+
+def turned(points, a, x=0.0, y=0.0):
+    """Points turned by a degrees (against the clock), then moved."""
+    c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+    return [(x + u * c - v * d, y + u * d + v * c) for u, v in points]
+
+
+def ring(s, r, w):
+    s.disc(0, 0, r)
+    s.disc(0, 0, r - w, False)
+
+
+def bolt(s, a, near, far, w, on=True):
+    """Lightning from the middle outwards, a degrees from straight up."""
+    at = lambda u, v: (u * w, near + v * (far - near))
+    s.poly(turned([at(*p) for p in ((-0.5, 0.0), (-1.7, 0.60), (-0.3, 0.56), (-0.7, 1.0), (1.7, 0.36), (0.4, 0.40), (0.9, 0.0))], a), on)
+
+
+def sign_abi_charge(s):
+    """A charge: a wedge breaks a line."""
+    s.poly([(-0.66, 0.40), (0.42, 0.0), (-0.66, -0.40), (-0.42, 0.0)])
+    for m in (1, -1):
+        s.poly([(0.20, 0.72 * m), (0.38, 0.70 * m), (0.38, 0.36 * m), (0.29, 0.27 * m), (0.20, 0.34 * m)])
+        s.poly(turned([(-0.08, -0.11), (0.09, -0.08), (0.07, 0.11), (-0.09, 0.07)], 28 * m, 0.56, 0.24 * m))
+        s.poly(turned([(-0.05, -0.06), (0.06, -0.05), (0.04, 0.06)], 50 * m, 0.66, 0.05 * m))
+
+
+def sign_abi_blink(s):
+    """Gone here, there at once: a figure, faded and solid."""
+    bust(s, -0.30, 0.14, 0.58, 0.45)
+    for y in (0.40, 0.22, 0.04, -0.12):
+        s.poly([(-0.70, y - 0.02), (0.10, y - 0.02), (0.10, y + 0.02), (-0.70, y + 0.02)], False)
+    bust(s, 0.20, -0.12, 0.82, False)
+    bust(s, 0.20, -0.12, 0.70)
+
+
+def sign_abi_weaken(s):
+    """Their blows lose force: a broken blade in a ring."""
+    ring(s, 0.73, 0.08)
+    low = [(-0.125, 0.06), (-0.03, 0.16), (0.03, 0.05), (0.125, 0.14), (0.125, -0.24), (0.31, -0.24), (0.31, -0.37), (0.08, -0.37), (0.08, -0.58), (-0.08, -0.58), (-0.08, -0.37), (-0.31, -0.37), (-0.31, -0.24), (-0.125, -0.24)]
+    s.poly(turned(low, -24, -0.09, 0.03))
+    s.poly(turned([(-0.125, -0.24), (-0.03, -0.14), (0.03, -0.25), (0.125, -0.16), (0.125, 0.08), (0.0, 0.29), (-0.125, 0.08)], -62, 0.23, 0.32))
+
+
+def sign_abi_summon(s):
+    """Somebody steps out of a gate."""
+    s.both([(0.0, 0.74), (0.24, 0.64), (0.44, 0.42), (0.52, 0.12), (0.52, -0.52), (0.38, -0.52), (0.38, 0.10), (0.31, 0.33), (0.17, 0.49), (0.0, 0.57)])
+    bust(s, 0, -0.10, 0.70, False)
+    bust(s, 0, -0.10, 0.58)
+    s.poly([(-0.60, -0.54), (0.60, -0.54), (0.50, -0.64), (-0.50, -0.64)])
+
+
+def sign_abi_sweep(s):
+    """All around: a blade in a circle."""
+    turn = [(0.62 * math.cos(math.radians(a)), 0.62 * math.sin(math.radians(a)), w) for a, w in ((20, 0.115), (-30, 0.10), (-80, 0.082), (-130, 0.062), (-180, 0.044), (-230, 0.026), (-275, 0.004))]
+    s.poly(blade(turn, 60))
+    s.poly(turned([(-0.26, -0.03), (0.26, -0.03), (0.0, 0.30)], 22, 0.60, 0.16))
+    sword = [(0.0, 0.50), (0.095, 0.32), (0.095, -0.16), (0.23, -0.16), (0.23, -0.26), (0.06, -0.26), (0.06, -0.46), (-0.06, -0.46), (-0.06, -0.26), (-0.23, -0.26), (-0.23, -0.16), (-0.095, -0.16), (-0.095, 0.32)]
+    s.poly(turned(sword, 38, 0.0, 0.0))
+
+
+def sign_abi_strike(s):
+    """One heavy blow: a blade through a plate."""
+    s.both([(0.10, -0.02), (0.60, 0.10), (0.70, -0.02), (0.62, -0.20), (0.30, -0.28), (0.20, -0.18)])
+    s.both([(0.0, 0.42), (0.25, 0.42), (0.25, 0.31), (0.0, 0.31)], False)
+    s.poly([(-0.21, 0.40), (0.21, 0.40), (0.21, -0.50), (0.0, -0.80), (-0.21, -0.50)], False)
+    s.poly([(-0.13, 0.32), (0.13, 0.32), (0.13, -0.46), (0.0, -0.74), (-0.13, -0.46)])
+    s.line([(0, 0.24), (0, -0.44)], 0.04)
+    s.both([(0.0, 0.45), (0.32, 0.45), (0.27, 0.32), (0.0, 0.32)])
+    s.poly([(-0.07, 0.74), (0.07, 0.74), (0.07, 0.42), (-0.07, 0.42)])
+    for m in (1, -1):
+        s.poly([(0.24 * m, -0.36), (0.44 * m, -0.52), (0.33 * m, -0.33)])
+        s.poly([(0.24 * m, 0.10), (0.46 * m, 0.32), (0.36 * m, 0.10)])
+
+
+def sign_abi_frenzy(s):
+    """Faster and faster: three quick strokes."""
+    for x, y, k in ((-0.34, 0.12, 0.84), (0.0, 0.0, 1.0), (0.34, -0.12, 0.84)):
+        s.poly(blade([(x + 0.30 * k, y + 0.66 * k, 0.004), (x + 0.16 * k, y + 0.30 * k, 0.085 * k), (x - 0.02 * k, y - 0.10 * k, 0.115 * k), (x - 0.20 * k, y - 0.44 * k, 0.07 * k), (x - 0.34 * k, y - 0.66 * k, 0.003)]))
+
+
+def sign_abi_volley(s):
+    """Everything at once: a fan of shots."""
+    for a, far in ((-52, 0.0), (-26, 0.09), (0, 0.13), (26, 0.09), (52, 0.0)):
+        for part in ([(0.0, 1.0), (0.10, 0.83), (0.10, 0.60), (-0.10, 0.60), (-0.10, 0.83)], [(-0.075, 0.53), (0.075, 0.53), (0.022, 0.24), (-0.022, 0.24)]):
+            s.poly(turned([(x, y + far) for x, y in part], a, 0, -0.54))
+    s.disc(0, -0.54, 0.13)
+
+
+def sign_abi_devour(s):
+    """Eats and heals: jaws around a drop."""
+    for m in (1, -1):
+        s.poly([(x, y * m) for x, y in spline([(-0.72, 0.10), (-0.56, 0.48), (-0.24, 0.70), (0.24, 0.70), (0.56, 0.48), (0.72, 0.10)], 40)] +
+               [(x, y * m) for x, y in ((0.55, 0.14), (0.47, 0.36), (0.36, 0.18), (0.26, 0.48), (0.13, 0.33), (0.0, 0.52), (-0.13, 0.33), (-0.26, 0.48), (-0.36, 0.18), (-0.47, 0.36), (-0.55, 0.14))])
+    drop = [(0.0, 0.30), (0.09, 0.11), (0.20, -0.06), (0.15, -0.24), (0.0, -0.31), (-0.15, -0.24), (-0.20, -0.06), (-0.09, 0.11), (0.0, 0.30)]
+    s.poly([(x * 1.5, y * 1.3) for x, y in spline(drop, 60)], False)
+    s.poly(spline(drop, 60))
+
+
+def sign_abi_regrow(s):
+    """The dead are replaced: a figure rises out of a broken shell."""
+    rim = [(-0.64, -0.06), (-0.46, -0.24), (-0.34, -0.10), (-0.17, -0.30), (0.0, -0.14), (0.17, -0.30), (0.34, -0.10), (0.46, -0.24), (0.64, -0.06)]
+    bowl = [(0.64 * math.cos(math.radians(a)), -0.06 + 0.64 * math.sin(math.radians(a))) for a in range(0, -181, -6)]
+    bust(s, 0, 0.24, 0.80)
+    s.poly([(x * 1.2, y + 0.09) for x, y in rim] + [(-0.9, -0.9), (0.9, -0.9)], False)
+    s.poly(rim + bowl[1:-1])
+    s.line([(0.17, -0.28), (0.08, -0.42), (0.16, -0.54)], 0.045)
+
+
+def sign_abi_grenade(s):
+    """Something thrown that bursts."""
+    s.disc(-0.06, -0.20, 0.46)
+    for a, b in (([(-0.60, -0.08), (-0.06, -0.14), (0.48, -0.08)], 0.05), ([(-0.60, -0.32), (-0.06, -0.38), (0.48, -0.32)], 0.05), ([(-0.18, 0.30), (-0.24, -0.20), (-0.18, -0.70)], 0.05), ([(0.10, 0.30), (0.16, -0.20), (0.10, -0.70)], 0.05)):
+        s.line(a, b)
+    s.poly([(-0.23, 0.24), (0.11, 0.24), (0.11, 0.42), (-0.23, 0.42)], False)
+    s.poly([(-0.20, 0.28), (0.08, 0.28), (0.08, 0.46), (-0.20, 0.46)])
+    s.poly(blade([(-0.12, 0.52, 0.055), (0.16, 0.54, 0.055), (0.38, 0.36, 0.055), (0.50, 0.12, 0.05)]))
+    s.disc(-0.38, 0.46, 0.155)
+    s.disc(-0.38, 0.46, 0.085, False)
+
+
+def sign_abi_repair(s):
+    """Mends what is hurt: the sign of the research."""
+    sign_repair(s, 0.78)
+
+
+def sign_abi_shock(s):
+    """A burst all around: lightning strikes outwards in a ring."""
+    ring(s, 0.66, 0.075)
+    for a in range(0, 360, 72):
+        s.poly(turned([(-0.20, 0.50), (0.20, 0.50), (0.20, 0.80), (-0.20, 0.80)], a), False)
+    for a in range(0, 360, 72):
+        bolt(s, a, 0.22, 0.79, 0.10)
+    s.disc(0, 0, 0.15)
 
 
 SIGNS = {k[5:]: v for k, v in globals().items() if k.startswith("sign_")}
@@ -451,7 +620,42 @@ def sign(name, spec, pal):
     return edge(picture(ground * (1 - shape[..., None]) + ink * shape[..., None]))
 
 
-STYLES = {"cut": cut, "passive": passive, "strat": strat}
+def disc(pal):
+    """The ground of every ability: nearly black in the middle, a rim that glows in the pack's colour, nothing outside."""
+    x, y = grid()
+    r = np.hypot(x, y)
+    n = noise(S, S, 6, 17, 4)
+    rim = rgb(pal["rim"])
+    a = ramp(0.06 + 0.26 * n * np.clip(r / 0.85, 0, 1) - 0.06 * y, *pal["skin"])
+    a = a + (rim - a) * (0.40 * np.exp(-((0.90 - r) / 0.13) ** 2) * (r < 0.90))[..., None]
+    line = np.exp(-((r - 0.90) / 0.040) ** 4)
+    a = a * (1 - line[..., None]) + (rim + (255 - rim) * 0.35 * np.exp(-((r - 0.90) / 0.018) ** 2)[..., None]) * line[..., None]
+    a = np.where((r > 0.94)[..., None], rgb("#050406"), a)
+    return picture(a, (0.985 - r) * S / 2 / 1.5)
+
+
+def flat(name, pal):
+    """An ability's sign: clean, not worn like the research signs, light on the dark disc."""
+    s = Sign()
+    SIGNS[name](s)
+    y = grid()[1]
+    return picture(ramp(0.72 - 0.30 * y, *pal["ink"]), np.asarray(s.im.resize((S, S), Image.LANCZOS), float) / 255)
+
+
+def lit(im, k):
+    """Brighter: a sculpt that has to stand out from a black ground."""
+    c = im.convert("RGB").point(lambda v: min(255, round(255 * (v / 255) ** (1 / k))))
+    c.putalpha(im.getchannel("A"))
+    return c
+
+
+def ability(sub, spec, pal):
+    pal = dict(pal, rim=pal.get("rim") or pal["sculpt"]["rim"])
+    im = sub if spec["subject"] in SIGNS else sized(lit(crisp(sub), 1.3), spec.get("share", 0.80), *spec.get("shift", (0, 0)))
+    return stack(disc(pal), behind(im, 3, 11, pal["rim"], 0.45), behind(im, 3, 2, "#050406", 1), im)
+
+
+STYLES = {"ability": ability, "cut": cut, "passive": passive, "strat": strat}
 
 
 def main():
@@ -470,7 +674,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         jobs, seen = [], set()
         for v in todo.values():
-            if v["style"] != "sign" and v["subject"] not in seen:
+            if v["subject"] not in SIGNS and v["subject"] not in seen:
                 seen.add(v["subject"])
                 jobs.append({"subject": v["subject"], "name": v["subject"], "wide": v.get("wide", False)})
         if jobs:
@@ -482,7 +686,10 @@ def main():
             if lost:
                 sys.exit("not rendered: " + ", ".join(lost) + "\n" + (r.stdout + r.stderr)[-3000:])
         for n, v in todo.items():
-            im = sign(v["subject"], v, pal) if v["style"] == "sign" else STYLES[v["style"]](Image.open(os.path.join(tmp, v["subject"] + ".png")).convert("RGBA"), v, pal)
+            if v["style"] == "sign":
+                im = sign(v["subject"], v, pal)
+            else:
+                im = STYLES[v["style"]](flat(v["subject"], pal) if v["subject"] in SIGNS else Image.open(os.path.join(tmp, v["subject"] + ".png")).convert("RGBA"), v, pal)
             im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(out, n + ".png"), optimize=True)
             print(n, v["style"], v["subject"])
 

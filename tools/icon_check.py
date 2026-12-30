@@ -9,16 +9,20 @@ ones that stay the donor's on purpose, with the reason. The rules are those of p
 
     own      the pack's own picture (icons.json, or its card for a building)
     keep     the donor's, on purpose
-    ability  shows an ability's picture (Icon_abi_..., Icons_abi_...): belongs to the ability work, not counted as open
+    ability  a stock ability's picture (Icon_abi_..., Icons_abi_...), on an ability or on the upgrade that brings it
     stock    another stock faction's picture (units.json "icons" and "useUpgrades")
     card     a unit card of the pack stands in (names its model by the donor's word in the picture's name)
     DONOR    the donor's picture
 
---census compares with what a match really asked for (debug/imagekeys.tsv of a run with Census=true, the pack on the local
-player's slot): a donor picture shown there although the rules say it is the pack's own is a fault.
+The pack's own table of abilities (units.json "abilities") counts: an ability swapped for another ("like") shows that one's picture,
+and the pack's new ones (abi_<pack>_...) are on the list too. "like <id>" stands for the picture of an ability of a faction
+icon_dump.py does not read. An ability without a picture shows that of its upgrade, so it has no line of its own.
 
-Counted are pictures, not ids: ten upgrades that share one picture are one line. Exit 1 when a pack has open ones (card, stock,
-DONOR), an entry in icons.json that fits nothing, a picture that is missing or one nobody uses.
+--census compares with what a match really asked for (debug/imagekeys.tsv of a run with Census=true, the pack on the local
+player's slot): a donor picture, or a unit card standing in for it, shown there although the rules say it is the pack's own is a fault.
+
+Counted are pictures, not ids: ten upgrades that share one picture are one line. Exit 1 when a pack has open ones (ability,
+stock, card, DONOR), an entry in icons.json that fits nothing, a picture that is missing or one nobody uses.
 """
 import argparse
 import json
@@ -42,6 +46,7 @@ class Pack:
         self.id, self.name, self.donor, self.word = p["id"], p["name"], p["donor"], INFIX[p["donor"]]
         self.icons, self.keep = i.get("icons", {}), i.get("keep", {})
         self.stock = set(u.get("icons", {})) | set(u.get("useUpgrades", {}))
+        self.rules = {k: v for k, v in u.get("abilities", {}).items() if isinstance(v, dict)}
         self.dropped = {x for l in u.get("drop", {}).values() for x in l}
         self.units = m.get("units", {})
         words = [(k.lower(), v) for k, v in m.get("cards", {}).items()]
@@ -81,10 +86,23 @@ class Pack:
                 return ("card", "cards/" + model) if self.card(model) else ("DONOR", "")
         return "DONOR", ""
 
+    def met(self, icons):
+        """The donor's list as this pack's player meets it: with the abilities the pack swapped or added."""
+        every = {r["id"]: r for l in icons.values() for r in l}
+
+        def pictured(rule):
+            if rule.get("icon"):
+                return rule["icon"].split("$$")[-1]
+            like = every.get(rule.get("like"), {})
+            return like.get("icon") or every.get(like.get("from"), {}).get("icon") or f"like {rule.get('like')}"
+
+        out = [dict(r, icon=pictured(self.rules[r["id"]])) if {"like", "icon"} & set(self.rules.get(r["id"], ())) else r for r in icons[self.donor]]
+        return out + [{"id": k, "kind": "ability", "icon": pictured(v)} for k, v in self.rules.items() if k.startswith(f"abi_{self.id}_")]
+
     def rows(self, icons):
         """-> [(kind, donor picture, state, shows, [ids])]"""
         group = defaultdict(list)
-        for r in icons[self.donor]:
+        for r in self.met(icons):
             if not r["icon"] or r["id"] in self.dropped or r["icon"].startswith(SHARED):
                 continue
             group[(r["kind"], r["icon"]) + self.state(r)].append(r["id"])
@@ -92,19 +110,19 @@ class Pack:
 
     def faults(self, icons):
         have = {f[:-4] for f in os.listdir(os.path.join(self.dir, "icons"))} if os.path.isdir(os.path.join(self.dir, "icons")) else set()
-        known = {r["id"] for r in icons[self.donor]} | {r["icon"] for r in icons[self.donor]}
+        known = {r[k] for r in icons[self.donor] + self.met(icons) for k in ("id", "icon")}
         return ([f"icons.json names {k}, which no player of {self.donor} meets" for k in list(self.icons) + list(self.keep) if k not in known] +
                 [f"{k}: icons/{n}.png is missing" for k, n in self.icons.items() if n not in have] +
                 [f"icons/{n}.png is used by nothing" for n in sorted(have - set(self.icons.values()))])
 
 
 def shown(path):
-    """The donor's pictures a match put on the screen: asked for by the game's key, and not answered by the pack."""
-    asked, served = set(), set()
+    """What a match put on the screen: {the game's key: the pack's pictures that answered it, none = the stock one}."""
+    out = defaultdict(set)
     for line in open(path, encoding="utf-8"):
         c = line.strip().split("\t")
-        (served if c[-1] == "served" else asked).add(c[0].split("$$")[-1])
-    return asked - served
+        out[c[0].split("$$")[-1]].update(c[1:2] if c[-1] == "served" else ())
+    return out
 
 
 def main():
@@ -126,10 +144,12 @@ def main():
         rows, faults = p.rows(icons), p.faults(icons)
         if a.census:
             seen = shown(a.census)
-            faults += [f"{icon}: the match showed the donor's picture, not {shows}" for _, icon, state, shows, _ in rows if state == "own" and icon in seen]
+            for _, icon, state, shows, _ in rows:
+                if state == "own" and icon in seen and shows.split("/")[-1] not in {x.split("/")[-1] for x in seen[icon]}:
+                    faults.append(f"{icon}: the match showed {', '.join(sorted(seen[icon])) or 'the stock picture'}, not {shows}")
         count = {k: Counter(r[2] for r in rows if r[0] == k) for k in KINDS}
         text = {k: ", ".join(f"{c[s]} {s}" for s in STATES if c[s]) for k, c in count.items()}
-        still = [r for r in rows if r[2] in ("stock", "card", "DONOR")]
+        still = [r for r in rows if r[2] not in ("own", "keep")]
         bad |= bool(still or faults)
         if a.markdown:
             print(f"| {p.name} | {p.donor} | " + " | ".join(text[k] or "none" for k in KINDS) + " |")
