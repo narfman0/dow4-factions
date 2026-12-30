@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Diagnostics;
 using Assets.Code.Gameplay.Puppet;
 using KingArt.Entities.Components;
@@ -130,6 +131,14 @@ namespace DoW4Factions
                     if (!i.Parked) yield return i;
             }
         }
+        /// <summary>Test: a close picture of a slot's model of that name, dying ones first (debug/[file].png), and what it does, for the log.</summary>
+        internal static string PhotoOf(int slot, string model, string file)
+        {
+            var i = Ghosts.Concat(All).FirstOrDefault(x => x.Slot == slot && x.Spec.Name == model && x.Holder != null && (x.Ghost || x.Shown));
+            if (i == null) return $"{file}: {model} is not drawn";
+            return $"{GroupShot.Take(new List<Instance> { i }, 30f, 1.4f, 18f, file)}; {(i.Ghost ? $"dying for {i.GhostT:0.0} s" : "alive")}, {i.State}, clip {i.Clip?.Name}, strike {CodiMoves.For(i)?.Strike == true}";
+        }
+
         /// <summary>Test: the pack model nearest to a place, live or dying, for the log.</summary>
         internal static string Nearest(Vector3 at) => Nearest(at, out _);
         internal static float NearestAt(Vector3 at)

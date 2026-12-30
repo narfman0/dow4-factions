@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using HarmonyLib;
 using KingArt.BattleLib.Data;
@@ -29,6 +30,11 @@ namespace DoW4Factions
             public bool? Melee;
             public string Tag;
             public float Aoc = 1;
+            /// <summary>Population the unit takes; requisition and power it costs per minute (then `cost` leaves the upkeep alone).</summary>
+            public int? Population;
+            public float[] Upkeep;
+            /// <summary>One at a time: a second one cannot be bought while one lives or is being built.</summary>
+            public bool Limited;
 
             /// <summary>A stats rule's numbers for one donor unit.</summary>
             public Spec For(string id, string donor)
@@ -117,6 +123,26 @@ namespace DoW4Factions
                 var name = t.ValueKind == JsonValueKind.String ? Array.Find(TagNames, x => string.Equals(x, t.GetString(), StringComparison.OrdinalIgnoreCase)) : null;
                 if (name != null) s.Tag = name;
                 else Bad("tag", "must be one of " + string.Join(", ", TagNames));
+            }
+
+            if (e.TryGetProperty("population", out var po))
+            {
+                if (po.ValueKind == JsonValueKind.Number && po.TryGetInt32(out var pn) && pn >= 0) s.Population = pn;
+                else Bad("population", "must be a whole number, 0 or more");
+            }
+
+            if (e.TryGetProperty("upkeep", out var uk))
+            {
+                bool Fine(JsonElement x) => x.ValueKind == JsonValueKind.Number && x.GetSingle() >= 0f;
+                if (Fine(uk)) s.Upkeep = new[] { uk.GetSingle() };
+                else if (uk.ValueKind == JsonValueKind.Array && uk.GetArrayLength() == 2 && Fine(uk[0]) && Fine(uk[1])) s.Upkeep = new[] { uk[0].GetSingle(), uk[1].GetSingle() };
+                else Bad("upkeep", "must be requisition per minute, or [requisition, power]");
+            }
+
+            if (e.TryGetProperty("limit", out var li))
+            {
+                if (li.ValueKind == JsonValueKind.Number && li.TryGetInt32(out var ln) && ln == 1) s.Limited = true;
+                else Bad("limit", "must be 1 (the game's own condition knows no other)");
             }
         }
 
@@ -594,8 +620,16 @@ namespace DoW4Factions
             float up = s._requisitionUpkeep, up0 = up;
             if (o != null && o.TryGetFloatOverride("OVERRIDE_KEY_RequisitionUpkeep", out var ou)) up = ou;
             o?.ClearFloatOverride("OVERRIDE_KEY_RequisitionUpkeep");
-            s._requisitionUpkeep = up * spec.Cost;
+            s._requisitionUpkeep = spec.Upkeep != null ? spec.Upkeep[0] : up * spec.Cost;
             if (Math.Abs(s._requisitionUpkeep - up0) > 1e-4f) log.Add($"upkeep {up0:0.##}->{s._requisitionUpkeep:0.##}");
+            if (spec.Upkeep?.Length == 2)
+            {
+                float pw = s._powerUpkeep;
+                Add(log, SetF(o, "OVERRIDE_KEY_PowerUpkeep", "power upkeep", ref pw, spec.Upkeep[1]));
+                s._powerUpkeep = pw;
+            }
+
+            if (spec.Population.HasValue) SetPopulation(u, src, spec.Population.Value, log);
             if (before != after) log.Insert(0, $"squad {before}->{after}");
             if (Math.Abs(speed0 - speed1) > 1e-4f) log.Add($"speed {speed0:0.##}->{speed1:0.##}");
 
@@ -644,6 +678,61 @@ namespace DoW4Factions
                 Expect[spec.Id] = $"armor {s._armor} invuln {s._invulnerabilitySave:0.##} melee {s.IsMeleeSpecialist}" +
                                   (spec.Tag != null ? " tag " + spec.Tag : "") + (spec.Concealed.HasValue ? $" concealed {spec.Concealed.Value:0.#}" : "") +
                                   (Math.Abs(spec.Aoc - 1f) >= 0.001f ? $" aoc x{spec.Aoc:0.##}" : "");
+        }
+
+        /// <summary>The population a unit takes: a system data entry of the unit, which the stock commanders do not have.</summary>
+        static void SetPopulation(UnitData u, UnitData src, int amount, List<string> log)
+        {
+            var own = Find<PopulationCostOptionData>(u.UnitySystemData).FirstOrDefault();
+            if (own == null)
+            {
+                own = new PopulationCostOptionData { Id = Guid.NewGuid().ToString(), SimulationData = new PopulationCostSimulationData() };
+                u.UnitySystemData._list.Add(own.Cast<IAbstractSystemData>());
+                log.Add($"population none->{amount}");
+            }
+            else
+            {
+                if (Find<PopulationCostOptionData>(src.UnitySystemData).Any(x => x.SimulationData.Pointer == own.SimulationData.Pointer)) throw new Exception("shallow population clone");
+                log.Add($"population {own.SimulationData.Amount}->{amount}");
+            }
+
+            own.SimulationData._amount = amount;
+            if (own.SimulationData._skirmishOverrides?.TryGetIntOverride("OVERRIDE_KEY_PopulationCost", out _) == true)
+                own.SimulationData._skirmishOverrides.SetIntOverride("OVERRIDE_KEY_PopulationCost", amount);
+        }
+
+        /// <summary>
+        /// units.json `limit`: 1. Every build option of such a unit gets the game's own condition IsLimitedUnitSpawnable (the Necron
+        /// headquarters has it): it enters the unit in LimitedUnitSystem, which counts what lives and what is being built, and
+        /// fails while there is one. Units with the same group name share one limit; the name is also what the tooltip shows
+        /// ("Build limit: 1"), so each unit gets a "1" with its own number of blanks behind it.
+        /// </summary>
+        internal static void LimitOptions(Pack pack, StructureData s)
+        {
+            bool Limited(UnitData unit) => unit != null &&
+                (pack.Native.Extra.Find(x => x.Id == unit._identifier) ?? (Packs.ToDonor.TryGetValue(unit._identifier, out var d) ? pack.SpecForDonor(d) : null))?.Limited == true;
+
+            void Limit(UnitData unit, ConditionDataList conditions)
+            {
+                int n = pack.LimitedUnits.IndexOf(unit._identifier);
+                if (n < 0)
+                {
+                    n = pack.LimitedUnits.Count;
+                    pack.LimitedUnits.Add(unit._identifier);
+                }
+
+                conditions.Add(new IsLimitedUnitSpawnableConditionData
+                {
+                    Id = Guid.NewGuid().ToString(), DisplayInToolTip = true, LocaOverride = "", Unit = unit,
+                    SimulationData = new KingArt.BattleLib.Data.Conditions.IsLimitedUnitSpawnableSimulationData { UnitIdentifier = unit._identifier, LimitedUnitGroupName = "1" + new string(' ', n + 1) }
+                });
+                Plugin.Note($"limit {unit._identifier}: one at a time from {s._identifier}");
+            }
+
+            foreach (var b in Find<UnitBuildOptionData>(s.UnitySystemData))
+                if (Limited(b.Unit)) Limit(b.Unit, b.Conditions ??= new ConditionDataList());
+            foreach (var b in Find<ReserveBuildOptionData>(s.UnitySystemData))
+                if (Limited(b.ReserveUnit)) Limit(b.ReserveUnit, b.Conditions ??= new ConditionDataList());
         }
 
         static readonly HashSet<string> Probed = new HashSet<string>(StringComparer.Ordinal);

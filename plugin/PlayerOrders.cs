@@ -26,17 +26,19 @@ namespace DoW4Factions
     /// OrderLog hangs on the commands, not on the script, so a replay without the script writes the same file.
     ///
     /// Verbs (x y = map position; units by id, "id#2" the second one by entity number, "id*" all of them):
-    ///   build construction-id x y degrees    produce unit-id          research research-id
+    ///   build construction-id x y degrees    produce unit-id [n]      research research-id     (n = orders in the same tick)
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6)
     ///   upgrade unit-id upgrade-id
     ///   list                                 (log only: what the slot has and may buy)
+    ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
     ///   grant requisition power              fell unit-id             his health is pushed down until he falls
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
+    ///   foes unit-id x y                     (a squad for slot 2)     photo name model (that pack model close up, alive or dying: debug/&lt;name&gt;.png)
     /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks
     /// after its own tick or the order before it, whichever is later.
     /// </summary>
@@ -60,7 +62,7 @@ namespace DoW4Factions
         static readonly ConcurrentQueue<(string text, Action act)> Main = new ConcurrentQueue<(string, Action)>();
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
         static int _next, _errors, _tick, _last;
-        static string _waits;
+        static string _waits, _felling;
         /// <summary>The purchase just ordered: what it takes is read off the slot's money when it is gone.</summary>
         static (string id, float req, float power, int until) _paid;
 
@@ -172,6 +174,28 @@ namespace DoW4Factions
             _next++;
         }
 
+        /// <summary>What the running battle says about a unit of the slot and about what the slot's units take together.</summary>
+        static string UnitLine(string id)
+        {
+            var rs = Battle.ResourceSystem;
+            var lim = Battle.LimitedUnitSystem;
+            var limit = "no limit entry";
+            if (lim.TryGetLimitedUnitId(Me, id, out var lid) && lim.TryGetLimitedUnit(lid, out var lu) && lu != null)
+                limit = $"limit {lu.Limit}, on the field {lu.SpawnedEntityIds.Count}, in production {lu.InProductionCount}";
+            var on = new List<string>();
+            foreach (int e in SimRead.Units(1)) on.Add($"{SimRead.Name(e)} health {SpawnTest.Health(e)}");
+            string Flow(KingArt.BattleLib.Resources.ResourceType t)
+            {
+                var up = rs.GetLastUpkeepPerSecond(Me, t);
+                var inc = rs.GetLastIncomePerSecond(Me, t);
+                return $"{t} per minute: gross {inc.Gross * 60f:0.0}, upkeep {up.ActualUpkeep * 60f:0.0} (taken {up.AppliedUpkeep * 60f:0.0}), net {inc.Net * 60f:0.0}";
+            }
+
+            float cap = rs.GetResourceLimit(Me, KingArt.BattleLib.Resources.ResourceType.Population), free = Have(KingArt.BattleLib.Resources.ResourceType.Population);
+            return $"{id}: {limit}; {TwoHeroes.Option(Me, id, out _, out _)}; population used {cap - free:0} of {cap:0}; " +
+                   $"{Flow(KingArt.BattleLib.Resources.ResourceType.Requisition)}; {Flow(KingArt.BattleLib.Resources.ResourceType.Power)}; units [{string.Join(", ", on)}]";
+        }
+
         static float Have(KingArt.BattleLib.Resources.ResourceType t) => Battle.ResourceSystem.GetResource(Me, t);
 
         static void Paid()
@@ -210,6 +234,10 @@ namespace DoW4Factions
 
                     return () => { };
 
+                case "unit":
+                    Notes.Enqueue($"unit at tick {_tick}: {UnitLine(w[2])}");
+                    return () => { };
+
                 case "wait":
                     why = "waiting";
                     if (_tick < _last + (int)Num(w[2])) return null;
@@ -226,7 +254,16 @@ namespace DoW4Factions
                     if (Battle.HeroSystem.IsHeroDowned(Me, w[2])) return () => { };
                     var who = Owned(w[2]);
                     why = "not down yet";
-                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    if (who.Count == 0)
+                    {
+                        // no hero: nothing lies there, the unit is gone
+                        why = _felling == w[2] ? "gone" : "no such unit";
+                        if (_felling != w[2]) return null;
+                        _felling = null;
+                        return () => { };
+                    }
+
+                    _felling = w[2];
                     if (_tick % 16 != 0) return null;
                     int e = who[0];
                     if (Battle.CombatSystem.TryGetDamageModelId(e, out var dm)) Battle.CombatSystem.SetHealthRatio(dm, 0.002f);
@@ -256,6 +293,12 @@ namespace DoW4Factions
                     why = SimRead.Name(e);
                     return () => game.VeterancyLevelUp(e);
                 }
+
+                case "foes":
+                    return () => game.SpawnUnit(w[2], (BattleSlotId)2, 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
+
+                case "photo":
+                    return () => Notes.Enqueue("photo " + Overlay.PhotoOf(1, w[3], w[2]));
 
                 case "build":
                 {
@@ -294,7 +337,11 @@ namespace DoW4Factions
                             if (Short(m.BuildCosts, out why)) return null;
                             why = $"{SimRead.Name(s)}, status {m.Status}, cost {Price(m.BuildCosts)}";
                             _paid = (w[2], Have(KingArt.BattleLib.Resources.ResourceType.Requisition), Have(KingArt.BattleLib.Resources.ResourceType.Power), _tick + 80);
-                            return () => game.StartProduction(s, Me, id);
+                            int times = w.Length > 3 ? (int)Num(w[3]) : 1;
+                            return () =>
+                            {
+                                for (int k = 0; k < times; k++) game.StartProduction(s, Me, id);
+                            };
                         }
                     }
 

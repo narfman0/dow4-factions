@@ -156,7 +156,7 @@ namespace DoW4Factions
             var file = name + ".png";
             File.WriteAllBytes(Path.Combine(Plugin.DebugDir, file), png);
             var parts = new List<string>();
-            foreach (var i in seen) parts.Add($"{i.Spec.Name} {i.Holder.transform.position} h {i.Height:0.0} faces {i.Root.eulerAngles.y:0}");
+            foreach (var i in seen) parts.Add($"{i.Spec.Name} {i.Holder.transform.position} h {i.Height:0.0} faces {(i.Root != null ? i.Root : i.Holder.transform).eulerAngles.y:0}");
             return $"{file}: {string.Join(", ", parts)}; camera {dist:0} m away";
         }
     }

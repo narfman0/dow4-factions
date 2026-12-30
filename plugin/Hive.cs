@@ -558,6 +558,8 @@ namespace DoW4Factions
                     {
                         Plugin.Note($"hive {pack.Id}: build option prices of {it.Twin} failed: {e.Message}");
                     }
+
+                    Units.LimitOptions(pack, s);
                     var model = pack.Map.NameFor(it.Twin);
                     if (!Cards.Has(pack, model)) model = null;
                     foreach (var ui in Units.Find<UIEntityData>(s.UnitySystemData))

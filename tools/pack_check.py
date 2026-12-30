@@ -157,6 +157,15 @@ def stat_problems(where, entry, extra=()):
         elif k == "tag":
             if not (isinstance(v, str) and v.lower() in {t.lower() for t in TAGS}):
                 out.append(f"{where}: tag {v!r} is not one of {', '.join(TAGS)}")
+        elif k == "population":
+            if not (isinstance(v, int) and is_num(v) and v >= 0):
+                out.append(f"{where}: population {v!r} must be a whole number, 0 or more")
+        elif k == "upkeep":
+            if not (is_num(v) and v >= 0) and not (isinstance(v, list) and len(v) == 2 and all(is_num(x) and x >= 0 for x in v)):
+                out.append(f"{where}: upkeep {v!r} must be requisition per minute or [requisition, power]")
+        elif k == "limit":
+            if v != 1 or isinstance(v, bool):
+                out.append(f"{where}: limit {v!r} must be 1")
         else:
             out.append(f"{where}: unknown key {k!r} (the plugin ignores it)")
     return out
@@ -232,6 +241,8 @@ def units_problems(doc, pid):
             out += stat_problems(f"stats {prefix}", rule)
         else:
             out.append(f"stats {prefix}: must be an object")
+    for uid, e in doc.get("extra", {}).items():
+        out += stat_problems(f"extra {uid}", e, extra=("donor", "card", "cardFrom"))
     b = doc.get("buildings", {})
     for k, v in b.items():
         if k in ("hp", "cost", "time"):

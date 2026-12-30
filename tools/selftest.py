@@ -723,6 +723,9 @@ def test_check(tmp, repo, root):
     bad = {"abilities": {"abi_tst_yell": {"give": []}, "abi_ork_boyz_jump": {"like": "abi_spm_x", "cooldwn": 3, "damage": 0, "with": [["a", "b"]]}}}
     probs = pack_check.ability_problems(bad, "tst", {})
     check("pack_check.ability_problems: no like, no unit, bad key, two bad values, four texts missing", len(probs) == 9, probs)
+    check("pack_check.stat_problems: population, upkeep and limit",
+          pack_check.stat_problems("x", {"population": 40, "upkeep": [150, 0], "limit": 1}) == [] and pack_check.stat_problems("x", {"upkeep": 90.5}) == []
+          and len(pack_check.stat_problems("x", {"population": 2.5, "upkeep": [1], "limit": 2})) == 3)
     check("pack_check.stat_problems: armor as a whole float is fine, a bool is no number",
           pack_check.stat_problems("x", {"armor": 3.0}) == [] and len(pack_check.stat_problems("x", {"armor": True, "invuln": False})) == 2)
     check("pack_check: summary counts units.json problems", f"units.json problems {len(want)}" in out, out[-300:])

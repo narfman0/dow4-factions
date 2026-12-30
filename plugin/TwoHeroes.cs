@@ -132,7 +132,7 @@ namespace DoW4Factions
                     var cm = Battle.ConditionSystem.GetConditionsModel(m.ConditionsModelId);
                     for (int c = 0; cm?.Conditions != null && c < cm.Conditions.Length; c++)
                         parts.Add($"{cm.Conditions[c].Condition.GetIl2CppType().Name} {(cm.Conditions[c].IsValid ? "ok" : "FAILS")}");
-                    text = $"option of building #{kv.Key}: {m.Status}, can be bought {ok} ({string.Join(", ", parts)})";
+                    text = $"option of building #{kv.Key}: {m.Status}, population {m.PopulationCost}, can be bought {ok} ({string.Join(", ", parts)})";
                     option = (int)l[i];
                     producer = kv.Key;
                 }

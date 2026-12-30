@@ -56,6 +56,8 @@ namespace DoW4Factions
         public bool IsCommander(string id) => id != null && HeroById.TryGetValue(id, out var h) && !h.Primarch;
         public Mapping Map;
         public readonly List<Units.Spec> Specs = new List<Units.Spec>();
+        /// <summary>Units of `limit`: 1, in the order their build options were made.</summary>
+        public readonly List<string> LimitedUnits = new List<string>();
         /// <summary>units.json tables that borrow from factions other than the donor (Native.cs).</summary>
         public readonly NativeTables Native = new NativeTables();
         /// <summary>units.json "abilities" (Abilities.cs).</summary>
