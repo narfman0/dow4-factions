@@ -1,10 +1,35 @@
-# Emperor's Children: abilities and icons, proposal
+# Emperor's Children: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `emc`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+Pack `emc`, Space Marine rules. Proposed and approved 2026-12-30, **built 2026-12-30 on the branch `pass/emc`, not tested in a match yet**. The section
+"Result" says what was built; everything below it is the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. What all five Chaos packs share is settled in the
 [Chaos Space Marines proposal](csm.md); it is listed here, but explained there. Other shared names come from the [World Eaters](wea.md),
 [Death Guard](dgu.md), [Thousand Sons](tso.md), [Dark Eldar](dke.md) and [Daemons](dae.md) proposals.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
+weapons (decision 3) are not in the pack; they wait for the owner's eye.
+
+| | |
+|---|---|
+| Abilities | all 10 new, 3 swapped and 2 changed ones are in, with own names and texts; Noise Marines and Lord Kakophonist have lost their Stealth |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 98 pictures, 20 of them sculpted for this pack |
+| Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | Daemonettes and Fiends 10 % up, as approved |
+| Simulator | +3 % (±1 or less) against all four stock factions, before +5 %; stock Space Marines +4 %. It leaves out Quicksilver and Stupefying Musk |
+
+**Different from the plan:**
+
+- **Stupefying Musk needed a change in the shared plugin.** The ability it is made from deals its damage in a step of its own, which a table could not take
+  out. `"without"` in `units.json` now reaches the steps too. The proposal feared a Necron look; that effect goes out the same way if a match shows it.
+- **Fatal Embrace reaches 12 m instead of 6,** with the computer player's setting for ranged abilities from the start: the Daemons' Soul Grinder needed both.
+- **The new weapon names are in, the new weapons are not.** Until the owner has said yes to the models, *Sonic Blaster* and *Blastmaster* stand on a Dreadnought
+  that still shows its autocannon, *Plasma Pistol* on a Lord and a Kakophonist with bolt pistols.
+- **Legionaries have six places in the panel**, as in the Chaos Space Marines' pack, where the sixth was tried with mouse and key.
+- **98 pictures instead of 104:** some things share one.
 
 ## Summary
 
