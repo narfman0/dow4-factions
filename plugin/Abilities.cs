@@ -9,6 +9,7 @@ using HarmonyLib;
 using KingArt.BattleLib.Data;
 using KingArt.Code.Data;
 using KingArt.Data;
+using KingArt.ListWrapper;
 using U = UnityEngine.Object;
 
 namespace DoW4Factions
@@ -32,7 +33,8 @@ namespace DoW4Factions
     ///   stack             false: the buff of several units of this kind counts once (areas: only for Armor, IncomingDamageMultiplier,
     ///                     MotionSpeed and the damage stats, the game has no code for the others)
     ///   fallen            true: healing also counts for the squad's fallen members; by itself it ends at what those still standing can hold
-    ///   without           ["DamageTarget", ...] actions of the ability that are left out, by the first part of their class name
+    ///   without           ["DamageTarget", ...] actions of the ability that are left out, by the first part of their class name; also
+    ///                     those of its steps
     ///   auto              the AutoAbilityInfo that tells the computer player when to use it (docs/abilities-plan.md)
     ///   icon              the button's picture, atlas$$name
     ///
@@ -218,7 +220,10 @@ namespace DoW4Factions
 
             var icon = r.Icon ?? (string.IsNullOrEmpty(a.Icon) ? IconOf(src) : null);
             if (icon != null) a.Icon = icon;
-            foreach (var actions in new[] { a.OnRegisterAbilityActions, a.OnRemoveAbilityActions, a.OnStartExecutionActions, a.ExecutingAbilityActions, a.OnCancelExecutionActions, a.OnFinishExecutionActions })
+            var all = new List<ActionDataList> { a.OnRegisterAbilityActions, a.OnRemoveAbilityActions, a.OnStartExecutionActions, a.ExecutingAbilityActions, a.OnCancelExecutionActions, a.OnFinishExecutionActions };
+            var phases = r.Without.Count == 0 ? null : a.TryCast<KingArt.Data.MultiStepAbilityData>()?.Steps?._list;
+            for (int i = 0; i < (phases?.Count ?? 0); i++) all.Add(phases[i]?.Actions);
+            foreach (var actions in all)
             {
                 var l = actions?._list;
                 if (l == null || r.Without.Count == 0) continue;
