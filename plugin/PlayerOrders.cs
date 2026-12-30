@@ -31,6 +31,7 @@ namespace DoW4Factions
     ///   board units carrier                  (the order of a right click on a transport)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6) | unit-id (an own unit)
     ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
+    ///   style units melee | ranged           (the button that switches a squad)
     ///   upgrade unit-id upgrade-id            (in the place of what is there, when the place is taken)
     ///   list                                 (log only: what the slot has and may buy)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
@@ -523,6 +524,19 @@ namespace DoW4Factions
                     if (wall < 0) { why = "no such wall for it"; return null; }
                     why = $"{SimRead.Name(e)} to #{wall}";
                     return () => { Select(game, e); game.EnterManableStructure(wall, false); };
+                }
+
+                case "style":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    why = string.Join(", ", who.ConvertAll(SimRead.Name));
+                    var style = w[3] == "melee" ? KingArt.BattleLib.Combat.CombatStyle.Melee : KingArt.BattleLib.Combat.CombatStyle.Ranged;
+                    return () =>
+                    {
+                        Select(game, who.ToArray());
+                        game.ChangeCombatStyle(style);
+                    };
                 }
 
                 case "move":
@@ -1051,6 +1065,14 @@ namespace DoW4Factions
                 var id = Battle.UpgradeSystem.GetUpgradeOption(slot, want)?.Identifier ?? "?";
                 Expect("upgrade " + id, () => Battle.UpgradeSystem.HasUpgradeSlotted(e, place, out var got) && got.Equals(want) ? "+installed in " + SimRead.Name(e) : Battle.UpgradeSystem.HasUpgradeInProgress(e) ? "in progress" : null);
                 return $"{id} in {SimRead.Name(e)}, place {place}";
+            }
+
+            if (c.TryCast<ChangeCombatStyleCommand>() is { } sty)
+            {
+                var want = sty.CombatStyle;
+                var squads = Selected.ToArray();
+                Expect($"style {want} of {Names(squads)}", () => Array.TrueForAll(squads, e => Battle.BehaviourSystem.GetBehaviour(e)?.CurrentCombatStyle == want) ? "+switched" : null);
+                return $"{want} by [{Names(squads)}]";
             }
 
             if (c.TryCast<MoveCommand>() is { } mv)

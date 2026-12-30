@@ -70,5 +70,6 @@ save('death-guard','units.json',u); save('death-guard','names.json',n)
 # Tau (Mechanicus)
 u,n=load('tau','units.json'),load('tau','names.json')
 u['ownUpgrades']=["upg_spm_phoboscptuniq_stealth"]; u['stats']['unit_adm_skiranger'].update({"style":"melee"})
+u['stats'].setdefault('unit_adm_kastelan',{}).update({"style":"melee"})   # the game forbids it to switch: the pack's wish lifts that
 n['names']["upg_tau_phoboscptuniq_stealth_name"]="Kroot Fieldcraft"; n['names']["upg_tau_phoboscptuniq_stealth_description"]="Hidden until they strike."
 save('tau','units.json',u); save('tau','names.json',n)

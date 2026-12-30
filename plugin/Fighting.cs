@@ -139,12 +139,15 @@ namespace DoW4Factions
             return t == CombatInteractionType.Ranged || t == CombatInteractionType.SecondaryRanged;
         }
 
-        /// <summary>After the models are made: what the squad starts as, and whether it can be switched.</summary>
+        /// <summary>
+        /// After the models are made: what the squad starts as, and whether it can be switched. The latter stands in the object itself:
+        /// UnitData.Register copies that field over the one in the simulation data.
+        /// </summary>
         internal static void Style(Units.Spec spec, UnitData u, List<string> log)
         {
             if (spec.Style == null) return;
             var s = u.SimulationData;
-            var (d0, c0) = (s.DefaultStyle, s.CombatStyleChange);
+            var (d0, c0) = (s.DefaultStyle, u.CombatStyleChange);
             s.DefaultStyle = spec.Style.Value;
             bool fires = false;
             void Look(SystemDataList list)
@@ -155,10 +158,11 @@ namespace DoW4Factions
 
             for (int i = 0; i < u.Models.Count; i++) Look(u.Models[i]?.Model?.UnitySystemData);
             for (int i = 0; i < u.Vehicles.Count; i++) Look(u.Vehicles[i]?.Vehicle?.UnitySystemData);
-            if (spec.Style == CombatStyle.Melee && !fires) s.CombatStyleChange = CombatStyleChange.Forbidden;
+            if (spec.Style == CombatStyle.Melee && !fires) u.CombatStyleChange = CombatStyleChange.Forbidden;
             // the other way round the donor may forbid what the pack wants
-            else if (spec.Style != d0 && c0 == CombatStyleChange.Forbidden) s.CombatStyleChange = CombatStyleChange.DependingOnWeapons;
-            log.Add($"starts {d0}->{s.DefaultStyle}, switching {c0}->{s.CombatStyleChange}");
+            else if (spec.Style != d0 && c0 == CombatStyleChange.Forbidden) u.CombatStyleChange = CombatStyleChange.DependingOnWeapons;
+            s.CombatStyleChange = u.CombatStyleChange;
+            log.Add($"starts {d0}->{s.DefaultStyle}, switching {c0}->{u.CombatStyleChange}");
         }
 
         internal static string Describe(Units.Spec s) =>
