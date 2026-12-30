@@ -28,4 +28,5 @@ AFTERWARDS
 
 1. Close the game. Zip the folder BepInEx\plugins\DoW4Factions\online and send it to me. It holds the orders and check sums of our matches, the
    game's own replays of them (our player names may be in there) and the mod's log. No chat, nothing else from your PC.
-2. Delete BepInEx\plugins\DoW4Factions and move your own mods back. That is all this zip has added.
+2. Delete BepInEx\plugins\DoW4Factions and move your own mods back. The only other thing left is
+   BepInEx\config\narfman0.dow4.factions.cfg, which you can delete too.

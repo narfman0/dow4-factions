@@ -4,7 +4,7 @@ Written 2026-12-29 from the game's code (Game Patch 2). Packs are on in private 
 as an experiment (`plugin/Online.cs`): **no online match has been played**. Marks: **[code]** read in the dump or in this repository, **[inferred]**
 concluded from it, **[unknown]** nobody has looked or it cannot be seen from here.
 
-## Where it stands (2026-12-29)
+## Where it stands (2026-12-30)
 
 | Question | State |
 |---|---|
@@ -18,7 +18,8 @@ concluded from it, **[unknown]** nobody has looked or it cannot be seen from her
 | Does the server take our faction numbers and our lobby property? | Not tried. The lobby probe is built, not run |
 | Lobby gate | Built and tested offline with made-up players (2026-12-30), see "The gate as built". Whether the server passes its line on is not known |
 | The plugin's way for online battles | The same as single player, offline (step L) |
-| A real online match, two real PCs, a person with a mouse | Not tried |
+| Do two different PCs compute the same? | Yes for two Linux PCs, computer players only, offline, 12 minutes, all systems (2026-12-30). Windows not tried |
+| A real online match, a person with a mouse | Not tried |
 
 The test code named here (`plugin/Determinism.cs`, `plugin/PlayerOrders.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
 `tools/checksum_compare.py`, `tools/replay_commands.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
@@ -240,7 +241,8 @@ step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
   becomes public. The pack code leaves out `voices.json`, `icons.json` and `schemes.json`, and all art.
 - **`[Multiplayer] Check`** = `warn` (default: a popup says who and what, the match can be started) or `block`. `block` is for the test evening and
   comes from `online-test.txt` beside the DLL; it becomes the default when an evening has shown that the server passes the line on.
-- **Blocked** means: the host's start button is off with the reason beside it, `RequestGameStart` does nothing, and a player whose host starts
+- **Blocked** means: the host's start button is off, `RequestGameStart` does nothing, a popup says why (the
+  reason is also handed to the lobby screen; the skirmish screen of the tests does not show it, the multiplayer screen was not seen), and a player whose host starts
   all the same (he has no plugin) leaves the lobby before anything is loaded.
 - A player has 10 s to answer. After that he counts as one without the plugin. When the server refuses the line three times, nothing is blocked and a
   popup asks to compare by eye. When it takes the line and tells nobody, that looks like a player without the plugin: set `Check = warn`.
@@ -255,7 +257,24 @@ Tests: `tools/gate_check.sh` (the rules), `tools/online_compare.py --selftest`, 
 `MODE=block|warn|guest|start tools/online_lobby.sh`, where made-up players are put among the lobby client's users and their lines go in through the
 game's own `OnUserPropertyChanged`.
 
-RESULTS_HERE
+Results (2026-12-30, offline, runs under `out/runs/`; plugin checksum in brackets):
+
+| Run | What was seen |
+|---|---|
+| `gate-noplugin` [99cd5a45] | a made-up player who never answers: after 10 s a popup says he does not have the plugin; his host starts all the same: lobby left |
+| `gate-block2` [99cd5a45] | a made-up player with another plugin, other test settings, a missing pack, another version of a pack, a pack left over: each named in a popup; the start was asked for and blocked; start button grey in the picture |
+| `gate-guest2` [9a4d7c38] | the host starts all the same: lobby left before anything was loaded, main menu, popup "You left the lobby" |
+| `gate-start2` [9a4d7c38] | difference put right, start works; a part made to fail at tick 1200 ended the match, popup names it; recording complete with replay |
+| `gate-warn` [c5c5a85d] | `warn`: the popup comes, the match starts |
+| **`gate-two-here`, `gate-two-away`** [d6f0257c] | the test evening's zip on **two different PCs** (Ryzen 5900X and 9900X, both Linux with Proton), one seed, Dark Eldar, Tau, Death Guard and three stock slots, all computer players: **same**, 11582 ticks (12 min), the four shipped systems |
+| **`gate-two2-here`, `gate-two2-away`** [99cd5a45] | the same with Eldar for Death Guard, **all 51 systems** summed: **same**, 11579 ticks |
+| `gate-L` [99cd5a45] | `STEPS=L tools/determinism.sh`, the online way against the usual way: same, 3841 ticks |
+
+**Not shown by any of this:** that the server passes on our line, a pack's number or its commander; a person's orders between two PCs; a PC with
+Windows; leaving a real online lobby or match (the menu way is the game's own, the server's side was not seen).
+
+Found on the way: `Game.UnloadBattle` was hooked to forget a battle, and that hook had never run in any match, because the game overrides the method.
+So after a battle the menus still counted as the battle. Now the application's state is asked (`Lobby.WatchEnd`).
 
 ## The lobby gate: how it was planned
 
@@ -389,7 +408,7 @@ minutes, and the game reports its launch as it always does.
 4. Next: the evening with two PCs, [online-evening.md](online-evening.md): private lobby, two people, then two people against two pack computer players.
 5. Computer players on stock slots, then on pack slots: they are computed on every client and use most of our hooks.
 
-Only two PCs with two accounts can settle: whether another player gets the property and the faction numbers, whether two
-different machines compute the same, what differs by local slot and view, how the game leaves a blocked start, and what
+Only two PCs with two accounts can settle: whether another player gets the property and the faction numbers, whether a PC with
+Windows computes the same, what differs by local slot and view, how the game leaves a blocked start, and what
 happens when one player drops out. The recorder has a mode for that: `Checksums = watch` writes the same file on both
 PCs without changing a game setting, and `tools/checksum_compare.py` compares the two.
