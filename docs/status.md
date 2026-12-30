@@ -107,8 +107,7 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - The Ork meter shows about twice what a Waaagh rule grants. Cause not found (banners suspected).
 - Black parts: Eldar `autarch`, Inquisition `supreme_grand_master`, Daemons `bld_icon`, Chaos `bld_warpgate`.
 - Never appear: Dark Eldar `bld_dais`, Daemons `bld_gateway`, Tau `bld_delivery`.
-- Dark Eldar and Daemons meters still read "WAAAGH!" (the word is a picture); no `cards/faction.png` in any pack.
-- Objective texts name the donor ("Build a Thunderhawk Relay").
+- No `cards/faction.png` in any pack.
 - HUD tint: an element of another mod that uses one of the game's own sprites, or a plain panel a mod puts inside
   the donor's HUD object, cannot be told from the game's and is still shifted.
 - The standalone Tyranid plugin was dropped on 2026-12-27 (last release 0.2.0, code in dow4-tyranids at tag `v0.2.0`). It

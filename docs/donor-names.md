@@ -1,7 +1,28 @@
-# Donor words 2: every name, for approval
+# Donor words 2: every name, approved and in
 
-Proposal of 2026-12-29 for steps 3 to 5 of [donor-text-plan.md](donor-text-plan.md): twelve packs, nothing here is in the game yet.
-Made from `tools/text_check.py` on that day's `main`; every leftover name it lists has an answer below.
+List of 2026-12-29 for steps 3 to 5 of [donor-text-plan.md](donor-text-plan.md), twelve packs, approved by the owner as listed on the same day and
+put in on 2026-12-30. Made from what `tools/text_check.py` listed then. The tables further down are the approved list; where the model carries
+something else than the approved weapon name says, this went in instead:
+
+| Pack | Weapon of | Approved | In the pack | The model carries |
+|---|---|---|---|---|
+| Sisters | Canoness, standard | Relic Boltgun | **Relic Bolt Pistol** | bolt pistol and power sword |
+| Sisters | Canoness, marking shot | Condemnor Boltgun | **Condemnor Bolt Pistol** | the same |
+| Sisters | Palatine | Relic Heavy Bolter | **Relic Inferno Pistol** | inferno pistol and power sword |
+| Sisters | Heavy Bolter Retributors | Multi-meltas | **Blessed Heavy Bolters** | heavy bolter |
+| Sisters | Legatines | Heavy Bolter | **Blessed Angel Sword** | sword only |
+| Inquisition | Inquisitor Lord | Needle Rifle | **Inquisitorial Bolt Pistol** | bolt pistol and sword |
+| Votann | Iron-master | Tracer Carbine | **Tracer Graviton Rifle** | graviton rifle |
+| Chaos Space Marines | Aspiring Champion | Cursed Carbine | **Cursed Bolt Pistol** | axe and bolt pistol |
+| World Eaters | Skull Hunter | Headhunter Carbine | **Headhunter Bolt Pistol** | power sword and bolt pistol |
+| Death Guard | Plague Champion | Blight Carbine | **Blight Plasma Pistol** | power fist and plasma pistol |
+| Thousand Sons | Tzeentch Sorcerer | Inferno Carbine | **Inferno Bolt Pistol** | sword and bolt pistol |
+| Emperor's Children | Lord Kakophonist | Sonic Carbine | **Sonic Bolt Pistol** | claw and bolt pistol |
+| Eldar | Autarch | Shuriken Rifle | **Long-range Fusion Gun** | fusion gun and power sword |
+| Custodes | Shield-Captain | Adrathic Carbine | **Adrathic Castellan Axe** | castellan axe |
+
+"Heavy Lascannon" and "Heavy Plasma Cannon" of the Sisters' Incarcerator went in as approved although its model carries no gun, only a caged
+daemon: there is no other weapon to name.
 
 ## Rules
 
@@ -12,7 +33,7 @@ Made from `tools/text_check.py` on that day's `main`; every leftover name it lis
 5. **Lobby lines lose the note in brackets**, such as "(Chaplain rules)", as in Daemons and Dark Eldar.
 6. **The role "Primarch"** stays for Mortarion, Angron, Fulgrim and Magnus. Abaddon: Warmaster. High Kâhl: Kindred Lord. Trajann: Captain-General.
 
-Weapon names are checked against the model before they go in; if the model carries something else, the name follows the model.
+Weapon names were checked against the model before they went in; where the model carries something else, the name follows it (table above).
 
 ## Tau Empire and Imperial Guard
 

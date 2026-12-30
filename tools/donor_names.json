@@ -92,7 +92,7 @@
       "skiranger": "Skitarii Ranger",
       "skivanguard": "Skitarii Vanguard",
       "sicarian": "Sicarian Ruststalker",
-      "electropriest": "Corpuscarii Electro-priest",
+      "electropriest": ["Corpuscarii Electro-priest", "Corpuscarii Electro-Priest"],
       "katabreach": "Kataphron Breacher",
       "katadestroy": "Kataphron Destroyer",
       "kastelan": "Kastelan Robot Maniple",

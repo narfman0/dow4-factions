@@ -1,30 +1,36 @@
 #!/usr/bin/env python3
 """Every text of a pack that still speaks the donor's language, without the game.
 
-    tools/text_check.py <texts.tsv> <pack repo>... [--list] [--all] [--census <lockeys.tsv>]
+    tools/text_check.py [<texts.tsv>] <pack repo>... [--list] [--all] [--census <lockeys.tsv>]
 
 texts.tsv: all texts of the game (dow4-mods tools/textdump.sh; game data, never publish it or this tool's --list output
-in bulk). For every text about the donor's units, buildings, upgrades, research, abilities, stratagems, resource and
+in bulk); left out, the newest dumps/build-*/texts.tsv of a dow4-mods checkout beside this one is taken. For every text about the donor's units, buildings, upgrades, research, abilities, stratagems, resource and
 hints this works out what a player of the pack reads (the rules of plugin/Names.cs and Resource.Text) and reports
 
     name   a name or title that is still the donor's own
     body   a description or hint with a donor word in it, or the bare key of a text the game does not have
-    slip   grammar broken by the word swap (a wrong or doubled plural, "a Evolution Chamber", a sentence that lost its end)
+    slip   grammar broken by the word swap (a wrong or doubled plural, "a Evolution Chamber", "a Fire Dragons", a sentence that lost its end)
     split  the resource has one name in pack.json and another in names.json "words"
+
+A donor word in a body is one of the list below, a unit, building or weapon of tools/donor_names.json, or a name in bold print
+or in a list ("Grants ability: <b>Smite</b>", "Unlocks research: ...") that the pack calls something else. A donor's name that suits the pack as it is goes on the
+"keep" list of its names.json and is no finding any more. package_pack.py runs this check.
 
 --list prints them, --all every name the swaps made (to read once), --census compares the prediction with the texts a Census run logged. Exit 1 when something is found.
 Texts of the campaign, Last Stand, the tutorial and achievements are left out. Keep the rules in step with Names.cs.
 """
+import glob
 import json
 import os
 import re
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 INFIX = {"Ork": "ork", "SpaceMarine": "spm", "AdeptusMechanicus": "adm"}
 OUT = re.compile(r"_c0\d|c0\dm\d|(^|_)tls_|campaign|crusade|scenario_|achievement|tutorial|onboarding|dialog|^speaker|^quote")
 FAMILY = re.compile(r"^(context_menu_)?(tooltip_)?(unit|bdg|upg|res|abi|strat|con|buff|vet)_")
 # shared orders and plain words that are right for everybody
-PLAIN = re.compile(r"reinforcement(_slow)?_title$|^tooltip_vet_|buff_\w+_attach_buff_title$|repair_title$|targetdummy|wurrboyuniq_attach_character")
+PLAIN = re.compile(r"reinforcement(_slow)?_title$|noosphere_network_\w+_level_\d+_title$|^tooltip_vet_|buff_\w+_attach_buff_title$|repair_title$|targetdummy|wurrboyuniq_attach_character")
 WORDS = {
     "Ork": r"waaagh|\borks?\b|orky|boyz?\b|\bnobz?\b|gretchin|\bgrots?\b|squig|dakka|\bmek|shoota|slugga|choppa|\bgit[sz]?\b|warboss|"
            r"beastboss|w[ue]i?rr?d?boy|snagga|kopta|\bdeff|zzap|rokk|\brok\b|stikk|\bgork|\bmork|killa|kustom|skorcha|\bburna|\bdat?\b|"
@@ -37,12 +43,29 @@ WORDS = {
     "AdeptusMechanicus": r"mechanicus|omnissiah|skitarii|\bmagos|tech-?priest|kastelan|ironstrider|sydonian|skorpius|onager|dunecrawler|"
                          r"sicarian|ruststalker|electro-?priest|corpuscarii|servitor|kataphron|dominus|cognis|galvanic|radium|"
                          r"\barc claw|phosphor|\btaser|war cohort|maniple|protector protocol|knight castellan|servo-|canticle|binharic|"
-                         r"omniscanner",
+                         r"omniscanner|ballistari",
 }
 
 
 def jsonc(path):
     return json.loads(re.sub(r"^\s*//.*$", "", open(path, encoding="utf-8").read(), flags=re.M))
+
+
+def default_texts():
+    """the newest text dump of a dow4-mods checkout beside this one, or None"""
+    return max(glob.glob(os.path.join(HERE, "..", "..", "dow4-mods", "dumps", "build-*", "texts.tsv")), default=None, key=os.path.getmtime)
+
+
+def read_texts(path):
+    texts = {}
+    for line in open(path, encoding="utf-8"):
+        k, _, v = line.rstrip("\n").partition("\t")
+        texts[k] = v.replace("\\n", "\n").replace("\\t", "\t")
+    return texts
+
+
+def plain(s):
+    return s.replace("\xa0", " ").replace("\u2019", "'").strip()
 
 
 def ends_sentence(s, start, end):
@@ -95,7 +118,14 @@ class Pack:
             words += [(f, self.res.upper() if f.isupper() else self.res) for f in donor_res if f not in have]
         self.words = sorted(words, key=lambda w: -len(w[0]))
         self.lobby = [(h["id"], x) for h in p.get("heroes", []) for x in (h.get("name"), h.get("blurb")) if x]
-        self.own = " ".join([v for _, v in self.prefixes] + list(self.names.values())).lower()
+        self.keep = {plain(k) for k in n.get("keep", [])}
+        mine = [v for _, v in self.prefixes] + list(self.names.values()) + [t for _, t in self.words] + list(self.keep)
+        self.own = " ".join(mine).lower()
+        self.mine = re.compile("|".join(re.escape(v) + "s?" for v in sorted(set(mine), key=len, reverse=True) if v) or "$^")
+        known = jsonc(os.path.join(HERE, "donor_names.json")).get(self.donor, {})
+        known = {w for kind in ("unit", "bdg", "weapon") for v in known.get(kind, {}).values() for w in ([v] if isinstance(v, str) else v)}
+        known |= {w[:-1] + "ies" for w in known if re.search("[^aeiou]y$", w)}
+        self.theirs = re.compile(r"\b(" + "|".join(re.escape(w) for w in sorted(known, key=len, reverse=True)) + r")s?\b") if known else None
 
     def shown(self, key, text, twin=True):
         """What the pack's player reads for a donor key: (text, rule), or None when the text is not about his faction.
@@ -120,8 +150,12 @@ class Pack:
                 return (self.res if k.endswith("_title") else self.blurb), "name"
         if not twin and re.search(f"(strat|vet|resource|abi|upg|res|buff|unit|bdg)_{w}", k):
             return reword(self.words, text), "words"
+        if w == "adm" and "noosphere" in k or k.startswith("condition_") and f"_{w}_" in k:
+            return reword(self.words, text), "words"
         if k.startswith(f"rec_{w}_") or f"{w}_stratagem" in k or ("waaagh" if w == "ork" else "command_point") in k:
             return reword(self.words, text), "words"
+        if k.startswith("context_menu_tooltip_") and k.endswith("_label"):   # "Thunderhawk Redeployment Time": no faction in the key, never reworded
+            return text, "words"
         return None
 
 
@@ -133,8 +167,12 @@ def swapped(p, texts):
 
 def check(p, texts):
     pat, found = re.compile(WORDS[p.donor], re.I), []
+    # every name of the donor and what the pack makes of them, for the names bodies quote in bold print
+    named = {k: v for k, v in texts.items() if v and k.endswith(("_name", "_title")) and f"_{p.word}_" in k and not OUT.search(k.lower())}
+    donors = {plain(v) for v in named.values()}
+    ours = {plain(got[0]) for k, v in named.items() for got in [p.shown(k, v)] if got} | p.keep
     for hero, text in p.lobby:   # pack.json: the commander list's names and tooltips
-        hits = sorted({m.group(0).lower() for m in pat.finditer(text)})
+        hits = sorted({m.group(0).lower() for m in pat.finditer(p.mine.sub("", text))})
         if hits:
             found.append(("body", "pack.json " + hero, text, hits))
     for key in texts:            # the game has a name but no role for a few things: their tooltip shows the bare key
@@ -151,12 +189,21 @@ def check(p, texts):
         t, name = got[0], key.endswith(("_name", "_title"))
         hits = {m.group(0).lower() for m in pat.finditer(t)}
         hits = sorted(h for h in hits if not re.search(r"\b" + re.escape(h) + r"\b", p.own))
+        if not name:
+            quoted = [plain(b or i) for b, i in re.findall(r"<b>(.*?)</b>|<indent=3%>([^<]*)</indent>", t)]
+            hits += [q for q in quoted if q in donors - ours]
+            hits += sorted({m.group(1) for m in p.theirs.finditer(p.mine.sub("", t))} - set(hits)) if p.theirs else []
+        if name and plain(t) in p.keep:
+            continue
         if name and t == text:
             found.append(("name", key, t, hits))
         elif hits:
             found.append(("body", key, t, hits))
-        slip = [v for f, v in p.words if f in text and v and (re.search(r"\ba " + re.escape(v), t) and v[0] in "AEIO" or
-                re.search(re.escape(v) + r"s\b", t) and (" of " in v or v[-1] == "y"))]
+        slip = [v for f, v in p.words if f in text and v and (re.search(r"\b[Aa] " + re.escape(v), t) and v[0] in "AEIO" or
+                re.search(r"\b[Aa]n " + re.escape(v), t) and v[0] not in "AEIOUaeiou" or
+                re.search(r"\b[Aa]n? " + re.escape(v) + "(?! unit)", t) and re.search("[^su]s$", v) and not re.search(" of |(Barracks|Headquarters)$", v) or
+                re.search(re.escape(v) + r"s\b", t) and (" of " in v or re.search("([^aeiou]y|[Gg]uard|men|kin)$", v)) or
+                re.search(re.escape(v) + r"'s\b", t) and v[-1] == "s")]
         if t != text and (slip or any(re.search(re.escape(v) + r"(s|z)\b", t) for f, v in p.words if v[-1:] in "sz" and f in text) or
                           any(re.search(re.escape(v) + r" [A-Z]\w+ [A-Z]", t) for f, v in p.words if f.endswith("!") and v[-1:].isalnum() and f in text)):
             found.append(("slip", key, t, []))
@@ -175,12 +222,11 @@ def main():
             every = True
         else:
             args.append(a)
+    if args and not args[0].endswith(".tsv") and default_texts():
+        args.insert(0, default_texts())
     if len(args) < 2:
         sys.exit(__doc__)
-    texts = {}
-    for line in open(args[0], encoding="utf-8"):
-        k, _, v = line.rstrip("\n").partition("\t")
-        texts[k] = v.replace("\\n", "\n").replace("\\t", "\t")
+    texts = read_texts(args[0])
     bad = 0
     for repo in args[1:]:
         p = Pack(os.path.abspath(repo))

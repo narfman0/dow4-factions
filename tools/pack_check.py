@@ -554,6 +554,12 @@ def main():
     if twins_file:
         # the plugin matches a prefix against "<twin id>_name" and, for abilities, "<twin id>_title"
         named = [t.lower() + s for _k, _d, t in twins for s in ("_name", "_title")]
+        # ... and against texts that belong to no item of their own (a buff's tooltip), known from the text dump when there is one
+        import text_check
+        dump, word = text_check.default_texts(), text_check.INFIX.get(donor)
+        for k in text_check.read_texts(dump) if dump and word else ():
+            if f"_{word}_" in k and k.endswith(("_name", "_title")):
+                named.append(re.sub("^tooltip_", "", k.lower()).replace(f"_{word}_", f"_{pid}_"))
         dead = sorted(f"{p} -> {v}" for p, v in prefixes.items() if not any(n.startswith(p.lower()) for n in named))
         section("5. names.json prefixes that match no twin id", dead, f"of {len(prefixes)} prefixes, {len(twins)} twins")
         summary["dead name prefixes"] = len(dead)

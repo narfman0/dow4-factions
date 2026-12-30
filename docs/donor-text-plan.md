@@ -1,10 +1,10 @@
-# Donor words left in the packs: findings and plan (steps 1 and 2 done)
+# Donor words left in the packs: findings and plan (all steps done)
 
 Written 2026-12-29. Asked for because the Daemons still say WAAAGH! and other Ork words here and there. Marks: **[seen]** in a
 picture or log of a match, **[checked]** worked out by `tools/text_check.py`, **[code]** read in the source, not seen.
 
-**State:** steps 1 and 2 are done for the three Ork packs, results under "Steps 1 and 2: result". The table and the list below are how it
-was before. Steps 3 to 5 are open.
+**State:** all five steps are done; `text_check.py` finds nothing in the 15 packs. Results under "Steps 1 and 2: result" and "Steps 3 to 5: result".
+The table and the list below are how it was before.
 
 ## How it was measured
 
@@ -123,6 +123,46 @@ opened only 34 of 128 and does not count as proof for the tooltips.
 - No run on Adeptus Mechanicus rules. No online battle.
 - One Eldar match (`words-02-eld`) ended without a result screen, as single matches did before this change (`x05-tyr`); the cause is not known.
 - The pictures lie in `out/hud/` of the two pack checkouts (not in git); `package_pack.py` takes them into the next release zip.
+
+## Steps 3 to 5: result
+
+2026-12-30. `text_check.py` finds nothing in any of the 15 packs: names, descriptions, lobby lines, grammar. Names that stay are on each pack's
+`keep` list (`names.json`). `package_pack.py` runs the check first and packs nothing while it finds something; without the text dump of a
+dow4-mods checkout it says that it did not check.
+
+**In the game** (the first three are whole AI matches, won, no plugin fault; run folders in `out/runs/`, tooltips read by the test order `tips`):
+
+| Run | What it shows |
+|---|---|
+| `w2-02-tau` | Tau on Mechanicus rules, local slot: 217 tooltips (network, stratagems, build menu, research, both commanders, three squads), no Mechanicus name; 249 of 249 logged texts as predicted |
+| `w2-04-sob` | Sisters on Space Marine rules, local slot: 204 tooltips, the equipment of all four commanders and eight squads; the only names of the donor are on the `keep` list; 315 of 315 texts |
+| `w2-03-sob` | the same: 147 tooltips, build menu, research of the Convent and the Sanctuary; 177 of 177 texts |
+| `w2-01-tau`, `w2-01-sob`, `w2-02-sob` | the first tries, not counted as proof. The two `w2-01` ran before the correction below; `w2-02-sob` ended after two minutes because the test squads were put into an enemy base |
+
+The first round showed two gaps the check could not see: the tooltips of the Mechanicus network ("Unlocks units: Corpuscarii Electro-priests", keys
+without a faction in them) and "Requires upgraded structure: Sanctum". The plugin now rewords both (`Names.FactionText`), the check covers
+them, and it also reads names in lists and the labels of numbers ("Thunderhawk Redeployment Time").
+
+Tested in the game: plugin build `39d95539...` (`build.txt` of the runs), made from `0501ef0` with this step's change to `Names.cs`. Pushed on top of
+`fecd811` (dying vehicles, other plugin files), that combination has had no match.
+
+**Changed:** `names.json` and lobby lines of the twelve packs; `pack_words.py` adds plurals and articles ("Holy Reliquaries", "an Einhyr Armoury");
+`pack_check.py` no longer calls a rule dead that names a buff's tooltip. Weapon names that follow the model: [donor-names.md](donor-names.md).
+
+**Not proven or left as it is:**
+
+- Not run in the game: Imperial Guard, Inquisition, Votann, Eldar, Custodes and the five Chaos packs. They have the offline check only; in the runs
+  above that check was right for every logged text.
+- Not opened by the mouse: research of the Sisters' second and third barracks, and the equipment of most Tau squads. Checked offline.
+- "Requires upgraded structure: Holy Reliquary" is in the text log of the two last Sisters runs (`lockeys.tsv`), but not in a picture.
+- Older pack names that were no donor words were not compared with the models again: "Champion's Bolter" on champions who hold a pistol, for example.
+- The network tooltips of the game list three researches that do not exist (Consecrated Shielding, Purified Datasphere, Analytical Divination); Tau
+  and Guard leave them out.
+- Names the four legions share with the Chaos Space Marines and that do not fit all of them stay for their faction passes ("Noise Champion: Sonic Carbine",
+  "Blastmasters" on World Eaters, Death Guard and Thousand Sons).
+- A Mechanicus pack can sit on the local slot only on the test map `HiveCity_Manufactorum_Custom_AdmTest_6P` (OrkTest with other factions on slots 1 and 2;
+  local in `dow4-mods/packs`, game data, not in git).
+- No release was made.
 
 ## Choices (both proposals approved by the owner on 2026-12-29)
 

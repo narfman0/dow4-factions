@@ -17,6 +17,9 @@ takes less than 2 GiB a file).
 alone is packed as ever. A short README takes the place of the repository's (that one tells how to install the GitHub zip).
 Every pack folder carries needs-plugin.txt, the plugin version it was packed with (plugin/NeedsPlugin.cs warns when the plugin is older).
 
+First tools/text_check.py runs over every pack: a text that still names the donor's things stops the packing (needs the text dump of a dow4-mods
+checkout beside this one; without it that is said and not checked).
+
 Nothing is rebuilt: the DLL is the one in build/ (or --dll), so what was tested is what is packed.
 """
 import argparse
@@ -27,6 +30,8 @@ import os
 import re
 import sys
 import zipfile
+
+import text_check
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP = "BepInEx/plugins/DoW4Factions/"
@@ -83,6 +88,21 @@ Who made the art and voices: CREDITS.md. Source: https://github.com/narfman0/{re
 """
 
 
+def check_texts(repos, dump):
+    """stops when a pack still shows its donor's words"""
+    if not dump:
+        print("texts NOT checked for the donor's words: no dow4-mods/dumps/build-*/texts.tsv beside this checkout")
+        return
+    texts, bad = text_check.read_texts(dump), []
+    for repo in repos:
+        p = text_check.Pack(os.path.realpath(repo))
+        bad += [f"  {p.id} {kind} {key} | {text[:120]!r}" for kind, key, text, _ in text_check.check(p, texts)]
+        bad += [f"  {p.id} resource {p.res} is called {word} in borrowed texts" for word in p.split]
+    if bad:
+        sys.exit("\n".join([f"{len(bad)} texts still have the donor's words (tools/text_check.py --list):"] + bad))
+    print(f"texts of {len(repos)} packs: none with the donor's words")
+
+
 def split_files(repo, files):
     """a pack's files for a zip without the plugin: its own README text and always a CREDITS.md"""
     inside = next(n for n in files if n.endswith("/pack.json"))[:-len("pack.json")]
@@ -120,6 +140,7 @@ def main():
         sys.exit("DoW4Factions.csproj and Plugin.Version in Plugin.cs name different versions: bump both")
     repos = a.repos or sorted(os.path.dirname(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "..", "dow4-*", "pack", "pack.json"))
                               if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(p)), ".git")))  # not a git worktree
+    check_texts(repos, text_check.default_texts())
     shared = {TOP + "DoW4Factions.dll": a.dll,
               TOP + "NVorbis.dll": os.path.join(ROOT, "build", "DoW4Factions", "NVorbis.dll"),
               TOP + "NVorbis-LICENSE.txt": os.path.join(ROOT, "docs", "licenses", "NVorbis-LICENSE.txt"),

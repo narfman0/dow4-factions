@@ -1699,6 +1699,38 @@ def test_words(tmp):
     run([sys.executable, os.path.join(HERE, "pack_words.py"), repo])
     got = json.load(open(os.path.join(repo, "pack", "names.json")))["words"]
     check("pack_words: units, weapons, hand edits", got == [["Mega Bossbunka", "Great Rift"], ["Rokkit Launcha", "Mortar"], ["Deffkopta", "Drone"]], got)
+    import pack_words
+    for one, many in (("Herald of Tzeentch", "Heralds of Tzeentch"), ("Holy Reliquary", "Holy Reliquaries"), ("Wraithguard", "Wraithguard"), ("Acolyte Marksmen", "Acolyte Marksmen"),
+                      ("Hekaton Land Fortress", "Hekaton Land Fortresses"), ("Rangers", "Rangers"), ("Falcon", "Falcons")):
+        check(f"plural of {one}", pack_words.plural(one) == many, pack_words.plural(one))
+    check("pack_words: article and plural of a building", pack_words.forms("Armoury", "Machine Pit", True) == [("Armouries", "Machine Pits"), ("an Armoury", "a Machine Pit")],
+          pack_words.forms("Armoury", "Machine Pit", True))
+    # text_check: what is a finding, and that "keep" takes a name off the list
+    json.dump({"id": "tst", "name": "Test", "donor": "SpaceMarine"}, open(os.path.join(repo, "pack", "pack.json"), "w"))
+    texts = {"upg_spm_a_name": "Burning Hatred", "upg_spm_b_description": "Grants <b>Burning Hatred</b> to a Terminator", "bdg_spm_c_description": "Built by a Terminator"}
+    for keep, words, want in (([], [["Terminator", "Guard"]], {"name upg_spm_a_name"}), (["Burning Hatred"], [["Terminator", "Guard"]], set()),
+                              (["Burning Hatred"], [], {"body upg_spm_b_description", "body bdg_spm_c_description"}),
+                              (["Burning Hatred"], [["Terminator", "Angel"]], {"slip upg_spm_b_description", "slip bdg_spm_c_description"})):
+        json.dump({"names": {}, "keep": keep, "words": words}, open(os.path.join(repo, "pack", "names.json"), "w"))
+        got = {f"{f[0]} {f[1]}" for f in text_check.check(text_check.Pack(repo), texts)}
+        check(f"text_check: keep {keep}, words {words}", got == want, got)
+    mech = {"tooltip_overview_noosphere_network_buff_level_7_content": "Unlocks units:\n• <indent=3%>Skorpius Disintegrator</indent>",
+            "tooltip_noosphere_network_buff_level_7_title": "Network Strength VII", "context_menu_tooltip_x_label": "Kastelan Time"}
+    json.dump({"id": "tst", "name": "Test", "donor": "AdeptusMechanicus"}, open(os.path.join(repo, "pack", "pack.json"), "w"))
+    json.dump({"names": {}, "words": []}, open(os.path.join(repo, "pack", "names.json"), "w"))
+    got = {f"{f[0]} {f[1]}" for f in text_check.check(text_check.Pack(repo), mech)}
+    check("text_check: network tooltips and labels", got == {"body tooltip_overview_noosphere_network_buff_level_7_content", "body context_menu_tooltip_x_label"}, got)
+    json.dump({"id": "tst", "name": "Test", "donor": "SpaceMarine"}, open(os.path.join(repo, "pack", "pack.json"), "w"))
+    json.dump({"names": {}, "keep": ["Burning Hatred"], "words": []}, open(os.path.join(repo, "pack", "names.json"), "w"))
+    import package_pack
+    dump = os.path.join(tmp, "texts.tsv")
+    open(dump, "w").write("".join(f"{k}\t{v}\n" for k, v in texts.items()))
+    try:
+        package_pack.check_texts([repo], dump)
+        said = ""
+    except SystemExit as e:
+        said = str(e.code)
+    check("package_pack stops at the donor's words", said.startswith("2 texts") and "bdg_spm_c_description" in said, said)
 
 
 def main():

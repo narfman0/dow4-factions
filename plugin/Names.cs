@@ -97,6 +97,8 @@ namespace DoW4Factions
         {
             var k = key.ToLowerInvariant();
             var w = p.DonorWord;
+            // the Mechanicus network's tooltips name no faction in their keys; "condition_override_spm_has_advanced_production3" names a building
+            if ((w == "adm" && k.Contains("noosphere")) || (k.StartsWith("condition_", StringComparison.Ordinal) && k.Contains("_" + w + "_"))) return true;
             return k.Contains("strat_" + w) || k.Contains(w + "_stratagem") || k.Contains("vet_" + w) || k.Contains("resource_" + w) ||
                    k.Contains("abi_" + w) || k.Contains("upg_" + w) || k.Contains("res_" + w) || k.Contains("buff_" + w) || k.Contains("unit_" + w) || k.Contains("bdg_" + w);
         }
