@@ -25,7 +25,9 @@ weapons and the Herald in front of the Screamers (decisions 2 and 3) are not in 
 - **Crimson King's Design does not shorten the others' waiting times.** The game has code for that bonus on one unit, on a whole player and by unit
   type, but none for an area round somebody. The fallback named below is in: 10 % more damage dealt and 10 % less taken within 25 m, as Abaddon has it.
 - **The leader of the Screamers** is called an Aspiring Sorcerer with khopesh and pistol, as on foot, because he still is one. If the owner takes the
-  Herald (decision 2), the two names *Herald: Warp Lance* and *Herald: Witchfire* go in with him.
+  Herald (decision 2), the two names *Herald: Warp Lance* and *Herald: Witchfire* and their pictures go in with him.
+- **Models waiting for the owner:** Terminators with autocannon and flamer, the Lord with maul and autocannon, the Dreadnought with the plasma cannon, the
+  Deceiver with the autocannon, the Aspiring Sorcerer with the plasma pistol, and the Herald in front of the Screamers.
 - **Rubric Marines have six places in the panel**, as the main squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
 - **Warp-Knit Flesh** has the repair of the Chaos Space Marines' pass (`"fallen"`) from the start.
 - **97 pictures instead of 102:** some things share one.
