@@ -99,6 +99,7 @@ Runs in `out/runs/`; the first three are the repaired plugin, `ae4e8949`:
 | `sw-tau-1` (Mechanicus rules) | Commander twice, joined to a squad; Ethereal; one of two Crisis Suits; Piranha; Hammerhead; three Broadsides | 6 vehicles, 3 Broadsides |
 | `sw-csm-1` (Space Marine rules) | Lord, Champion, Dreadnought, Predator to Vindicator, Defiler, three Noise Marines | 5 vehicles, 3 Noise Marines |
 | `sw-tyr-1` (Ork rules) | Hive Tyrant, Broodlord, Swarmlord, Carnifex to Norn and back, Biovore | 5 vehicles |
+| `sw-eld-final` (the pushed commit `ac3f695`, plugin `83ac2c73`) | Avatar, Autarch, Wraithlord, Falcon to Fire Prism, five Banshees to Swooping Hawks | 4 vehicles |
 | `sw-tau-old`, `sw-csm-old` (`SwapBodies=true`) | every one of them left a body | |
 | `sw-tau-050b`, `sw-tau-fecd811b` (old builds) | every one of them left a body | |
 
@@ -106,7 +107,7 @@ The two old builds have one line of the test script changed: their order "upgrad
 (`sw-tau-050` and `sw-tau-fecd811` without it: no upgrade was carried out).
 
 Seen in the log only, not in a picture: the Piranha (another vehicle stands in front of it) and the Defiler (a wall stood before the camera).
-Not tried: the other twelve packs (same code), an upgrade that finishes out of the player's view, and one in the middle of a paired melee move.
+The Falcon and the Banshees too: out of the picture. Not tried: the other eleven packs (same code), an upgrade that finishes out of the player's view, and one in the middle of a paired melee move.
 
 **All packs.** From the tables (`tools/swap_upgrades.py --md <pack repos>`; `*` = the pack's id). "a -> b" = another model afterwards; without an
 arrow the unit looks the same and the bought weapon does not show. "game's ..." = the game's own model, which never had the fault.
