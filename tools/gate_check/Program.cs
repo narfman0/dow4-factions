@@ -72,6 +72,10 @@ static class Program
         Reads("a number of three digits", With("17=", "170="), false);
         Reads("a pack id with a sign", With("dgu", "d<u"), false);
 
+        Reads("a number in other digits", With("17=", "1\u0667="), false);
+        Reads("a protocol in other digits", "\u0661" + Mine[1..], false);
+        Case("other digits instead of a number", Mine, new[] { With("17=", "1\u0667=") }, State.Differs, "Alex does not have the DoW4 Factions plugin");
+
         // written and read again, sorted by number
         var l = GateRules.Read("1;0.5.0;3F9A1C07;-;29=dke.11223344,17=dgu.4F2A9C01;-");
         _run++;

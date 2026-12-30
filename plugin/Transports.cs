@@ -80,25 +80,28 @@ namespace DoW4Factions
         internal static void Install(Harmony h)
         {
             if (!Packs.All.Exists(p => p.Carries)) return;
-            void Hook(Type t, string method, string prefix, string postfix)
+            bool Hook(Type t, string method, string prefix, string postfix)
             {
-                h.Patch(AccessTools.Method(t, method), prefix: prefix == null ? null : new HarmonyMethod(typeof(Transports), prefix), postfix: postfix == null ? null : new HarmonyMethod(typeof(Transports), postfix));
-                Plugin.Note($"hooked {t.Name}.{method} (transports)");
+                try
+                {
+                    h.Patch(AccessTools.Method(t, method), prefix: prefix == null ? null : new HarmonyMethod(typeof(Transports), prefix), postfix: postfix == null ? null : new HarmonyMethod(typeof(Transports), postfix));
+                    Plugin.Note($"hooked {t.Name}.{method} (transports)");
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    // these words put it on Plugin.NotHooked, which the lobby gate compares
+                    Plugin.Note($"could not hook {t.Name}.{method}: {e.Message} (transports: the hooks after it are left out too)");
+                    return false;
+                }
             }
 
-            try
-            {
-                // Battle.ComputeTick calls it once a tick, right before the tick's actions (among them the game's own way into the reserve)
-                Hook(typeof(KingArt.BattleLib.Control.ActionLauncher), "Process", null, nameof(EachTick));
-                Hook(typeof(KingArt.BattleLib.Public.Abilities.AutoAbilitySystem), "HandleAbilityStartedMessage", null, nameof(AbilityStarted));
-                Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "RightMouseButton", nameof(RightClick), null);
-                Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "UpdateCursorState", null, nameof(Cursor));
-                Hook(typeof(KingArt.Audio.ShoutTriggerListener), "UnitPlacedInReserved", nameof(ReserveVoice), null);
-            }
-            catch (Exception e)
-            {
-                Plugin.Note("transports: not every hook is in place: " + e);
-            }
+            // Battle.ComputeTick calls Process once a tick, right before the tick's actions (among them the game's own way into the reserve)
+            _ = Hook(typeof(KingArt.BattleLib.Control.ActionLauncher), "Process", null, nameof(EachTick))
+                && Hook(typeof(KingArt.BattleLib.Public.Abilities.AutoAbilitySystem), "HandleAbilityStartedMessage", null, nameof(AbilityStarted))
+                && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "RightMouseButton", nameof(RightClick), null)
+                && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "UpdateCursorState", null, nameof(Cursor))
+                && Hook(typeof(KingArt.Audio.ShoutTriggerListener), "UnitPlacedInReserved", nameof(ReserveVoice), null);
         }
 
         /// <summary>A new battle (Game.SetupBattle).</summary>

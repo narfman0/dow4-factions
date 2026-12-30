@@ -18,13 +18,13 @@ namespace DoW4Factions
     /// </summary>
     internal static class FaultWatch
     {
-        /// <summary>[Test] FailAt: a part of ours fails on purpose at this tick.</summary>
+        /// <summary>[Test] FailAt: a part of ours fails on purpose at this tick; -1 = at the very end of the battle's setup.</summary>
         internal static int FailAt;
 
         /// <summary>Places that try something out and are ready for the exception.</summary>
         static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal) { "Graph.Index", "Ai.Canary" };
-        /// <summary>Recorders: they read and write a log, the simulation does not hear of them.</summary>
-        static readonly HashSet<string> Readers = new HashSet<string>(StringComparer.Ordinal) { "Determinism", "OrderLog", "SimRead", "FaultWatch" };
+        /// <summary>They read the simulation, for a log or (Combat) for the animations; it does not hear of them.</summary>
+        static readonly HashSet<string> Readers = new HashSet<string>(StringComparer.Ordinal) { "Determinism", "OrderLog", "SimRead", "FaultWatch", "Combat" };
 
         static bool _installed;
         static volatile bool _armed;
@@ -62,7 +62,12 @@ namespace DoW4Factions
             Plugin.Note("faults: a part of ours that fails in this battle ends the match");
         }
 
-        internal static void SetupDone() => _inside = 0;
+        /// <summary>Game.SetupBattle postfix: the game has made the battle, with our data and through our hooks.</summary>
+        internal static void SetupDone()
+        {
+            if (FailAt < 0 && _armed) FaultTest.Fail();
+            _inside = 0;
+        }
 
         internal static void Disarm() => _armed = false;
 

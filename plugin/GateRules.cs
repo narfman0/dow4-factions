@@ -50,9 +50,10 @@ namespace DoW4Factions
             }
         }
 
-        const string EntryForm = @"\d{1,2}=(?:-|[a-z][a-z0-9]{1,7}\.[0-9A-F]{4,16})";
+        // [0-9], not \d: that takes the digits of other scripts too, and int.Parse fails on them
+        const string EntryForm = @"[0-9]{1,2}=(?:-|[a-z][a-z0-9]{1,7}\.[0-9A-F]{4,16})";
         static readonly Regex Form = new Regex(
-            $@"\A(\d{{1,3}});([0-9A-Za-z.\-]{{1,16}});([0-9A-F]{{4,16}});(-|[0-9A-F]{{4,16}});(-|{EntryForm}(?:,{EntryForm})*);(-|{EntryForm}(?:,{EntryForm})*)\z", RegexOptions.CultureInvariant);
+            $@"\A([0-9]{{1,3}});([0-9A-Za-z.\-]{{1,16}});([0-9A-F]{{4,16}});(-|[0-9A-F]{{4,16}});(-|{EntryForm}(?:,{EntryForm})*);(-|{EntryForm}(?:,{EntryForm})*)\z", RegexOptions.CultureInvariant);
 
         /// <summary>null = not a line of ours. A newer protocol gives a line with nothing but Proto.</summary>
         internal static Line Read(string text)
@@ -61,7 +62,7 @@ namespace DoW4Factions
             var m = Form.Match(text);
             if (!m.Success)
             {
-                var p = Regex.Match(text, @"\A(\d{1,3});");
+                var p = Regex.Match(text, @"\A([0-9]{1,3});");
                 return p.Success && p.Groups[1].Value != Protocol ? new Line { Proto = p.Groups[1].Value } : null;
             }
 

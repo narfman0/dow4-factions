@@ -22,15 +22,18 @@ namespace DoW4Factions
     /// plugin) leaves the lobby before anything is loaded. With warn a popup says it and the match can be started.
     ///
     /// If the server refuses the line, nothing is blocked: then only the codes behind the names are left, compared by eye.
+    /// If the check itself fails on this PC, that counts as a difference.
     /// All of it runs on the main thread.
     /// </summary>
     internal static class Gate
     {
         internal static bool Block;
         /// <summary>[Test] PretendPlayers, for a lobby that only pretends to be online: name=step>step>..., several with |. What each step sends is made
-        /// from this PC's line: same, none, plugin, settings, missing:id, pack:id, left:id.</summary>
+        /// from this PC's line: same, none, plugin, settings, missing:id, pack:id, left:id;
+        /// fail = he says the same, but the check on this PC fails.</summary>
         internal static string PretendPlayers = "";
-        /// <summary>[Test] PretendStart: guest = the host starts the match (through the game's own message) when the steps are through.</summary>
+        /// <summary>[Test] PretendStart: guest = the host starts the match (through the game's own message) when the steps are through;
+        /// rematch = back to the lobby during the battle, then the start is asked for again (rematch-old: as it was before BattleOver).</summary>
         internal static string PretendStart = "";
 
         const float Answer = 10f;        // seconds a player has to answer
@@ -80,7 +83,7 @@ namespace DoW4Factions
             }
         }
 
-        /// <summary>Another lobby, or none.</summary>
+        /// <summary>Another lobby, or none, or the battle is over.</summary>
         internal static void Reset()
         {
             _state = GateRules.State.Idle;
@@ -91,6 +94,7 @@ namespace DoW4Factions
             _sending = null;
             People.Clear();
             _pretendSince = -1f;
+            PretendSaid.Clear();
         }
 
         // ------------------------------------------------------------------------------------------ this PC's line
@@ -133,18 +137,52 @@ namespace DoW4Factions
         /// <summary>From Online.Tick, in a private lobby.</summary>
         internal static void Tick(float now)
         {
-            var numbers = Picked();
-            if (numbers.Count == 0)
+            try
             {
-                _state = GateRules.State.Idle;
-                return;
+                var numbers = Picked();
+                if (numbers.Count == 0)
+                {
+                    _state = GateRules.State.Idle;
+                    return;
+                }
+
+                var mine = Mine(numbers);
+                Send(mine.ToString(), now);
+                if (Online.Pretending) Pretend(mine, now);
+                Look(mine, now, false);
+            }
+            catch (Exception e)
+            {
+                Unchecked(e);
             }
 
-            var mine = Mine(numbers);
-            Send(mine.ToString(), now);
-            if (Online.Pretending) Pretend(mine, now);
-            Look(mine, now, false);
             Tell(now);
+        }
+
+        /// <summary>
+        /// The check itself failed. That counts as a difference (true = the start is blocked), unless nobody picked a pack for certain.
+        /// </summary>
+        static bool Unchecked(Exception e)
+        {
+            var log = "the check failed: " + e;
+            if (log != _logged) Plugin.Note("gate: " + (_logged = log));
+            try
+            {
+                if (Picked().Count == 0)
+                {
+                    _state = GateRules.State.Idle;
+                    return false;
+                }
+            }
+            catch
+            {
+                // not even the picks can be read: then a pack may be among them
+            }
+
+            _state = GateRules.State.Differs;
+            _problems.Clear();
+            _problems.Add($"This PC could not compare the players' versions ({e.GetType().Name}). Restart the game and try again.");
+            return Block && !_refused;
         }
 
         /// <summary>The lobby is public now: what we said there is taken back.</summary>
@@ -176,6 +214,7 @@ namespace DoW4Factions
 
         static void Look(GateRules.Line mine, float now, bool last)
         {
+            if (_pretendFail) throw new InvalidOperationException("on purpose ([Test] PretendPlayers, fail)");
             var peers = new List<GateRules.Peer>();
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             var picks = string.Join(",", mine.Play.ConvertAll(e => e.Number));
@@ -373,7 +412,7 @@ namespace DoW4Factions
         {
             try
             {
-                if (Online.Now == Online.Place.Offline || Online.Look() != Online.Place.Private) return true;
+                if (Online.Now == Online.Place.Offline || !InPrivate()) return true;
                 var numbers = Picked();
                 if (numbers.Count == 0) return true;
                 Look(Mine(numbers), UnityEngine.Time.realtimeSinceStartup, false);
@@ -390,9 +429,18 @@ namespace DoW4Factions
             }
             catch (Exception e)
             {
-                Plugin.Note("gate: the start could not be checked: " + e);
-                return true;
+                if (!Unchecked(e)) return true;
+                Plugin.Note("gate: START BLOCKED, it could not be checked");
+                _shown = null;
+                return false;
             }
+        }
+
+        static bool InPrivate()
+        {
+            var place = Online.Look();
+            if (Online.Unreadable) throw new InvalidOperationException("the lobby could not be read");
+            return place == Online.Place.Private;
         }
 
         /// <summary>MultiplayerGameStartListener.OnGameStartRequested prefix, on every PC: the server says go. Nothing is loaded yet.</summary>
@@ -400,23 +448,31 @@ namespace DoW4Factions
         {
             try
             {
-                if (Online.Look() != Online.Place.Private) return true;
+                if (!InPrivate()) return true;
                 var numbers = Picked();
                 if (numbers.Count == 0) return true;
                 Look(Mine(numbers), UnityEngine.Time.realtimeSinceStartup, true);
                 Plugin.Note($"gate: the match starts, {_state}");
                 if (!Closed) return true;
-                var why = string.Join("\n", _problems);
-                Plugin.Note("gate: LEAVES THE LOBBY, nothing was loaded");
-                Leave();
-                Online.Say("You left the lobby", "The match was started, but it would have gone out of sync:\n\n" + why, true);
-                return false;
             }
             catch (Exception e)
             {
-                Plugin.Note("gate: the start could not be checked: " + e);
-                return true;
+                if (!Unchecked(e)) return true;
             }
+
+            var why = string.Join("\n", _problems);
+            Plugin.Note("gate: LEAVES THE LOBBY, nothing was loaded");
+            Online.Say("You left the lobby", "The match was started, but it would have gone out of sync:\n\n" + why, true);
+            try
+            {
+                Leave();
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("gate: the lobby could not be left, the match is not loaded all the same: " + e);
+            }
+
+            return false;
         }
 
         /// <summary>As the game does it when the host has gone (GameSetupService.OnUserLeftLobby): drop the lobby, back to the main menu.</summary>
@@ -432,8 +488,9 @@ namespace DoW4Factions
 
         static readonly Dictionary<string, string> PretendNames = new Dictionary<string, string>(StringComparer.Ordinal);
         static readonly Dictionary<string, string> PretendSaid = new Dictionary<string, string>(StringComparer.Ordinal);
-        static float _pretendSince = -1f;
-        static bool _pretendStarted;
+        static float _pretendSince = -1f, _rematchAt;
+        static bool _pretendStarted, _pretendFail;
+        static int _rematch;   // 0 first battle, 1 back in the lobby, 2 started again
 
         /// <summary>
         /// Made-up players are put where the server's messages put real ones: a LobbyUserModel among the lobby client's users, and what
@@ -444,6 +501,7 @@ namespace DoW4Factions
             if (PretendPlayers.Length == 0 || !(Lobby_ is { } lobby)) return;
             if (_pretendSince < 0f) _pretendSince = now;
             int step = (int)((now - _pretendSince) / StepTime), longest = 0, n = 0;
+            _pretendFail = false;
             foreach (var one in PretendPlayers.Split('|'))
             {
                 var a = one.Split('=');
@@ -459,6 +517,7 @@ namespace DoW4Factions
 
                 var steps = a[1].Split('>');
                 longest = Math.Max(longest, steps.Length);
+                if (steps[Math.Min(step, steps.Length - 1)].Trim() == "fail") _pretendFail = true;
                 var text = Made(mine, steps[Math.Min(step, steps.Length - 1)].Trim());
                 if (PretendSaid.TryGetValue(id, out var said) && said == text) continue;
                 PretendSaid[id] = text;
@@ -467,10 +526,64 @@ namespace DoW4Factions
                 else lobby.OnUserPropertyChanged(id, GateRules.Key, text);
             }
 
+            if (_rematch == 1)
+            {
+                if (_rematchAt < 0f) _rematchAt = now;
+                if (now - _rematchAt < 15f) return;
+                _rematch = 2;
+                Plugin.Note("gate: test: the start of the rematch is asked for");
+                ServiceLocator.GetService<GameSetupService>().RequestGameStart(KingArt.BattleLib.Config.GameDifficulty.Normal);
+                return;
+            }
+
             if (PretendStart != "guest" || _pretendStarted || step < longest) return;
             _pretendStarted = true;
             Plugin.Note("gate: pretended host starts the match");
             lobby.OnGameStartRequested(new GameStartParameters());
+        }
+
+        /// <summary>
+        /// PretendStart rematch, in the battle: back to the lobby the way the result screen's button goes. The made-up players leave with the old
+        /// lobby; in the next one they say something only when their plugin forgets, as ours does, what it said before.
+        /// </summary>
+        /// <remarks>Offline the game does not make the next lobby by itself (PretendLobby does); online RestoreLastSetupTask does it while loading.</remarks>
+        internal static void PretendReturn()
+        {
+            if (_rematch != 0 || !PretendStart.StartsWith("rematch", StringComparison.Ordinal) || !(KingArt.BattleLib.Battle.Instance is { } b) || b.CurrentTick < 640) return;
+            _rematch = 1;
+            _rematchAt = -1f;
+            Plugin.Note($"gate: test: back to the lobby at tick {b.CurrentTick}");
+            foreach (var id in PretendNames.Keys) Lobby_?._users.Remove(id);
+            ServiceLocator.GetService<KingArt.Application.ILoadingManager>().BackToLobby();
+        }
+
+        /// <summary>For PretendReturn: the scenario of the last battle.</summary>
+        internal static string PretendScenario;
+        static bool _lobbyAsked;
+
+        /// <summary>
+        /// PretendStart rematch, after the battle: opens the same map again and picks the same packs. True until that lobby is there: online
+        /// nobody sees the time between the two lobbies either, because the game is still loading then.
+        /// </summary>
+        internal static bool PretendLobby(bool settled)
+        {
+            if (_rematch != 1 || _rematchAt >= 0f) return false;
+            if (ServiceLocator.GetService<GameSetupService>()?.CurrentSetup != null)
+            {
+                foreach (var slot in Online.Slots())
+                    if (Lobby.ForceInLobby.TryGetValue((int)slot.BattleSetup.BattleSlotId, out var want) && Packs.ById(want) is { } p && slot.BattleSetup.ChosenFaction != p.Enum) slot.SwitchFaction(p.Enum);
+                return false;
+            }
+
+            if (!settled || _lobbyAsked) return true;
+            _lobbyAsked = true;
+            Plugin.Note("gate: test: the next lobby is opened");
+            var payload = new KingArt.UI.ViewModels.ScenarioSetupViewModelPayload(KingArt.BattleLib.Util.BattleSerializationUtil.LoadScenarioConfig(PretendScenario, true, true),
+                KingArt.BattleLib.Util.BattleSerializationUtil.LoadBattlefieldConfig(PretendScenario, true, true));
+            var args = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<KingArt.Ui.Public.States.IStatePayload>(1);
+            args[0] = new KingArt.Ui.Public.States.IStatePayload(payload.Pointer);
+            ServiceLocator.GetService<IUiStateMachine>().NavigateToState("ScenarioSetup", true, false, false, false, args);
+            return true;
         }
 
         static string Made(GateRules.Line mine, string step)

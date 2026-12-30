@@ -9,7 +9,10 @@
 #      warn    the same with Check = warn: the popups come, the match starts
 #      guest   a player whose version differs; his host starts all the same: our side has to leave the lobby before anything is loaded
 #      start   a difference that is put right; the match starts, is recorded (online/), and at tick FAILAT a part of the plugin fails on
-#              purpose: the match has to end with a message
+#              purpose: the match has to end with a message (FAILAT=-1: while the battle is set up)
+#      rematch after 40 s of battle back to the lobby, as with the button of the result screen, and the start is asked for again: it has to work,
+#              and both matches are recorded. OLD=1: the lobby before the battle is not forgotten, as before 2026-12-30: blocked, wrongly
+# PLAYERS="Alex=same>fail" with block or guest: our own check fails on this PC: that has to block, or leave the lobby, too
 # env: PLAYERS (see plugin/Gate.cs, Pretend), FAILAT=1200 (0 = never), DOW4_BOX, DOW4_MODS as in boxmatch.sh. No art is installed.
 # Needs AutoPlay with "holdLobby" (dow4-mods).
 set -euo pipefail
@@ -26,7 +29,8 @@ case $MODE in
   warn)   TEST="PretendOnline = private\nPretendPlayers = ${PLAYERS:-Alex=pack:$LAST}\n"; FILE="Check = warn"; REQ="{$MAP, \"holdLobby\": 25, \"seconds\": 10, \"maxSeconds\": 300}" ;;
   guest)  TEST="PretendOnline = private\nPretendPlayers = ${PLAYERS:-Alex=pack:$LAST}\nPretendStart = guest\n"; FILE="Check = block"; REQ="{$MAP, \"start\": false, \"holdLobby\": 45, \"seconds\": 5, \"maxSeconds\": 180}" ;;
   start)  TEST="PretendOnline = private\nPretendPlayers = ${PLAYERS:-Alex=pack:$LAST>same}\nFailAt = ${FAILAT:-1200}\n"; FILE="Check = block\nRecord = true"; REQ="{$MAP, \"holdLobby\": 30, \"seconds\": 0, \"maxSeconds\": 300, \"speed\": 5}" ;;
-  *) echo "MODE: switch, block, warn, guest, start" >&2; exit 2 ;;
+  rematch) TEST="PretendOnline = private\nPretendPlayers = ${PLAYERS:-Alex=same}\nPretendStart = rematch${OLD:+-old}\n"; FILE="Check = block\nRecord = true"; REQ="{$MAP, \"holdLobby\": 20, \"seconds\": 0, \"maxSeconds\": 330, \"speed\": 5}" ;;
+  *) echo "MODE: switch, block, warn, guest, start, rematch" >&2; exit 2 ;;
 esac
 mkdir -p "$OUT"
 # shellcheck source=box_wait.sh

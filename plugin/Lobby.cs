@@ -115,6 +115,7 @@ namespace DoW4Factions
         public static void SetupBattle(Game __instance, KingArt.BattleLib.Config.ScenarioConfig __1, BattleSetup __4, bool __5)
         {
             CurrentGame = __instance;
+            Online.BattleBegins();
             Packs.ClearSlots();
             Ai.Reset();
             Hive.ResetLookups();
@@ -131,6 +132,7 @@ namespace DoW4Factions
             Transports.Reset();
             // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
             FaultWatch.Disarm();
+            Gate.PretendScenario = __1?.Identifier;
             if (online && !Online.Begin(__4))
             {
                 FactionList.Disarm();
@@ -140,11 +142,7 @@ namespace DoW4Factions
             try
             {
                 var slots = __4?.Slots;
-                if (slots == null)
-                {
-                    FaultWatch.SetupDone();
-                    return;
-                }
+                if (slots == null) return;
 
                 if ((Arena.On || DeathTest.On) && !online)
                     foreach (var p in Packs.All) Hive.Prepare(p);
@@ -242,8 +240,10 @@ namespace DoW4Factions
 
             FactionList.Disarm();
             DataDump.Run();
-            FaultWatch.SetupDone();
         }
+
+        /// <summary>Game.SetupBattle postfix.</summary>
+        public static void SetupDone() => FaultWatch.SetupDone();
 
         /// <summary>
         /// A scripted mission says which of its slots play a pack: AppDomain data "dow4.mission.packs", a
@@ -334,6 +334,7 @@ namespace DoW4Factions
             Packs.ClearSlots();
             CurrentGame = null;
             Plugin.Note("battle unloaded");
+            Online.BattleOver();
         }
 
         /// <summary>PlayerSlotViewModel.RefreshFactionHeroes postfix: a pack's faction entry lists the pack's commanders.</summary>

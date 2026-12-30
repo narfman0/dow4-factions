@@ -14,19 +14,27 @@ BEFORE THE EVENING (about 15 minutes)
    On Linux or a Steam Deck also set this launch option in Steam:  WINEDLLOVERRIDES="winhttp=n,b" %command%
 3. Unpack this zip into the same folder, next to DawnOfWar4.exe. Now there is a folder BepInEx\plugins\DoW4Factions.
 4. Start the game and open a skirmish: Death Guard, Dark Eldar, Eldar and Tau Empire are in the faction list. Do not play them. Close the game.
+5. Make a folder "DoW4 logs" on your desktop.
 
-ON THE EVENING (about an hour)
+ON THE EVENING (about an hour, three parts)
 
-1. Start the game fresh. If I ask you to restart it in between, please do: it matters.
-2. I open a lobby, switch it to private and invite you. Then pick Dark Eldar.
-3. First lobby: a message "Not the same for every player" is what we want. My version is wrong on purpose, the match must not start.
-4. Then we both restart and play against each other, ten minutes at least. After that together against two computer players.
-5. Only if I ask for it: open BepInEx\plugins\DoW4Factions\online-test.txt, change "block" to "warn", save, and join the lobby again.
-6. If something odd happens (an error message, the game closes), note the time and what it said, or take a picture.
+THE LOG: every start of the game overwrites the file BepInEx\plugins\DoW4Factions\debug\factions.log. So whenever the game was closed, after each part
+and after a crash too, copy that file to "DoW4 logs" BEFORE you start the game again, under a new name each time (part1.log, part2.log ...).
+
+1. Start the game fresh for every part: before part 1, 2 and 3. It matters.
+2. I open a lobby, switch it to private and invite you. The first lobby after each start brings a message "Faction packs online: experimental". Close it.
+3. Part 1: pick Dark Eldar. Now a second message is what we want: "Not the same for every player". My version is wrong on purpose, the match must
+   not start. Then close the game and copy the log.
+4. Part 2: we play against each other, ten minutes at least. Then close the game and copy the log.
+5. Part 3: we play together against two computer players. Then close the game and copy the log.
+6. Only if I ask for it: open BepInEx\plugins\DoW4Factions\online-test.txt, change "block" to "warn", save, and join the lobby again.
+7. If something odd happens (an error message, the game closes), note the time and what it said, or take a picture.
 
 AFTERWARDS
 
-1. Close the game. Zip the folder BepInEx\plugins\DoW4Factions\online and send it to me. It holds the orders and check sums of our matches, the
-   game's own replays of them (our player names may be in there) and the mod's log. No chat, nothing else from your PC.
-2. Delete BepInEx\plugins\DoW4Factions and move your own mods back. The only other thing left is
-   BepInEx\config\narfman0.dow4.factions.cfg, which you can delete too.
+1. Close the game. Copy the folder BepInEx\plugins\DoW4Factions\online into "DoW4 logs" too, zip "DoW4 logs" and send it to me. It holds the orders
+   and check sums of our matches, the game's own replays of them (our player names may be in there) and the mod's log. No chat, nothing else from your PC.
+2. Delete the folder BepInEx\plugins\DoW4Factions. Please do: this test version goes on recording every online match you play with it.
+3. Delete BepInEx\config\narfman0.dow4.factions.cfg and, next to DawnOfWar4.exe, READ ME FIRST.txt. Move your own mods and settings back.
+4. If you installed BepInEx only for this evening, delete next to DawnOfWar4.exe: BepInEx, dotnet, winhttp.dll, doorstop_config.ini, changelog.txt.
+   On Linux also take the launch option out again. Then the game is as it was.

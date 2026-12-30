@@ -97,6 +97,9 @@ namespace DoW4Factions
 
         // ------------------------------------------------------------------------------------------ where are we
 
+        /// <summary>The last look failed although the game is online: Now is Closed then, which says nothing about the lobby.</summary>
+        internal static bool Unreadable;
+
         internal static Place Look()
         {
             Now = Read();
@@ -106,6 +109,7 @@ namespace DoW4Factions
         static Place Read()
         {
             bool online = false;
+            Unreadable = false;
             try
             {
                 var setup = ServiceLocator.GetService<GameSetupService>()?.CurrentSetup;
@@ -130,6 +134,7 @@ namespace DoW4Factions
             {
                 if (!_failed) Plugin.Note("online: the lobby could not be read: " + e);
                 _failed = true;
+                Unreadable = online;
                 return online ? Place.Closed : Place.Offline;
             }
         }
@@ -200,6 +205,7 @@ namespace DoW4Factions
             {
                 _laterSince = -1f;
                 FaultWatch.Drain();
+                if (Pretending) Gate.PretendReturn();
                 return;
             }
 
@@ -208,6 +214,7 @@ namespace DoW4Factions
             _next = now + 0.25f;
             try
             {
+                if (Pretending && Gate.PretendLobby(Settled(now))) return;
                 // not Now as it was: the faction list looks too, and often first
                 var was = _seen;
                 _seen = Look();
@@ -244,6 +251,21 @@ namespace DoW4Factions
                 if (!_failed) Plugin.Note("online: " + e);
                 _failed = true;
             }
+        }
+
+        /// <summary>Game.SetupBattle: the rows of the lobby before it are gone. Rows made from here on are those of the next lobby.</summary>
+        internal static void BattleBegins() => Rows.Clear();
+
+        /// <summary>
+        /// A battle has ended. "Return to lobby" opens a new lobby that is private from its first moment, so nothing would seem to have
+        /// changed since the one before the battle: our line would not be sent again, and the others would read that we have no plugin.
+        /// </summary>
+        internal static void BattleOver()
+        {
+            if (Gate.PretendStart == "rematch-old") return;
+            Gate.Reset();
+            _seen = Place.Offline;
+            Popups.Clear();
         }
 
         /// <summary>Test: without a network the lobby sometimes makes its rows only when the match starts, and LobbySlots picks through the rows.</summary>
