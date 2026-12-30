@@ -1,7 +1,10 @@
-# Donor words left in the packs: findings and plan (not started)
+# Donor words left in the packs: findings and plan (steps 1 and 2 done)
 
 Written 2026-12-29. Asked for because the Daemons still say WAAAGH! and other Ork words here and there. Marks: **[seen]** in a
 picture or log of a match, **[checked]** worked out by `tools/text_check.py`, **[code]** read in the source, not seen.
+
+**State:** steps 1 and 2 are done for the three Ork packs, results under "Steps 1 and 2: result". The table and the list below are how it
+was before. Steps 3 to 5 are open.
 
 ## How it was measured
 
@@ -78,7 +81,45 @@ list with ten columns; Sisters needs 86.
 (meter, tooltips, enemy names, result screen), one short run each on Space Marine and Mechanicus rules for the shared code.
 Then a release when the owner asks.
 
-## Open choices (the proposal is used unless the owner says otherwise)
+## Steps 1 and 2: result
+
+2026-12-29. `text_check.py` finds nothing in the three packs (names, descriptions, grammar, two names for one resource). It was made
+stricter on the way: it also reads the commanders' names and tooltips in `pack.json`, wrong plurals and articles, and texts the game does not
+have at all (the Gorkanaut building's role showed as the bare key `bdg_ork_gorkanaut_s1_role`).
+
+**In the game** (skirmish against stock Orks, run folders in `out/runs/`; the new test order `tips` rests the mouse on everything
+that has a tooltip and logs and photographs each one):
+
+| Run | What it shows |
+|---|---|
+| `words-04-dae` | Daemons: meter FAVOURS in the pack's red; 129 tooltips (stratagems, build menus, research, equipment, commander), the only one with an Ork word belongs to an enemy Ork; the enemy squad reads "Shoota Boyz" and shows its own portrait; result screen with the Bloodthirster and the pack's badge; 159 of 159 logged texts as predicted |
+| `words-04-tyr` | Tyranids: the same, 142 tooltips, 145 of 145 texts; BIOMASS on the meter |
+| `words-02-dke` | Dark Eldar: the same, 128 tooltips, 157 of 157 texts, meter ESSENCE. Run on an earlier build of the same day |
+| `words-02-eld`, `words-03-eld` | Eldar, Space Marine rules, for the shared code: an allied stock Space Marine slot keeps its names; result screen with the Farseer |
+
+Tested in the game: plugin build `a295adf4...` (`build.txt` of the `words-04` runs), made from commit `b60a408`, which is the one pushed.
+
+**Changed:**
+
+- Plugin: whole-word swaps with plurals and the lost full stop (`Names.cs`); a stock slot's units keep names and cards while one of the
+  donor faction is in the battle; the chosen commander's picture and the badge on the result screen, for every pack (`Cards.cs`); the
+  meter's first letter took the pack's colour only when the meter was full and was Ork green before (`Hud.cs`).
+- Tools: `make_hud.py` (word and badge pictures), `donor_names.json` with units, buildings and weapons of all three donors, `pack_words.py`
+  with `weapons`; `boxmatch.sh`, `box_away.sh` and `testrun.sh` install `out/hud/<id>/`.
+- Packs: names for everything listed; the hints state the pack's own income rule. The commanders' lobby tooltips no longer say "(Warboss
+  rules)"; the pack's README has the donor commander in its table.
+
+**Not proven or left as it is:**
+
+- The research "more Waaagh! from damage" does nothing for the three packs, because they do not earn from damage. Its text now says so; the
+  research itself is still offered.
+- The horned frame around VICTORY and the faint emblem behind the commander on the result screen are still the donor's.
+- Ork upgrade icons in Daemons and Dark Eldar, and the twelve other packs' words (steps 3 and 4): not touched. They do have the plugin changes.
+- No run on Adeptus Mechanicus rules. No online battle.
+- One Eldar match (`words-02-eld`) ended without a result screen, as single matches did before this change (`x05-tyr`); the cause is not known.
+- The pictures lie in `out/hud/` of the two pack checkouts (not in git); `package_pack.py` takes them into the next release zip.
+
+## Choices (both proposals approved by the owner on 2026-12-29)
 
 | Question | Proposal |
 |---|---|
