@@ -1,9 +1,50 @@
-# Chaos Space Marines: abilities and icons, proposal
+# Chaos Space Marines: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `csm`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
-Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
-pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the [Dark Eldar](dke.md),
+**Approved and built 2026-12-30**, not in a release yet; it needs a shared plugin newer than 0.4.7. Pack `csm`, Space Marine rules. What came out of
+it, and what differs from the plan: [Result](#result). Below that stands the proposal as approved.
+Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything in the proposal is worked out from the
+pack's tables, its models and the game's data (Patch 2). Shared things have the names of the [Dark Eldar](dke.md),
 [Daemons](dae.md), [Tau](tau.md) and [Guard](gua.md) proposals. First pack on Space Marine rules: the last section says what the four legions take over.
+
+## Result
+
+**As approved, except where it says so here.** One thing waits for the owner: the five models with bought weapons (decision 3) are built and are not in
+the pack yet. Left what is seen today whatever was bought, beside it the new ones. Files and the change to the pack's tables: `out/passes/csm/guns/`.
+
+![Chaos Terminators, Dreadnought and Lord: today and with the bought weapon](csm-guns.jpg)
+
+| | |
+|---|---|
+| Abilities | all 11 new ones and the swapped one are in, with own names and texts; the Noise Marines have lost their Stealth |
+| Computer player | uses all of them; the two always-on ones of Bikers and Abaddon work for it as well |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 64 of them sculpted for Chaos, 33 shared signs |
+| Names | the table "Names left over" is in; `tools/text_check.py` finds no Space Marine word |
+| Prices | Possessed 10 % up as approved, nothing else. Simulator, against all four stock factions: +4 % (±1), before +5 %, stock Space Marines +4 % in the same run. It counts no ability on a button, no healing and no called squad |
+
+**Different from the plan, or found on the way:**
+
+- **The Icon Bearer's call is a piece of equipment** he buys at his first veterancy level (*Gather the Faithful*), as the charge was before it.
+- **Two of Abaddon's pictures were still the Lion's** in the first match. The icon check did not know that a leader made from a campaign unit brings
+  buttons no Space Marine player ever has, and called the right entries a fault. It knows now; the four legions, Custodes and Votann have the
+  same two pictures open.
+- *Power of the Machine Spirit* on the vehicles' repair button has a name of its own; the text check had let it through (mended by the Tau pass).
+- **Warp-Knit Flesh** heals the squad's common health, so it works as planned for three figures. Those who have fallen do not come back.
+- **Sixth place in the unit panel** (left open by [unit-panel.md](../unit-panel.md)): Dark Bargain stands there. Used once by a mouse click and once by its
+  key, K; both work (run `csmpass-click2`). It is the fifth button, because the weapon's takes two places; a real sixth button, with Ctrl and a key, does
+  not occur in this pack.
+
+**Seen in the game** (runs in `out/runs/`, pictures, film and scripts in `out/passes/csm/`):
+
+- `csmpass-film1`: each new ability once by a player's order, on open ground. All started; the call brought a squad of Cultists. Film `film1/film.mp4`.
+- `csmpass-panels1`: every unit and commander with its buttons, the wargear menus, the research of four buildings, the tooltips.
+- `csmpass-final1`: Abaddon with his own pictures, Curse of Chaos and Warp Sight, the points, Warp-Knit Flesh setting in at a quarter of the health.
+- `csmpass-ai1`, `ai2`: the computer player. In `ai2` the commanders' equipment was bought for it by order, the use was its own; the Icon Bearers called
+  three times, and it won.
+- `csmpass-guns1`, `guns2`: the five models with bought weapons, in a trial copy of the pack.
+
+**Weak spots:** the buffs on oneself (Dark Bargain, Blood Rage, Braced Fire, Fire Frenzy, Smoke Launchers) show no effect on the unit. Wall of Noise is a red
+burst: a stock effect, its colour cannot be changed. That Run Them Down adds its 50 % against retreating enemies is read from the game's tables, not
+measured. Dread Presence and Wall of Noise were not tried on the same enemies.
 
 ## Summary
 

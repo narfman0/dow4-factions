@@ -87,7 +87,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | Tyranids | **+8** | +9 | +7 | +16 (±9) |
 | Death Guard | **+8** | +11 | +4 | +6 (±9) |
 | World Eaters | **+6** | +9 | +3 | +14 (±8) |
-| Chaos Space Marines | **+6** | +7 | +4 | +10 (±8) |
+| Chaos Space Marines (30 December) | **+4** | +5 | +4 | +10 (±8), before the abilities |
 | Emperor's Children | **+5** | +7 | +4 | +4 (±8) |
 | Eldar | **+5** | +5 | +5 | +9 (±8) |
 | Adeptus Custodes | **+4** | +5 | +4 | +5 (±6) |

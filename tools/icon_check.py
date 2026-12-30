@@ -17,6 +17,7 @@ ones that stay the donor's on purpose, with the reason. The rules are those of p
 The pack's own table of abilities (units.json "abilities") counts: an ability swapped for another ("like") shows that one's picture,
 and the pack's new ones (abi_<pack>_...) are on the list too. "like <id>" stands for the picture of an ability of a faction
 icon_dump.py does not read. An ability without a picture shows that of its upgrade, so it has no line of its own.
+What a leader made from a campaign unit brings (the Lion's two buttons) is on the list by the slots in panel_slots.json.
 So do "ownUpgrades" (by the game's id) and the upgrades of "leaders" (upg_<pack>_<figure>); "dropResearch" takes lines away.
 
 --census compares with what a match really asked for (debug/imagekeys.tsv of a run with Census=true, the pack on the local
@@ -36,6 +37,7 @@ from text_check import INFIX, jsonc
 
 STATES = ("own", "keep", "ability", "stock", "card", "DONOR")
 KINDS = ("upgrade", "research", "stratagem", "construction", "structure", "ability")
+SLOTS = jsonc(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel_slots.json"))["units"]
 SHARED = ("Generic_Icon_", "Icon_Campaign_", "structure_placeholder")  # the same symbols for every faction
 
 
@@ -53,6 +55,7 @@ class Pack:
         self.foreign = u.get("ownUpgrades", [])
         self.leaders = [e["figure"] for e in u.get("leaders", {}).values() if isinstance(e, dict) and e.get("figure")]
         self.units = m.get("units", {})
+        self.donors = [e["donor"] for e in u.get("units", []) if isinstance(e, dict) and e.get("donor")]
         words = [(k.lower(), v) for k, v in m.get("cards", {}).items()]
         prefixes = [(k.rstrip("*").lower(), v) for k, v in self.units.items() if k.endswith("*")]
         prefixes = [(k[len(self.word) + 1:] if k.startswith(self.word + "_") else k, v) for k, v in prefixes]
@@ -103,6 +106,11 @@ class Pack:
         out = [dict(r, icon=pictured(self.rules[r["id"]])) if {"like", "icon"} & set(self.rules.get(r["id"], ())) else r for r in icons[self.donor]]
         out += [{"id": k, "kind": "ability", "icon": pictured(v)} for k, v in self.rules.items() if k.startswith(f"abi_{self.id}_")]
         out += [{"id": k, "kind": "upgrade", "icon": every.get(k, {}).get("icon") or f"like {k}"} for k in self.foreign]
+        # what a leader made from a campaign unit brings (the Lion's two buttons): no skirmish player of the donor has that unit, so the dump lacks it
+        there = {r["id"] for r in out}
+        for g in sorted({s[2] for d in self.donors for s in SLOTS.get(d, []) if s[2]} - there):
+            sign = g.replace("upg_", "abi_", 1)
+            out += [{"id": g, "kind": "upgrade", "icon": "Icon_" + sign}, {"id": sign, "kind": "ability", "icon": ""}]
         return out + [{"id": f"upg_{self.id}_{f}", "kind": "upgrade", "icon": f"leader {f}"} for f in self.leaders]
 
     def rows(self, icons):

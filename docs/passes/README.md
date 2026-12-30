@@ -1,6 +1,6 @@
 # Faction passes: overview
 
-**Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar and the Chaos Daemons. Tau and Imperial
+**Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons and the Chaos Space Marines. Tau and Imperial
 Guard are built and not tested yet (branch `pass/<pack>` of their repositories; what they share is on `main` here); the other packs are not built. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 

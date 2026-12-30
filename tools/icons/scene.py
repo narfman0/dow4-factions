@@ -28,14 +28,14 @@ def srgb(h):
 
 
 def material(name):
-    """main = armour / chitin, trim = metal / bone, dark = joints and flesh, glow = lights itself."""
+    """main = armour / chitin, trim = metal / bone, dark = joints and flesh, bone = skulls beside a metal trim, glow = lights itself."""
     if name in MATS:
         return MATS[name]
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
     b = n["Principled BSDF"]
-    lo, hi = (srgb(c) for c in PAL[name])
+    lo, hi = (srgb(c) for c in PAL.get(name) or PAL["trim"])  # bone: only where a pack's trim is metal
     if name == "glow":
         b.inputs["Base Color"].default_value = lo
         b.inputs["Emission Color"].default_value = hi

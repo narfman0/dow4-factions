@@ -22,7 +22,7 @@ upgrades that share one picture count once. [checked]
 | Dark Eldar | Ork | 55 own | 17 own | 6 own | 10 own | 24 own |
 | Tyranids | Ork | 55 own | 18 own | 6 own | 10 own | 24 own |
 | Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
-| Chaos Space Marines | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Chaos Space Marines | SpaceMarine | 79 own | 19 own | 6 own | 8 own | 26 own |
 | Death Guard | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | Eldar | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | Emperor's Children | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
@@ -156,9 +156,16 @@ build-menu picture from `icons.json` too, by `con_...` id; style `card` of `draw
 **Tau Empire, Imperial Guard: drawn** (2026-12-30), 88 and 76 pictures, `tools/icon_check.py`: 0 open in each [checked]; only two of the Guard's menus seen in the
 game yet. The Guard keeps ten of the game's own Guard pictures: [passes/tau.md](passes/tau.md), [passes/gua.md](passes/gua.md).
 
-**Later, tasks of their own:** the other 10 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
+**Chaos Space Marines: done** (2026-12-30), 97 pictures: 64 sculpted (33 weapons, points and buildings, 21 lasting bonuses, 6 stratagems, 4 abilities;
+`subjects_csm.py`) and 33 shared signs:
+[passes/csm.md](passes/csm.md). The first pack on Space Marine rules, so the signs that donor still lacked are drawn: research `stealth`,
+`health_heavy`, `contempt`, `reserve`, `gate`, `reserve_speed`; abilities `abi_income`, `abi_mine`. The
+sculpts are for all five Chaos legions: they take them in their own colours (`"subject": "csm_..."`). `"bone"` in a palette's `sculpt` is new and may be
+left out: skulls beside a trim of metal.
+
+**Later, tasks of their own:** the other 9 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
 colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] The Tau's pass added the signs the Mechanicus
-research needed. Still to draw as signs for the Space Marine packs: reserves, reserve speed. Weapons, squads, points,
+research needed. The Space Marine packs' signs are drawn too. Weapons, squads, points,
 commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).
 
 ### Tools for the next pack
@@ -169,9 +176,9 @@ commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrad
 - **Look that git takes the pictures:** most packs' `.gitignore` has `*.png`; add `!pack/icons/*.png` below it.
 - An ability sign: `"abi_leap": { "style": "ability", "subject": "abi_leap" }` in `"draw"`, and the ability's id and that of its upgrade in
   `"icons"`. The 17 signs: leap, rally, charge, blink, weaken, summon, sweep, strike, frenzy, volley, devour, regrow, grenade, repair, shock,
-  dash, screen. Since the passes of 2026-12-30 seven more: `abi_corrode` (cracked, dripping shield: takes armour away), `abi_stealth`, `abi_aim`, `abi_missile`,
-  `abi_switch` (between two modes), `abi_shot` (muzzle flash: one overcharged shot of a gun), `abi_mark` (figure in a target ring: marks an enemy). A pack's own sculpts go into `tools/icons/subjects_<pack>.py`, functions named `<pack>_...`; they can use the parts in `scene.py`.
-- Research signs since the same passes: `vision`, `cover`, `attack_all`, `ranged_heavy`, `more` (a squad larger; `"figure"` names the unit's outline, a function
+  dash, screen. Since the passes of 2026-12-30 nine more: `abi_corrode` (cracked, dripping shield: takes armour away), `abi_stealth`, `abi_aim`, `abi_missile`,
+  `abi_switch` (between two modes), `abi_shot` (muzzle flash: one overcharged shot of a gun), `abi_mark` (figure in a target ring: marks an enemy), `abi_income`, `abi_mine`. A pack's own sculpts go into `tools/icons/subjects_<pack>.py`, functions named `<pack>_...`; they can use the parts in `scene.py`.
+- Research signs since the same passes: `stealth`, `health_heavy`, `contempt`, `reserve`, `gate`, `reserve_speed` (Space Marine rules), `vision`, `cover`, `attack_all`, `ranged_heavy`, `more` (a squad larger; `"figure"` names the unit's outline, a function
   `figure_<pack>_<unit>` in `tools/icons/signs_<pack>.py`). `"steps"` 1 to 3 puts stage marks under a research sign.
 - A cut (boolean) through a sculpt needs closed slabs, else it leaves fragments.
 - To photograph the menus: `[Test] SelectShots=<ids>` selects each unit or building and saves the screen, a unit with its wargear menu
