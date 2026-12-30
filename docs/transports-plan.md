@@ -43,15 +43,19 @@ packs are on the SpaceMarine donor. Why it matters:
 Passengers do not use up reserve places when added with `isUsingSlot: false` (`GetDeployableReservistCount` counts only
 those with the flag). [code] Plan: mark passengers in `DeployTypeId` (saved by the game) and leave marked ones out of both lists.
 
-## Rules proposed
+## Rules, decided by the owner
+
+Approved 2026-12-30, with the numbers in "Who gets what".
 
 - Right click on a transport with infantry selected: they walk to it and board. An unload button on the transport.
-- Room is counted in squads. Infantry and commanders on foot; no vehicles, walkers, bikes or cavalry.
+- Room is counted in squads, elite squads take one place like any other. Infantry and commanders on foot; no vehicles, walkers, bikes or cavalry.
+- One Unload button lets everybody out at once.
+- A carried squad's card stays in the unit bar, greyed out; if the game does not allow that, a number on the button. [not checked]
 - Nobody shoots from inside.
-- A destroyed transport throws its squads out hurt. (The game kills the occupants of a destroyed relay.)
+- A destroyed transport throws its squads out with 40 % less health, whatever the vehicle. (The game kills the occupants of a destroyed relay.)
 - Orders go through the game's command stream, so they stay usable for multiplayer. (Not `EnterStructureCommand`, which takes
   buildings only: `MoveCommand` with the transport as its target, and `UseAbilityCommand` for the button.)
-- The computer player keeps using these units as tanks; it will not load them.
+- The computer player keeps using these units as tanks; it does not load them for now. A later task (Transports 5) changes that.
 
 ## Who gets what
 
@@ -73,7 +77,8 @@ those with the flag). [code] Plan: mark passengers in `DeployTypeId` (saved by t
 Left out: Daemons and Tyranids (no such vehicle, no model), Necrons (they already teleport), AdeptusMechanicus (its
 transport, the Dunerider, is not in the game; the Skorpius there is the gun tank).
 
-Existing hulls keep their guns, so carrying is a gift: price or toughness has to be looked at with the simulator.
+Existing hulls keep their guns and their prices. The simulator cannot measure what carrying is worth, so a price goes up only if it feels too
+strong when the owner plays. The Rhino is cheap, fast, lightly armed and available well before the big tanks; the Devilfish does that job for Tau.
 
 ## To do, in this order
 
@@ -85,8 +90,9 @@ Existing hulls keep their guns, so carrying is a gift: price or toughness has to
 - [ ] **Pack tables.** `"transport": {"squads": N}` in `units.json` for every built hull in the table above.
 - [ ] **Stock Repulsor Executioner and Gunwagon**, with the switch.
 - [ ] **Save and load** with passengers aboard.
-- [ ] **Balance.** Simulator run for every hull that can now carry; adjust price or toughness.
+- [ ] **Balance.** Prices stay (decided 2026-12-30); simulator run for the new hulls only.
 - [ ] **New art:** Devilfish, then Rhinos: model, card, build option (`extra` / `offers`, on branch `guard`).
+- [ ] **Computer player** loads and unloads squads: a proposal first, after all hulls carry.
 - [ ] **READMEs.** Each pack's unit table (Guard: done).
 - [ ] **Show who is inside.** While a squad is carried its card is gone from the unit bar; only the lit button says that somebody is in.
 
