@@ -621,6 +621,21 @@ def sign_abi_screen(s):
     shield(s, 0, 0.0, 0.36)
 
 
+def sign_abi_corrode(s):
+    """Armour eaten away: a cracked shield, its lower rim dripping."""
+    shield(s, 0, 0.10, 0.70)
+    crack = [(0.10, 0.80), (-0.02, 0.46), (0.12, 0.26), (-0.06, 0.04), (0.06, -0.14), (-0.03, -0.34)]
+    s.poly(blade([(x, y, w) for (x, y), w in zip(crack, (0.075, 0.06, 0.055, 0.045, 0.035, 0.004))]), False)
+    for a, b in (((0.10, 0.28), (0.34, 0.16)), ((-0.05, 0.05), (-0.30, 0.18))):
+        s.poly(blade([(*a, 0.05), (*b, 0.004)]), False)
+    for x, y, r in ((0.46, 0.50, 0.12), (-0.47, -0.06, 0.13), (0.42, -0.02, 0.09)):  # eaten through
+        s.disc(x, y, r, False)
+    s.poly([(-0.9, -0.16), (-0.44, -0.20), (-0.30, -0.10), (-0.14, -0.26), (0.0, -0.20), (0.16, -0.30), (0.28, -0.16), (0.9, -0.22), (0.9, -0.9), (-0.9, -0.9)], False)
+    for x, top, y, r in ((-0.30, -0.02, -0.52, 0.095), (0.01, -0.12, -0.68, 0.11), (0.30, -0.06, -0.44, 0.085)):  # drops, still hanging on
+        s.poly(blade([(x, top, r * 0.9), (x, (top + y) / 2, r * 0.45), (x, y + r * 0.8, r * 0.55)]))
+        s.disc(x, y, r)
+
+
 SIGNS = {k[5:]: v for k, v in globals().items() if k.startswith("sign_")}
 
 
