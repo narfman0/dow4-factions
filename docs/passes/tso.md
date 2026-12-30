@@ -1,10 +1,34 @@
-# Thousand Sons: abilities and icons, proposal
+# Thousand Sons: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `tso`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
-Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
-pack's tables, its models and the game's data (Patch 2), no match was run for it. What all five Chaos packs share is settled in the
-[Chaos Space Marines proposal](csm.md); it is listed here, but explained there. Other shared names come from the [World Eaters](wea.md),
-[Death Guard](dgu.md), [Daemons](dae.md) and [Guard](gua.md) proposals.
+**Approved 2026-12-30 ("yes" to every recommendation) and built the same day; not tested in a match yet**, not in a release. It needs a shared plugin
+newer than 0.4.7. Pack `tso`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands the
+proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). What all five Chaos
+packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed here, but explained there. Other shared names come from the
+[World Eaters](wea.md), [Death Guard](dgu.md), [Daemons](dae.md) and [Guard](gua.md) pages.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
+weapons and the Herald in front of the Screamers (decisions 2 and 3) are not in the pack; they wait for the owner's eye.
+
+| | |
+|---|---|
+| Abilities | all 10 new and 3 swapped ones are in, with own names and texts |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 16 of them sculpted for this pack |
+| Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | up as approved: Possessed and Heralds 10 % |
+| Simulator | +3 % (±1) against all four stock factions, before +4 %; the stock Space Marines stand at +4 %. It counts Veil of Fate, but not Warp-Knit Flesh or anything used by hand |
+
+**Different from the plan:**
+
+- **Crimson King's Design does not shorten the others' waiting times.** The game has code for that bonus on one unit, on a whole player and by unit
+  type, but none for an area round somebody. The fallback named below is in: 10 % more damage dealt and 10 % less taken within 25 m, as Abaddon has it.
+- **The leader of the Screamers** is called an Aspiring Sorcerer with khopesh and pistol, as on foot, because he still is one. If the owner takes the
+  Herald (decision 2), the two names *Herald: Warp Lance* and *Herald: Witchfire* go in with him.
+- **Rubric Marines have six places in the panel**, as the main squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
+- **Warp-Knit Flesh** has the repair of the Chaos Space Marines' pass (`"fallen"`) from the start.
+- **97 pictures instead of 102:** some things share one.
 
 ## Summary
 
