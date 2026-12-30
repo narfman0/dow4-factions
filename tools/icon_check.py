@@ -17,6 +17,7 @@ ones that stay the donor's on purpose, with the reason. The rules are those of p
 The pack's own table of abilities (units.json "abilities") counts: an ability swapped for another ("like") shows that one's picture,
 and the pack's new ones (abi_<pack>_...) are on the list too. "like <id>" stands for the picture of an ability of a faction
 icon_dump.py does not read. An ability without a picture shows that of its upgrade, so it has no line of its own.
+So do "ownUpgrades" (by the game's id) and the upgrades of "leaders" (upg_<pack>_<figure>); "dropResearch" takes lines away.
 
 --census compares with what a match really asked for (debug/imagekeys.tsv of a run with Census=true, the pack on the local
 player's slot): a donor picture, or a unit card standing in for it, shown there although the rules say it is the pack's own is a fault.
@@ -48,6 +49,9 @@ class Pack:
         self.stock = set(u.get("icons", {})) | set(u.get("useUpgrades", {}))
         self.rules = {k: v for k, v in u.get("abilities", {}).items() if isinstance(v, dict)}
         self.dropped = {x for l in u.get("drop", {}).values() for x in l}
+        self.dropped |= set(u.get("dropResearch", []))
+        self.foreign = u.get("ownUpgrades", [])
+        self.leaders = [e["figure"] for e in u.get("leaders", {}).values() if isinstance(e, dict) and e.get("figure")]
         self.units = m.get("units", {})
         words = [(k.lower(), v) for k, v in m.get("cards", {}).items()]
         prefixes = [(k.rstrip("*").lower(), v) for k, v in self.units.items() if k.endswith("*")]
@@ -97,7 +101,9 @@ class Pack:
             return like.get("icon") or every.get(like.get("from"), {}).get("icon") or f"like {rule.get('like')}"
 
         out = [dict(r, icon=pictured(self.rules[r["id"]])) if {"like", "icon"} & set(self.rules.get(r["id"], ())) else r for r in icons[self.donor]]
-        return out + [{"id": k, "kind": "ability", "icon": pictured(v)} for k, v in self.rules.items() if k.startswith(f"abi_{self.id}_")]
+        out += [{"id": k, "kind": "ability", "icon": pictured(v)} for k, v in self.rules.items() if k.startswith(f"abi_{self.id}_")]
+        out += [{"id": k, "kind": "upgrade", "icon": every.get(k, {}).get("icon") or f"like {k}"} for k in self.foreign]
+        return out + [{"id": f"upg_{self.id}_{f}", "kind": "upgrade", "icon": f"leader {f}"} for f in self.leaders]
 
     def rows(self, icons):
         """-> [(kind, donor picture, state, shows, [ids])]"""

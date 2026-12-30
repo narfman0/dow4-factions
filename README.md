@@ -240,6 +240,9 @@ included. `tools/pack_check.py <pack repo>` reports values the plugin would refu
 | `ap` | points added | `ArmorPenetration` (`OVERRIDE_KEY_ArmorPenetration`) of every weapon, projectile and explosion of the twin, never below 0; -10 to 10 |
 | `melee` | true / false | `UnitSimulationData.IsMeleeSpecialist` |
 | `tag` | name | `CombatSimulationData.Tag`, the damage model class: `LightInfantry`, `Infantry`, `HeavyInfantry`, `LightVehicle`, `Vehicle`, `HeavyVehicle`, `Monster`, `Hero`, `Structure` |
+| `stealth` | true / false / `[invisible, concealed]` | Stealth given to a squad or taken away, commanders included: both ranges in the combat data (true = 40 and 15 m; a unit that is hidden takes 30 % less damage, as the game's own) and the "Stealth" entry in the unit panel. `false` on the Space Marines' Phobos captain also removes the upgrade that hides the squad he joins |
+| `style` | `"melee"` / `"ranged"` | what the squad does when it appears, before anybody switches it (`UnitSimulationData.DefaultStyle`) |
+| `silent` | true / list | weapons that never fire, because the model does not carry them: donor weapon ids (`wpn_...`, prefixes count), or true = every gun the squad comes with. Guns it buys later and the weapons of its abilities go on. A squad with `"style": "melee"` and no gun left cannot be switched to shooting |
 | `concealed` | metres, 0 = none | `CombatSimulationData.ConcealedRange` (`InvisibleRange` stays the donor's and is logged beside it) |
 | `population` | set, whole number | how much of the population cap the unit takes: `PopulationCostSimulationData._amount` and `OVERRIDE_KEY_PopulationCost`. A unit without that entry (the stock commanders take none) gets one |
 | `upkeep` | set, per minute | what the unit costs while it lives: requisition, or `[requisition, power]` (`UnitSimulationData._requisitionUpkeep`, `_powerUpkeep` and their overrides). With it `cost` no longer scales the upkeep |
@@ -336,6 +339,30 @@ their models, weapons, animations and voices, and no file of its own (`plugin/Na
 Ids are the game's identifiers, without `md_` or `vehicle_` for models (`imp_guardsman_lasgun`). In `voices.json` the voice `"game"` lets a unit
 speak its own stock lines. A puppet drawn over with a pack model is named `<pack>_x_<donor model id>` in `mapping.json` when an upgrade
 swapped it in. The skirmish AI plans in the donor's roster and never buys an `offers` unit.
+
+### Squad leaders, research and another faction's upgrades (`units.json`)
+
+```json
+"leaders": { "unit_ork_choppaboy": { "figure": "bloodreaper", "hp": 1.2 }, "unit_ork_shootaboy": { "figure": "iridescent" } },
+"dropResearch": ["res_ork_boost_waaagh_1"],
+"ownUpgrades": ["upg_spm_phoboscptuniq_stealth"]
+```
+
+- **`leaders`** gives a squad's leader a figure of his own (`plugin/Leaders.cs`). The game has one leader upgrade for several squads, which
+  puts the same model into each: the Nob of Shoota Boyz and Choppa Boyz. Key: the start of the donor unit's id, the longest counts. The squad
+  is offered a copy `upg_<pack>_<figure>` of that upgrade, same price and conditions, which adds the model `md_<pack>_<figure>`. It needs a key
+  `<pack>_<figure>` in `mapping.json`, `_name` and `_description` in `names.json`, and its picture in `icons.json` goes by that id. `hp`,
+  `damage`, `speed`, `ap`, `aoc`, `tag` and `silent` work on the figure; without `speed` it walks as fast as its squad. Squads that get another
+  ability from the leader upgrade (`"by"` in `abilities`) keep it. Only for upgrades that ADD a model: a sergeant who stands in the squad from
+  the start is a model of the squad and has his own mapping key anyway.
+- **`dropResearch`**: donor research ids no building of the pack offers, to a person or to the computer player. The log warns when no
+  building had it or when another research waits for it.
+- **`ownUpgrades`**: the game puts some upgrades of one faction on units of another (the Mechanicus' assassins carry the Space Marines'
+  Stealth). Listed here, the pack gets a copy `upg_<pack>_...` and can name it in `names.json`; its picture goes by the game's id. Needed for
+  the name of Stealth on packs with an Ork or Mechanicus donor.
+
+`tools/pack_check.py` checks all three and the keys above. One match with everything in use: `tools/additions_test.sh <out dir>`, on trial
+copies of three packs that `tools/trial_packs.py` makes.
 
 ### Abilities of a pack's own (`units.json` `abilities`)
 

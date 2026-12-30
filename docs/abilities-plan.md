@@ -76,9 +76,12 @@ table behaves as before.
 - `by` names a donor upgrade that brings an ability. The `give` units are then offered a copy of that upgrade which brings the new
   ability instead. Needed where two squads share an upgrade: Termagants keep the grenade, Hormagaunts get the leap. The copy is
   called `upg_<pack>_<ability>` and needs its name and description.
-- Numbers: `cooldown`, `duration`, `radius`, `range`, `amount`, `period`, `charges`, `damage` (a multiplier), `buff` (the stat
+- Numbers: `cooldown`, `duration`, `radius`, `range`, `amount`, `period`, `charges`, `damage` (a multiplier; also on the
+  hit a charge or bite deals by itself), `buff` (the stat
   changes by name, 0 takes one out), `with` (a stat change copied from another stock buff), `stack`, `without` (an action left
   out, such as an effect), `auto` (when the computer player uses it), `icon`.
+- `calls` names the unit an ability brings to the field instead of its own: a donor unit's id or one of the pack's. The game's ability for it
+  is `abi_nec_skorpekhlduniq_spawn_skorpekh` (free, cooldown 120 s, the squad appears 10 m in front, the computer player uses it).
 - Texts go into `names.json`: `tooltip_abi_<pack>_<ability>_title` and `_content`. When an upgrade brings the ability, its
   `upg_<pack>_..._name` and `_description` too.
 

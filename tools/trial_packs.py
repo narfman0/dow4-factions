@@ -4,7 +4,8 @@
     tools/trial_packs.py <new folder>       makes <folder>/dow4-{daemons,tau,death-guard}: pack/ as on origin/main plus trial
                                             entries, out/ a link to the art of the pack repo beside this checkout
 
-For tools/additions_test.sh and `PACKS_FROM=<folder> PACK1=dae PACK2=tau PACK3=dgu tools/determinism.sh`. The entries are for
+For tools/additions_test.sh and `PACKS_FROM=<folder> PACK1=dae PACK2=tau PACK3=dgu EXTRA=eld STEPS=H
+ORDERS=... tools/determinism.sh`. The entries are for
 testing: names and numbers are not what the passes will use.
 """
 import json
@@ -22,6 +23,7 @@ for r in ("daemons", "tau", "death-guard"):
     tar = subprocess.run(["git", "-C", f"{SIBLINGS}/dow4-{r}", "archive", "origin/main", "pack"], check=True, capture_output=True).stdout
     subprocess.run(["tar", "x", "-C", f"{D}/dow4-{r}"], input=tar, check=True)
     os.symlink(f"{SIBLINGS}/dow4-{r}/out", f"{D}/dow4-{r}/out")
+os.symlink(f"{SIBLINGS}/dow4-eldar", f"{D}/dow4-eldar")   # determinism.sh wants an EXTRA pack to exist
 
 
 def load(r, f):

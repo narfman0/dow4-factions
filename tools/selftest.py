@@ -1700,18 +1700,19 @@ def test_icons(tmp):
         open(os.path.join(repo, f), "wb").close()
     tables = {"pack.json": {"id": "tst", "name": "Test", "donor": "Ork"},
               "mapping.json": {"models": {}, "units": {"ork_gunwagon*": "tank", "bdg_tst_hq*": "hall"}},
-              "units.json": {"icons": {"upg_ork_b": "upg_imp_b"}, "drop": {"unit_ork_x": ["upg_ork_gone"]},
+              "units.json": {"leaders": {"unit_ork_x": {"figure": "boss"}}, "ownUpgrades": ["upg_spm_hide"], "dropResearch": ["res_ork_dull"],
+                             "icons": {"upg_ork_b": "upg_imp_b"}, "drop": {"unit_ork_x": ["upg_ork_gone"]},
                              "abilities": {"abi_tst_new": {"like": "abi_spm_smite"}, "abi_tst_open": {"like": "abi_nec_far"}, "abi_ork_shout": {"like": "abi_spm_cry"}, "abi_ork_jump": {"range": 5}}},
-              "icons.json": {"icons": {"Icon_res_ork_armour": "plates", "upg_ork_one": "missing", "upg_ork_nobody": "plates", "abi_tst_new": "plates"}, "keep": {"Icon_upg_ork_plus": "fits"}}}
+              "icons.json": {"icons": {"Icon_res_ork_armour": "plates", "upg_ork_one": "missing", "upg_ork_nobody": "plates", "abi_tst_new": "plates", "upg_tst_boss": "plates", "upg_spm_hide": "plates"}, "keep": {"Icon_upg_ork_plus": "fits"}}}
     for n, t in tables.items():
         json.dump(t, open(os.path.join(repo, "pack", n), "w"))
     rows = [("res_ork_a", "research", "Icon_res_ork_armour"), ("res_ork_b", "research", "Icon_res_ork_armour"), ("upg_ork_p", "upgrade", "Icon_upg_ork_plus"),
             ("upg_ork_j", "upgrade", "Icon_abi_ork_jump"), ("upg_ork_b", "upgrade", "Icon_upg_ork_b"), ("upg_ork_g", "upgrade", "Icon_upg_ork_gunwagon_gun"),
             ("upg_ork_z", "upgrade", "Icon_upg_ork_zap"), ("upg_ork_gone", "upgrade", "Icon_upg_ork_gone"), ("con_ork_hq_s1", "construction", "con_ork_hq_s1"),
-            ("con_ork_wall_s1", "construction", "con_ork_wall_s1"), ("bdg_ork_post", "structure", "Generic_Icon_x"), ("upg_ork_one", "upgrade", "Icon_upg_ork_one"),
+            ("con_ork_wall_s1", "construction", "con_ork_wall_s1"), ("bdg_ork_post", "structure", "Generic_Icon_x"), ("res_ork_dull", "research", "Icon_res_ork_dull"), ("upg_ork_one", "upgrade", "Icon_upg_ork_one"),
             ("abi_ork_shout", "ability", ""), ("abi_ork_jump", "ability", "Icon_abi_ork_leap")]
     other = [{"id": "abi_spm_smite", "kind": "ability", "icon": "Icon_abi_spm_smite"}, {"id": "abi_spm_cry", "kind": "ability", "icon": "", "from": "upg_spm_cry"},
-             {"id": "upg_spm_cry", "kind": "upgrade", "icon": "Icon_abi_spm_cry"}]
+             {"id": "upg_spm_cry", "kind": "upgrade", "icon": "Icon_abi_spm_cry"}, {"id": "upg_spm_hide", "kind": "upgrade", "icon": "Icon_upg_spm_hide"}]
     icons = os.path.join(tmp, "icons.json")
     json.dump({"Ork": [{"id": i, "kind": k, "icon": n} for i, k, n in rows], "SpaceMarine": other}, open(icons, "w"))
     census = os.path.join(tmp, "imagekeys.tsv")
@@ -1720,7 +1721,7 @@ def test_icons(tmp):
     state = {" ".join(l[24:77].split()): l.split()[1] for l in said.splitlines() if l.startswith("  ") and "fault" not in l}
     check("icon states", state == {"Icon_res_ork_armour": "own", "Icon_upg_ork_plus": "keep", "Icon_abi_ork_jump": "ability", "Icon_upg_ork_b": "stock",
                                    "Icon_upg_ork_gunwagon_gun": "card", "Icon_upg_ork_zap": "DONOR", "con_ork_hq_s1": "own", "con_ork_wall_s1": "DONOR",
-                                   "Icon_upg_ork_one": "own", "Icon_abi_spm_smite": "own", "like abi_nec_far": "ability", "Icon_abi_spm_cry": "ability",
+                                   "Icon_upg_ork_one": "own", "Icon_abi_spm_smite": "own", "like abi_nec_far": "ability", "Icon_abi_spm_cry": "ability", "leader boss": "own", "Icon_upg_spm_hide": "own",
                                    "Icon_abi_ork_leap": "ability"}, str(state) + said)
     check("icon faults", all(x in said for x in ("names upg_ork_nobody", "icons/missing.png is missing", "icons/spare.png is used by nothing", "Icon_abi_spm_smite: the match showed tank, not icons/plates"))
           and said.count("the match showed") == 1 and code == 1, said)
