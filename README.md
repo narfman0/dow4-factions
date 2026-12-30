@@ -571,6 +571,10 @@ again only the models it lists, then their runtime models, the sheets and their 
 (`out/sheet-units-01.png`, ...). A model entry of `sources.json` may name its own `"teamcolour"` file in place of
 the pack's.
 
+`tools/head_check.py <out dir> [pack repo[:model,model]] ...` draws the head of every finished unit model close up, 25 to a
+page, and measures whether it comes off in a clip. Look at the pages: result of the last check in
+[docs/heads-check.md](docs/heads-check.md).
+
 The model step is incremental: a model converts again only when its source file is newer than the result, its
 job (source, team colour, options, name lists) changed, or the converter itself changed (`CONVERTER_VERSION` in
 `tools/ua_convert.py`; `TYRM_VERSION` in `tools/glb2tyrm.py` does the same for the runtime files). `FORCE=1`
