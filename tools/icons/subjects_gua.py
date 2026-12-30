@@ -248,6 +248,22 @@ def gua_vanquisher():
     gua_rod((0.42, 0, 0.30), (-0.42, 0, 0.12), 0.035, "trim")
 
 
+def gua_earthshaker():
+    """The Basilisk's Earthshaker cannon: a long howitzer raised over its open breech, with a gun shield and recoil cylinders."""
+    def gun():
+        gua_box(0.62, 1.42, -0.26, 0.26, -0.30, 0.26, "main", 0.06)
+        gua_box(1.36, 1.62, -0.18, 0.18, -0.20, 0.16, "dark", 0.04)
+        gua_rod((0.66, 0, 0), (0.10, 0, 0), 0.23, "main")
+        gua_barrel(0.12, -1.98, 0, 0, 0.135, "main", (-0.02, -0.72), 0.40)
+        for z in (0.30, -0.30):
+            gua_rod((0.96, -0.06, z), (-0.42, -0.06, z), 0.075, "trim")
+            gua_box(-0.46, -0.32, min(0, z), max(0, z), -0.10, 0.06, "main", 0.02)
+    placed(gun, 0.02, 0.0, 0.98, 10)
+    plate([(0.42, -0.62), (0.22, 0.10), (0.44, 0.62), (0.74, 0.66), (0.78, -0.62)], 0.12, "main", -0.40, 0.10)
+    for x, z in ((0.40, 0.08), (0.54, 0.48), (0.54, -0.44), (0.68, 0.10)):
+        blob(x, -0.56, z, 0.04, 0.05, 0.04, "trim")
+
+
 def gua_hydra():
     """Four long autocannons, two over two, raised at the sky."""
     def gun():
