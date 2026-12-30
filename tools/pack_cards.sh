@@ -8,6 +8,8 @@
 # transparent), then crops each onto a gradient as out/cards/<model>.png, the picture the plugin shows for the
 # units mapped to that model. The lobby's faction icon is out/cards/faction.png: supply that picture yourself, or
 # keep the one tools/pack_icon.py makes here from the first commander's picture (it never replaces an existing one).
+# The commanders also get out/cards/lobby/<model>.png, head and shoulders: the lobby's commander boxes show only the middle of a
+# picture. HEADS=1 makes only these and leaves every card as it is (a head in the wrong place: tools/lobby_heads.json).
 # A model that is no longer in pack/sources.json gets no portrait and no card (its old files stay where they are).
 # env: BLENDER  (default: tools/blender_away.py: on another machine when one is named and free, else here)
 #      PY       python with Pillow (default: python3)
@@ -25,8 +27,13 @@ if [ -z "${PY:-}" ]; then
   elif [ -x "$VENV_PY" ]; then PY=$VENV_PY
   else PY=python3; fi
 fi
-mkdir -p "$REPO/out/portraits" "$REPO/out/cards"
+mkdir -p "$REPO/out/portraits/lobby" "$REPO/out/cards"
+if [ "${HEADS:-0}" != 1 ]; then
 "$BLENDER" -b --python "$ROOT/tools/render_portraits.py" -- "$REPO/out/portraits" "${SIZE:-512}" "$REPO" "$@" 2>&1 \
   | grep -E "^(PORTRAIT|NO MODEL)" || true
+fi
+"$BLENDER" -b --python "$ROOT/tools/render_portraits.py" -- "$REPO/out/portraits/lobby" "${SIZE:-512}" "$REPO" --heads "$@" 2>&1 \
+  | grep -E "^(PORTRAIT|NO MODEL|NO HEAD|NO FILE)" || true
+if [ "${HEADS:-0}" = 1 ]; then "$PY" "$ROOT/tools/make_cards.py" "$REPO" ${TINT:+"$TINT"} --heads | wc -l | sed 's/$/ lobby pictures written/'; exit; fi
 "$PY" "$ROOT/tools/make_cards.py" "$REPO" ${TINT:+"$TINT"} | wc -l | sed 's/$/ cards written/'
 "$PY" "$ROOT/tools/pack_icon.py" "$REPO" || echo "no faction icon made (the lobby shows the donor's)"

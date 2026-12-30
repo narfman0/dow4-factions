@@ -424,7 +424,11 @@ clip can keep up, lower the unit's `speed` in `units.json`.
 
 `cards/<model>.png` is the unit's card. `cards/cut/<model>.png`, the same creature without a background, is shown in the
 panel of the selected unit, where the game would film the donor's own portrait; without it the card is used.
-`tools/pack_cards.sh` makes both.
+`cards/lobby/<model>.png` is a commander's head and shoulders for the commander boxes of the lobby, which show only the middle of a
+picture: 57 % of its width and height in the closed box and the collapsed row, 43 % in the opened list. Without it the card is
+used, and a card of the player's own (`cards/override/<model>.png`) wins unless `cards/override/lobby/<model>.png` exists too.
+`tools/pack_cards.sh` makes all three; `HEADS=1 tools/pack_cards.sh <pack repo>` only the lobby pictures. It finds the head by the
+skeleton's head bone; `tools/lobby_heads.json` holds the angle, size and place for the models where that is not enough.
 
 ### Icons
 

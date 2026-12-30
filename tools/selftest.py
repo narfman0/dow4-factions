@@ -1085,6 +1085,19 @@ def test_batch4_tools(tmp, survey, repo, root, black_repo):
               Image.open(os.path.join(repo, "out", "cards", "cut", "walker.png")).getpixel((383, 383))[3] < 128)
         check("make_cards: no card for a model sources.json dropped; its portrait stays", cards == ["cut", "walker.png"] and "typo.png" in out
               and os.path.exists(os.path.join(ports, "typo.png")), (cards, out))
+        os.makedirs(os.path.join(ports, "lobby"), exist_ok=True)
+        Image.new("RGBA", (64, 64), (0, 0, 0, 0)).save(os.path.join(ports, "lobby", "walker.png"))
+        card = os.path.join(repo, "out", "cards", "walker.png")
+        Image.new("RGB", (256, 256), (10, 90, 20)).save(card)
+        before = open(card, "rb").read()
+        rc, out = run([sys.executable, os.path.join(HERE, "make_cards.py"), repo, "--heads"])
+        head = os.path.join(repo, "out", "cards", "lobby", "walker.png")
+        corner = Image.open(head).getpixel((0, 0)) if os.path.exists(head) else None
+        check("make_cards --heads: the lobby picture on the card's own background, the card untouched",
+              rc == 0 and corner is not None and corner[1] > 80 and corner[0] < 30 and open(card, "rb").read() == before, (corner, out))
+    heads = json.load(open(os.path.join(HERE, "lobby_heads.json")))
+    known = {"bone", "yaw", "up", "zoom", "shift", "size", "glb", "show"}
+    check("lobby_heads.json: only keys that render_portraits.py reads", all("/" in k and set(v) <= known for k, v in heads.items()), heads)
 
     # pack_check: voice sets when no speech root is set
     json.dump({"ids": {"_boy": ["boyz"], "_kroot": ["tau/krootox"]}, "default": ["boyz"]}, open(os.path.join(repo, "pack", "voices.json"), "w"))

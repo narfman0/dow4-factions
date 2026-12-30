@@ -36,6 +36,18 @@ namespace DoW4Factions
 
         internal static bool Has(Pack p, string model) => model != null && File.Exists(PathOf(p, model));
 
+        /// <summary>
+        /// The key of a commander's picture in the lobby, null when the pack has none: cards/lobby/&lt;model&gt;.png (head and shoulders;
+        /// the lobby cuts the middle out of a picture) or else the card. The player's own card wins over the pack's lobby picture.
+        /// </summary>
+        internal static string LobbyKey(Pack p, string model)
+        {
+            if (!Has(p, model)) return null;
+            string head = "lobby/" + model, dir = Path.Combine(p.Dir, "cards", Mapping.OverrideDir);
+            bool own = File.Exists(Path.Combine(dir, model + ".png")) && !File.Exists(Path.Combine(dir, "lobby", model + ".png"));
+            return p.CardPrefix + (!own && Has(p, head) ? head : model);
+        }
+
         /// <summary>Picture for the unit panel: cards/cut/&lt;model&gt;.png (no background) or else the card.</summary>
         internal static string CutKey(Pack p, string model) => p.CardPrefix + (Has(p, "cut/" + model) ? "cut/" + model : model);
 

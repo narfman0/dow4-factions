@@ -354,7 +354,7 @@ namespace DoW4Factions
                 {
                     foreach (var hero in pack.Commanders)
                     {
-                        string ic = hero.Card != null && Cards.Has(pack, hero.Card) ? pack.CardPrefix + hero.Card
+                        string ic = Cards.LobbyKey(pack, hero.Card) is string own ? own
                             : donorIcon.TryGetValue(hero.Donor, out var di) ? di : anyIcon;
                         var e = new DropDownImageEntry(hero.Id, ic);
                         try
@@ -396,7 +396,7 @@ namespace DoW4Factions
 
         /// <summary>[Test] LobbyClicks: "row:pack" picks, made one after the other through the lobby's own faction lists. Also row:number =
         /// that commander, row:list = open the commander list for the picture, row:left=hero id = a choice left from an earlier lobby,
-        /// row:refresh = the game fills the row again.</summary>
+        /// row:refresh = the game fills the row again, row:small = all rows collapsed, as they are without the mouse on them.</summary>
         internal static readonly List<(int row, string pack)> Clicks = new List<(int row, string pack)>();
         static float _clickAt = -1f;
         static int _click;
@@ -432,6 +432,19 @@ namespace DoW4Factions
             try
             {
                 var (row, id) = Clicks[_click];
+                if (_clickLook && id == "small")
+                {
+                    // the collapsed rows have no lists to go by: every commander picture there is
+                    NoteHeroImages(null, 0f);
+                    UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, $"click_{_click + 1}.png"));
+                    _clickLook = false;
+                    _click++;
+                    _clickAt = now + 1f;
+                    return;
+                }
+
+                if (!_clickLook)
+                    foreach (var vm in Rows) vm.Minimized = false;   // a collapsed row has no lists
                 var lists = new List<KingArt.Ui.Public.Components.SingleSelectDropdown>();
                 foreach (var d in UnityEngine.Object.FindObjectsOfType<KingArt.Ui.Public.Components.SingleSelectDropdown>())
                     if (d.isActiveAndEnabled && d.options.Count > 0 && FactionList.IsFactionList(d)) lists.Add(d);
@@ -450,7 +463,14 @@ namespace DoW4Factions
                 lists.Sort((a, b) => b.transform.position.y.CompareTo(a.transform.position.y));
                 if (!_clickLook)
                 {
-                    foreach (var vm in Rows) vm.Minimized = false;
+                    if (id == "small")
+                    {
+                        foreach (var vm in Rows) vm.Minimized = true;
+                        Plugin.Note("lobby clicks: rows collapsed");
+                        _clickLook = true;
+                        return;
+                    }
+
                     if (int.TryParse(id, out var pick))
                     {
                         // a number: that entry of the row's commander list
@@ -514,16 +534,7 @@ namespace DoW4Factions
                     Plugin.Note($"lobby clicks: slot {(int)s.BattleSlotId} {Packs.ForFaction(s.ChosenFaction).Id}: {h.AvailableEntries.Count} commanders, shown '{h.SelectedEntry?.Text}', icon '{vm.Icon}', locked {h.Locked}");
                 }
 
-                foreach (var im in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Image>(true))
-                {
-                    if (Math.Abs(im.transform.position.y - lists[row - 1].transform.position.y) > 0.4f * Math.Abs(lists[0].transform.position.y - lists[1].transform.position.y)) continue;
-                    var path = "";
-                    int up = 0;
-                    for (var t = im.transform; t != null && up < 6; t = t.parent, up++) path = t.name + "/" + path;
-                    if (path.IndexOf("Hero", StringComparison.OrdinalIgnoreCase) < 0 || path.Contains("Viewport") || !(path.EndsWith("StateIcon/") || path.EndsWith("Item Icon/"))) continue;
-                    Plugin.Note($"  image {path} active {im.gameObject.activeSelf}/{im.gameObject.activeInHierarchy} enabled {im.enabled} sprite {im.sprite?.name ?? "-"} alpha {im.color.a:0.00}");
-                }
-
+                NoteHeroImages(lists[row - 1].transform, 0.4f * Math.Abs(lists[0].transform.position.y - lists[1].transform.position.y));
                 UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, $"click_{_click + 1}.png"));
                 if (_clickOpen != null && _click + 1 < Clicks.Count) _clickClose = _clickOpen;
                 _clickOpen = null;
@@ -534,6 +545,21 @@ namespace DoW4Factions
             {
                 Plugin.Note("lobby clicks: " + e);
                 _click = Clicks.Count;
+            }
+        }
+
+        /// <summary>The commander and faction pictures in a row (null = in all rows, only what is drawn), with the size they are drawn at.</summary>
+        static void NoteHeroImages(UnityEngine.Transform row, float near)
+        {
+            foreach (var im in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Image>(true))
+            {
+                if (row == null ? !im.gameObject.activeInHierarchy : Math.Abs(im.transform.position.y - row.position.y) > near) continue;
+                var path = "";
+                int up = 0;
+                for (var t = im.transform; t != null && up < 6; t = t.parent, up++) path = t.name + "/" + path;
+                if (path.IndexOf("Hero", StringComparison.OrdinalIgnoreCase) < 0 || path.Contains("Viewport") || !(path.EndsWith("StateIcon/") || path.EndsWith("Item Icon/"))) continue;
+                var r = im.rectTransform.rect;
+                Plugin.Note($"  image {path} active {im.gameObject.activeSelf}/{im.gameObject.activeInHierarchy} enabled {im.enabled} sprite {im.sprite?.name ?? "-"} alpha {im.color.a:0.00} rect {r.width:0}x{r.height:0} keeps aspect {im.preserveAspect}");
             }
         }
 
