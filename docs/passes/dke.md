@@ -7,11 +7,10 @@ pack's tables and the game's data (Patch 2), no match was run for it.
 
 ## Result
 
-**As approved, except where it says so here.** One thing waits for the owner: the Kabalite with the splinter cannon (decision 4) is built and
-is not in the pack yet. Left what the squad's bought member looks like today, right the new one; seen in a match, runs `dkepass-cannon0`
-and `dkepass-cannon1`. Files and the change to the pack's tables: `out/passes/dke/cannon/`.
+**As approved, except where it says so here.** The Kabalite with the splinter cannon (decision 4) is in the pack too, since the owner's yes to
+the picture (2026-12-30). "Today" is the look before that. His walk clip is the rifleman's, `moveSpeed` 9, measured with `tools/leg_speed.py`.
 
-![Kabalite with the heavy weapon, today and new](dke-cannon.jpg)
+![Kabalite with the heavy weapon, before and after](dke-cannon.jpg)
 
 | | |
 |---|---|
@@ -39,7 +38,11 @@ and `dkepass-cannon1`. Files and the change to the pack's tables: `out/passes/dk
 - `dkepass-film1`: each new, swapped and changed ability once, by a player's order. All 17 started, the passive one worked by itself. In the log: the
   Talos kills and heals, Soul Trap heals the Archon to full, Loose the Pack brings a Khymerae Pack. Film `film1/film.mp4`.
 - `dkepass-panels1` to `3`: every unit and commander with its buttons, the wargear menus, the research of four buildings, and the tooltips.
-- `dkepass-final`: the pushed state, `2b69b17` here (plugin `39c7451f`) and `a9126db` in the pack: the other three stratagems, the upgrades of the
+- `dkepass-merged`: **the state on `main` with everything in it**, the cannon, the walking speeds (#51) and the shared changes of the Daemons, Tau and
+  Guard passes: `05810eb` here (plugin `7464aba6`), `11fe749` in the pack. A computer player's match, won, no plugin fault. Slot 1 was given one of
+  each unit and the commanders' equipment; it used all 18 abilities by itself. One squad got the cannon by order, its member is drawn with it,
+  standing, walking and in the fight (`factions/cannon_*.png`); three more squads bought it on their own.
+- `dkepass-final`: the state before the cannon, `2b69b17` here (plugin `39c7451f`) and `a9126db` in the pack: the other three stratagems, the upgrades of the
   points, the shortened descriptions; no plugin fault. The earlier runs had the same tables but for the changes named above.
 - `dkepass-show`: every model once; no dark patch on cloth, wings or whips as on the Broodlord's horn.
 - `dkepass-ai1`, `ai3`: the computer player. In `ai3` the commanders' equipment was bought for it by order, the use was its own.

@@ -171,9 +171,9 @@ arrow the unit looks the same and the bought weapon does not show. "game's ..." 
 
 ## Not changed, worth knowing
 
-- **The new model looks like the rest of the squad.** The packs map `ork_shootaboy*` to one model, so the Kabalite with the heavy weapon
-  is drawn as a Kabalite with a rifle; the weapon exists in the simulation only. Where a pack maps a model of its own it is
-  shown: the Grey Knight Terminator with the heavy flamer (`squad_terminator_stormbolter_default_1.png` of `wg-11-inq`). More such models are art work per pack.
+- **The new model looks like the rest of the squad.** The packs map `ork_shootaboy*` to one model, so for example the Termagant with the heavy weapon
+  is drawn like the others; the weapon exists in the simulation only. Where a pack maps a model of its own it is
+  shown: since 2026-12-30 the Kabalite with the splinter cannon (`dkepass-merged`, [passes/dke.md](passes/dke.md)), and the Grey Knight Terminator with the heavy flamer (`squad_terminator_stormbolter_default_1.png` of `wg-11-inq`). More such models are art work per pack.
 - A leader's weapon cannot be exchanged for the other one once it is installed ("Upgrade was not allowed to start"). Stock Space Marines
   are refused in the same way **[game]** (`wg-06-spm`). Found 2026-12-30: that was the test, not the game. The order script always sent the
   order for an empty place; the game's own button sends `Game.ReplaceUpgrade` for a place that is taken **[code]**. The script does so now,
