@@ -1,9 +1,40 @@
-# Sisters of Battle: abilities and icons, proposal
+# Sisters of Battle: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `sob`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+Proposal of 2026-12-30, approved the same day with every recommendation; built the same day, **not tested in a match yet** (branch `pass/sob`). Pack `sob`,
+Space Marine rules. The proposal below is unchanged; what came out is in "Result".
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
 [Chaos Space Marines](csm.md) (same donor), [Guard](gua.md), [Tau](tau.md), [World Eaters](wea.md) and [Eldar](eld.md) proposals.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
+weapons (decision 4) are not in the pack; they wait for the owner's eye.
+
+| | |
+|---|---|
+| Abilities | all 11 new ones, the 5 swapped ones and the 3 changes are in, with own names and texts |
+| Archangel | on sale at the headquarters for 1200 requisition and 150 power, off the lobby's list, not for computer players |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 96 pictures, 63 of them sculpted for this pack |
+| Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | Battle Sisters 8 % up, Celestians and Vanguard Penitent Engine 10 % up, as approved |
+| Simulator | +5 % (±1) against all four stock factions, before +8 %; early +3 % (before +9 %), late +8 % (before +8 %) |
+
+**Different from the plan, or worth knowing:**
+
+- **The simulator says +5 %, not the +3 % the proposal expected.** Late in a match it is still +8 %, because Legatines are stronger with the sword than with
+  the gun. Raising their price by 10 or 20 % brings the total only to +4.7 and +4.5 %, less than the simulator can tell apart, so it was not done. It
+  knows neither squads that start in melee nor silent guns; both, and the Retributors' lost Stealth, were put in by hand for this figure. No ability,
+  bought weapon or commander is in it.
+- **The Legatines' two swords** needed a small addition to the plugin: in `units.json` `use`, `silent` now works too. One Legatine then strikes with 2 times
+  the damage (burning), or 1.5 times and 2 more armour penetration. She looks like the others.
+- **The Archangel's condition is missing:** he can be bought from the start, not only after the third production building is upgraded. That condition is
+  to come for all primarchs together.
+- **Names of decision 4 are in already** (Chainsword and Inferno Pistol, Blessed Chainsword, Relic Plasma Pistol), the figures are not. If he turns the models down,
+  these names go back.
+- **Battle Sisters have six places in the panel**, as the Chaos Space Marines, where the sixth was tried with mouse and key.
+- **96 pictures instead of 101:** some things share one.
 
 ## Summary
 
