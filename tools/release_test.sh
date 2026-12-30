@@ -5,7 +5,7 @@
 # "none" = no faction plugin: the baseline. Waits for a run of another session to end first.
 set -uo pipefail
 NAME=$1 ZIP=$2 REQ=$3; shift 3
-G=$HOME/dow4-test/box1/game/DawnOfWar4; B=$G/BepInEx; O=$HOME/dow4-test/runs/$NAME
+BOX=${DOW4_BOX:-$HOME/dow4-test/box1}; G=$BOX/game/DawnOfWar4; B=$G/BepInEx; O=$HOME/dow4-test/runs/$NAME
 MODS=${DOW4_MODS:-$HOME/workspace/dow4-mods}
 . "$(dirname "$0")/box_wait.sh"; box_wait || exit 3
 S=$(pgrep -u "$USER" -x steam | tail -1 || true)
@@ -18,7 +18,7 @@ if [ "$ZIP" != none ]; then
   { echo "[General]"; echo "Enabled = true"; echo "[Test]"; echo "Census = true"; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$B/config/narfman0.dow4.factions.cfg"
   sha256sum "$B/plugins/DoW4Factions/DoW4Factions.dll" | tee "$O/dll.sha256"
 fi
-if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$HOME/dow4-test/box1/picture"; fi   # "1920x1080 medium", see dow4-mods tools/sandbox.sh
+if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$BOX/picture"; fi   # "1920x1080 medium", see dow4-mods tools/sandbox.sh
 "$MODS/tools/boxrun.sh" "$NAME" "$REQ" > "$O/boxrun.log" 2>&1; echo "$NAME: boxrun exit $?"
 [ "$ZIP" = none ] || cp -r "$B/plugins/DoW4Factions/debug" "$O/debug" 2>/dev/null
 clean
