@@ -9,12 +9,12 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 
 ## Result
 
-**Built as approved, except where it says so here, and tested in five matches, with one repair: Fulgrim's Roar.** One thing waits for the owner: the models
-with bought weapons (decision 3) are built and are not in the pack.
+**Built as approved, except where it says so here, and tested in five matches without a repair.** One thing waits for the owner: the models with bought
+weapons (decision 3) are built and are not in the pack.
 
 | | |
 |---|---|
-| Abilities | all 10 new, 3 swapped and 3 changed ones (the Roar is the third) are in, with own names and texts, and each was seen working; Noise Marines and Lord Kakophonist have lost their Stealth |
+| Abilities | all 10 new, 3 swapped and 2 changed ones are in, with own names and texts, and each was seen working; Noise Marines and Lord Kakophonist have lost their Stealth |
 | Computer player | used every one of them by itself; the commanders' equipment was bought for it by order |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 98 pictures, 20 of them sculpted for this pack. 91 of the 98 were shown in the runs |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
@@ -26,12 +26,11 @@ with bought weapons (decision 3) are built and are not in the pack.
 
 **Different from the plan, or found in the test:**
 
-- **Units near Fulgrim could take no damage at all; mended.** The game adds up all shares of damage taken. His *Daemonic Roar* took 80 % off, the stock number;
-  the new *Smoke Launchers* take 35 % off, hidden Cultists 30 %, any retreating unit 30 %. In the logs of `emcpass-last` a Predator stood at zero for 1.3 s, in
-  `merge2-emc` two squads of Cultists five times. The Roar now takes **50 %** off, as the Death Guard's and the Eldar's; its +75 % damage stays. With one of the
-  others a unit still takes 15 % (tank in smoke), 20 % (hidden or retreating), 10 % (*Dazzling Steps*, -40 % within 30 m, which the Herald buys) or 40 % (the Lord's
-  10 %) of the damage. Three at once, such as Roar, Dazzling Steps and smoke, still come to nothing; by their tables the stock Space Marines can do the same with theirs.
-  Seen in `emcpass-roar`: tank in smoke x0.15, hidden Cultists x0.20, everybody else near him x0.50, and no line with x0.00.
+- **Near Fulgrim the shares of damage taken add up to the game's minimum; nothing changed.** His *Daemonic Roar* takes 80 % off for 15 s, the stock number; the new
+  *Smoke Launchers* take 35 % off, hidden Cultists and any retreating unit 30 %, *Dazzling Steps* 40 %. With the Roar each of them comes to more than 100 %: the log
+  then says `x0.00` (a Predator for 1.3 s in `emcpass-last`, two squads of Cultists five times in `merge2-emc`). That is the bonuses' share only. The game still lets
+  10 % of every hit through (measured in the Thousand Sons' run `tsopass-least`, single blows), so nobody is invulnerable, and the Roar keeps its approved
+  number. It was at 50 % on `main` for a few minutes (`0f44db4`) and was set back.
 - **Stupefying Musk needed a change in the shared plugin.** The ability it is made from deals its damage in a step of its own, which a table could not take
   out. `"without"` in `units.json` now reaches the steps too. The proposal feared a Necron look; it has none, red marks over the weakened enemies are all there is to see.
 - **Fatal Embrace reaches 12 m instead of 6,** with the computer player's setting for ranged abilities from the start: the Daemons' Soul Grinder needed both.
@@ -49,9 +48,9 @@ with bought weapons (decision 3) are built and are not in the pack.
 | `emcpass-models` | trial copy | The bought weapons on their models; two more stratagems, power node. The fight it was also meant for did not happen: an order in the test script waited for a squad that had changed its name |
 | `emcpass-last` | trial copy | Computer player, won. Warp Step 5 times, which it had not used before, Fire Frenzy, Rapture, Headlong Dance and Perfect Duel twice each |
 | `merge2-emc` | `6d661d2` | Computer player, won, played by the merge before this test: Stupefying Musk 8 times, Headlong Dance 3, Smoke Launchers 3, Quickening Rhythm and Perfect Duel 2, all others but Warp Step at least once |
-| `emcpass-roar` | `0f44db4` | Computer player, won, for the repaired Roar: used three times (the first by order), Smoke Launchers five times (the first on each tank by order) |
+| `emcpass-roar` | `0f44db4` | Computer player, won. The Roar at -50 % for a trial: tank in smoke x0.15, hidden Cultists x0.20, all others near him x0.50, so the shares add up. The number is not in the pack |
 
-The first four ran on plugin `ebb91cfb` (built from `e869832` of `main`), `merge2-emc` on `2f94815f` and `emcpass-roar` on `05dad7dc` (built from `c26d933`; the same code for this pack). The trial copy is the pack
+The first four ran on plugin `ebb91cfb` (built from `e869832` of `main`), `merge2-emc` on `2f94815f` and `emcpass-roar` on `05dad7dc` (built from `c26d933`; the same code for this pack). The pack on `main`, `a936a2f`, has the tables of `6d661d2`; only its README differs. The trial copy is the pack
 with the models that wait; its abilities, names, prices and icons are the same.
 
 Measured in these runs, damage taken: **Shattering Chord** 1.15 times on all three Ork squads near, for 8 s; **Rapture** 1.15 times on the Legionaries themselves;
@@ -132,7 +131,7 @@ Daemonettes and Fiends have no upgrade slots, so their passive abilities have no
 
 | Commander | Now | Fits? | Proposal |
 |---|---|---|---|
-| Fulgrim | "Daemonic Roar": +75 % damage, -80 % damage taken within 30 m for 15 s, cd 45 | yes | Keep. (Changed after the test: -50 % damage taken, see "Result".) |
+| Fulgrim | "Daemonic Roar": +75 % damage, -80 % damage taken within 30 m for 15 s, cd 45 | yes | Keep. |
 | | "Daemonic Charge": 52 m, three charges | yes | Keep. |
 | | nothing passive | - | **New, passive: Phoenician's Perfection.** Emperor's Children within 25 m deal 10 % more damage and are 15 % faster. The approved name; the bonus it belonged to works only in a campaign mission. |
 | Lord Exultant | "Dark Glory": +75 % melee damage within 30 m for 10 s | the effect fits, the name does not | Keep, renamed Call to Slaughter (CSM). |
