@@ -185,7 +185,7 @@ time without control, the damage keeps its 30 s).
 Built and tested on 2026-12-30: World Eaters (11 new, 6 swapped, 2 changed, [wea](passes/wea.md)). On a squad Blind Rage needs `"auto": "gorkanaut_selfDmgBuff"`, else
 the computer player leaves it alone (the Bloodthirster uses it as it is).
 
-Tested the same day: Thousand Sons (10 new, 3 swapped, 1 changed, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md))
+Tested the same day: Thousand Sons (10 new, 3 swapped, 1 changed, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 3 changed, [emc](passes/emc.md))
 and Death Guard (9 new, 1 swapped, 3 changed, [dgu](passes/dgu.md)). **Shares of damage taken add up**: a primarch's Battlecry (-80 %) and bonuses of 20 % together
 come to the game's minimum, about 10 % of every hit (read from the code). `x0.00` in `AbilityLog` is the buffs' share only.
 
