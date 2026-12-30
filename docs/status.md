@@ -137,7 +137,9 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 **5. What goes into which release (the owner, 2026-12-30)**
 
 - **Next release** (after 0.5.0): the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
-  purchase by computer players.
+  purchase by computer players; also saved games that keep their factions, the larger Guard tanks, visible smoke,
+  the lobby's faction list on slots 7 and 8, and Votann's bought weapons.
+- **Not in the next one, later:** flamer squads on sale in ten packs, computer players that play each faction as a whole.
 - **The one after:** transports, avatars, Genestealer Cults, Death Korps of Krieg as a faction of its own.
 - So the Guard's Chimera carries nobody for now: dow4-guard `8e67fb9` took it out of the pack, the code stays in the plugin and does nothing without a pack that
   uses it. `git revert 8e67fb9` in dow4-guard brings it back, the first step of Transports 2.
