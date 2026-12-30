@@ -14,7 +14,7 @@ namespace DoW4Factions
     ///   "use"    donor model / vehicle id -> another faction's model or vehicle of the game, with its weapons, animations and
     ///            voices, scaled by the usual stats keys. Every twin and every upgrade that names the donor's model gets it.
     ///   "useUpgrades"  donor upgrade id -> a stock upgrade of another faction in its place, under the twin's id.
-    ///   "icons"  donor upgrade id -> the stock upgrade whose icons it shows.
+    ///   "icons"  donor upgrade id -> the stock upgrade whose icons it shows, or a picture of the game (atlas$$name).
     ///   "looks"  donor unit id prefix -> the stock unit whose unit card, icon and voice name it takes.
     ///   "drop"   donor unit id prefix (or an extra unit's id) -> donor upgrade ids its twins do not offer; "*" = all.
     ///   "dropResearch"  donor research ids no building of the pack offers.
@@ -197,6 +197,14 @@ namespace DoW4Factions
             }
 
             if (!pack.Native.Icons.TryGetValue(donorId, out var id)) return;
+            if (id.Contains("$$"))
+            {
+                // a picture of the game that hangs on no upgrade (the Sentinels' guns); how it is drawn stays the donor's
+                made.Icon = id;
+                if (!string.IsNullOrEmpty(made.AlternativeIcon)) made.AlternativeIcon = id;
+                return;
+            }
+
             if (!UpgradeData.TryGetData(id, out var look) || look == null)
             {
                 Plugin.Note($"native {pack.Id}: no upgrade {id} to take an icon from");

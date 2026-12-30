@@ -1124,6 +1124,23 @@ namespace DoW4Factions
             }
         }
 
+        static HashSet<IntPtr> _abilityGuns;
+
+        /// <summary>
+        /// The weapons an ability fires once (Fragstorm, Oppressor cannon, overcharged plasma), and those they aim with. The ability
+        /// looks for its weapon by id among those of its unit, so a copy under another id is a button that does nothing.
+        /// They keep the game's damage: "damage" and "ap" of a unit are for the guns it fires by itself.
+        /// </summary>
+        static HashSet<IntPtr> AbilityGuns()
+        {
+            if (_abilityGuns != null) return _abilityGuns;
+            var set = new HashSet<IntPtr>();
+            foreach (var kv in AbstractAbilityData.DataByName)
+                for (var w = kv.Value?.TryCast<TriggerWeaponAbilityData>()?.Weapon; w != null && set.Add(w.Pointer);)
+                    w = w.SharedAimBoneWeaponSharedData;
+            return _abilityGuns = set;
+        }
+
         static void CloneWeapons(Ctx c, SystemDataList list)
         {
             if (list == null || !c.WeaponsOn) return;
@@ -1133,7 +1150,7 @@ namespace DoW4Factions
             {
                 var ws = w.WeaponSharedData;
                 if (ws == null) continue;
-                if (c.Keep != null && c.Keep.Contains(ws.Pointer))
+                if ((c.Keep != null && c.Keep.Contains(ws.Pointer)) || AbilityGuns().Contains(ws.Pointer))
                 {
                     c.Log.Add($"{ws._identifier}: an ability names it, not copied");
                     continue;
