@@ -25,6 +25,8 @@ of decision 5 are not in the pack; they wait for the owner's eye, and the names 
   was not far enough to take them from. They are in `tools/icons/subjects_inq.py` and carry no sign of the Inquisition.
 - **92 pictures instead of 102:** some things share one.
 - **The Grey Knight Squad has six places in the panel** with Psybolt Volley, as the Chaos Space Marines' Legionaries, where the sixth was tried with mouse and key.
+- **Decision 5 is built, waiting:** eight new models and the Grand Master with his banner. The source holds the banner level in his left hand, like a lance; it was
+  turned upright, made smaller and hung on his back. The Justicars' hammer comes from the Interceptors' source model, so that Justicar has darker armour.
 - **The Supreme Grand Master's black parts:** looked at. Hammer and shield are dark steel with their detail there, not a failed conversion, so nothing was changed. The Purifiers'
   iron halo is the same case.
 
