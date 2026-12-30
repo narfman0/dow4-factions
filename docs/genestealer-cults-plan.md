@@ -1,6 +1,6 @@
 # Plan: Genestealer Cults as a lobby faction
 
-Status 2026-12-30: **plan, nothing built.** What was checked: Nexus, the print kits (unpacked and rendered), the borrowed skeletons and their clips, the
+Status 2026-12-30: **approved by the owner, nothing built. Starts after the faction passes (tasks 18 to 31 and 44).** What was checked: Nexus, the print kits (unpacked and rendered), the borrowed skeletons and their clips, the
 Ork donor's data. No game run was made for it. What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
 Repo `dow4-genestealer-cults`, pack id `gsc`, donor **Ork**, lobby value 15 (16 to 30 are taken).
@@ -148,12 +148,12 @@ One after the other about 12 to 13 h, with voices and buildings alongside 8 to 1
 - `9900x` did not answer today, so the plan counts on `ai` alone (123 GB free). Kits are unpacked one at a time.
 - The faction passes (tasks 18 to 31, 44) use the same sandbox and come first in the queue.
 
-## 8. Owner's decisions
+## 8. Owner's decisions (2026-12-30)
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Print kits in the public zip as finished models with credit, as for Custodes and Votann, also the kits that state no licence? | **Yes**, except the Jackal Alphus, whose licence forbids altered versions |
-| 2 | Fourth commander: Abominant on foot, or the Jackal Alphus on her bike, for your own machine only? | **Abominant**, so that everybody gets the same four |
-| 3 | Start now, or after the faction passes? | **Stages 1 and 2 now**, the rest once the shared plugin additions (task 44) are in |
+1. Print kits go into the public zip as finished models with credit, also those that state no licence. The Jackal Alphus stays out: her licence forbids
+   altered versions.
+2. Fourth commander: the Abominant.
+3. Start after the faction passes, all stages in one go. The shared plugin additions (task 44) are in by then, so the Purestrains get their Stealth from
+   the first version on.
 
 Taken as settled by earlier decisions: public repo from the start, the agent starts the art builds, generated voices, no release without a word from the owner.
