@@ -1,9 +1,37 @@
-# Chaos Daemons: abilities and icons, proposal
+# Chaos Daemons: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `dae`, Ork rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+Pack `dae`, Ork rules. Proposal and approval ("yes" to every recommendation) 2026-12-30. **Built on 2026-12-30, not tested in a match yet.**
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
-pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
+pack's tables, its models and the game's data (Patch 2), no match was run for the proposal. Shared things have the names of the
 [Dark Eldar proposal](dke.md), which rides the same Ork units.
+
+## Result
+
+**Built as approved, checked offline only.** Nothing here has been seen in the game. Three models wait for the owner and are not in the pack:
+the Bloodletters' and the Pink Horrors' own leaders (decision 2) and the Obelisk Wall (decision 4). Until his yes a Daemonette leads both squads
+under her old name, and the wall on the field stays the Orks'. Picture and the change to the tables: `out/passes/dae/models/`.
+
+| | |
+|---|---|
+| Abilities | all 8 new, 6 swapped and 2 changed ones are in, with own names and texts |
+| Computer player | every active one has a rule; whether it uses them is for the test |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 80 pictures, each the pack's own |
+| Names | the table "Names left over" is in, but for the two leaders; `tools/text_check.py` is clean and now also reads titles ending in "repair" |
+| Research *Gathering Storm* | off the menu |
+| Prices | Pink Horrors 1.0 times the Shoota Boyz' price (was 0.9), Plaguebearers 1.1 times the Meganobz' (was 1.0) |
+
+**Prices, by the simulator** (mean of the four stock opponents, 4 x 200 fights with each of 5 seeds, ±0.3): +2.8 % before the pass; +3.8 % with Splitting Flesh at
+the old price; +3.0 % with the Pink Horrors at 1.0; +1.4 % with the Plaguebearers at 1.1 as well. It does not know Creeping Rot, which that last
+step pays for, and counts neither abilities on a button nor called squads.
+
+**Different from the plan:**
+
+- **Grind Souls reaches 12 m instead of 6 m**, as the Talos' Reap had to: at 6 m the computer player never used it.
+- **Rending Strike and Brass Trample** get the Dark Eldar's rule for the computer player, for the same reason. Nothing changes for the player.
+- **The Obelisk Wall is a row of eleven obelisks**, not the Obelisk Rows at a smaller size: those stand in two rows with a lane between them. The
+  new row follows the line of the Orks' wall, so the squad finds its cover where it did.
+- **80 pictures instead of 81:** the sign for *Gathering Storm* falls away with the research. The cover wall's menu picture is drawn.
+- **One new shared sign:** `abi_corrode`. `abi_regrow` existed already.
 
 ## Summary
 
