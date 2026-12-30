@@ -19,7 +19,8 @@ def figure_gua_cadian(s, x, y, k=1.0, on=True):
 
 
 def figure_gua_gun(s, x, y, k=1.0, on=True):
-    """A heavy weapon on its tripod behind a shield."""
+    """A heavy weapon on its tripod behind a shield. Its gaps would show bits of the two behind it, so those stand above it."""
+    y, k = (y - 0.02, k * 0.74) if isinstance(on, bool) else (y + 0.50, k * 0.62)
     at = _gua_at(x, y, k)
     if on is False:  # clears what stands behind it: the outline alone leaves its gaps full of bits
         return s.poly(at([(-0.98, 0.44), (-0.44, 0.74), (0.60, 0.50), (0.90, 0.30), (0.60, 0.0), (0.86, -0.66), (-0.60, -0.66), (-0.40, -0.16), (-0.98, 0.04)]), False)
