@@ -1,36 +1,73 @@
 # Eldar: abilities and icons
 
-**Approved 2026-12-30 ("Yes" to every recommendation) and built the same day; not tested in a match yet**, not in a release. It needs a shared
-plugin newer than 0.4.7. Pack `eld`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands
+**Approved 2026-12-30 ("Yes" to every recommendation), built and tested in matches the same day**, not in a release. It needs a shared plugin
+newer than 0.4.7. Pack `eld`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands
 the proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared things
 have the names of the [Chaos Space Marines](csm.md) (same donor), [Dark Eldar](dke.md), [Tau](tau.md), [World Eaters](wea.md) and
 [Thousand Sons](tso.md) pages.
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The models of
-decision 4 (Exarchs, winged Autarch with three weapons, Wraithlord, Warlock) are made, but not in the pack; they wait for the owner's eye.
+**As approved, except where it says so here.** One thing waits for the owner: the models of decisions 3 and 4 (Exarchs, winged Autarch with three weapons,
+Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are not in the pack.
 
 | | |
 |---|---|
-| Abilities | all 10 new, 6 swapped and the changed one are in, with own names and texts; Striking Scorpions are hidden from a distance, Dark Reapers no longer |
-| Phoenix Lord | on sale at the headquarters for 1200 requisition and 150 power, not in the lobby (Inquisition decision 4, price from #49) |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 91 pictures, 58 of them from 54 sculpts of this pack |
+| Abilities | all 10 new, 6 swapped and the changed one are in, with own names and texts, and each was seen in a match; Striking Scorpions are hidden from a distance (40 m, 15 m up close), Dark Reapers no longer |
+| Computer player | used every one that has to be used, except *Hollow Armour* and *Missile Salvo*: they have another rule now, not tried yet (see "Not proven") |
+| Phoenix Lord | on sale at the headquarters for 1200 requisition and 150 power, not in the lobby (Inquisition decision 4, price from #49); bought and on the field in two matches |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the four matches showed (`--census`); 91 pictures, 58 of them from 54 sculpts of this pack; 84 of the 91 were shown in the matches |
 | Names | the table "Names left over" is in, without the rows marked "4"; `tools/text_check.py`: 0 names, 0 texts open |
-| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: all passed |
 | Prices | unchanged, as approved |
-| Simulator | +4 % (±1) against all four stock factions, before +6 %; stock Space Marines +4 %. It leaves out Run Them Down and the Phoenix Lord |
+| Simulator | run again on the finished pack: +3 % (±1) against all four stock factions, the same as the stock Space Marines; +5 % before the pass. It leaves out Run Them Down and the Phoenix Lord |
 
-**Different from the plan:**
+![Wargear of the Avatar, Autarch, Farseer, Warlock, Guardian Defenders and Wraithguard; the Phoenix Lord; research](https://raw.githubusercontent.com/narfman0/dow4-eldar/main/docs/panels.jpg)
+
+**Different from the plan, or changed after the test:**
 
 - **The Phoenix Lord can be bought from the start.** "Only after the third production building is upgraded", his population and his upkeep come for all
-  greatest heroes together (#49); that was not on `main`.
+  greatest heroes together (#49).
 - **The weapon names marked "4" wait with the models.** The Autarch has no wings yet when he leaps.
+- **Hollow Armour and Missile Salvo have another rule for the computer player** (`"auto": "gorkanaut_selfDmgBuff"`). In the match with the stock rule
+  Wraithguard and Dark Reapers never used them. In the World Eaters' pack the new rule works on the same two Space Marine squads (Blind Rage 6 times, never with the
+  stock rule; Suppressing Fire 5 times). Nothing changes for the player. **This was put in after the last match and has not been seen in this pack.**
 - **Skyleap hits for 15 times the stormboys' damage**, because a commander jumps alone, as with the Daemons' Bloodthirster.
-- **Burning Aura counts once** on an enemy, however many Avatars stand near, and leaves out the Necrons' status effect from the start. So does Living Legend count once.
+- **Burning Aura counts once** on an enemy, however many Avatars stand near, and leaves out the Necrons' status effect. So does Living Legend count once.
 - **Path of Command's second half**, the uncovering of hidden enemies, cannot be taken off the upgrade; its radius is 0.1 m now, so it finds nobody.
 - **Guardian Defenders have six places in the panel**, as the Chaos Legionaries, where the sixth was tried with mouse and key.
 - **91 pictures instead of 98:** some things share one, and two wait with the models.
+- The Banshees' line "Can become Swooping Hawks" ran under their portrait; it says "Can become Hawks" now.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/eld/` on `ai`; no plugin fault and no `SimulationException` in any of them):
+
+- `eldpass-film` (plugin `322db381`, the code of `e869832`; trial copy with the new models): 19 scenes, every ability once, the active ones by a player's order; all started.
+  Crushing Stride 28 m, Skyleap 33 m, Khaine's Onslaught about 20 m, each to the place ordered. Orks under Banshee Howl walk 4 m/s instead of 6. Burning Aura
+  strikes about every 5 s and shows nothing Necron. After the film all nine new models in a fight. Film: `film1/film.mp4`.
+- `eldpass-panels` (same plugin): every unit and commander with its buttons, the ability tooltips, research and buildings. Nightwing Strike and Eldritch Storm by order.
+- `eldpass-ai` (same plugin): the computer player, won after 91 s of fighting. It was given one or two of each unit and the commanders' equipment by order; the use was its own:
+  Destructor 5 times, Burning Aura 4, Hit and Run 3, Holo-fields 3 (Falcon and Fire Prism), Fleet of Foot 2, Crushing Stride 2, Banshee Howl, Guide, Skyleap, Khaine's
+  Onslaught, Embolden and Serpent Shield once each. Banshee Howl came 6 times in `merge3-sob`.
+- `eldpass-final` (plugin `3175473c`, `3f514b5` of `main`; pack `7e5a24b`, which is the pushed one but for the two rules above): the numbers.
+  War Walker 13.1 m/s instead of 9.4 with Hit and Run, and 0.75 times the damage taken; Guardians 8.9 instead of 6.0 with Fleet of Foot; Hollow Armour, Holo-fields and
+  Serpent Shield 0.65 times (the first and last in `eldpass-panels`); Burning Aura takes 2 armour from an Ork walker; the Wraithlord walks off by order after his charge. Eight wargear menus.
+  Doom and Path of the Warrior by order.
+
+**Not proven:**
+
+- Whether the computer player uses Hollow Armour and Missile Salvo with the new rule.
+- The leap or charge of a commander who has joined a squad. The game's data has the step that takes him out of it first, as the stock abilities do. The test gave the
+  order to the Autarch, and while he is joined the game takes orders only through the squad, so nothing happened.
+- How much Guide, Living Legend, Embolden, Missile Salvo and Run Them Down add, and the 15 % less damage of Banshee Howl: only that they are on.
+- Farsight and Wraithguard from the Webway were not used in this pack (the slot takes two stratagems at a time). Their pictures, the third stage of the Listening Shrine and four squad
+  bonuses (Autarch's Command, Warlock's Escort, Seer's Guidance, Khaine's Presence) were not on screen.
+- Whether Scorpions are too strong as ambushers. A match against an easy opponent says nothing about balance.
+
+War Shout (80 % less damage taken) and Holo-fields (35 %) on one tank add up to more than all of it; the game always lets 10 % of a blow through (measured by the Thousand Sons'
+pass), so the tank can still be hurt.
+
+**A matter of taste:** Banshee Howl lights up every enemy in bright red for about two seconds, the look of the stock ability it comes from. The buffs on
+oneself show nothing on the unit.
 
 ## Summary
 

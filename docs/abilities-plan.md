@@ -190,7 +190,10 @@ Tested the same day: Thousand Sons (10 new, 3 swapped, [tso](passes/tso.md)), Em
 and Death Guard (9 new, 1 swapped, 3 changed, [dgu](passes/dgu.md)). **Shares of damage taken add up**: a primarch's Battlecry (-80 %) and bonuses of 20 % together
 come to the game's minimum, 10 % of every hit (measured, section 2, "Shares of damage taken add up"). `x0.00` in `AbilityLog` is the buffs' share only.
 
-Built the same day and not tested yet either: Eldar (10 new, 6 swapped, 1 changed, [eld](passes/eld.md)), Sisters of Battle (11 new,
+Also tested: Eldar (10 new, 6 swapped, 1 changed, [eld](passes/eld.md)). A commander who has joined a squad takes orders only through that squad: in a test give the order
+to the squad, its list holds his abilities.
+
+Built the same day and not tested yet either: Sisters of Battle (11 new,
 5 swapped, 3 changed, [sob](passes/sob.md)), Inquisition (11 new, 2 swapped, 3 changed, [inq](passes/inq.md)), Adeptus Custodes (10 new, 8 swapped, 2 changed,
 [cus](passes/cus.md)) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).
 
