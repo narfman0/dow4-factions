@@ -86,7 +86,6 @@ real game to check it. Unit numbers of 29 December 2026.
 | Sisters of Battle | **+9** | +8 | +9 | +8 (±7) |
 | Tyranids | **+8** | +9 | +7 | +16 (±9) |
 | Death Guard | **+8** | +11 | +4 | +6 (±9) |
-| World Eaters | **+6** | +9 | +3 | +14 (±8) |
 | Chaos Space Marines (30 December) | **+4** | +5 | +4 | +10 (±8), before the abilities |
 | Emperor's Children (30 December) | **+3** | +3 | +2 | +4 (±8), before the abilities |
 | Eldar | **+5** | +5 | +5 | +9 (±8) |
@@ -97,6 +96,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | Leagues of Votann | **+2** | +4 | -1 | +3 (±4) |
 | Tau Empire | **+2** | +4 | +1 | -3 (±8) |
 | *Orks (stock)* | *+2* | *+2* | *+2* |  |
+| World Eaters (30 December) | **+0** | +1 | -0 | +14 (±8), before the abilities |
 | *Adeptus Mechanicus (stock)* | *-0* | *-1* | *+0* |  |
 | Inquisition | **-1** | +1 | -2 | -7 (±6) |
 | Dark Eldar | **-1** | -0 | -2 | -6 (±6) |
