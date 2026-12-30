@@ -139,6 +139,20 @@ namespace DoW4Factions
             return $"{GroupShot.Take(new List<Instance> { i }, 30f, 1.4f, 18f, file)}; {(i.Ghost ? $"dying for {i.GhostT:0.0} s" : "alive")}, {i.State}, clip {i.Clip?.Name}, strike {CodiMoves.For(i)?.Strike == true}";
         }
 
+        /// <summary>Test: what stands on the screen for this member of a squad, for the log.</summary>
+        internal static string DrawnFor(int member)
+        {
+            var i = All.FirstOrDefault(x => x.Entity == member);
+            return i == null ? "NO PACK MODEL" : $"drawn as {i.Spec.Name}{(i.Holder == null || !i.Shown ? " (not shown now)" : "")}, donor puppet {i.Id}";
+        }
+
+        /// <summary>Test: one picture of these members together (debug/[file].png).</summary>
+        internal static string PhotoOf(List<int> members, string file)
+        {
+            var l = All.Where(x => members.Contains(x.Entity) && x.Holder != null && x.Shown).ToList();
+            return l.Count == 0 ? $"{file}: none is drawn" : $"{GroupShot.Take(l, 30f, l.Count == 1 ? 1.6f : 1f, 22f, file)}; {l.Count} of {members.Count} members";
+        }
+
         /// <summary>Test: the pack model nearest to a place, live or dying, for the log.</summary>
         internal static string Nearest(Vector3 at) => Nearest(at, out _);
         internal static float NearestAt(Vector3 at)
@@ -387,7 +401,7 @@ namespace DoW4Factions
                 Blanks.Remove(k);
                 RestoreDonor(b);
                 // its corpse is the donor's too: hidden like those of the models that are drawn
-                if (!EntityAlive(b))
+                if (!EntityAlive(b) && !Wargear.TookOut(b.Entity))
                 {
                     RecentDeaths.Add(b.LastPos);
                     DeadEntities[b.Entity] = _now + 3f;
@@ -1047,6 +1061,7 @@ namespace DoW4Factions
             Instances.Remove(ptr);
             if (inst.Watched) Combat.Forget(inst.Entity);
             RestoreDonor(inst);
+            if (mayDie && Wargear.TookOut(inst.Entity)) mayDie = false; // an upgrade put another model in its place
             var death = mayDie ? SyncMoves.TakeDeath(inst, EntityAlive(inst)) : null;
             if (!mayDie) SyncMoves.Forget(inst);
             bool died = mayDie && !inst.Downed && inst.Holder != null && inst.Shown && (death != null || !EntityAlive(inst));
@@ -1117,6 +1132,7 @@ namespace DoW4Factions
         {
             var keys = new List<IntPtr>(Instances.Keys);
             foreach (var k in keys) Release(k, false);
+            Wargear.Forget();
             foreach (var g in Ghosts)
             {
                 try

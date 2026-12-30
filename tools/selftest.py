@@ -716,6 +716,21 @@ def test_check(tmp, repo, root):
     check("pack_check: good combat keys (armor/invuln/melee/tag, concealed/aoc 0/negative ap, tag in any case) and cost/time pass",
           not any(l.startswith("unit_tst_boss") or l.startswith("stats unit_ork_boy") for l in six), six)
     import pack_check
+    check("pack_check: no wargear list, said so", "8. weapon upgrades that still name the game's models: not checked" in out and "stock models n/a" in out, out[-600:])
+    wargear = os.path.join(runs, "wargear_tst.tsv")
+    squad = "squad\tunit_tst_boyz\tmd_tst_boyz=ork_boy\tupg_tst_big,upg_tst_any\r\nsquad\tunit_tst_plain\tork_nob=ork_nob\tupg_tst_plain\r\n"
+    open(wargear, "w").write("upgrade\tupg_tst_big\tE[0]\tmd_tst_wg_big=ork_big\tmd_tst_boyz=ork_boy,md_tst_wg_any=ork_any\r\n"
+                             "upgrade\tupg_tst_any\tE[0]\tmd_tst_wg_any=ork_any\t\r\nupgrade\tupg_tst_plain\tE[0]\tork_big=ork_big\tork_nob=ork_nob\r\n" + squad)
+    check("pack_check.wargear_problems: lists of the pack's copies pass, and a squad of the game's own models keeps the game's list",
+          pack_check.wargear_problems(wargear) == ([], 3, 2), pack_check.wargear_problems(wargear))
+    open(wargear, "w").write("upgrade\tupg_tst_big\tE[0]\tork_big=ork_big\tork_boy=ork_boy\r\nupgrade\tupg_tst_any\tE[0]\tork_any=ork_any\t\r\n" + squad)
+    probs = pack_check.wargear_problems(wargear)[0]
+    check("pack_check.wargear_problems: a list that names the game's model, and the game's model put in (with a list and without one)",
+          probs == ["upg_tst_any E[0]: puts the game's own ork_any into unit_tst_boyz", "upg_tst_big E[0]: looks for ork_boy, unit_tst_boyz has md_tst_boyz",
+                    "upg_tst_big E[0]: puts the game's own ork_big into unit_tst_boyz"], probs)
+    rc, out4 = run([sys.executable, os.path.join(HERE, "pack_check.py"), repo, "--runs", os.path.join(tmp, "runs")],
+                   {"SPEECH_ROOTS": root, "DOWROOT": os.path.join(tmp, "none")})
+    check("pack_check: finds the wargear list of a run and counts it", "8. weapon upgrades that still name the game's models: 3" in out4 and "upgrades naming stock models 3" in out4, out4[-900:])
     good = {"abilities": {"abi_tst_yell": {"like": "abi_ork_x", "give": ["unit_ork_boy"], "cooldown": 30, "buff": {"AllDamage": 0.2},
                                            "with": [["buff_ork_y", "MotionSpeed", 0.2]], "stack": False}, "abi_ork_boyz_jump": {"range": 20}}}
     text = {"names": {"tooltip_abi_tst_yell_title": "Yell", "tooltip_abi_tst_yell_content": "Yells."}}

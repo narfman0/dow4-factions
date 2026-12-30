@@ -58,6 +58,7 @@ about 7.5 command points):
 | eld | 5.6 (match under 8 minutes) |
 | sob | 5.3 |
 | csm | 5.3 |
+| Weapon upgrades that put another model into a squad can be bought by pack squads (they were greyed out) | `Wargear.cs`, `tools/wargear_test.sh`, `tools/pack_check.py` section 8, [weapon-upgrades.md](weapon-upgrades.md) | 2026-12-30: bought by order with Dark Eldar, Tyranids, Sisters and Inquisition; two AI matches |
 | tau, tyr | not rerun: unchanged values, 7.9 and 44 of 70 before |
 
 The four command point packs are a little under the aim by a similar margin. One match each is a range check;

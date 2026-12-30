@@ -486,6 +486,8 @@ namespace DoW4Factions
             public readonly List<string> Log = new List<string>();
             public bool DamageOn => Math.Abs(Spec.Damage - 1f) >= 0.001f;
             public bool WeaponsOn => DamageOn || Spec.Ap != 0;
+            /// <summary>Weapons that are not copied (null = all are).</summary>
+            public HashSet<IntPtr> Keep;
             /// <summary>The name of the one copy made with this (CopyProjectile).</summary>
             public string Fixed;
             public string Name(string kind) => Fixed ?? $"{kind}{Pack.Infix}{Short}_{P++}";
@@ -528,6 +530,56 @@ namespace DoW4Factions
             ms.ChargeSpeed *= spec.Speed;
             ms.CombatSpeed *= spec.Speed;
             Plugin.Note($"native {id} from {src._identifier}: {string.Join("; ", c.Log)}, speed x{spec.Speed:0.##}, weapons cloned {c.K}");
+            return m;
+        }
+
+        /// <summary>The copies made for a pack's squads: model id -> id of the model copied. An upgrade that looks for a model has to
+        /// look for these (Wargear.cs).</summary>
+        internal static readonly Dictionary<string, string> SquadCopy = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>A registered copy of an infantry model with a unit's own numbers.</summary>
+        static ModelData ScaledModel(Ctx c, ModelData srcM, string id, out float speed0, out float speed1)
+        {
+            var spec = c.Spec;
+            var log = c.Log;
+            var m = U.Instantiate(srcM);
+            if (m.SimulationData.Pointer == srcM.SimulationData.Pointer) throw new Exception("shallow model clone");
+            m.name = m._identifier = id;
+            if (ModelAlias.TryGetValue(id, out var taken) && !string.Equals(taken, srcM._identifier, StringComparison.OrdinalIgnoreCase))
+                Plugin.Note($"{c.Pack.Id}: {spec.Id}: clone id {id} already stands for {taken}, now for {srcM._identifier} (two clones under one name are drawn as one model)");
+            ModelAlias[id] = SquadCopy[id] = srcM._identifier;
+            ModelToUnit[id] = spec.Id;
+            var ms = m.SimulationData;
+            int mh = ms._maxHealth;
+            Add(log, id + " " + ScaleI(ms._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
+            ms._maxHealth = mh;
+            if (Math.Abs(spec.Aoc - 1f) >= 0.001f)
+            {
+                int ac = ms._armourOfContempt;
+                Add(log, id + " " + ScaleI(ms._skirmishOverrides, "OVERRIDE_KEY_ArmourOfContempt", "armour of contempt", ref ac, spec.Aoc));
+                ms._armourOfContempt = ac;
+            }
+
+            Combat(c, m.UnitySystemData, srcM.UnitySystemData, id);
+            CloneWeapons(c, m.UnitySystemData);
+            m.Register();
+            // speeds are filled in by registration
+            speed0 = ms.RunSpeed;
+            ms.RunSpeed *= spec.Speed;
+            ms.ChargeSpeed *= spec.Speed;
+            ms.CombatSpeed *= spec.Speed;
+            speed1 = ms.RunSpeed;
+            return m;
+        }
+
+        /// <summary>The copy of a model that an upgrade puts into a squad, with the squad's numbers (Wargear.cs). keep: weapons an
+        /// ability names; they stay the game's own, else the ability finds none.</summary>
+        internal static ModelData CopyWargear(Pack pack, Spec spec, ModelData src, string id, HashSet<IntPtr> keep)
+        {
+            var c = new Ctx { Pack = pack, Spec = spec, Short = id.Substring(("md" + pack.Infix).Length), Keep = keep };
+            var m = ScaledModel(c, src, id, out float s0, out float s1);
+            if (Math.Abs(s0 - s1) > 1e-4f) c.Log.Add($"speed {s0:0.##}->{s1:0.##}");
+            Plugin.Note($"wargear {id} from {src._identifier}, numbers of {spec.Id}: {string.Join("; ", c.Log)}");
             return m;
         }
 
@@ -576,38 +628,10 @@ namespace DoW4Factions
 
             for (int i = 0; i < u.Models.Count; i++)
             {
-                var srcM = pack.Native.Swapped(u.Models[i].Model);
-                var m = U.Instantiate(srcM);
-                if (m.SimulationData.Pointer == srcM.SimulationData.Pointer) throw new Exception("shallow model clone");
                 // A unit can have both: AdeptusMechanicus' Skitarii Marshal is one vehicle (the hero) with an escort
                 // of two Vanguard models. Named alike, the escort's entry replaced the hero's in ModelAlias and the
                 // hero was drawn as his escort (unit_tau_commander as a fire warrior). The escort gets its own name.
-                m.name = m._identifier = md + (u.Vehicles.Count > 0 ? "_escort" : "") + (i == 0 ? "" : "_" + i);
-                if (ModelAlias.TryGetValue(m._identifier, out var taken) && !string.Equals(taken, srcM._identifier, StringComparison.OrdinalIgnoreCase))
-                    Plugin.Note($"{pack.Id}: {spec.Id}: clone id {m._identifier} already stands for {taken}, now for {srcM._identifier} (two clones under one name are drawn as one model)");
-                ModelAlias[m._identifier] = srcM._identifier;
-                ModelToUnit[m._identifier] = spec.Id;
-                var ms = m.SimulationData;
-                int mh = ms._maxHealth;
-                Add(log, m._identifier + " " + ScaleI(ms._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
-                ms._maxHealth = mh;
-                if (Math.Abs(spec.Aoc - 1f) >= 0.001f)
-                {
-                    int ac = ms._armourOfContempt;
-                    Add(log, m._identifier + " " + ScaleI(ms._skirmishOverrides, "OVERRIDE_KEY_ArmourOfContempt", "armour of contempt", ref ac, spec.Aoc));
-                    ms._armourOfContempt = ac;
-                }
-
-                Combat(c, m.UnitySystemData, srcM.UnitySystemData, m._identifier);
-                CloneWeapons(c, m.UnitySystemData);
-                m.Register();
-                // speeds are filled in by registration
-                speed0 = ms.RunSpeed;
-                ms.RunSpeed *= spec.Speed;
-                ms.ChargeSpeed *= spec.Speed;
-                ms.CombatSpeed *= spec.Speed;
-                speed1 = ms.RunSpeed;
-                u.Models[i].Model = m;
+                u.Models[i].Model = ScaledModel(c, pack.Native.Swapped(u.Models[i].Model), md + (u.Vehicles.Count > 0 ? "_escort" : "") + (i == 0 ? "" : "_" + i), out speed0, out speed1);
                 before += u.Models[i].Amount;
                 if (u.Models[i].Amount > 1) u.Models[i].Amount = Math.Max(1, (int)Math.Round(u.Models[i].Amount * spec.Squad));
                 after += u.Models[i].Amount;
@@ -1062,6 +1086,12 @@ namespace DoW4Factions
             {
                 var ws = w.WeaponSharedData;
                 if (ws == null) continue;
+                if (c.Keep != null && c.Keep.Contains(ws.Pointer))
+                {
+                    c.Log.Add($"{ws._identifier}: an ability names it, not copied");
+                    continue;
+                }
+
                 var g = CloneShared(c, ws, $"wpn{c.Pack.Infix}{c.Short}_{c.K++}", 0);
                 w.WeaponSharedData = g;
                 donors.Add(ws);

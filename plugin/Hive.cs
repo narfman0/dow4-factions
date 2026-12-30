@@ -245,6 +245,8 @@ namespace DoW4Factions
                 }
             }
 
+            Wargear.Fix(pack, items.Where(x => x.Clone is UnitData).Select(x => ((UnitData)x.Clone, x.Extra ?? pack.SpecForDonor(x.Donor))).ToList(),
+                items.Where(x => x.Clone is UpgradeData).Select(x => ((UpgradeData)x.Src, (UpgradeData)x.Clone)).ToList());
             Rewritten += v.Changed;
             // stats lines now: units first (step 1), then the structure twins' build options (step 2) added their price and time
             Units.FlushStats();
@@ -298,6 +300,7 @@ namespace DoW4Factions
             }
 
             RepairUpgrades(pack, items);
+            Wargear.Report(pack, items.Where(x => x.Clone is UnitData).Select(x => (UnitData)x.Clone).ToList(), items.Where(x => x.Clone is UpgradeData).Select(x => x.Twin).ToList());
 
             // drop the twins that did not make it
             Units.ReadBackPrices();

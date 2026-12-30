@@ -33,15 +33,16 @@ namespace DoW4Factions
     ///   list                                 (log only: what the slot has and may buy)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
+    ///   members unit-id [name [word]]        (log only: the squad's weapons, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
     ///   grant requisition power              fell unit-id             his health is pushed down until he falls
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
-    ///   foes unit-id x y                     (a squad for slot 2)     photo name model (that pack model close up, alive or dying: debug/&lt;name&gt;.png)
     ///   selectfoe unit-id                    (the first one of slots 4-6)
     ///   tips name [path part]                every tooltip the screen offers now, one after the other (TipTour.cs); the next order waits for its end
+    ///   foes unit-id x y [slot]              (a squad for slot 2, or for that slot)     photo name model (that pack model close up, alive or dying: debug/&lt;name&gt;.png)
     /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks
     /// after its own tick or the order before it, whichever is later.
     /// </summary>
@@ -263,6 +264,22 @@ namespace DoW4Factions
                     return () => { };
                 }
 
+                case "members":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    int e = who[0], tick = _tick;
+                    var squad = SimRead.Members(e);
+                    var head = $"members at tick {tick}: {SimRead.Name(e)}, {squad.Count} models, weapons [{SimRead.Weapons(e)}]";
+                    return () =>
+                    {
+                        Plugin.Note(head);
+                        foreach (var (id, text) in squad) Plugin.Note($"  member #{id} {text}; {Overlay.DrawnFor(id)}");
+                        if (w.Length > 4) squad.RemoveAll(x => !x.text.Contains(w[4]));
+                        if (w.Length > 3) Plugin.Note("picture " + Overlay.PhotoOf(squad.ConvertAll(x => x.id), w[3]));
+                    };
+                }
+
                 case "wait":
                     why = "waiting";
                     if (_tick < _last + (int)Num(w[2])) return null;
@@ -334,7 +351,7 @@ namespace DoW4Factions
                 }
 
                 case "foes":
-                    return () => game.SpawnUnit(w[2], (BattleSlotId)2, 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
+                    return () => game.SpawnUnit(w[2], (BattleSlotId)(w.Length > 5 ? (int)Num(w[5]) : 2), 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
 
                 case "photo":
                     return () => Notes.Enqueue("photo " + Overlay.PhotoOf(1, w[3], w[2]));
@@ -492,12 +509,13 @@ namespace DoW4Factions
             return null;
         }
 
-        /// <summary>The unit of slots 4-6 (the other team on the test map) nearest to a place, or -1. Simulation thread.</summary>
+        /// <summary>The unit of slots 4-6 (the other team on the test map; slot 2 on a map for two) nearest to a place, or -1. Simulation thread.</summary>
         internal static int Nearest(float x, float y)
         {
             int best = -1;
             float bd = 1e9f;
-            for (int slot = 4; slot <= 6; slot++)
+            bool two = SimRead.Structures(4).Count + SimRead.Units(4).Count == 0;
+            for (int slot = two ? 2 : 4; slot <= (two ? 2 : 6); slot++)
                 foreach (int e in SimRead.Units(slot))
                 {
                     float d = SimRead.Far(e, x, y);
@@ -699,6 +717,38 @@ namespace DoW4Factions
             if (!Alive(e)) return "gone";
             if (Battle.UnitSystem.TryGetUnitInfo(e, out _, out string name)) return name;
             return Battle.StructureSystem.IsStructure(e, out var s) ? Battle.StructureSystem.GetIdentifier(s) : "?";
+        }
+
+        /// <summary>The living models of a squad: entity, "model id, health".</summary>
+        internal static List<(int id, string text)> Members(int unit)
+        {
+            Ids.Clear();
+            Battle.UnitSystem.GetAliveModelEntityIds(unit, Ids);
+            var r = new List<(int, string)>();
+            foreach (int m in Taken())
+            {
+                var health = Battle.CombatSystem.TryGetDamageModelMemberId(m, out var dm) ? Battle.CombatSystem.GetFullMemberHealth(dm).ToString("0", CultureInfo.InvariantCulture) : "?";
+                r.Add((m, $"{Battle.ConfigDataProviderSystem.GetDataIdentifier(m)}, full health {health}"));
+            }
+
+            return r;
+        }
+
+        /// <summary>The weapons of a unit and all its members: "3 of a, 1 of b".</summary>
+        internal static string Weapons(int unit)
+        {
+            var guns = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Combat.WeaponModelId>();
+            Battle.CombatSystem.FillAllWeaponIdsInto(unit, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers, guns);
+            var n = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < guns.Count; i++)
+            {
+                var id = Battle.CombatSystem.TryGetWeaponIdentifier(guns[i], out var x) ? x : "?";
+                n[id] = n.TryGetValue(id, out int had) ? had + 1 : 1;
+            }
+
+            var r = new List<string>();
+            foreach (var kv in n) r.Add($"{kv.Value} {kv.Key}");
+            return string.Join(", ", r);
         }
 
         internal static string Name(int e) => Id(e) + " #" + e.ToString(CultureInfo.InvariantCulture);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a pack's tables against each other and against what the game reported. No art is needed or read.
 
-    pack_check.py <pack repo> [--dump <dump file>] [--twins <twins file>] [--runs <folder of test runs>]
+    pack_check.py <pack repo> [--dump <dump file>] [--twins <twins file>] [--wargear <file>] [--runs <folder of test runs>]
 
 Reports, each with a count and the list:
   1. donor puppets without a model: model identifiers of the donor's units (from a faction data dump, config key
@@ -22,6 +22,10 @@ Reports, each with a count and the list:
   7. pack.json "resource" (the pack's own income rule for its donor's faction resource, docs/resources.md): wrong
      types, unknown keys and entity kinds, amounts that are no number >= 0 or suspiciously large, "perStructure"
      stems that no building twin of the pack starts with, a rule that switches the donor's income off and earns nothing.
+  8. upgrades that put another model into a squad (a big shoota, a sergeant's power sword), as the simulation holds them
+     (wargear_<id>.tsv of a Census run, plugin/Wargear.cs): lists that still name the game's model where the pack's
+     squad is made of a copy of it (the game finds nobody to replace and greys the upgrade out), and upgrades that put
+     the game's own model into such a squad.
 The dump and the twin list are looked up as out/runs/*/factions/dump_<Donor>.txt and twins_<id>.tsv, newest
 first, under --runs, this repository and a sibling dow4-factions checkout; a check whose file is missing says so
 and is skipped. Always exits 0: this is a report, not a gate.
@@ -105,6 +109,33 @@ def read_dump(path, word):
             if unit not in models[m.group(1)]:
                 models[m.group(1)].append(unit)
     return models, structures
+
+
+def wargear_problems(path):
+    """(problems, number of model swaps, number of squads that are offered one) from a wargear_<id>.tsv. Models are written
+    "id=model it is a copy of"; an uncopied one names itself."""
+    def pairs(text):
+        return [tuple(x.split("=", 1)) for x in text.split(",") if "=" in x]
+
+    swaps, squads = {}, []
+    for line in open(path, encoding="utf-8", errors="replace"):
+        f = line.rstrip("\r\n").split("\t")
+        if f[0] == "upgrade" and len(f) == 5:
+            swaps.setdefault(f[1], []).append((f[2], pairs(f[3]), pairs(f[4])))
+        elif f[0] == "squad" and len(f) == 4:
+            squads.append((f[1], pairs(f[2]), f[3].split(",")))
+    out = []
+    for unit, models, offers in squads:
+        for g in offers:
+            for effect, put, takes in swaps.get(g, []):
+                ids, of = {i for i, _d in takes}, {d for _i, d in takes}
+                hit = [(i, d) for i, d in models if d in of or not takes]
+                for i, d in hit:
+                    if takes and i not in ids:
+                        out.append(f"{g} {effect}: looks for {d}, {unit} has {i}")
+                if any(i != d for i, d in hit) and not unit.endswith("_tls"):
+                    out += [f"{g} {effect}: puts the game's own {i} into {unit}" for i, d in put if i == d]
+    return sorted(set(out)), sum(len(x) for x in swaps.values()), len(squads)
 
 
 def read_twins(path):
@@ -376,7 +407,7 @@ def resource_problems(block, donor, structures=None):
 def main():
     argv = sys.argv[1:]
     opt = {}
-    for k in ("--dump", "--twins", "--runs"):
+    for k in ("--dump", "--twins", "--wargear", "--runs"):
         if k in argv:
             i = argv.index(k)
             opt[k] = os.path.expanduser(argv[i + 1])
@@ -554,6 +585,16 @@ def main():
     else:
         print('\n7. pack.json "resource": none (the pack earns and names its donor\'s resource as the donor does)')
         summary["resource problems"] = "n/a"
+
+    # 8. upgrades that put a model into a squad
+    wfile = opt.get("--wargear") or newest(roots, f"wargear_{pid}.tsv")
+    if wfile:
+        probs, n, squads = wargear_problems(wfile)
+        section("8. weapon upgrades that still name the game's models", probs, f"of {n} model swaps, {squads} squads offer them; {os.path.relpath(wfile)}")
+        summary["upgrades naming stock models"] = len(probs)
+    else:
+        print("\n8. weapon upgrades that still name the game's models: not checked (no wargear list: run the game once with Census=true and the pack in a slot)")
+        summary["upgrades naming stock models"] = "n/a"
 
     print(f"\nSUMMARY {pid}: " + ", ".join(f"{k} {v}" for k, v in summary.items()))
 

@@ -127,12 +127,13 @@ namespace DoW4Factions
                 {
                     var m = ps.GetProductionOption(l[i]);
                     if (m == null || m.Identifier != id) continue;
-                    bool ok = Battle.ConditionSystem.IsConditionValid(m.ConditionsModelId);
+                    // an option without conditions has no entry there, and asking for it throws
+                    bool any = (int)m.ConditionsModelId >= 0, ok = !any || Battle.ConditionSystem.IsConditionValid(m.ConditionsModelId);
                     var parts = new List<string>();
-                    var cm = Battle.ConditionSystem.GetConditionsModel(m.ConditionsModelId);
+                    var cm = any ? Battle.ConditionSystem.GetConditionsModel(m.ConditionsModelId) : null;
                     for (int c = 0; cm?.Conditions != null && c < cm.Conditions.Length; c++)
                         parts.Add($"{cm.Conditions[c].Condition.GetIl2CppType().Name} {(cm.Conditions[c].IsValid ? "ok" : "FAILS")}");
-                    text = $"option of building #{kv.Key}: {m.Status}, population {m.PopulationCost}, can be bought {ok} ({string.Join(", ", parts)})";
+                    text = $"option of building #{kv.Key}: {m.Status}, population {m.PopulationCost}, can be bought {ok} ({(any ? string.Join(", ", parts) : "no conditions")})";
                     option = (int)l[i];
                     producer = kv.Key;
                 }
