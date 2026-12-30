@@ -105,7 +105,9 @@ What was learned from the game:
   only on the optional list, which it starts on with a full army and its required upgrades bought. That list never held a pack's ids;
   now it does, for packs with this table (`plugin/Ai.cs`, `OptionalUpgrades`).
 - **Area buffs that count once** (`stack: false`) work only for armour, damage taken, speed and the damage stats: the game
-  has no code for the others.
+  has no code for the others. It also passes over a buff that is marked as a whole as "processed by its owner" (`abi_spm_termcptuniq_offense_debuff`,
+  `..._battlecry`): with `stack: false` such a copy did nothing to damage taken, armour or speed until 2026-12-30, now the plugin moves the mark
+  (run `taupass-final`). `[Test] AbilityLog` logs each unit whose share of incoming damage changes, so an effect like this can be read off.
 
 Tools: `tools/ability_list.py` (the list in section 5), `tools/ability_match.sh` (one match with chosen units and enemies next to
 them, logs who uses what), `[Test] AbilityLog`, and `tools/pack_check.py`, which checks the table and finds missing texts.
@@ -170,8 +172,8 @@ Not proven:
 - **The strength of the buffs in a fight.** The numbers were set and read back, only the damage abilities were measured.
 - Balance of the abilities somebody has to use: only play can tell.
 
-**Later packs.** Tested: Dark Eldar, [passes/dke.md](passes/dke.md), and Chaos Daemons (8 new, 6 swapped, 2 changed, [passes/dae.md](passes/dae.md)).
-Built on 2026-12-30 and not tested yet: Tau (8 new, 2 swapped, [tau](passes/tau.md)), Imperial Guard (9 new, 7 swapped, [gua](passes/gua.md)). The Daemons are the first to use
+**Later packs.** Tested: Dark Eldar, [passes/dke.md](passes/dke.md), Tau (8 new, 2 swapped, [passes/tau.md](passes/tau.md)), and Chaos Daemons (8 new, 6 swapped, 2 changed, [passes/dae.md](passes/dae.md)).
+Built on 2026-12-30 and not tested yet: Imperial Guard (9 new, 7 swapped, [gua](passes/gua.md)). The Daemons are the first to use
 Creeping Rot (`abi_nec_skorpekhlduniq_auradot_burst`) and Blind Rage (`..._madness`; `duration` sets only the time without control, the damage keeps
 its 30 s).
 

@@ -1,37 +1,71 @@
 # Tau Empire: abilities and icons
 
-Proposal of 2026-12-30, approved the same day. **Built on branch `pass/tau`, not tested in a match yet**; the result stands first, the proposal
-below it as it was approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared
-things have the names of the [Dark Eldar](dke.md) and [Daemons](dae.md) proposals. This is the first pack on Mechanicus rules, so the Imperial
-Guard can take over what is marked so.
+Pack `tau`, Mechanicus rules. Proposal and approval ("yes" to every recommendation) 2026-12-30. **Built and tested in matches on 2026-12-30**, not in
+a release yet; it needs a shared plugin newer than 0.4.7. What came out of it stands first, the proposal below it as it was approved. Method, limits
+and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared things have the names of the
+[Dark Eldar](dke.md) and [Daemons](dae.md) proposals.
 
 ## Result
 
-**As approved, except where it says so here.** Everything in this section is worked out by the tools or read in the source; no ability, name or icon
-of it has been seen in the game.
+**As approved, except where it says so here.** Every unit is either marked "Keep" in the table below or has its new ability.
 
 | | |
 |---|---|
-| Abilities | all 8 new and 2 swapped ones are in the tables, with own names and texts |
-| Icons | 88 pictures; `tools/icon_check.py`: 0 open, nothing on `keep` |
+| Abilities | all 8 new and 2 swapped ones are in, with own names and texts, and each was seen working |
+| Computer player | uses every one of them, and the kept ones of the Hammerhead and the Riptide |
+| Icons | 88 pictures; `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the match showed (`--census`). 75 of the 88 were shown in the runs |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 slips |
-| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 320 of 320 |
-| Prices | unchanged. Simulator, against all four stock factions: +2 % (±1) before and after. It counts no ability on a button, so it only shows that nothing else moved |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | unchanged. Simulator, run again on the finished pack: +2 % (±1) against all four stock factions, as before. It counts no ability on a button |
 | Models | none new. The Hammerhead's two models changed places |
+
+![Wargear of the Commander, the Ethereal and the Crisis Battlesuits; research; turret upgrades](https://raw.githubusercontent.com/narfman0/dow4-tau/main/docs/panels.jpg)
 
 **Different from the plan:**
 
 - **The escort stays Fire Warriors** (decision 1 was overtaken). *Drone Escort* is therefore called *Bodyguard*, *Added Bodyguards* keeps its name, and
   the icons show Fire Warriors, not drones.
-- **The Hammerhead's Seeker Missile probably did nothing until now.** The pack raises the tank's damage, and for that the plugin gave each of its weapons a
-  copy under a new id; the ability looks for its weapon by the old one [code]. Fixed for all packs in the Imperial Guard's pass. The missile
-  now does the stock damage, without the tank's +15 %.
+- **The Hammerhead's Seeker Missile** had lost its weapon through the pack's damage factor, as the code reads. Fixed for all packs in the Imperial
+  Guard's pass; it now fires, with the stock damage, without the tank's +15 %.
 - **Roles:** Piranha and Sky Ray are called skimmers, no longer walkers.
 - **Trample** deals a quarter of the stock charge's damage, as the Dark Eldar's Razor Pass had to be cut too.
 - **Markerlights and the new self buffs** use rules for the computer player that worked for the Dark Eldar or the Tyranids, not `melee_damage`.
-- **Icon tools:** research signs can carry stage marks; the outlines for `more` stand in `tools/icons/signs_<pack>.py`.
 
-**Matches to run:** `tools/pass_test_tau.sh film|panels|ai|final`.
+**Found in the test and repaired, for all packs:** Markerlights did nothing. The computer player used them 12 times and no enemy took more damage.
+The game passes over a buff that counts once (`"stack": false`) when the whole buff carries a certain mark, which the ability it is copied from does.
+The plugin now puts the mark where the game's own auras have it (`7515fbc`, `plugin/Abilities.cs`). The Imperial Guard's Target Spotted and the
+Daemons' Corroding Fog are built the same way.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/tau/`; no plugin fault in any of them):
+
+| Run | Plugin | What |
+|---|---|---|
+| `taupass-panels` | `0ad0198d` | Every unit and both commanders with their buttons, the ability tooltips, eight wargear menus, three stratagems. Six places in a row fit, with the menu open too |
+| `taupass-ai` | `0ad0198d` | Computer player, won after 234 s. It was given one of each unit, and the Ethereals' equipment by order; the use was its own: Markerlights 12 times, Nova Charge 10, Diving Strike 8, Photon Grenades, Jet Pack Jump, Missile Salvo, Storm of Fire and Calm of Tides 6 each, Braced Fire and Seeker Missile Strike 4, Trample 3, Hit and Run and Seeker Missile 2 |
+| `taupass-film` | `0ad0198d` | Twelve abilities by a player's order, all started. The battlesuits' jump was left out by a mistake in the test script, and is in the next run |
+| `taupass-final` | `0d7d81a6` | After the repair: jump and Markerlights, both Hammerheads, the Piranha's speed, the other two stratagems, research of the headquarters and barracks, turret upgrades |
+| `taupass-final2` | `6438cfe3` | The same once more on the state that was pushed, because another pack's change to the same file had come in |
+
+Measured in these runs:
+
+- **Markerlights:** all three enemy squads took 1.15 times the damage, for 10 s. **Calm of Tides:** 0.7 times, for every Tau unit in reach.
+- **Hit and Run:** 13.1 m/s instead of 9.3, and 0.75 times the damage taken.
+- **Jet Pack Jump** 30 m and **Diving Strike** 35 m, to the place ordered; the jump works on the suits, so the Necron fallback was not needed.
+- **Target Lock** switches no gun off, neither on the flamer nor on the fusion blaster suits: the game looks for the guns by the Mechanicus' names and the
+  pack's have their own. The text "Increases all damage dealt" is right. The suits lose the Shield Generator's protection with it, as they should.
+- **Hammerhead:** the ion cannon has the short thick barrel, the railgun the long rails, on the field and in the panel.
+- **Kroot Fieldcraft** shows its own name, text and picture.
+
+**Not proven:** the strength of Photon Grenades, Storm of Fire, Braced Fire and Missile Salvo in a fight (their numbers are set by the log, not measured);
+Switch Support System with a Builder Drone inside the suits; that several Pathfinder squads count once. Not shown on screen: the pictures of *Bodyguard*
+and *Shared Sight*, of the Plasma Generator's three stages, Listening Post I and III, Builder Drone Detachment III and the second stage of five squad researches.
+Nobody clicked a button with a mouse. No dead copies of vehicles were looked for (task #52).
+
+**Weak spots:** Photon Grenades and Markerlights are a bright red burst on every enemy in reach, a stock effect whose colour cannot be changed. The buffs on
+oneself show nothing on the unit, and jumping units glide in their pose. No stratagem was used in these runs, only its picture
+and place looked at: that they work is task #54.
+
+**The matches again:** `tools/pass_test_tau.sh film|panels|ai|final`.
 
 ## Summary
 

@@ -153,8 +153,8 @@ open; the ability pictures followed in step 4. [checked]
 **Chaos Daemons: done** (2026-12-30), 80 pictures, 78 of them seen in a match: [passes/dae.md](passes/dae.md). A building without a card (the cover wall) takes its
 build-menu picture from `icons.json` too, by `con_...` id; style `card` of `draw_icons.py`.
 
-**Tau Empire, Imperial Guard: drawn** (2026-12-30), 88 and 76 pictures, `tools/icon_check.py`: 0 open in each [checked]; only two of the Guard's menus seen in the
-game yet. The Guard keeps ten of the game's own Guard pictures: [passes/tau.md](passes/tau.md), [passes/gua.md](passes/gua.md).
+**Tau Empire: done** (2026-12-30), 88 pictures, 75 of them seen in a match. **Imperial Guard: drawn**, 76 pictures; `tools/icon_check.py`: 0 open in each [checked]; only two of the
+Guard's menus seen in the game yet. The Guard keeps ten of the game's own Guard pictures: [passes/tau.md](passes/tau.md), [passes/gua.md](passes/gua.md).
 
 **Chaos Space Marines: done** (2026-12-30), 97 pictures: 64 sculpted (33 weapons, points and buildings, 21 lasting bonuses, 6 stratagems, 4 abilities;
 `subjects_csm.py`) and 33 shared signs:
