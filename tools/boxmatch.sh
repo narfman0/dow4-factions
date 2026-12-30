@@ -26,7 +26,8 @@
 #      OVERRIDE=1  also the packs' local stand-in models (out/override)
 #      ARENA=<arena.tsv>  the arena's fights (tools/arena.sh)      NOART=1  packs without models, pictures and voices
 #      DRY=1    print what would run, run nothing
-# One sandbox = one run at a time: the script waits while another boxrun/boxmatch is going.
+# One sandbox = one run at a time: the script waits for its turn (box_wait.sh). tools/box_away.sh, same arguments, takes
+# whichever of the two machines is free first: use that unless the run has to be on this one.
 # NEVER leave a normal (online) Steam running on this machine while tests run on the player's machine: that Steam
 # then answers every launch with a "stream it from <this machine>" prompt and nothing starts. This script starts
 # the isolated Steam itself when no Steam runs, and refuses when a Steam with a network runs.
@@ -49,7 +50,7 @@ packid() { "$PY" -c "import json,re,sys;print(json.loads(re.sub(r'^\s*//.*$','',
 if [ -z "${PACKS:-}" ]; then
   for d in ${PACKS_FROM:+"$PACKS_FROM"/*/pack/pack.json} "$ROOT"/../dow4-*/pack/pack.json; do
     [ -f "$d" ] || continue; r=$(dirname "$(dirname "$d")")
-    [ -z "${PACKS_FROM:-}" ] || [ "${d#"$PACKS_FROM"}" != "$d" ] || [ ! -f "$r/.git" ] || continue   # no git worktrees
+    { [ -n "${PACKS_FROM:-}" ] && [ "${d#"$PACKS_FROM"}" != "$d" ]; } || [ ! -f "$r/.git" ] || continue   # a git worktree holds unfinished work: name it in PACKS
     [ "$(packid "$r" id)" = "$ID" ] && { PACKS=$r; break; }
   done
 fi
@@ -144,6 +145,7 @@ set +e
 set -e
 rm -rf "$OUT"; mkdir -p "$OUT/factions"
 cp "${DOW4_BOX:-$HOME/dow4-test/box1}/run.log" "$OUT/game_stderr.log" 2>/dev/null || true
+echo "$(sha256sum "$P/DoW4Factions.dll" | cut -d" " -f1) plugin, on $(uname -n)" > "$OUT/build.txt"
 rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; rsync -a "$P/debug/" "$OUT/factions/"; cp "$RUNLOG" "$OUT/matchrun.log"
 [ -z "${SPIKE:-}" ] || cp "$B/syncspike/spike.log" "$OUT/" || true
 printf '%s\n' "$REQ" > "$OUT/request.taken.json"
