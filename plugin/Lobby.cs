@@ -125,11 +125,12 @@ namespace DoW4Factions
             Resource.Reset();
             Whitelists.Restore();
             Overlay.ReleaseAll();
-            OrderLog.Reset();
+            bool online = __5 || Online.Pretending;
+            OrderLog.Reset(online);
             Abilities.Reset();
             Transports.Reset();
             // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
-            bool online = __5 || Online.Pretending;
+            FaultWatch.Disarm();
             if (online && !Online.Begin(__4))
             {
                 FactionList.Disarm();
@@ -139,7 +140,12 @@ namespace DoW4Factions
             try
             {
                 var slots = __4?.Slots;
-                if (slots == null) return;
+                if (slots == null)
+                {
+                    FaultWatch.SetupDone();
+                    return;
+                }
+
                 if ((Arena.On || DeathTest.On) && !online)
                     foreach (var p in Packs.All) Hive.Prepare(p);
                 if (!online) Determinism.Prepare();
@@ -236,6 +242,7 @@ namespace DoW4Factions
 
             FactionList.Disarm();
             DataDump.Run();
+            FaultWatch.SetupDone();
         }
 
         /// <summary>
@@ -285,8 +292,34 @@ namespace DoW4Factions
             return r;
         }
 
-        /// <summary>Game.UnloadBattle prefix: forget the battle (menus show donor texts again).</summary>
-        public static void UnloadBattle()
+        static float _nextLook;
+        static bool _menuSeen;
+
+        /// <summary>
+        /// Every frame of a battle: is it over? Asked of the application's state, not hooked: the game overrides Game.UnloadBattle without calling it
+        /// (a hook there never ran in any match before 2026-12-30, so the menus still counted as the battle), and Game.DisposeBattle is also
+        /// called by Game.SetupBattle, when the new battle's slots are already set.
+        /// </summary>
+        internal static void WatchEnd()
+        {
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (CurrentGame == null || now < _nextLook) return;
+            _nextLook = now + 0.5f;
+            try
+            {
+                var state = KingArt.GameCore.ServiceLocator.GetService<KingArt.GameCore.ApplicationState.IApplicationStateHandler>().CurrentState;
+                bool menu = state == KingArt.GameCore.ApplicationState.ApplicationState.MainMenu && !KingArt.GameCore.ServiceLocator.GetService<KingArt.Application.ILoadingManager>().IsLoading;
+                if (menu && _menuSeen) UnloadBattle();   // twice in a row: not in the moment a battle begins to load
+                _menuSeen = menu;
+            }
+            catch
+            {
+                // services on their way out
+            }
+        }
+
+        /// <summary>Forget the battle (menus show donor texts again).</summary>
+        static void UnloadBattle()
         {
             try
             {
@@ -296,6 +329,7 @@ namespace DoW4Factions
             {
             }
 
+            FaultWatch.Disarm();
             Cards.ResultOver();
             Packs.ClearSlots();
             CurrentGame = null;

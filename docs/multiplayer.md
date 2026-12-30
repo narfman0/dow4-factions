@@ -16,14 +16,14 @@ concluded from it, **[unknown]** nobody has looked or it cannot be seen from her
 | Is it enough that everyone always loads the same packs? | Yes, on one PC, for the four packs tested, always loaded in one fixed order (step F, run twice) |
 | Do a human player's orders on a pack slot give the same battle again? | Yes, on one PC, for scripted orders: build, produce, research, move, attack-move, capture, an ability (step H) |
 | Does the server take our faction numbers and our lobby property? | Not tried. The lobby probe is built, not run |
-| Lobby gate | A small one is built, see "What is switched on". The full one below is not |
+| Lobby gate | Built and tested offline with made-up players (2026-12-30), see "The gate as built". Whether the server passes its line on is not known |
 | The plugin's way for online battles | The same as single player, offline (step L) |
 | A real online match, two real PCs, a person with a mouse | Not tried |
 
 The test code named here (`plugin/Determinism.cs`, `plugin/PlayerOrders.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
 `tools/checksum_compare.py`, `tools/replay_commands.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
 
-**To pick this up again:** the replay steps are done; go on with "Order of work", step 3. After a change to the hooks or to the
+**To pick this up again:** the replay steps are done; next is the evening with two PCs, [online-evening.md](online-evening.md). After a change to the hooks or to the
 pack data, `STEPS="B F H" tools/determinism.sh <new out dir, absolute>` checks the rule again (six launches, about 30 minutes and
 the sandbox to itself).
 
@@ -203,8 +203,8 @@ What the test cannot show, whatever it says:
 
 ## What is switched on
 
-`plugin/Online.cs`, setting `[Multiplayer] Packs` (on by default). It sends nothing of its own to the server: only the faction number and the
-commander's id, in the two properties the game sends anyway.
+`plugin/Online.cs`, setting `[Multiplayer] Packs` (on by default). The faction number and the commander's id travel in the two
+properties the game sends anyway. Since 2026-12-30 the gate adds one line of its own, in private lobbies where somebody picked a pack.
 
 - **Where.** Setup type and lobby type `Multiplayer`, and `LobbyClient.Settings.Visibility` (the server's value) `Private`. Looked at four
   times a second. When that changes, the lobby's rows are filled again; when the lobby stops being private, our own slot (and as host the
@@ -212,12 +212,12 @@ commander's id, in the two properties the game sends anyway.
 - **Numbers.** A pack is offered online only under the number its `pack.json` asks for, so a number means the same pack on every client. A pack
   that had to give its number to another mod is not offered. A number that is no pack here brings up a warning.
 - **Codes.** Behind each pack's name: 4 characters of a hash over the plugin's DLL, the `[Test]` settings in use, and the pack's id, number and
-  tables. Players compare them by eye. It is a check, not a lock: a match with different codes can be started.
+  tables. Players can compare them by eye; the gate compares by machine.
 - **Warnings.** A popup at the first multiplayer lobby of a session, and one whenever a pack was played earlier in the session.
 - **Battle start.** Decided by the slots alone, not by the lobby's visibility or the setting (the primarch of a Chaos pack also by the
   battle's list of operators, which the game makes from the server's list of players): all clients see the same slots, and packs on for
   one client only is a certain desync. The packs are prepared in id order. Test slots, missions and the arena are left out.
-- **Not done:** blocking the start, comparing by machine, ending the match when a hook fails (6 below), unloading a pack.
+- **Not done:** unloading a pack.
 
 Tests without going online: `[Test] PretendOnline` makes a skirmish lobby count as an online one. `tools/online_lobby.sh` for the lobby,
 step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
@@ -230,7 +230,34 @@ step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
 - What this leaves out is everything the server does. **[unknown]** still: does it pass on a pack's number and commander, does the game start
   such a lobby, do two PCs agree.
 
-## The lobby gate
+## The gate as built
+
+`plugin/Gate.cs` (sending, reading, blocking), `plugin/GateRules.cs` (the comparison, no game types), `plugin/FaultWatch.cs` (6 below).
+
+- **The line**, user property `dow4factions`:
+  `1;<plugin version>;<DLL code>;<code of the [Test] settings and of hooks that could not be set>;<number>=<pack id>.<code>,...;<packs left from earlier battles>`.
+  No name, folder or anything about the PC. It is sent only in a private lobby where somebody picked a pack, and taken back when the lobby
+  becomes public. The pack code leaves out `voices.json`, `icons.json` and `schemes.json`, and all art.
+- **`[Multiplayer] Check`** = `warn` (default: a popup says who and what, the match can be started) or `block`. `block` is for the test evening and
+  comes from `online-test.txt` beside the DLL; it becomes the default when an evening has shown that the server passes the line on.
+- **Blocked** means: the host's start button is off with the reason beside it, `RequestGameStart` does nothing, and a player whose host starts
+  all the same (he has no plugin) leaves the lobby before anything is loaded.
+- A player has 10 s to answer. After that he counts as one without the plugin. When the server refuses the line three times, nothing is blocked and a
+  popup asks to compare by eye. When it takes the line and tells nobody, that looks like a player without the plugin: set `Check = warn`.
+- Packs left from earlier battles only count when the players do not all have the same ones left.
+- **A part of ours that fails** in the simulation of an online battle ends the match with a message that names it. Every managed exception
+  thrown inside a tick or a command, or while the battle is set up, with our code on the stack counts; `Graph.Index` and `Ai.Canary` try something out on purpose and do not.
+- **`[Multiplayer] Record`** (off; on in the test version) writes each online battle to `online/<date time>`: checksums, orders, the game's replay,
+  our log. `tools/online_compare.py` compares two PCs.
+- The numbers are those of `pack.json`, not handed out per lobby as 4 below proposed: a pack without its number is not offered online at all.
+
+Tests: `tools/gate_check.sh` (the rules), `tools/online_compare.py --selftest`, `tools/online_evening_check.sh`, and in the game
+`MODE=block|warn|guest|start tools/online_lobby.sh`, where made-up players are put among the lobby client's users and their lines go in through the
+game's own `OnUserPropertyChanged`.
+
+RESULTS_HERE
+
+## The lobby gate: how it was planned
 
 **A lobby is not private by default.** `LobbyVisibility` is `Public` = 0, `Private` = 1. `LobbyClient.CreateLobby` fills in
 the name, type, scenario, rank name and savegame flag of its `CreateLobbyRequest` and never the visibility, and the
@@ -358,9 +385,8 @@ minutes, and the game reports its launch as it always does.
 
 1. Done: steps F, I and K. It is enough that everyone loads the same packs, those being played, as far as one PC can show it.
 2. Done: step H. Scripted orders of a human player on a pack slot (Dark Eldar) replay the same.
-3. The lobby probe, or simply two players in a private lobby: does a pack's number and commander reach the other one? Then the gate: send
-   the line, read it back, block.
-4. Private lobbies, humans only. Open as an experiment since 2026-12-29, not tried.
+3. Built 2026-12-30: the gate. The lobby probe is dropped (owner's decision); the first minutes of the evening answer the same.
+4. Next: the evening with two PCs, [online-evening.md](online-evening.md): private lobby, two people, then two people against two pack computer players.
 5. Computer players on stock slots, then on pack slots: they are computed on every client and use most of our hooks.
 
 Only two PCs with two accounts can settle: whether another player gets the property and the faction numbers, whether two

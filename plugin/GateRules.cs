@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// What the players' plugins tell each other in a private lobby, and what follows from it. No game types in here:
+    /// tools/gate_check runs these rules outside the game. Gate.cs does the sending, reading and blocking.
+    ///
+    /// One line per player, sent once somebody has picked a pack:
+    ///
+    ///   1;0.5.0;3F9A1C07;-;27=dgu.4F2A9C01,29=-;28=tau.99887766
+    ///   |  |     |       |  |                   packs loaded by an earlier battle of this session that nobody plays now (- = none)
+    ///   |  |     |       |  the packs picked in the lobby: lobby number = pack id and a code of its tables; - = not installed here
+    ///   |  |     |       code of the [Test] settings in use and of hooks that could not be set (- = neither)
+    ///   |  plugin version and a code of its DLL
+    ///   protocol
+    ///
+    /// No name, no folder, nothing about the PC. What others send is only taken apart when it has exactly this form.
+    /// </summary>
+    internal static class GateRules
+    {
+        internal const string Key = "dow4factions";   // a word: the game reads a plain number as one of its own properties
+        internal const string Protocol = "1";
+        const int Longest = 600;
+
+        internal sealed class Entry
+        {
+            public int Number;
+            /// <summary>null = this pack is not installed there.</summary>
+            public string Id;
+            public string Code;
+            public override string ToString() => Id == null ? $"{Number}=-" : $"{Number}={Id}.{Code}";
+        }
+
+        internal sealed class Line
+        {
+            public string Proto = Protocol, Version, Build, Settings = "-";
+            public readonly List<Entry> Play = new List<Entry>();
+            public readonly List<Entry> Left = new List<Entry>();
+            public Entry For(int number) => Play.Find(e => e.Number == number);
+
+            public override string ToString() => string.Join(";", Proto, Version, Build, Settings, Join(Play), Join(Left));
+
+            static string Join(List<Entry> l)
+            {
+                l.Sort((a, b) => a.Number.CompareTo(b.Number));
+                return l.Count == 0 ? "-" : string.Join(",", l);
+            }
+        }
+
+        const string EntryForm = @"\d{1,2}=(?:-|[a-z][a-z0-9]{1,7}\.[0-9A-F]{4,16})";
+        static readonly Regex Form = new Regex(
+            $@"\A(\d{{1,3}});([0-9A-Za-z.\-]{{1,16}});([0-9A-F]{{4,16}});(-|[0-9A-F]{{4,16}});(-|{EntryForm}(?:,{EntryForm})*);(-|{EntryForm}(?:,{EntryForm})*)\z", RegexOptions.CultureInvariant);
+
+        /// <summary>null = not a line of ours. A newer protocol gives a line with nothing but Proto.</summary>
+        internal static Line Read(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.Length > Longest) return null;
+            var m = Form.Match(text);
+            if (!m.Success)
+            {
+                var p = Regex.Match(text, @"\A(\d{1,3});");
+                return p.Success && p.Groups[1].Value != Protocol ? new Line { Proto = p.Groups[1].Value } : null;
+            }
+
+            var l = new Line { Proto = m.Groups[1].Value, Version = m.Groups[2].Value, Build = m.Groups[3].Value, Settings = m.Groups[4].Value };
+            Take(m.Groups[5].Value, l.Play);
+            Take(m.Groups[6].Value, l.Left);
+            return l;
+        }
+
+        static void Take(string s, List<Entry> into)
+        {
+            if (s == "-") return;
+            foreach (var part in s.Split(','))
+            {
+                int eq = part.IndexOf('='), dot = part.IndexOf('.');
+                var e = new Entry { Number = int.Parse(part.Substring(0, eq), System.Globalization.CultureInfo.InvariantCulture) };
+                if (dot > 0)
+                {
+                    e.Id = part.Substring(eq + 1, dot - eq - 1);
+                    e.Code = part.Substring(dot + 1);
+                }
+
+                into.Add(e);
+            }
+        }
+
+        internal sealed class Peer
+        {
+            public string Name;
+            /// <summary>What the server passed on from him; null = nothing.</summary>
+            public string Text;
+            /// <summary>He has had time enough to answer.</summary>
+            public bool Late;
+        }
+
+        internal enum State
+        {
+            /// <summary>No pack is picked: none of our business.</summary>
+            Idle,
+            Same,
+            /// <summary>Somebody's answer is still to come.</summary>
+            Waiting,
+            Differs,
+        }
+
+        /// <param name="mine">this PC's line, made for the packs picked now</param>
+        /// <param name="nameOf">a pack's name by its lobby number and id, null when that pack is not installed here</param>
+        /// <param name="ownerOf">who picked that number, null when it is not known</param>
+        /// <param name="passes">the server is known to pass such lines on</param>
+        internal static State Compare(Line mine, IReadOnlyList<Peer> others, Func<int, string, string> nameOf, Func<int, string> ownerOf, bool passes, List<string> problems)
+        {
+            problems.Clear();
+            if (mine == null || mine.Play.Count == 0) return State.Idle;
+            foreach (var e in mine.Play)
+                if (e.Id == null)
+                    problems.Add(ownerOf(e.Number) is { } who ? $"You do not have the faction that {who} picked, or not under the same number." : "You do not have one of the factions picked in this lobby, or not under the same number.");
+
+            var waiting = new List<string>();
+            var read = new List<(string name, Line line)>();
+            foreach (var o in others)
+            {
+                var l = Read(o.Text);
+                if (l == null)
+                {
+                    if (!o.Late) waiting.Add($"Waiting for the answer of {o.Name}'s plugin.");
+                    else problems.Add($"{o.Name} does not have the DoW4 Factions plugin, has an old version of it, or has switched it off for online games." +
+                                      (passes ? "" : " (If that is not so, the game's server does not pass the check on.)"));
+                    continue;
+                }
+
+                if (l.Proto != mine.Proto || l.Build != mine.Build)
+                {
+                    problems.Add(l.Version != null && l.Version != mine.Version ? $"{o.Name} has another version of the DoW4 Factions plugin: {l.Version}, you have {mine.Version}."
+                        : l.Version != null ? $"{o.Name} has another build of the DoW4 Factions plugin (both are called {mine.Version})."
+                        : $"{o.Name} has another version of the DoW4 Factions plugin than you.");
+                    continue;
+                }
+
+                if (l.Settings != mine.Settings) problems.Add($"{o.Name} has other [Test] settings for the DoW4 Factions plugin, or a part of it could not start there or here.");
+                bool stale = false;
+                foreach (var e in mine.Play)
+                {
+                    var t = l.For(e.Number);
+                    if (t == null) stale = true;
+                    else if (e.Id == null) continue;   // said above
+                    else if (t.Id != e.Id) problems.Add($"{o.Name} does not have {nameOf(e.Number, e.Id) ?? e.Id}{(t.Id == null ? "" : ", but another faction under its number")}.");
+                    else if (t.Code != e.Code) problems.Add($"{o.Name} has another version of {nameOf(e.Number, e.Id) ?? e.Id}.");
+                }
+
+                if (stale && !o.Late) waiting.Add($"Waiting for the answer of {o.Name}'s plugin.");
+                else if (stale) problems.Add($"{o.Name}'s plugin has not answered for every faction picked here.");
+                read.Add((o.Name, l));
+            }
+
+            // Packs left from an earlier battle change the checksums, but not when everybody has the same ones left.
+            var common = new HashSet<string>(Names(mine));
+            foreach (var (_, l) in read) common.IntersectWith(Names(l));
+            Restart("You have", "in this session", mine);
+            if (waiting.Count == 0 || problems.Count > 0)
+                foreach (var (name, l) in read) Restart(name + " has", "there", l);
+
+            void Restart(string who, string where, Line l)
+            {
+                var names = new List<string>();
+                foreach (var e in l.Left)
+                    if (!common.Contains(e.ToString())) names.Add(nameOf(e.Number, e.Id) ?? e.Id ?? "another faction");
+                if (names.Count > 0) problems.Add($"{who} to restart the game first: {string.Join(", ", names)} was already played {where}.");
+            }
+
+            if (problems.Count > 0) return State.Differs;
+            problems.AddRange(waiting);
+            return waiting.Count > 0 ? State.Waiting : State.Same;
+        }
+
+        static IEnumerable<string> Names(Line l)
+        {
+            foreach (var e in l.Left) yield return e.ToString();
+        }
+    }
+}

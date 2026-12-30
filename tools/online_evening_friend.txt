@@ -1,0 +1,31 @@
+DoW4 Factions: our test evening
+===============================
+
+We try whether two PCs can play Dawn of War IV together with new factions (Death Guard, Dark Eldar, Tau, Eldar). Nobody has done it yet. It is an
+unofficial mod in an online game: we only play in a private lobby, just the two of us. If you would rather not, say so.
+
+BEFORE THE EVENING (about 15 minutes)
+
+1. In Steam: right-click the game, Manage, Browse local files. Open the folder DawnOfWar4 in there, the one with DawnOfWar4.exe.
+2. Do you have mods? Then move everything out of BepInEx\plugins into a folder on your desktop, and the file
+   BepInEx\config\narfman0.dow4.factions.cfg too, if there is one.
+   No mods yet? Get "DoW4 BepInEx Pack Be.793" from nexusmods.com/warhammer40000dawnofwariv/mods/2 and unpack it so that winhttp.dll lies next to
+   DawnOfWar4.exe. Start the game once (this first start takes some minutes) and close it.
+   On Linux or a Steam Deck also set this launch option in Steam:  WINEDLLOVERRIDES="winhttp=n,b" %command%
+3. Unpack this zip into the same folder, next to DawnOfWar4.exe. Now there is a folder BepInEx\plugins\DoW4Factions.
+4. Start the game and open a skirmish: Death Guard, Dark Eldar, Eldar and Tau Empire are in the faction list. Do not play them. Close the game.
+
+ON THE EVENING (about an hour)
+
+1. Start the game fresh. If I ask you to restart it in between, please do: it matters.
+2. I open a lobby, switch it to private and invite you. Then pick Dark Eldar.
+3. First lobby: a message "Not the same for every player" is what we want. My version is wrong on purpose, the match must not start.
+4. Then we both restart and play against each other, ten minutes at least. After that together against two computer players.
+5. Only if I ask for it: open BepInEx\plugins\DoW4Factions\online-test.txt, change "block" to "warn", save, and join the lobby again.
+6. If something odd happens (an error message, the game closes), note the time and what it said, or take a picture.
+
+AFTERWARDS
+
+1. Close the game. Zip the folder BepInEx\plugins\DoW4Factions\online and send it to me. It holds the orders and check sums of our matches, the
+   game's own replays of them (our player names may be in there) and the mod's log. No chat, nothing else from your PC.
+2. Delete BepInEx\plugins\DoW4Factions and move your own mods back. That is all this zip has added.

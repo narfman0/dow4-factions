@@ -64,7 +64,7 @@ def values(heads, key):
     return [v for k, v in heads if k == key]
 
 
-def start_state(a, b):
+def start_state(a, b, names=("recorded", "replayed")):
     """Lines about what the two processes started the battle with."""
     out = []
     for key in ("plugin", "scenario", "multiplayer", "seed", "operators", "slot", "pack", "twins", "registry"):
@@ -73,8 +73,8 @@ def start_state(a, b):
             out.append(f"  {key}: same ({len(x)})" if len(x) != 1 else f"  {key}: same ({x[0]})")
             continue
         out.append(f"  {key}: DIFFERENT")
-        out += [f"    only recorded: {v}" for v in x if v not in y]
-        out += [f"    only replayed: {v}" for v in y if v not in x]
+        out += [f"    only {names[0]}: {v}" for v in x if v not in y]
+        out += [f"    only {names[1]}: {v}" for v in y if v not in x]
         if sorted(x) == sorted(y):
             out.append("    (same entries in another order)")
     return out
@@ -86,7 +86,7 @@ def differing(x, y):
     return [c for c in names if x.get(c) != y.get(c)]
 
 
-def compare(path_a, path_b, label, min_ticks, out=print):
+def compare(path_a, path_b, label, min_ticks, out=print, names=("recorded", "replayed")):
     def verdict(code, text):
         out(f"VERDICT {label}: {text}")
         return code
@@ -96,11 +96,11 @@ def compare(path_a, path_b, label, min_ticks, out=print):
     except Bad as e:
         return verdict(2, f"NO ANSWER, {e}")
 
-    out(f"{label}: recorded {len(a)} ticks ({min(a)}..{max(a)}), replayed {len(b)} ticks ({min(b)}..{max(b)})")
+    out(f"{label}: {names[0]} {len(a)} ticks ({min(a)}..{max(a)}), {names[1]} {len(b)} ticks ({min(b)}..{max(b)})")
     out("start state:")
-    for line in start_state(ha, hb):
+    for line in start_state(ha, hb, names):
         out(line)
-    for name, heads in (("recorded", ha), ("replayed", hb)):
+    for name, heads in ((names[0], ha), (names[1], hb)):
         ex = values(heads, "exception")
         if ex:
             sim = sum(1 for v in ex if " simulation " in f" {v} ")
@@ -131,16 +131,16 @@ def compare(path_a, path_b, label, min_ticks, out=print):
     if any(c in a[first] for c in ONLINE[1:]):
         t = next((t for t in common if any(a[t].get(c) != b[t].get(c) for c in ONLINE)), None)
         out("in the systems the game compares online: " + ("no difference in any tick" if t is None else f"first difference at tick {t}"))
-    names = differing(a[first], b[first])
+    systems = differing(a[first], b[first])
     out(f"first differing tick: {first} ({first / 16:.1f} s)")
     out("systems that differ there:")
-    for c in names[:SHOWN]:
+    for c in systems[:SHOWN]:
         out(f"    {c}: {a[first].get(c, 'absent')} / {b[first].get(c, 'absent')}")
-    if len(names) > SHOWN:
-        out(f"    and {len(names) - SHOWN} more")
-    if not names:
+    if len(systems) > SHOWN:
+        out(f"    and {len(systems) - SHOWN} more")
+    if not systems:
         out("    none: only the total differs")
-    seen = set(names)
+    seen = set(systems)
     joined = []
     for t in common[done + 1:done + 65]:
         new = [c for c in differing(a[t], b[t]) if c not in seen]
@@ -153,8 +153,8 @@ def compare(path_a, path_b, label, min_ticks, out=print):
             out(line)
     if holes:
         out(f"note: {len(holes)} ticks missing inside the range (first {holes[0]})")
-    return verdict(1, f"DIVERGED at tick {first} after {done} equal ticks, first in: {', '.join(names[:5]) or 'total only'}"
-                   + (f" and {len(names) - 5} more" if len(names) > 5 else ""))
+    return verdict(1, f"DIVERGED at tick {first} after {done} equal ticks, first in: {', '.join(systems[:5]) or 'total only'}"
+                   + (f" and {len(systems) - 5} more" if len(systems) > 5 else ""))
 
 
 # --------------------------------------------------------------------------------------------------------- self-test

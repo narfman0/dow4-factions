@@ -22,6 +22,8 @@ namespace DoW4Factions
     ///   Checksums=record  a battle started any way (AutoPlay's lobby start): checksums + debug/mp_replay.json
     ///   Checksums=replay  waits for the menu, then plays mp/replay.json (next to the DLL) and closes the game
     ///   Checksums=watch   checksums only; no setting of the game is touched (also right for a multiplayer battle)
+    ///   [Multiplayer] Record  watch for online battles only, not a test setting: each gets a folder online/<date time> with its checksums,
+    ///                     the orders of all players, the game's own replay and our log; tools/online_compare.py compares two PCs
     ///
     /// Nothing here writes simulation state. Two of the game's own switches are turned on for the run: RecordReplay
     /// (Battle.ProcessCommand then keeps the commands) and ForceComputeChecksumAlwaysActive (Battle.ExecuteTick then
@@ -40,6 +42,10 @@ namespace DoW4Factions
         internal static bool AllSystems;
 
         internal static bool On => Run != Mode.Off;
+        /// <summary>Only online battles, each in a folder of its own.</summary>
+        internal static bool OnlineOnly;
+        static string _folder;
+        internal static string Folder => _folder ?? Plugin.DebugDir;
 
         const int SaveEvery = 480;      // ticks between two saves of the replay (30 s of play)
         const int FlushEvery = 16;      // rows between two flushes: a crash loses a second of play
@@ -65,11 +71,18 @@ namespace DoW4Factions
 
         public static void Install(Harmony h)
         {
+            if (!On && Online.Record)
+            {
+                Run = Mode.Watch;
+                OnlineOnly = true;
+                OrderLog.On = OrderLog.CommandsOnly = true;
+            }
+
             if (!On) return;
             Plugin.Note($"checksums: mode {Run}, stop at tick {StopAt}, seed {(Seed == 0 ? "the game's" : Seed.ToString(Inv))}, prepare first [{string.Join(",", PrepareFirst)}]");
             Patch(h, typeof(KingArt.GameLib.Game), "SetupBattle", nameof(BeforeSetup), null, Priority.First);
             Patch(h, typeof(KingArt.GameLib.Game), "SetupBattle", nameof(AfterPacks), null, Priority.Last);
-            Patch(h, typeof(KingArt.GameLib.Game), "UnloadBattle", nameof(Unload), null, Priority.First);
+            Patch(h, typeof(KingArt.GameLib.Game), "DisposeBattle", nameof(Unload), null, Priority.First);
             Patch(h, typeof(KingArt.GameLib.Game), "OnAsyncErrorReceived", nameof(AsyncError), null, Priority.First);
             Patch(h, typeof(Battle), "ComputeChecksum", null, nameof(Computed), Priority.Last);
             var upd = Type.GetType("KingArt.GameCore.Internal.ApplicationUpdater.ApplicationUpdateBehaviour, KingArt.GameCore.Internal", false);
@@ -114,6 +127,22 @@ namespace DoW4Factions
                     Systems();
                     // a replay brings the seed it was recorded with
                     if (Seed != 0 && Run == Mode.Record) __7 = Seed;
+                }
+
+                _folder = null;
+                if (OnlineOnly)
+                {
+                    if (!__5 && !Online.Pretending) return;
+                    _folder = Path.Combine(Plugin.Dir, "online", DateTime.Now.ToString("yyyy-MM-dd_HHmmss", Inv));
+                    Directory.CreateDirectory(_folder);
+                    _battles = 0;
+                    // a real online battle sums by itself; one that only pretends to be online has to be told
+                    if (!__5)
+                    {
+                        Configs.Configurations.GameConfiguration.MainGameConfig.ForceComputeChecksumAlwaysActive = true;
+                        if (Seed != 0) __7 = Seed;
+                    }
+                    Plugin.Note("checksums: this battle is recorded in online/" + Path.GetFileName(_folder));
                 }
 
                 Open();
@@ -161,6 +190,7 @@ namespace DoW4Factions
         /// <summary>Game.SetupBattle, after the packs: what this process starts the battle with.</summary>
         public static void AfterPacks(ScenarioConfig __1, BattleSetup __4, bool __5, int __7)
         {
+            if (_out == null) return;
             try
             {
                 Head("scenario", __1?.Identifier);
@@ -233,10 +263,11 @@ namespace DoW4Factions
         }
 
         /// <summary>The pack's own tables (all .json files directly in its folder), as installed here.</summary>
-        internal static string FilesHash(Pack p)
+        internal static string FilesHash(Pack p, string[] without = null)
         {
             using var sha = System.Security.Cryptography.SHA256.Create();
             var files = new List<string>(Directory.GetFiles(p.Dir, "*.json"));
+            if (without != null) files.RemoveAll(f => Array.IndexOf(without, Path.GetFileName(f)) >= 0);
             files.Sort((a, b) => string.CompareOrdinal(Path.GetFileName(a), Path.GetFileName(b)));
             using var ms = new MemoryStream();
             foreach (var f in files)
@@ -259,7 +290,7 @@ namespace DoW4Factions
                 _out?.Dispose();
                 // one battle per launch is the plan; a second one gets a file of its own
                 var name = _battles++ == 0 ? "checksums.tsv" : $"checksums_{_battles}.tsv";
-                _out = new StreamWriter(Path.Combine(Plugin.DebugDir, name), false, new UTF8Encoding(false)) { NewLine = "\n" };
+                _out = new StreamWriter(Path.Combine(Folder, name), false, new UTF8Encoding(false)) { NewLine = "\n" };
                 _tick = -1;
                 _rows = _events = 0;
                 _seedWritten = _invalidWritten = false;
@@ -395,9 +426,44 @@ namespace DoW4Factions
         /// <summary>Game.OnAsyncErrorReceived(asyncTick, endTick): the server's verdict in a multiplayer battle.</summary>
         public static void AsyncError(int __0, int __1) => Head("async-error", $"{__0} {__1}");
 
+        /// <summary>FaultWatch: a part of ours failed.</summary>
+        internal static void Fault(string what) => Head("fault", $"{_tick} {what}");
+
         public static void Unload()
         {
-            if (_out != null) Close("battle unloaded");
+            // Game.SetupBattle disposes of the battle before it, when the new one's file is already open: no tick yet
+            if (_out == null || _tick < 0) return;
+            if (OnlineOnly) Keep();
+            Close("battle unloaded");
+            _folder = null;
+        }
+
+        /// <summary>The end of a recorded online battle: the game's replay (it keeps every battle's commands by itself) and our log go to its folder.</summary>
+        static void Keep()
+        {
+            try
+            {
+                var f = new FileInfo(Path.Combine(_folder, "replay.json"));
+                ServiceLocator.GetService<KingArt.Application.ILoadingManager>().SaveLocalReplayAsServerReplay(f.FullName);
+                f.Refresh();
+                Head("replay-saved", $"{_tick} {(f.Exists ? f.Length : 0)}");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("checksums: no replay of this battle: " + e.Message);
+            }
+
+            try
+            {
+                Plugin.Note($"checksums: the recording ends at tick {_tick}");
+                using var from = new FileStream(Path.Combine(Plugin.DebugDir, "factions.log"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var to = File.Create(Path.Combine(_folder, "factions.log"));
+                from.CopyTo(to);
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("checksums: the log was not copied: " + e.Message);
+            }
         }
 
         // ------------------------------------------------------------------------------------------ main thread: driver

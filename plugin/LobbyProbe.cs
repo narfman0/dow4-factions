@@ -304,7 +304,7 @@ namespace DoW4Factions
         /// LobbyClient.Failure puts the name of the server's LobbyReturnCode into ErrorDetails, except for
         /// Failure_UniquePropertyAlreadyUsed, which becomes PropertyAlreadyAssigned; an exception gives ServerError and its text.
         /// </summary>
-        static string Answer(Task task)
+        internal static string Answer(Task task)
         {
             var r = Result(task);
             if (*(byte*)Field(r, "<Success>k__BackingField") != 0) return "Success";

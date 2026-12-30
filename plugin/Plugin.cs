@@ -195,7 +195,13 @@ namespace DoW4Factions
             Determinism.Speed = Config.Bind("Test", "ReplaySpeed", 5f, "Test: Checksums=replay: game speed.").Value;
             Determinism.PrepareFirst = Split(Config.Bind("Test", "ChecksumPrepareFirst", "", "Test: with Checksums: packs whose data is made before that of the battle's own packs, in this order (comma-separated ids).").Value);
 
-            Online.On = Config.Bind("Multiplayer", "Packs", true, "EXPERIMENTAL, never tested in an online match: packs in private multiplayer lobbies. Every player needs this plugin and the same version of each pack played (compare the code behind the faction's name), and should restart the game first. Never in public lobbies, matchmaking, co-op or Last Stand. false = no packs online.").Value;
+            Online.On = Config.Bind("Multiplayer", "Packs", true, "EXPERIMENTAL, never tested in an online match: packs in private multiplayer lobbies. Every player needs this plugin and the same version of each pack played, and should restart the game first. Never in public lobbies, matchmaking, co-op or Last Stand. false = no packs online.").Value;
+            Gate.Block = Config.Bind("Multiplayer", "Check", "warn", "The players' plugins compare their versions through the lobby: a line with the plugin's version, the factions picked and their codes, sent in private lobbies only and only once somebody has picked a faction of a pack. warn = a popup says what differs, the match can be started; block = it cannot be started.").Value.Trim().ToLowerInvariant() == "block";
+            Online.Record = Config.Bind("Multiplayer", "Record", false, "Records every online battle in the folder online beside the plugin (checksums, orders, replay, log), to find out why a match went out of sync (docs/multiplayer.md). Nothing is sent anywhere.").Value;
+            Online.ReadTestFile();
+            Gate.PretendPlayers = Config.Bind("Test", "PretendPlayers", "", "Test, with PretendOnline: made-up players in the lobby, name=step>step|name=..., 6 s a step: same, none, plugin, settings, missing:pack, pack:pack, left:pack (plugin/Gate.cs).").Value.Trim();
+            Gate.PretendStart = Config.Bind("Test", "PretendStart", "", "Test, with PretendPlayers: guest = the made-up host starts the match when the steps are through.").Value.Trim();
+            FaultWatch.FailAt = Config.Bind("Test", "FailAt", 0, "Test, with PretendOnline: a part of the plugin fails on purpose at this tick of an online battle.").Value;
             Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
             PlayerOrders.Human = Config.Bind("Test", "HumanPlayer", false, "Test: in a battle AutoPlay starts from the lobby, the local player's slot gets a human operator, as with the start button; without it a computer plays that slot too (docs/multiplayer.md).").Value;
             PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list, heroes; see plugin/PlayerOrders.cs, also for the verbs that stage a test). Wants HumanPlayer.").Value.Trim();
@@ -277,6 +283,7 @@ namespace DoW4Factions
             Voices.Install(h);
             DonorEffects.Install(h);
             FactionList.Install(h);
+            Gate.Install(h);
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "OnPropertyChanged", typeof(Cards), prefix: nameof(Cards.OnPropertyChanged));
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "TryLoadSynchronously", typeof(Cards), prefix: nameof(Cards.TryLoad));
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "AsyncLoadImage", typeof(Cards), prefix: nameof(Cards.AsyncLoad));
@@ -335,12 +342,14 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.UI.ViewModels.MatchResultViewModel), "SetPortrait", typeof(Cards), postfix: nameof(Cards.ResultPortrait));
             Hook(h, typeof(KingArt.UI.ViewModels.MatchResultViewModel), "Prepare", typeof(Cards), postfix: nameof(Cards.ResultBadge));
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
-            Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "OnFactionHeroChanged", typeof(Lobby), prefix: nameof(Lobby.OnFactionHeroChanged));
         }
 
         static Plugin _self;
+
+        /// <summary>What could not be hooked, from the log lines that say so: on one PC only it is a reason for a match to go out of sync.</summary>
+        internal static readonly List<string> NotHooked = new List<string>();
 
         /// <summary>The [Test] settings that are not at their default: some of them change the battle.</summary>
         internal static string TestSettings()
@@ -397,6 +406,8 @@ namespace DoW4Factions
 
         internal static void Note(string line)
         {
+            int at = line.IndexOf("could not hook ", StringComparison.Ordinal);
+            if (at >= 0) NotHooked.Add(line.Substring(at + 15).Split(':')[0]);
             try
             {
                 _log?.WriteLine(DateTime.Now.ToString("HH:mm:ss.fff ") + line);
@@ -418,6 +429,7 @@ namespace DoW4Factions
         public static void Update()
         {
             PainterTest.Tick();
+            Lobby.WatchEnd();
             Online.Tick();
             NeedsPlugin.Tick();
             FactionList.Tick();

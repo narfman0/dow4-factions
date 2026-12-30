@@ -961,6 +961,8 @@ namespace DoW4Factions
     internal static class OrderLog
     {
         internal static bool On;
+        /// <summary>For the recording of online battles: the commands, without what became of them.</summary>
+        internal static bool CommandsOnly;
         const int Look = 4;              // ticks between two looks at the simulation
         const int GiveUp = 1600;         // ticks an order may take
 
@@ -989,11 +991,13 @@ namespace DoW4Factions
         }
 
         /// <summary>A new battle (Game.SetupBattle).</summary>
-        internal static void Reset()
+        internal static void Reset(bool online)
         {
             if (!On) return;
             _out?.Dispose();
-            _out = new StreamWriter(Path.Combine(Plugin.DebugDir, _battles++ == 0 ? "orders.tsv" : $"orders_{_battles}.tsv"), false, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
+            _out = null;
+            if (CommandsOnly && !online) return;
+            _out = new StreamWriter(Path.Combine(Determinism.Folder, CommandsOnly || _battles++ == 0 ? "orders.tsv" : $"orders_{_battles}.tsv"), false, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
             _tick = -1;
             Watches.Clear();
             Selected.Clear();
@@ -1040,10 +1044,14 @@ namespace DoW4Factions
             }
         }
 
-        static void Expect(string what, Func<string> see) => Watches.Add(new Watch { What = what, Since = _tick, See = see });
+        static void Expect(string what, Func<string> see)
+        {
+            if (!CommandsOnly) Watches.Add(new Watch { What = what, Since = _tick, See = see });
+        }
 
         public static void Command(KingArt.CommandStream.Control.ICommand __0)
         {
+            if (_out == null) return;
             try
             {
                 var c = __0?.TryCast<KingArt.CommandStream.Control.AbstractCommand>();

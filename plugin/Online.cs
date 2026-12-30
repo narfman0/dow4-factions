@@ -21,9 +21,10 @@ namespace DoW4Factions
     ///     show up when the host switches. Never in matchmaking, co-op, Last Stand or a public lobby.
     ///   - Only under the number pack.json asks for: a faction travels as a number, and it has to mean the same pack everywhere.
     ///   - Every pack's name carries a code (Eldar [4F2A]) made from this DLL, the [Test] settings in use and the pack's own
-    ///     tables. Players compare it by eye; nothing of ours is sent to the server.
+    ///     tables, for players to compare by eye. The plugins also compare by themselves: Gate.cs.
     ///   - A popup says what can go wrong. It also warns when a pack was played earlier in this session: its data stays loaded
     ///     and changes the checksums (steps C and K), of a match between stock factions too.
+    ///   - A part of ours that fails during the battle ends the match: FaultWatch.cs.
     /// </summary>
     internal static class Online
     {
@@ -53,8 +54,46 @@ namespace DoW4Factions
         static bool _told, _failed;
         static Place _seen = Place.Offline;
         static readonly Queue<(string title, string text)> Popups = new Queue<(string, string)>();
-        static readonly HashSet<int> Unknown = new HashSet<int>();
+        /// <summary>Popups that are still to be shown when the lobby or the battle is gone.</summary>
+        static readonly Queue<(string title, string text)> Later = new Queue<(string, string)>();
+        static float _laterSince = -1f;
         static readonly List<PlayerSlotViewModel> Rows = new List<PlayerSlotViewModel>();
+
+        /// <summary>Beside the DLL, for a test evening: "Check = block", "Record = true". It goes before the settings, and deleting it is the way back.</summary>
+        internal const string TestFile = "online-test.txt";
+
+        /// <summary>At load, and Check again whenever a lobby opens, so that it can be changed without a restart.</summary>
+        internal static void ReadTestFile()
+        {
+            try
+            {
+                var f = Path.Combine(Plugin.Dir, TestFile);
+                if (!File.Exists(f)) return;
+                foreach (var line in File.ReadAllLines(f))
+                {
+                    var a = line.Split('=');
+                    if (a.Length != 2 || line.TrimStart().StartsWith("#", StringComparison.Ordinal)) continue;
+                    var v = a[1].Trim().ToLowerInvariant();
+                    switch (a[0].Trim().ToLowerInvariant())
+                    {
+                        case "check":
+                            if (Gate.Block != (v == "block")) Plugin.Note($"online: {TestFile}: Check = {v}");
+                            Gate.Block = v == "block";
+                            break;
+                        case "record":
+                            Record = v == "true";
+                            break;
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"online: {TestFile} not read: {e.Message}");
+            }
+        }
+
+        /// <summary>Write a recording of every online battle (Determinism, mode watch).</summary>
+        internal static bool Record;
 
         // ------------------------------------------------------------------------------------------ where are we
 
@@ -122,7 +161,7 @@ namespace DoW4Factions
                 try
                 {
                     _base ??= Sha(File.ReadAllBytes(typeof(Online).Assembly.Location)) + Plugin.TestSettings();
-                    c = Sha(Encoding.UTF8.GetBytes(_base + "|" + p.Id + "|" + p.Value + "|" + Determinism.FilesHash(p))).Substring(0, 4);
+                    c = Sha(Encoding.UTF8.GetBytes(_base + "|" + p.Id + "|" + p.Value + "|" + RulesHash(p))).Substring(0, 4);
                 }
                 catch (Exception e)
                 {
@@ -134,7 +173,12 @@ namespace DoW4Factions
             }
         }
 
-        static string Sha(byte[] b)
+        /// <summary>Tables that only say how a pack looks and sounds: other ones there do not change a match.</summary>
+        static readonly string[] Outside = { "voices.json", "icons.json", "schemes.json" };
+
+        internal static string RulesHash(Pack p) => Determinism.FilesHash(p, Outside);
+
+        internal static string Sha(byte[] b)
         {
             using var sha = System.Security.Cryptography.SHA256.Create();
             return Convert.ToHexString(sha.ComputeHash(b));
@@ -151,7 +195,14 @@ namespace DoW4Factions
 
         internal static void Tick()
         {
-            if (Packs.All.Count == 0 || Lobby.CurrentGame != null) return;
+            if (Packs.All.Count == 0) return;
+            if (Lobby.CurrentGame != null)
+            {
+                _laterSince = -1f;
+                FaultWatch.Drain();
+                return;
+            }
+
             float now = UnityEngine.Time.realtimeSinceStartup;
             if (now < _next) return;
             _next = now + 0.25f;
@@ -161,9 +212,31 @@ namespace DoW4Factions
                 var was = _seen;
                 _seen = Look();
                 if (_seen != was) Changed(was, now);
+                if (_shownAt > 0f && Pretending)
+                {
+                    Photograph(now);
+                    if (_shownAt > 0f) return;
+                }
+
+                if (Later.Count > 0)
+                {
+                    if (!Settled(now) || !(ServiceLocator.GetService<IPopUpManager>() is { } open)) return;
+                    if (open.HasOpenPopUp())
+                    {
+                        if (Pretending) open.Hide(true);
+                        return;
+                    }
+
+                    Popups.Clear();
+                    Popups.Enqueue(Later.Dequeue());
+                    ShowNext(now);
+                    return;
+                }
+
                 if (Now == Place.Offline) return;
-                if (Now == Place.Private) FindUnknown();
-                if (_shownAt > 0f && Pretending) Photograph(now);
+                if (Now == Place.Private && Pretending && now - _since > 4f) PickWithoutRows();
+                if (Now == Place.Private) Gate.Tick(now);
+                if (_shownAt > 0f && Pretending) return;
                 else if (Popups.Count > 0 && now - _since > 1f) ShowNext(now);
             }
             catch (Exception e)
@@ -173,14 +246,47 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>Test: without a network the lobby sometimes makes its rows only when the match starts, and LobbySlots picks through the rows.</summary>
+        static void PickWithoutRows()
+        {
+            foreach (var slot in Slots())
+            {
+                int id = (int)slot.BattleSetup.BattleSlotId;
+                if (Rows.Count > 0 || !Lobby.ForceInLobby.TryGetValue(id, out var want) || !(Packs.ById(want) is { } p) || slot.BattleSetup.ChosenFaction == p.Enum) continue;
+                slot.SwitchFaction(p.Enum);
+                Plugin.Note($"online: the lobby has no rows yet: slot {id} set to {p.Name}");
+            }
+        }
+
+        /// <summary>Back in the menu for two seconds, nothing loads.</summary>
+        static bool Settled(float now)
+        {
+            if (ServiceLocator.GetService<KingArt.Application.ILoadingManager>()?.IsLoading != false) _laterSince = -1f;
+            else if (_laterSince < 0f) _laterSince = now;
+            return _laterSince >= 0f && now - _laterSince > 2f;
+        }
+
+        /// <summary>A popup. <paramref name="after"/>: when the lobby or the battle has been left, else in the lobby.</summary>
+        internal static void Say(string title, string text, bool after = false)
+        {
+            if (after)
+            {
+                _laterSince = -1f;
+                Later.Enqueue((title, text));
+            }
+            else Popups.Enqueue((title, text));
+        }
+
         static void Changed(Place was, float now)
         {
             Plugin.Note($"online: {was} -> {Now}");
+            if (Now == Place.Public && was == Place.Private) Gate.TakeBack();
+            else if (Now != Place.Private) Gate.Reset();
+            if (was == Place.Offline) ReadTestFile();
             if (Now == Place.Offline)
             {
                 Rows.Clear();
                 Popups.Clear();
-                Unknown.Clear();
                 return;
             }
 
@@ -189,8 +295,8 @@ namespace DoW4Factions
                 _since = now;
                 var loaded = Loaded();
                 if (loaded.Length > 0)
-                    Popups.Enqueue(("Restart the game first", $"Already played in this session: {loaded}.\n\nThat data stays loaded until the game is closed. An online match started now will most likely go out of sync, " +
-                                                              "even if everyone plays a stock faction. Please restart the game before you play online."));
+                    Popups.Enqueue(("Restart the game first", $"Already played in this session: {loaded}.\n\nThat data stays loaded until the game is closed. If another player has not played the same factions since he started his game, an online match will go out of sync, " +
+                                                              "even if everyone plays a stock faction. When in doubt, everybody restarts the game first."));
                 if (!_told && Now != Place.Closed)
                 {
                     _told = true;
@@ -218,7 +324,7 @@ namespace DoW4Factions
             "Nobody has tested faction packs in an online match yet. A match can go out of sync and end at any time.\n\n" +
             "- Private lobbies only: the packs appear when the host sets the lobby to Private.\n" +
             "- Every player needs this plugin, and the same version of each pack being played.\n" +
-            "- Compare the code behind each faction's name, like Eldar [4F2A]. It must be the same on every screen.\n" +
+            "- The players' plugins compare their versions through the lobby and tell you what differs. The code behind each faction's name, like Eldar [4F2A], is there to compare by eye.\n" +
             "- Every player should restart the game first: a pack played earlier in the session breaks the match.\n" +
             "- This is an unofficial mod in an online game. Use it only with people who agreed to it, at your own risk.";
 
@@ -242,18 +348,7 @@ namespace DoW4Factions
             }
         }
 
-        static void FindUnknown()
-        {
-            foreach (var slot in Slots())
-            {
-                int v = (int)slot.BattleSetup.ChosenFaction;
-                if (v < Packs.FirstValue || ForFaction((Faction)v) != null || !Unknown.Add(v)) continue;
-                Plugin.Note($"online: slot {(int)slot.BattleSetup.BattleSlotId} has faction number {v}, which is no pack here");
-                Popups.Enqueue(("Faction not installed", "Another player picked a faction that you do not have, or that has another number on your side.\n\nDo not start this match: install the same pack first, or ask for another faction."));
-            }
-        }
-
-        static IEnumerable<GameSetupSlot> Slots()
+        internal static IEnumerable<GameSetupSlot> Slots()
         {
             var all = ServiceLocator.GetService<GameSetupService>()?.CurrentSetup?.SetupSlots;
             for (int i = 0; all != null && i < all.Count; i++)
@@ -325,6 +420,7 @@ namespace DoW4Factions
                 return false;
             }
 
+            FaultWatch.Arm();
             if (!On) Plugin.Note("online battle with packs although [Multiplayer] Packs is off here: they are loaded, or this client alone would differ");
             foreach (var p in play.Values)
             {
