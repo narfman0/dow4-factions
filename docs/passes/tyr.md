@@ -1,27 +1,27 @@
-# Tyranids: ability icons, proposal
+# Tyranids: ability icons
 
-Written 2026-12-30 for the owner's approval. Pack `tyr`, Ork rules. The abilities themselves are done and approved
-([abilities-plan.md](../abilities-plan.md)), so are the icons of upgrades, research, stratagems and buildings
-([icons-plan.md](../icons-plan.md)). This page is only about the pictures on the ability buttons. **None of them is in the pack yet.**
+**Built 2026-12-30, approved the same day.** Pack `tyr`, Ork rules. The abilities themselves were done before
+([abilities-plan.md](../abilities-plan.md)), so were the icons of upgrades, research, stratagems and buildings
+([icons-plan.md](../icons-plan.md)). This page is only about the pictures on the ability buttons.
 
 ## Summary
 
-- **28 abilities have a button**, 15 on units and 13 on commanders. None shows a picture of its own today.
-- **17 pictures to draw:** 15 shared signs, 14 of them already in the other packs' proposals and one new, and 2 sculpts of the Tyranids' own.
-  Synaptic Web takes a picture the pack has already.
-- **Three samples are drawn:** `abi_leap`, `abi_rally` and the sculpt for Mind Lance; the two signs in the Dark Eldar's colours as well.
-- Nothing is to stay stock, so there is no `keep` list.
+- **All 28 abilities have a picture of the pack's own**, 15 on units and 13 on commanders; so have the upgrades that bring them. Before, none had.
+- **17 pictures drawn:** 15 shared signs, 14 of them named in the other packs' proposals and one new, and 2 sculpts of the Tyranids' own.
+  Synaptic Web takes a picture the pack had already.
+- Nothing stays stock, so there is no `keep` list.
+- What was seen in a match, and two things found on the way: "Seen in the game" below.
 
 ## Decision
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Shall the ability icons of all packs be drawn like the samples: one shared set of light signs on a dark disc, with a rim that glows in the pack's colour, and a few sculpts on the same disc? This is decision 5 of the [Dark Eldar](dke.md). | **Yes.** The signs are readable at the size of the button, and cannot be mixed up with research (square, worn) or upgrades (no ground). |
+| 1 | Shall the ability icons of all packs be drawn like the samples: one shared set of light signs on a dark disc, with a rim that glows in the pack's colour, and a few sculpts on the same disc? This is decision 5 of the [Dark Eldar](dke.md). | **Yes.** The signs are readable at the size of the button, and cannot be mixed up with research (square, worn) or upgrades (no ground). **Answer 2026-12-30: yes, for all packs.** |
 
-## What the buttons show today
+## What the buttons showed before
 
-`tools/icon_check.py` on `main` of today: 14 ability pictures on upgrades and 14 on abilities, 19 different ones, everything else is the pack's own.
-The tool follows the Orks' tables and does not know which abilities the pack has swapped. What a match really asked for (run `abi-17-player`, all
+`tools/icon_check.py` then said: 14 ability pictures on upgrades and 14 on abilities, 19 different ones, everything else the pack's own.
+It followed the Orks' tables and did not know which abilities the pack has swapped. What a match really asked for (run `abi-17-player`, all
 units and commanders with their panels open) is 24 pictures:
 
 - **15 times a unit card stands in**, for example a Trygon on the Carnifex's charge and a Gargoyle on the Hormagaunts' leap.
@@ -34,7 +34,7 @@ upgrade that has its own picture already (Brood Leader, Twin Devourers, Scything
 
 ### Units
 
-| Unit | Ability | Today: button | Today: its upgrade | Picture |
+| Unit | Ability | Before: button | Before: its upgrade | Picture |
 |---|---|---|---|---|
 | Termagants | Restless Brood | Space Marine | - | `abi_regrow` |
 | | Spore Sac | Ork | - | `abi_grenade` |
@@ -54,7 +54,7 @@ upgrade that has its own picture already (Brood Leader, Twin Devourers, Scything
 
 ### Commanders
 
-| Commander | Ability | Today: button | Today: its upgrade | Picture |
+| Commander | Ability | Before: button | Before: its upgrade | Picture |
 |---|---|---|---|---|
 | Hive Tyrant | Hive Will | Space Marine | Hive Tyrant card | `abi_rally` |
 | | Mind Shriek | Space Marine | Hive Tyrant card | `abi_weaken` |
@@ -75,15 +75,15 @@ The commanders' lasting bonuses (Living Shield, Run Them Down, Brood Bond, Harde
 ### Buildings
 
 The game's tables give two buildings an ability with a picture: the Synapse Spire (its boost while *Unleash the Hive Mind* runs) and the Ripper
-Burrow (its Spore Mines). Neither picture was asked for in any run so far and the game has no text for them, so probably nobody
-sees them. They get `abi_rally` and `abi_summon`, as in the Dark Eldar and Daemons proposals, so that nothing stock is left.
+Burrow (its Spore Mines). Neither has a button: both were selected in the test match and
+their panels show none. They have `abi_rally` and `abi_summon`, as in the Dark Eldar and Daemons proposals, so that nothing stock is left.
 
 ## The pictures
 
 | Sign | Shows | Here on |
 |---|---|---|
-| `abi_leap` (sample) | arc with landing mark | Leaping Assault, Swooping Dive |
-| `abi_rally` (sample) | raised blade with rays | Hive Will, Scent Trail, Brood Fury, Rising Frenzy, the Synapse Spire |
+| `abi_leap` | arc with landing mark | Leaping Assault, Swooping Dive |
+| `abi_rally` | raised blade with rays | Hive Will, Scent Trail, Brood Fury, Rising Frenzy, the Synapse Spire |
 | `abi_charge` | wedge breaking a line | Battering Charge, Undermining Charge |
 | `abi_blink` | figure, faded and solid | Burrow, Unseen Approach |
 | `abi_weaken` | broken blade in a ring | Shrill Cry, Mind Shriek, Numbing Roar |
@@ -93,7 +93,7 @@ sees them. They get `abi_rally` and `abi_summon`, as in the Dark Eldar and Daemo
 | `abi_frenzy` | three quick strokes | Tearing Frenzy |
 | `abi_volley` | fan of shots | Living Hail |
 | `abi_devour` | jaws around a drop | Devour |
-| `abi_regrow` | figure rising out of a broken one | Restless Brood |
+| `abi_regrow` | figure rising out of a broken shell | Restless Brood |
 | `abi_grenade` | grenade | Spore Sac |
 | `abi_repair` | the research sign's tool | Knit Flesh |
 | **`abi_shock`** (new) | lightning striking outwards in a ring | Static Discharge |
@@ -103,21 +103,28 @@ that (the Guard's *Psychic Storm*); they could take the sign instead.
 
 2 own sculpts:
 
-- **Mind Lance** (sample): a zoanthrope's swollen head from the side, a beam leaving its brow.
+- **Mind Lance**: a zoanthrope's swollen head from the side, a beam leaving its brow.
 - **Mind Storm:** the same head from the front, lightning on all sides.
 
 **Colours:** sign in bone, rim in the light violet of the pack's trim light, sculpts in the pack's purple, bone and green glow as on the upgrades.
 
-## The samples
+## Seen in the game
 
-One page: large and at 46 pixels, the size of the button at 1080p, beside a research and an upgrade icon, and laid by hand into photographs of three
-unit panels. It shows parts of the game's own screen, so it is not in this repository: `out/passes/tyr-abilities/samples.png` on `ai`. The
-code that draws them lies beside it as `draw-abilities.patch` (for `tools/icons/`) until the answer is there. No match was run with the samples.
+Runs `abicons-02` and `abicons-03` on `ai`: a human slot, every unit spawned, the upgrades bought by order, each panel photographed, the wargear
+menus of the three commanders who have one opened. All panels on one page: `out/runs/abicons-03/panels.png`.
 
-## To watch when building
+- Every ability button shows its new picture, and so does every upgrade that brings an ability. No stock ability picture and no unit card
+  was asked for; `tools/icon_check.py --census` on both runs: 0 open, no fault. [seen]
+- `abicons-03` ran the plugin built from the commit "Ability icons: 15 shared signs on a disc ..." on top of `48044e2` (DLL sha256 `616cc173...`)
+  and the pack as pushed; after it only documents changed. `abicons-02` was the same without the last transport fix (`5f231a84...`).
+- The orders of the test and the script for the page: `out/passes/tyr-abilities/panels-run.py` and `panels-page.py`, a start for the next pack.
+- An earlier run, `abicons-01`, was started without the pack's models by mistake. It shows the icons beside Orks and proves nothing more.
 
-- `pack/icons.json` takes each ability and its upgrade by id, not by picture: Unseen Approach and Birth Spore Mines share one Ork picture. The
-  plugin can do that already, also for abilities of the pack's own (`abi_tyr_...`). [code]
-- `tools/icon_check.py` cannot: it would report every `abi_tyr_...` entry as unknown, and does not count ability pictures as open. Both need a small
-  addition, or it cannot prove the task's "Done when".
-- Then one match with every panel open, as in `abi-17-player`, with the buy menus of the commanders.
+Found on the way, both older than the pictures and not changed here:
+
+- **The Tyranid Warriors have no button for Synaptic Web.** The ability runs (the game lists it as executing), but it sits in their sixth place, and the panel
+  shows five. The Tyranid Warrior Brood and the Neurothrope show it.
+- **The Termagants' sixth picture (Restless Brood) lies over a stance button**, the lowest of the three at the right edge, once the squad has
+  its leader and the Spore Sac. Seen in `abi-17-player` already.
+
+Not proven: how it looks at other resolutions than 1920 x 1080, and with a release zip.

@@ -20,7 +20,7 @@ upgrades that share one picture count once. [checked]
 | Tau Empire | AdeptusMechanicus | 15 ability, 28 card, 11 DONOR | 10 card, 14 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
 | Chaos Daemons | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 9 own, 1 DONOR | 17 ability |
 | Dark Eldar | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 10 own | 17 ability |
-| Tyranids | Ork | 14 ability, 38 own | 18 own | 6 own | 10 own | 14 ability, 3 own |
+| Tyranids | Ork | 55 own | 18 own | 6 own | 10 own | 24 own |
 | Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
 | Chaos Space Marines | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | Death Guard | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
@@ -32,12 +32,13 @@ upgrades that share one picture count once. [checked]
 | Thousand Sons | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | World Eaters | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 
-The Tyranid row is the state after step 3; before it: 30 card and 8 DONOR upgrades, 2 and 16 research, 5 and 1 stratagems.
+The Tyranid row is the state after step 4; before step 3: 30 card, 8 DONOR and 14 ability upgrades, 2 and 16 research, 5 and 1 stratagems.
 
 - `card`: today a unit card of the pack stands in, because the donor's unit is named in the picture's name (a Carnifex card on each of the
   Carnifex's guns). Not the donor's look, but it says nothing about the upgrade. Counted as open.
 - `DONOR`: the donor's picture. `stock`: another stock faction's (two Guard weapons).
-- `ability`: an upgrade that shows the picture of the ability it brings. These belong to the ability work, with the abilities themselves.
+- `ability`: a stock ability's picture, on an ability or on the upgrade that brings it. Counted as open since 2026-12-30. For a pack with an
+  ability table of its own the check follows that table: what was swapped, what is new.
 - Found on the way: the Custodes have models for all their buildings but no cards of them, so their build menu shows eight Space Marine
   buildings. `tools/pack_cards.sh` makes such cards. The Daemons' cover wall has no model of its own either.
 
@@ -102,7 +103,7 @@ for every faction of the game. They stay.
 
 ## Style
 
-Five kinds of ground, so that a player sees what kind of thing it is before he sees what it shows. The kinds follow the game's own
+Six kinds of ground, so that a player sees what kind of thing it is before he sees what it shows. The kinds follow the game's own
 habit; the pictures do not copy its pictures.
 
 | Kind | Look |
@@ -111,9 +112,10 @@ habit; the pictures do not copy its pictures.
 | Commander's lasting bonus | sculpt in a hexagon, calm ground in the pack's colour |
 | Stratagem | sculpt before a burning sky |
 | Research | worn flat sign on the pack's skin colour: drawn once for all packs |
+| Ability, and the upgrade that brings it | light, clean sign on a dark disc with a rim glowing in the pack's colour: drawn once for all packs; or a sculpt of the faction's own on the same disc |
 | Building | the pack's card, as now |
 
-Weapons, squads and stratagems are sculpted per faction. `tools/icons/draw_icons.py` makes everything from tables and code in this repository,
+Weapons, squads, stratagems and a few abilities are sculpted per faction. `tools/icons/draw_icons.py` makes everything from tables and code in this repository,
 in about 15 seconds for six pictures.
 
 ## State
@@ -124,7 +126,7 @@ in about 15 seconds for six pictures.
 three plates it looked like the stage marks), and the point upgrade is one tall tower with two hooks and no ring.
 
 **Step 3, the Tyranid set: done.** 62 pictures for the 38 upgrade, 18 research and 6 stratagem icons. `tools/icon_check.py` finds none
-open; what is left are 14 ability pictures on upgrades and 14 on abilities, which belong to the ability work. [checked]
+open; the ability pictures followed in step 4. [checked]
 
 - Seen in the player's own HUD, runs `icons-07` (18 menus) and `icons-08` (the other three stratagems), plugin `62c472df`; all of them on
   one page: `out/runs/icons-07/tyranid-icons.png`. Build menu, research of four buildings, wargear of three commanders and six squads and
@@ -142,11 +144,12 @@ open; what is left are 14 ability pictures on upgrades and 14 on abilities, whic
 - `package_pack.py` takes the folder along: no zip has been built and played with it. [code]
 - A pack without an `icons.json` keeps its pictures, but gets its building cards in the build menu through the fix above.
 
-**Step 4, the Tyranids' ability pictures: samples drawn, waiting for the owner.** Which ability takes which picture, and the question whether all
-packs get one shared set of signs on a dark disc: [passes/tyr.md](passes/tyr.md). Nothing of it is in the pack.
+**Step 4, the Tyranids' ability pictures: done** (2026-12-30; style approved by the owner for all packs). 15 shared signs and 2 sculpts, on all
+28 abilities and the upgrades that bring them; which takes which, and what was seen: [passes/tyr.md](passes/tyr.md). `tools/icon_check.py`:
+0 open, nothing on `keep`. [checked] All pictures seen in the player's own HUD, runs `abicons-02` and `abicons-03`. [seen]
 
-**Later, tasks of their own:** the other 14 packs. The 18 research signs are done for them too: a pack needs only its colours
-(`"palette"`) and the table. Still to draw as signs for the other two donors: vision, reserves, reserve speed. Weapons, squads, points,
+**Later, tasks of their own:** the other 14 packs. The 18 research signs and 15 ability signs are done for them too: a pack needs only its
+colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] Still to draw as signs for the other two donors: vision, reserves, reserve speed. Weapons, squads, points,
 commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).
 
 ### Tools for the next pack
@@ -154,6 +157,8 @@ commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrad
 - `tools/icons/draw_icons.py <pack repo> [name ...] [--out DIR]`: all 62 Tyranid pictures in 2.5 minutes on `ai`.
 - `tools/icons/sheet.py <folder> <out.png> [name ...]`: large and at 56 pixels, side by side. Look at the small one: the sculpts that
   failed there had too many small parts, or lay on a ground as bright as themselves.
+- An ability sign: `"abi_leap": { "style": "ability", "subject": "abi_leap" }` in `"draw"`, and the ability's id and that of its upgrade in
+  `"icons"`. The 15 signs: leap, rally, charge, blink, weaken, summon, sweep, strike, frenzy, volley, devour, regrow, grenade, repair, shock.
 - To photograph the menus: `[Test] SelectShots=<ids>` selects each unit or building and saves the screen, a unit with its wargear menu
   open; `<id>:closed` leaves the menu shut, which shows a builder's build menu. `SelectMoney=true` pays first and keeps the slot's
   computer player from spending it. `Stratagems=<donor ids>` puts other stratagems into the bar: it has room for three, and the commander
