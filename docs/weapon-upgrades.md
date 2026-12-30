@@ -48,11 +48,15 @@ Matches of 2026-12-29/30, folders in `out/runs/` **[game]**:
 | `wg-12-dke` | `96e09539` (the pushed state) | Dark Eldar: big shoota (Kabalite Warriors), burna (Wyches) |
 | `wg-11-inq` | `3334896d` | Inquisition: grenade launcher and power weapon (Grey Knights), leader's hammer and plasma pistol (Death Cult), heavy flamer (Terminators) |
 | `wg-07-sob` | `1887c57d` | Sisters: rifle swap, grenade launcher and leader's plasma pistol (Battle Sisters), leaders' weapons of Repentia, Seraphim and Retributors; the plasma pistol's overcharge fired |
-| `wg-04-tyr` | `1887c57d` | Tyranids: big shoota (Termagants), burna (Hormagaunts) |
-| `wg-06-spm` | stock Space Marines, for comparison | leader's weapon bought; the change to the other one refused |
+| `wg-04-tyr` | `76abd7f3` | Tyranids: big shoota (Termagants), burna (Hormagaunts) |
+| `wg-06-spm` | `76abd7f3` | stock Space Marines, for comparison: leader's weapon bought; the change to the other one refused |
 | `wg-13-sob-ai`, `wg-14-dke-ai` | `3334896d`, `96e09539` | computer players: both won, no plugin fault, both fielded such models by themselves |
 
-In every one the new member was the pack's copy with the squad's health, drawn as a pack model, and the new weapon was in the squad's list.
+The builds, oldest first, by their sources: `76abd7f3` to `1887c57d` is only the rebase onto "Donor words 1" (names, cards, HUD, tooltip tour);
+`3334896d` adds the fix for swapped-out models described below; `96e09539` is the rebase onto 0.5.0. The code that makes the lists and the
+model copies is the same in all four. The Tyranids were not run again after `76abd7f3`, so not with that fix either.
+
+In every pack run the new member was the pack's copy with the squad's health, drawn as a pack model, and the new weapon was in the squad's list.
 `pack_check.py` on the Tyranid and Sisters runs: 0 upgrades naming stock models. Dark Eldar were refused before the change (`syb-a2-dke`).
 
 The pictures of `wg-07-sob` showed a second fault: the model that was taken out fell over dead beside the squad, because the plugin took its

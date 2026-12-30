@@ -35,6 +35,7 @@ Each faction's own state, with its screenshots, is in its repository's README.
 | Primarchs (Mortarion, Angron, Fulgrim, Magnus, and Abaddon) are off the lobby's commander list; a person buys one at the headquarters beside the commander, computer players do not get him. On `main`, not released | `pack.json` `"primarch"`, `Lobby.cs` (`Primarchs`), `tools/primarch_test.sh`, [avatars-plan.md](avatars-plan.md#result-of-step-1b-the-primarch-in-every-match) | 2026-12-29: Death Guard on the player's slot in the sandbox, both bought, Mortarion fallen and bought again; battle start of all five packs; one AI match won. Not played by hand |
 | A pack's commander is fielded by the AI also when no building of the donor makes him | `Hive.OfferHeroes`, `Graph.LoadData` | 2026-12-28: all five Chaos packs, Sisters, Tau, Dark Eldar, one match each |
 | A fallen commander lies where he fell until he is revived (the game's `DownedHero`, an entity and object of its own; it stood there in idle before) | `Overlay.GoDown`, `TyrModel.RestOnFloor`, `tools/die_check.py` | 2026-12-28: all five Chaos leaders in the sandbox; reviving not seen. The body is gone for a moment before the fall. Bloodthirster, Juggernaut lord and the Heralds of Slaanesh sink upright in their source clips, so they stand on the floor when down |
+| Weapon upgrades that put another model into a squad can be bought by pack squads (they were greyed out) | `Wargear.cs`, `tools/wargear_test.sh`, `tools/pack_check.py` section 8, [weapon-upgrades.md](weapon-upgrades.md) | 2026-12-30: bought by order with Dark Eldar, Tyranids, Sisters and Inquisition; two AI matches |
 
 Multiplayer (experimental, on for private lobbies): a battle with packs gives the same checksums again on one PC, also with other packs
 installed that nobody plays, and with a human player's scripted orders on a Dark Eldar slot. Not so when another pack was loaded earlier in the session: restart first. **No online match has been
@@ -58,7 +59,6 @@ about 7.5 command points):
 | eld | 5.6 (match under 8 minutes) |
 | sob | 5.3 |
 | csm | 5.3 |
-| Weapon upgrades that put another model into a squad can be bought by pack squads (they were greyed out) | `Wargear.cs`, `tools/wargear_test.sh`, `tools/pack_check.py` section 8, [weapon-upgrades.md](weapon-upgrades.md) | 2026-12-30: bought by order with Dark Eldar, Tyranids, Sisters and Inquisition; two AI matches |
 | tau, tyr | not rerun: unchanged values, 7.9 and 44 of 70 before |
 
 The four command point packs are a little under the aim by a similar margin. One match each is a range check;
