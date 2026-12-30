@@ -322,7 +322,7 @@ def convert(unit, out, clips=None, hide=(), tint=None, gain=GAIN, maxtex=2048, m
             continue
         key = m.variables.get("diffusetex", m.material)
         if key not in materials:
-            pic = pictures(unit.game, m.variables, tint, gain, maxtex, maxmap, swap)
+            pic = getattr(unit, "pictures", pictures)(unit.game, m.variables, tint, gain, maxtex, maxmap, swap)
             pbr = {"metallicFactor": 0.0, "roughnessFactor": 0.65}
             mat = {"name": m.material, "pbrMetallicRoughness": pbr}
             if "color" in pic:
@@ -363,7 +363,7 @@ def convert(unit, out, clips=None, hide=(), tint=None, gain=GAIN, maxtex=2048, m
                 sys.exit(f"{name} only adds to another clip")
             continue
         bones, length, values = unit.clips.decode(name)
-        if "/death" in name:
+        if re.search(r"/(fb_)?(death|die)", name):
             values = settle(unit, bones, values)
         an = {"name": name, "channels": [], "samplers": []}
         time = g.acc(np.linspace(0, length, len(values)).astype(np.float32), True)

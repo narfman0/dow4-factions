@@ -1,0 +1,651 @@
+{
+ "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. moveSpeed is measured on the planted foot unless it is given.",
+ "tyr": {
+  "_none": "No unit of that game fits gargoyle_tm05: nothing Tyranid flies there. broodlord, trygon, norn and biovore are the nearest relatives (Genestealer, Ravener, Tyrant Guard, a small Carnifex with a barbed strangler), not units of their own there.",
+  "tint": {
+   "b": "cdbb98",
+   "g": "5e3070",
+   "r": "4a2358",
+   "a": "2a1a30"
+  },
+  "models": {
+   "termagant": {
+    "skeleton": "race_tyranid/troops/termagaunt",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/termagaunt_armour_common"
+    ],
+    "scale": 0.68,
+    "idle": [
+     "devourer/idle_stand_01",
+     "devourer/idle_stand_02",
+     "devourer/idle_stand_03"
+    ],
+    "move": [
+     "devourer/run"
+    ],
+    "melee": [
+     "devourer/melee_attack_01",
+     "devourer/melee_attack_03"
+    ],
+    "fire": [
+     "devourer/fire_stand"
+    ],
+    "die": [
+     "devourer/die_normal_b",
+     "devourer/die_normal_f",
+     "devourer/die_normal_l"
+    ]
+   },
+   "hormagaunt": {
+    "skeleton": "race_tyranid/troops/hormagaunt",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/hormagaunt_armour_common"
+    ],
+    "scale": 0.7,
+    "idle": [
+     "melee_blade/idle_stand_01",
+     "melee_blade/idle_stand_02",
+     "melee_blade/idle_stand_03"
+    ],
+    "move": [
+     "melee_blade/run"
+    ],
+    "melee": [
+     "melee_blade/melee_attack_01",
+     "melee_blade/melee_attack_02",
+     "melee_blade/melee_attack_03"
+    ],
+    "fire": [],
+    "die": [
+     "melee_blade/die_normal_b",
+     "melee_blade/die_normal_f",
+     "melee_blade/die_normal_l"
+    ]
+   },
+   "genestealer": {
+    "skeleton": "race_tyranid/troops/genestealer",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/genestealer_armour_common",
+     "race_tyranid/troops_wargear/weapons_melee/genestealer_rending_claws"
+    ],
+    "scale": 0.75,
+    "idle": [
+     "melee_claw/fb_idle_stand_01",
+     "melee_claw/fb_idle_stand_02",
+     "melee_claw/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_claw/fb_run"
+    ],
+    "melee": [
+     "melee_claw/fb_melee_01",
+     "melee_claw/fb_melee_02",
+     "melee_claw/fb_melee_03"
+    ],
+    "fire": [],
+    "die": [
+     "melee_claw/fb_death_01",
+     "melee_claw/fb_death_02"
+    ]
+   },
+   "broodlord": {
+    "skeleton": "race_tyranid/troops/genestealer",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/genestealer_armour_common",
+     "race_tyranid/troops_wargear/weapons_melee/genestealer_scything_claws"
+    ],
+    "scale": 1.05,
+    "idle": [
+     "melee_claw/fb_idle_stand_01",
+     "melee_claw/fb_idle_stand_02",
+     "melee_claw/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_claw/fb_run"
+    ],
+    "melee": [
+     "melee_claw/fb_melee_01",
+     "melee_claw/fb_melee_02",
+     "melee_claw/fb_melee_04"
+    ],
+    "fire": [],
+    "die": [
+     "melee_claw/fb_death_01",
+     "melee_claw/fb_death_02"
+    ],
+    "tint": {
+     "b": "b79fae",
+     "g": "41204f",
+     "r": "2d1538",
+     "a": "d8cdb0"
+    }
+   },
+   "tyranid_warrior": {
+    "skeleton": "race_tyranid/troops/warrior_brood",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/warrior_brood_armour_common",
+     "race_tyranid/troops_wargear/weapons_ranged/warrior_venom_cannon_common"
+    ],
+    "scale": 0.7,
+    "idle": [
+     "melee_talons_ranged_burst/fb_idle_stand_01",
+     "melee_talons_ranged_burst/fb_idle_stand_02",
+     "melee_talons_ranged_burst/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_talons_ranged_burst/fb_run"
+    ],
+    "melee": [
+     "melee_talons_ranged_burst/fb_melee_attack01",
+     "melee_talons_ranged_burst/fb_melee_attack02",
+     "melee_talons_ranged_burst/fb_melee_attack03"
+    ],
+    "fire": [
+     "melee_talons_ranged_burst/fb_fire_stand_02"
+    ],
+    "die": [
+     "melee_talons_ranged_burst/fb_die_b",
+     "melee_talons_ranged_burst/fb_die_f"
+    ]
+   },
+   "zoanthrope": {
+    "skeleton": "race_tyranid/troops/zoanthrope",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/zoanthrope_armour_common"
+    ],
+    "scale": 0.7,
+    "idle": [
+     "mouth/fb_idle_stand_01",
+     "mouth/fb_idle_stand_02",
+     "mouth/fb_idle_stand_03"
+    ],
+    "move": [
+     "mouth/fb_sprint"
+    ],
+    "melee": [
+     "mouth/fb_melee_01",
+     "mouth/fb_melee_02"
+    ],
+    "fire": [
+     "mouth/fb_special_attack_01"
+    ],
+    "die": [
+     "mouth/fb_die_normal_b",
+     "mouth/fb_die_normal_f"
+    ],
+    "moveSpeed": 3.0
+   },
+   "lictor": {
+    "skeleton": "race_tyranid/troops/lictor",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/lictor_armour_common"
+    ],
+    "scale": 0.75,
+    "idle": [
+     "talons_claws/fb_idle_stand_01",
+     "talons_claws/fb_idle_stand_02",
+     "talons_claws/fb_idle_stand_03"
+    ],
+    "move": [
+     "talons_claws/fb_run_01"
+    ],
+    "melee": [
+     "talons_claws/fb_melee_attack_01",
+     "talons_claws/fb_melee_attack_02",
+     "talons_claws/fb_melee_attack_03"
+    ],
+    "fire": [],
+    "die": [
+     "talons_claws/fb_die_normal_b",
+     "talons_claws/fb_die_normal_l"
+    ]
+   },
+   "ripper_swarm": {
+    "skeleton": "race_tyranid/troops/ripper",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/ripper_armour_common/ripper_armour"
+    ],
+    "scale": 1.0,
+    "idle": [
+     "ripper/fb_idle_01",
+     "ripper/fb_idle_02"
+    ],
+    "move": [
+     "ripper/fb_run"
+    ],
+    "melee": [
+     "ripper/fb_melee_attack_01",
+     "ripper/fb_melee_attack_02"
+    ],
+    "fire": [],
+    "die": [
+     "ripper/fb_death_b01",
+     "ripper/fb_death_f01"
+    ],
+    "moveSpeed": 3.0
+   },
+   "spore_mines": {
+    "skeleton": "race_tyranid/troops/spore_mine",
+    "meshes": [
+     "race_tyranid/troops/spore_mine"
+    ],
+    "scale": 0.7,
+    "idle": [
+     "base/idle",
+     "base/idle2"
+    ],
+    "move": [
+     "base/moving"
+    ],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "moveSpeed": 3.0
+   },
+   "ravener": {
+    "skeleton": "race_tyranid/troops/ravener",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/ravener_armour_common"
+    ],
+    "scale": 0.68,
+    "idle": [
+     "melee_talons_talons/fb_idle_stand_01",
+     "melee_talons_talons/fb_idle_stand_02",
+     "melee_talons_talons/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_talons_talons/fb_run"
+    ],
+    "melee": [
+     "melee_talons_talons/fb_melee_attack_01",
+     "melee_talons_talons/fb_melee_attack_02",
+     "melee_talons_talons/fb_melee_attack_03"
+    ],
+    "fire": [
+     "melee_talons_talons/fb_fire_stand"
+    ],
+    "die": [
+     "melee_talons_talons/fb_die_normal_b",
+     "melee_talons_talons/fb_die_normal_f"
+    ],
+    "moveSpeed": 5.0
+   },
+   "trygon": {
+    "skeleton": "race_tyranid/troops/ravener",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/ravener_armour_common"
+    ],
+    "scale": 2.0,
+    "idle": [
+     "melee_talons_talons/fb_idle_stand_01",
+     "melee_talons_talons/fb_idle_stand_02",
+     "melee_talons_talons/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_talons_talons/fb_run"
+    ],
+    "melee": [
+     "melee_talons_talons/fb_melee_attack_01",
+     "melee_talons_talons/fb_melee_attack_02",
+     "melee_talons_talons/fb_melee_attack_03"
+    ],
+    "fire": [],
+    "die": [
+     "melee_talons_talons/fb_die_normal_b",
+     "melee_talons_talons/fb_die_normal_f"
+    ],
+    "moveSpeed": 5.0
+   },
+   "carnifex": {
+    "skeleton": "race_tyranid/troops/carnifex",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/carnifex_armour_common",
+     "race_tyranid/troops_wargear/weapons_ranged/carnifex_venomcannon_common"
+    ],
+    "scale": 0.68,
+    "idle": [
+     "talons_venomcannon/fb_idle_stand_01",
+     "talons_venomcannon/fb_idle_stand_02",
+     "talons_venomcannon/fb_idle_stand_03"
+    ],
+    "move": [
+     "talons_venomcannon/fb_melee_run"
+    ],
+    "melee": [
+     "talons_venomcannon/fb_melee_attack_01",
+     "talons_venomcannon/fb_melee_attack_02",
+     "talons_venomcannon/fb_melee_attack_03"
+    ],
+    "fire": [
+     "talons_venomcannon/fb_fire_stand"
+    ],
+    "die": [
+     "talons_venomcannon/fb_die_01"
+    ]
+   },
+   "old_one_eye": {
+    "skeleton": "race_tyranid/troops/carnifex",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/carnifex_armour_carnage",
+     "race_tyranid/troops_wargear/weapons_melee/carnifex_crushing_claws_common",
+     "race_tyranid/troops_wargear/weapons_melee/carnifex_scything_tail_common"
+    ],
+    "scale": 0.72,
+    "idle": [
+     "talons_crushing/fb_idle_stand_01",
+     "talons_crushing/fb_idle_stand_02",
+     "talons_crushing/fb_idle_stand_03"
+    ],
+    "move": [
+     "talons_crushing/fb_run"
+    ],
+    "melee": [
+     "talons_crushing/fb_melee_attack_01",
+     "talons_crushing/fb_melee_attack_02",
+     "talons_crushing/fb_melee_attack_03"
+    ],
+    "fire": [],
+    "die": [
+     "talons_crushing/fb_die_01"
+    ]
+   },
+   "hive_tyrant": {
+    "skeleton": "race_tyranid/troops/hive_tyrant_alpha",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/hive_tyrant_alpha_armour_epic",
+     "race_tyranid/troops_wargear/weapons_ranged/hive_tyrant_alpha_venomcannon"
+    ],
+    "scale": 0.7,
+    "idle": [
+     "melee_talons_range_venomcannon/fb_idle_stand_01",
+     "melee_talons_range_venomcannon/fb_idle_stand_02",
+     "melee_talons_range_venomcannon/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_talons_range_venomcannon/fb_run"
+    ],
+    "melee": [
+     "melee_talons_range_venomcannon/fb_melee_attack_01",
+     "melee_talons_range_venomcannon/fb_melee_attack_02",
+     "melee_talons_range_venomcannon/fb_melee_attack_03"
+    ],
+    "fire": [
+     "melee_talons_range_venomcannon/fb_fire_stand"
+    ],
+    "die": [
+     "melee_talons_range_venomcannon/fb_death_die"
+    ]
+   },
+   "swarmlord": {
+    "skeleton": "race_tyranid/troops/swarmlord",
+    "meshes": [
+     "race_tyranid/troops_wargear/weapons_melee/swarmlord_boneswords/bonesword"
+    ],
+    "scale": 0.74,
+    "idle": [
+     "melee_blade/fb_idle_stand_01",
+     "melee_blade/fb_idle_stand_02",
+     "melee_blade/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_blade/fb_run"
+    ],
+    "melee": [
+     "melee_blade/fb_melee_attack_01",
+     "melee_blade/fb_melee_attack_02",
+     "melee_blade/fb_melee_attack_03"
+    ],
+    "fire": [],
+    "die": [
+     "melee_blade/fb_death_die"
+    ]
+   },
+   "biovore": {
+    "skeleton": "race_tyranid/troops/carnifex",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/carnifex_armour_common",
+     "race_tyranid/troops_wargear/weapons_ranged/carnifex_alpha_barb_strangler"
+    ],
+    "scale": 0.5,
+    "idle": [
+     "talons_venomcannon/fb_idle_stand_01",
+     "talons_venomcannon/fb_idle_stand_02",
+     "talons_venomcannon/fb_idle_stand_03"
+    ],
+    "move": [
+     "talons_venomcannon/fb_melee_run"
+    ],
+    "melee": [
+     "talons_venomcannon/fb_melee_attack_01",
+     "talons_venomcannon/fb_melee_attack_02",
+     "talons_venomcannon/fb_melee_attack_03"
+    ],
+    "fire": [
+     "talons_venomcannon/fb_fire_stand_bstrangler"
+    ],
+    "die": [
+     "talons_venomcannon/fb_die_01"
+    ]
+   },
+   "norn": {
+    "skeleton": "race_tyranid/troops/tyrant_guard",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/tyrant_guard_armour_common"
+    ],
+    "scale": 1.6,
+    "idle": [
+     "melee_blade/fb_idle_stand_01",
+     "melee_blade/fb_idle_stand_02",
+     "melee_blade/fb_idle_stand_03"
+    ],
+    "move": [
+     "melee_blade/fb_run"
+    ],
+    "melee": [
+     "melee_blade/fb_melee_attack_01",
+     "melee_blade/fb_melee_attack_02",
+     "melee_blade/fb_melee_attack_03"
+    ],
+    "fire": [],
+    "die": [
+     "melee_blade/fb_die"
+    ]
+   },
+   "bld_hq": {
+    "skeleton": "race_tyranid/structures/tyranid_base",
+    "meshes": [
+     "race_tyranid/structures/tyranid_base"
+    ],
+    "scale": 1.35,
+    "idle": [
+     "base/idle_01"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": []
+   },
+   "bld_troophive": {
+    "skeleton": "race_tyranid/structures/brood_nest_01",
+    "meshes": [
+     "race_tyranid/structures/brood_nest_01"
+    ],
+    "scale": 1.25,
+    "idle": [
+     "brood_nest_01/fb_breath_01"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": []
+   },
+   "bld_stealerhive": {
+    "skeleton": "race_tyranid/structures/mycetic_spore_land",
+    "meshes": [
+     "race_tyranid/structures/mycetic_spore_land"
+    ],
+    "scale": 2.6,
+    "idle": [],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": []
+   },
+   "bld_heavyhive": {
+    "skeleton": "race_tyranid/structures/forward_base",
+    "meshes": [
+     "race_tyranid/structures/forward_base"
+    ],
+    "scale": 1.15,
+    "idle": [
+     "base/captured_idle"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "gain": 0.75
+   },
+   "bld_warriorhive": {
+    "skeleton": "race_tyranid/structures/hive_node",
+    "meshes": [
+     "race_tyranid/structures/hive_node"
+    ],
+    "scale": 2.1,
+    "idle": [
+     "base/idle"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": []
+   },
+   "bld_capillarytower": {
+    "skeleton": "world_objects/tyranid/capillary_tower_huge",
+    "meshes": [
+     "world_objects/tyranid/capillary_tower_huge"
+    ],
+    "scale": 1.15,
+    "idle": [
+     "base/idle_2"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "gain": 0.75
+   },
+   "bld_magmavent": {
+    "skeleton": "race_tyranid/structures/cap_point_generators_tyranid",
+    "meshes": [
+     "race_tyranid/structures/cap_point_generators_tyranid"
+    ],
+    "scale": 0.7,
+    "idle": [
+     "base/idle_01"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": []
+   },
+   "bld_capillary_vein": {
+    "skeleton": "world_objects/tyranid/capillary_tower_huge",
+    "meshes": [
+     "world_objects/tyranid/capillary_tower_huge"
+    ],
+    "scale": 0.6,
+    "idle": [
+     "base/idle_2"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "gain": 0.75
+   },
+   "bld_sporechimney": {
+    "skeleton": "race_tyranid/structures/mycetic_spore_land",
+    "meshes": [
+     "race_tyranid/structures/mycetic_spore_land"
+    ],
+    "scale": 1.4,
+    "idle": [],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": []
+   },
+   "bld_improved_nest": {
+    "skeleton": "race_tyranid/structures/hive_node",
+    "meshes": [
+     "race_tyranid/structures/hive_node"
+    ],
+    "scale": 1.2,
+    "idle": [
+     "base/idle"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": []
+   },
+   "bld_elitehive": {
+    "skeleton": "world_objects/tyranid/tyranid_burrow_01",
+    "meshes": [
+     "world_objects/tyranid/tyranid_burrow_01"
+    ],
+    "scale": 1.3,
+    "idle": [],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "gain": 0.45
+   },
+   "bld_reclamationpool": {
+    "skeleton": "world_objects/tyranid/capillary_vein_cap",
+    "meshes": [
+     "world_objects/tyranid/capillary_vein_cap"
+    ],
+    "scale": 1.5,
+    "idle": [],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "gain": 0.6
+   },
+   "bld_relichive": {
+    "skeleton": "race_tyranid/structures/forward_base",
+    "meshes": [
+     "race_tyranid/structures/forward_base"
+    ],
+    "scale": 0.75,
+    "idle": [
+     "base/uncaptured_idle"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "gain": 0.75
+   },
+   "bld_hive_nest": {
+    "skeleton": "world_objects/tyranid/capillary_vein_01",
+    "meshes": [
+     "world_objects/tyranid/capillary_vein_01"
+    ],
+    "scale": 1.0,
+    "idle": [
+     "base/capillary_vein_idle_01"
+    ],
+    "move": [],
+    "melee": [],
+    "fire": [],
+    "die": [],
+    "gain": 0.6
+   }
+  }
+ }
+}

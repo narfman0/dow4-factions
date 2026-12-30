@@ -537,6 +537,14 @@ handles single units, `tools/dow3_files.py` reads that game's files. The same ru
 [licence](https://store.steampowered.com/eula/285190_eula_1) (6(e)) does not allow copying, modifying or derivative works,
 so using it is your decision, and the results are for your machine only.
 
+Dawn of War II: Retribution holds 17 Tyranid units and 14 Tyranid buildings and props that fit the Tyranid pack
+(`tools/dow2.json`), so with it the pack needs no model of an older mod except the Gargoyle, which that game does not have.
+`better_models.py --first dow2` prefers it where several games can make a model. `tools/pack_dow2.py` only converts,
+`tools/dow2_glb.py list|show|convert` handles single models, `tools/dow2_files.py` reads that game's archives, models and
+Havok 4.5.1 clips, with no other program. Nothing of that game is here. Its
+[licence](https://store.steampowered.com/eula/15620_eula_0) (Modding Terms 2 and 3(c)) allows mods for that game only, so
+using it is your decision, and the results are for your machine only.
+
 ## Build
 
 ```bash

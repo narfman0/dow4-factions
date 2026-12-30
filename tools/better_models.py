@@ -10,17 +10,19 @@ that runs this for its own pack; the pack's own models stay the default and noth
     --build-only        convert into <pack repo>/out/override/models, leave DoW4 alone
     --force             replace override files in DoW4 that this script did not put there
     --maxtex N          largest colour picture side (default 2048; 1024 needs about a quarter of the graphics memory)
-    --without KEY       leave a game out: sm2, battlesector or dow3 (may be given more than once)
-    --steam DIR, --battlesector DIR, --dow3 DIR, --sm2 DIR, --sm2-tools DIR, --dow4 DIR    where to look, when Steam is
-                        not found by itself
+    --without KEY       leave a game out: sm2, battlesector, dow3 or dow2 (may be given more than once)
+    --first KEY         prefer this game where several can make a model
+    --steam DIR, --battlesector DIR, --dow3 DIR, --dow2 DIR, --sm2 DIR, --sm2-tools DIR, --dow4 DIR    where to look, when
+                        Steam is not found by itself
     --no-venv           use this Python as it is (needs the packages in NEEDS)
 
 Sources, each with a table that says which unit stands in for which model: Space Marine 2 (tools/sm2.json; needs its free
-Mod Tools and the .NET 8 SDK too), Warhammer 40,000: Battlesector (tools/battlesector.json) and Dawn of War III
-(tools/dow3.json). One is enough; a model that several can make comes from the first of them in this order.
+Mod Tools and the .NET 8 SDK too), Warhammer 40,000: Battlesector (tools/battlesector.json), Dawn of War III
+(tools/dow3.json) and Dawn of War II: Retribution (tools/dow2.json). One is enough; a model that several can make comes from the first of them in this order.
 Steam does not record on disk which DLC you own, and Battlesector installs every faction's files, so the script asks. No
 licence of these games (Space Marine 2: its EULA in Steam; Battlesector: End Users Agreement.pdf, section 3.4; Dawn of War
-III: https://store.steampowered.com/eula/285190_eula_1, 6(e)) allows copying or reusing the content: running this is your
+III: https://store.steampowered.com/eula/285190_eula_1, 6(e); Dawn of War II: https://store.steampowered.com/eula/15620_eula_0,
+Modding Terms 2 and 3(c)) allows copying or reusing the content: running this is your
 decision, and what it makes must not be passed on. The script never starts a game.
 """
 import argparse
@@ -35,7 +37,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BATTLESECTOR, DOW3, DOW4 = "1295500", "285190", "2272360"
+BATTLESECTOR, DOW2, DOW3, DOW4 = "1295500", "56400", "285190", "2272360"
 SM2, SM2_TOOLS = "2183900", "3856330"
 SOURCES = [  # in this order: a model comes from the first game that is there and has it
     {"key": "sm2", "app": SM2, "name": "Warhammer 40,000: Space Marine 2", "size": "100 GB", "licence": "its EULA in Steam"},
@@ -43,6 +45,8 @@ SOURCES = [  # in this order: a model comes from the first game that is there an
      "licence": "End Users Agreement.pdf in its folder, section 3.4"},
     {"key": "dow3", "app": DOW3, "name": "Warhammer 40,000: Dawn of War III", "size": "31 GB",
      "licence": "https://store.steampowered.com/eula/285190_eula_1, 6(e)"},
+    {"key": "dow2", "app": DOW2, "name": "Warhammer 40,000: Dawn of War II: Retribution", "size": "6 GB",
+     "licence": "https://store.steampowered.com/eula/15620_eula_0, Modding Terms 2 and 3(c)"},
 ]
 NEEDS = {"texture2ddecoder": "texture2ddecoder", "UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow"}
 MANIFEST = "_better_models.json"  # beside the overrides: the files this script put there, with their checksums
@@ -296,14 +300,15 @@ def main():
         ap.add_argument("--" + k, action="store_true")
     ap.add_argument("--maxtex", type=int, default=2048)
     ap.add_argument("--without", action="append", default=[], choices=[s["key"] for s in SOURCES])
-    for k in ("steam", "battlesector", "dow3", "sm2", "sm2-tools", "dow4"):
+    ap.add_argument("--first", choices=[s["key"] for s in SOURCES])
+    for k in ("steam", "battlesector", "dow3", "dow2", "sm2", "sm2-tools", "dow4"):
         ap.add_argument("--" + k)
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
     pack = read_json(os.path.join(repo, "pack", "pack.json"))
     pid, name = pack["id"], pack.get("name", pack["id"])
     found = []
-    for source in SOURCES:
+    for source in sorted(SOURCES, key=lambda s: s["key"] != a.first):
         table = read_json(os.path.join(HERE, source["key"] + ".json")).get(pid)
         if isinstance(table, dict) and source["key"] not in a.without:
             found.append((source, table))
