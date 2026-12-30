@@ -117,7 +117,8 @@ namespace DoW4Factions
         /// <summary>Test: the section the game filled last.</summary>
         static UpgradeSlotSection _filled;
 
-        /// <summary>Test (the order "shot"): the buttons as the game lists them, and as they stand in the row.</summary>
+        /// <summary>Test (the orders "shot" and "menu"): the buttons as the game lists them, and as they stand in the row: slot, left edge, lower
+        /// edge above the row's, height (more than 120: its options are open above it), scale.</summary>
         internal static void Tell(string name)
         {
             var module = _filled?._upgradeModuleViewModel;
@@ -132,6 +133,7 @@ namespace DoW4Factions
                 }
 
                 var stand = new List<string>();
+                var box = row.T.Cast<RectTransform>().rect;
                 for (int i = 0; i < row.T.childCount; i++)
                 {
                     var c = row.T.GetChild(i).Cast<RectTransform>();
@@ -140,10 +142,10 @@ namespace DoW4Factions
                     foreach (var pair in row.List.Views)
                         if (pair.Value != null && pair.Value.transform.Pointer == c.Pointer)
                             tag = pair.Key.TryCast<IUpgradeSlotViewModel>()?.UpgradeSlotActor?.Id.ToString() ?? "-";
-                    stand.Add($"{tag}@{c.anchoredPosition.x:0}x{c.localScale.x:0.00}");
+                    stand.Add($"{tag}@{c.anchoredPosition.x:0} low {c.localPosition.y + c.rect.yMin * c.localScale.y - box.yMin:0} high {c.rect.height:0} x{c.localScale.x:0.00}");
                 }
 
-                Plugin.Note($"unit panel at {name}: {row.Name}: {string.Join(", ", items)} | {string.Join(", ", stand)}");
+                Plugin.Note($"unit panel at {name}: {row.Name}, {box.height:0} high: {string.Join(", ", items)} | {string.Join(", ", stand)}");
             }
         }
 
@@ -226,9 +228,14 @@ namespace DoW4Factions
 
                 if (!changed) return;
                 r.Scale = s;
-                r.Group.childScaleWidth = r.Group.childScaleHeight = s < 1f;
+                // Only the width is told to the layout group. The buttons stand on the row's lower edge and grow upwards, so their scale moves
+                // nothing there; told of it, Unity lets a button that is lower than the row sink by (1 - s) of the difference: with
+                // the wargear menu open, all that have no options above them (HorizontalOrVerticalLayoutGroup.SetChildrenAlongAxis).
+                r.Group.childScaleWidth = s < 1f;
                 r.Group.spacing = Gap * s;
-                r.Group.padding.bottom = (int)Math.Round(Pad + Button * (1f - s) / 2f);   // smaller buttons stand in the middle of the row
+                int low = (int)Math.Round(Pad + Button * (1f - s) / 2f);   // smaller buttons stand in the middle of the row
+                r.Group.padding.bottom = low;
+                r.Group.padding.top = (int)(2 * Pad) - low;                // together as before: the row asks for the height it always had
                 LayoutRebuilder.MarkLayoutForRebuild(r.T.Cast<RectTransform>());
                 var line = $"unit panel: {r.Name}, {n} buttons on {Math.Round((full + Gap) / (Button + Gap))} places, drawn at {s:0.00}";
                 if (Said.Add(line)) Plugin.Note(line);

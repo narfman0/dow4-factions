@@ -18,6 +18,8 @@ namespace DoW4Factions
     internal static class SelectShots
     {
         internal static readonly List<string> Wanted = new List<string>();
+        /// <summary>The picture's name, where it is not the id (the order "menu").</summary>
+        internal static readonly Dictionary<string, string> Names = new Dictionary<string, string>();
         internal static bool Money;
         /// <summary>For the simulation thread.</summary>
         static readonly System.Collections.Concurrent.ConcurrentQueue<Action> Jobs = new System.Collections.Concurrent.ConcurrentQueue<Action>();
@@ -125,7 +127,9 @@ namespace DoW4Factions
 
                 if (_selected != null)
                 {
-                    ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, "select_" + _selected + ".png"));
+                    if (!Names.TryGetValue(_selected, out var name)) name = _selected;
+                    PanelRow.Tell("select_" + name);
+                    ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, "select_" + name + ".png"));
                     _selected = null;
                     return;
                 }

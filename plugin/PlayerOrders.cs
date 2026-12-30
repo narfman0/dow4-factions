@@ -46,7 +46,7 @@ namespace DoW4Factions
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
     ///   grant requisition power [own]        fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
-    ///   menu unit-id                         its wargear menu open, within 3 s: debug/select_&lt;id&gt;.png (SelectShots)
+    ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
     ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad)
@@ -394,7 +394,11 @@ namespace DoW4Factions
                     return () => TipTour.Start(w[2], w.Length > 3 ? w[3] : "");
 
                 case "menu":
-                    return () => SelectShots.Wanted.Add(w[2]);
+                    return () =>
+                    {
+                        SelectShots.Names[w[2]] = w.Length > 3 ? w[3] : w[2];
+                        SelectShots.Wanted.Add(w[2]);
+                    };
 
                 case "look":
                     return () => SpawnTest.Look(Num(w[2]), Num(w[3]));
