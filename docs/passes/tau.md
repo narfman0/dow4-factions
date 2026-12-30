@@ -23,7 +23,7 @@ from the pack's tables, its models, logs of earlier runs and the game's data (Pa
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | The Commander's two bodyguards fight but are invisible: drawn as Fire Warriors they stood inside his battlesuit. Draw them as drones at his shoulders? | **Yes.** The ability is called Drone Escort already, and the drone model exists. Only a table entry, but nobody has seen it: you get a picture first. Else they stay invisible. |
+| 1 | The Commander's two bodyguards fight but are invisible: drawn as Fire Warriors they stood inside his battlesuit. Draw them as drones at his shoulders? | **Yes.** The ability is called Drone Escort already, and the drone model exists. Only a table entry, but nobody has seen it: you get a picture first. Else they stay invisible. **Overtaken 2026-12-30:** the owner wants the Fire Warriors; they are visible again and stand clear of him (`docs/requests.md`, "The Tau Commander's escort"). |
 | 2 | The Ethereal's shock wave stops vehicles for 4 s. Swap it, and his damage switch, for two auras that strengthen Tau near him? | **Yes.** He is a leader, not a weapon. The pack then has no way to stop vehicles; its railguns and missiles deal with them. |
 | 3 | Hammerhead: exchange names and models of its two guns, so that the railgun is the one against vehicles? | **Yes.** No new art, both models exist. New Hammerheads then roll out with the ion cannon, and the railgun is the upgrade. |
 | 4 | Raise prices for the new abilities? | **No.** The simulator has Tau at +2 % (stock Orks +2 %, their donor 0), real fights at -3 % (±8). It cannot count abilities somebody has to use, and none of the new ones works unasked. It gets rerun after the build. |
@@ -63,7 +63,7 @@ of some faction with its own numbers, name and text; none needs an animation the
 | Commander | Now | Fits? | Proposal |
 |---|---|---|---|
 | Tau Commander | "Command and Control": one unit gets +3 armour, +3 armour penetration, +30 % attack rate for 30 s, three charges | yes | Keep. |
-| | "Drone Escort": he and his squad deal 25 % more and take 15 % less damage | yes | Keep, and draw the drones (decision 1). |
+| | "Drone Escort": he and his squad deal 25 % more and take 15 % less damage | yes | Keep. The escort is Fire Warriors, not drones (decision 1), so the name needs a look. |
 | | "Added Bodyguards": two more of them | yes | Keep; Added Drones with decision 1. |
 | | "Command and Control: Extra Charges", "Markerlit Targets", "Battle Records", "Bonding Ritual" | yes | Keep. |
 | Ethereal | "Storm of Fire": shock wave around him, stops vehicles for 4 s, cd 80 | no | **Swap, name kept:** Tau within 30 m deal 30 % more damage for 10 s, cd 45 (decision 2). |

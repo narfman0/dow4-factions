@@ -3,13 +3,14 @@
 # and does he still get through narrow places? A player's scripted orders for slot 1, one unattended run through box_away.sh.
 #   tools/escort_test.sh <pack repo with built out/> <out dir> [key=value...]
 #   WHAT=stops: short walks in all directions, 4 s of rest after each, alone and then in a squad he has joined
+#   WHAT=dies: only the end: the escort of two is shot beside him, then he falls
 #   WHAT=gaps: only the narrow places, for a comparison with a copy of the pack without "spacing"
 # He stands, walks, goes through seven gaps about 6 m wide, buys each weapon and the larger escort,
 # a second one joins a squad, then he fights until the escort and he himself are down.
 # Read: grep -aE "spacing|track|player order|member" <out>/factions/factions.log. Pictures: <out>/factions/*.png
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,10p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,11p' "$0"; exit 2; }
 REPO=$(realpath "$1") OUT=$2; shift 2
 export PACKS=$REPO
 C=unit_tau_commander S=unit_tau_skivanguard_radium_default F=unit_ork_shootaboy_shoota_default
@@ -29,7 +30,12 @@ if [ "${WHAT:-all}" = stops ]; then
   o spawn $S $((X + 8)) $Y; o wait 40; o attach $C $S#2; o wait 160; o members $C 11_joined; o list
   hops $S#2; o members $C 12_joined_after_stops
 fi
-if [ "${WHAT:-all}" != stops ]; then
+if [ "${WHAT:-all}" = dies ]; then
+  o move $C $((X + 12)) $Y; o wait 120; o look $((X + 12)) $Y; o members $C 13_before
+  o hurt $C 0.3; for i in 1 2 3; do o wait 14; o photo 13_dies_$i fire_warrior_carbine; o shot 13_dies_$i; done; o wait 100
+  o fell $C; o wait 30; o photo 13_he_falls commander
+fi
+if [ "${WHAT:-all}" = all ] || [ "$WHAT" = gaps ]; then
 go 140 -276; go 125 -244; go 159 -291; go 172 -321; go 160 -318; go 190 -310; go 193 -337; go 161 -334; go 170 -329; go 179 -323; go 191 -291
 go -17 -237; go -49 -221; go -47 -228; go -59 -260
 go $X $Y
