@@ -722,7 +722,12 @@ def tyr_ravener():
         blob(x, -0.30 + 0.1 * (i % 2), -0.96, rnd.uniform(0.12, 0.19), 0.14, rnd.uniform(0.10, 0.18), "dark", rnd.uniform(-30, 30), 0.3, i)
 
 
-SUBJECTS = {k: v for k, v in globals().items() if callable(v) and k.startswith(("tyr_", "gen_"))}
+# the other factions' sculpts: one file each, subjects_<pack>.py, its functions named <pack>_...; they use the parts above
+PACKS = sorted(f[9:-3] for f in os.listdir(os.path.dirname(os.path.abspath(__file__))) if f.startswith("subjects_") and f.endswith(".py"))
+for _pack in PACKS:
+    _path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"subjects_{_pack}.py")
+    exec(compile(open(_path, encoding="utf-8").read(), _path, "exec"), globals())
+SUBJECTS = {k: v for k, v in globals().items() if callable(v) and k.startswith(("tyr_", "gen_") + tuple(p + "_" for p in PACKS))}
 
 
 # the camera sees a little more than the icon: draw_icons.py crops to the subject

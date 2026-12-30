@@ -599,6 +599,28 @@ def sign_abi_shock(s):
     s.disc(0, 0, 0.15)
 
 
+def sign_abi_dash(s):
+    """In, out and away: a runner with speed lines."""
+    s.disc(0.30, 0.50, 0.15)
+    s.poly(blade([(0.18, 0.30, 0.13), (0.04, 0.06, 0.13), (-0.08, -0.12, 0.11)]))  # body, leaning forward
+    s.poly(blade([(0.20, 0.28, 0.065), (0.40, 0.06, 0.06), (0.62, 0.14, 0.045)]))  # arms
+    s.poly(blade([(0.12, 0.30, 0.065), (-0.16, 0.26, 0.06), (-0.26, 0.02, 0.045)]))
+    s.poly(blade([(-0.04, -0.12, 0.10), (0.26, -0.22, 0.085), (0.22, -0.62, 0.055)]))  # legs
+    s.poly(blade([(-0.10, -0.12, 0.10), (-0.24, -0.40, 0.08), (-0.58, -0.46, 0.05)]))
+    for y, a, b in ((0.46, -0.52, -0.02), (0.12, -0.72, -0.36), (-0.20, -0.66, -0.34)):
+        s.poly([(a, y), (b, y + 0.045), (b, y - 0.045)])
+
+
+def sign_abi_screen(s):
+    """Harder to hurt: a shield in a haze."""
+    for y, a, b in ((0.42, -0.62, 0.50), (0.14, -0.50, 0.70), (-0.14, -0.70, 0.50), (-0.42, -0.46, 0.58)):
+        s.poly(blade([(a, y, 0.004), (a * 0.5 + b * 0.5 - 0.2, y + 0.07, 0.05), (a * 0.5 + b * 0.5 + 0.2, y - 0.05, 0.05), (b, y + 0.02, 0.004)]), 0.55)
+    shield(s, 0, 0.0, 0.70, False)
+    shield(s, 0, 0.0, 0.60)
+    shield(s, 0, 0.0, 0.46, False)
+    shield(s, 0, 0.0, 0.36)
+
+
 SIGNS = {k[5:]: v for k, v in globals().items() if k.startswith("sign_")}
 
 
