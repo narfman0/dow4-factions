@@ -1,14 +1,15 @@
 # Faction passes: overview
 
-**Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar; the other packs are not. New or
+**Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar. Chaos Daemons, Tau and Imperial
+Guard are built and not tested yet (branch `pass/<pack>` of their repositories; what they share is on `main` here); the other packs are not built. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
 |---|---|---|
 | [Dark Eldar](dke.md) | 6 | Wracks, Beastmaster, a research without effect, Kabalite model, shared ability signs, prices |
-| [Chaos Daemons](dae.md) | 5 | Bloodthirster, squad leaders, Juggernaut, cover wall, prices |
-| [Tau Empire](tau.md) | 4 | bodyguards as drones, Ethereal, Hammerhead guns, prices |
-| [Imperial Guard](gua.md) | 6 | Castellan and Commissar, Commissar shooting his men (no), Psyker, Rough Riders, the game's own Guard icons, prices |
+| [Chaos Daemons](dae.md) | 5 | Bloodthirster, squad leaders, Juggernaut, cover wall, prices. Built, not tested; three models wait for the owner |
+| [Tau Empire](tau.md) | 4 | bodyguards as drones, Ethereal, Hammerhead guns, prices. Built, not tested |
+| [Imperial Guard](gua.md) | 6 | Castellan and Commissar, Commissar shooting his men (no), Psyker, Rough Riders, the game's own Guard icons, prices. Built, not tested |
 | [Chaos Space Marines](csm.md) | 5 | Noise Marines, Icon Bearer, bought weapons shown, the flamer squad nobody can build, prices |
 | [World Eaters](wea.md) | 6 | Daemon Prince, Stealth, Lord, Red Butchers, bought weapons shown, prices |
 | [Death Guard](dgu.md) | 5 | Poxwalkers in melee, Herald, Stealth stays, weapons shown, balance |
@@ -36,6 +37,17 @@ research and another faction's upgrades") and [abilities plan](../abilities-plan
 | A squad's leader has a figure of his own | `"leaders"` | dae 2 |
 | *Added:* a name and picture of the pack's own for an upgrade the game borrows from another faction, such as Stealth on Ork and Mechanicus donors | `"ownUpgrades"` | whichever Ork or Mechanicus pack has a hidden squad (dke, dae, tau, gua) |
 | *Added:* `damage` of an ability also reaches the hit a charge deals by itself | `"damage"` in `abilities` | dke (*Razor Pass*), every pack that uses the Gorkanaut's charge |
+
+Added by the Imperial Guard's pass, for every pack:
+
+- `"icons"` in `units.json` also takes a picture of the game by its key (`UpgradeIconsAtlas$$...`), for one that hangs on no upgrade.
+- A weapon that only an ability fires (Fragstorm, overcharged plasma, the Hammerhead's Seeker Missile) is not scaled by a unit's `damage` or `ap` any
+  more. It was a copy under another id, and the ability found no weapon. It deals the game's damage now, and so does a gun it aims
+  with. By the logs of older runs that second case hits only the Cadian commander's plasma gun (Castellan, Commissar). The log names every such weapon:
+  `an ability names it, not copied`. Seen in run `merge1-gua`: Overcharged Shot, Earthshaker Salvo and the Rogal Dorn's cannon shot fire (the first two
+  also by order, all three used by the computer player).
+- `tools/text_check.py` also reads titles that end in "repair" or "reinforcement". One open name each came up in csm, cus, eld, inq, sob and vot: "Power of the
+  Machine Spirit" (`..._vehicle_reinforcement_title`). Their passes have to name it.
 
 More than five buttons in a unit's panel are fine since 2026-12-30: the row is drawn smaller. An ability or Stealth for a commander always makes six.
 Which units it touches: `tools/pack_check.py`, section 9; [unit-panel.md](../unit-panel.md).

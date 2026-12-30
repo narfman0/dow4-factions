@@ -16,9 +16,9 @@ upgrades that share one picture count once. [checked]
 
 | Pack | Donor | Upgrades | Research | Stratagems | Buildings | Abilities |
 |---|---|---|---|---|---|---|
-| Imperial Guard | AdeptusMechanicus | 14 ability, 2 stock, 20 card, 15 DONOR | 7 card, 17 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
-| Tau Empire | AdeptusMechanicus | 15 ability, 28 card, 11 DONOR | 10 card, 14 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
-| Chaos Daemons | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 9 own, 1 DONOR | 17 ability |
+| Imperial Guard | AdeptusMechanicus | 41 own, 10 keep | 24 own | 5 own | 9 own | 18 own |
+| Tau Empire | AdeptusMechanicus | 57 own | 24 own | 5 own | 9 own | 11 own |
+| Chaos Daemons | Ork | 53 own | 17 own | 6 own | 10 own | 26 own |
 | Dark Eldar | Ork | 55 own | 17 own | 6 own | 10 own | 24 own |
 | Tyranids | Ork | 55 own | 18 own | 6 own | 10 own | 24 own |
 | Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
@@ -150,8 +150,12 @@ open; the ability pictures followed in step 4. [checked]
 
 **Dark Eldar: done** (2026-12-30), 36 pictures from 31 sculpts for the 38 upgrades, 6 stratagems, 3 ability sculpts, the rest shared signs: [passes/dke.md](passes/dke.md).
 
-**Later, tasks of their own:** the other 13 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
-colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] Still to draw as signs for the other two donors: vision, reserves, reserve speed. Weapons, squads, points,
+**Chaos Daemons, Tau Empire, Imperial Guard: drawn** (2026-12-30), 80, 88 and 76 pictures, `tools/icon_check.py`: 0 open in each [checked]; only two of the Guard's menus seen in the
+game yet. The Guard keeps ten of the game's own Guard pictures: [passes/dae.md](passes/dae.md), [passes/tau.md](passes/tau.md), [passes/gua.md](passes/gua.md).
+
+**Later, tasks of their own:** the other 10 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
+colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] The Tau's pass added the signs the Mechanicus
+research needed. Still to draw as signs for the Space Marine packs: reserves, reserve speed. Weapons, squads, points,
 commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).
 
 ### Tools for the next pack
@@ -161,7 +165,11 @@ commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrad
   failed there had too many small parts, or lay on a ground as bright as themselves.
 - An ability sign: `"abi_leap": { "style": "ability", "subject": "abi_leap" }` in `"draw"`, and the ability's id and that of its upgrade in
   `"icons"`. The 17 signs: leap, rally, charge, blink, weaken, summon, sweep, strike, frenzy, volley, devour, regrow, grenade, repair, shock,
-  dash, screen. A pack's own sculpts go into `tools/icons/subjects_<pack>.py`, functions named `<pack>_...`; they can use the parts in `scene.py`.
+  dash, screen. Since the passes of 2026-12-30 seven more: `abi_corrode` (cracked, dripping shield: takes armour away), `abi_stealth`, `abi_aim`, `abi_missile`,
+  `abi_switch` (between two modes), `abi_shot` (muzzle flash: one overcharged shot of a gun), `abi_mark` (figure in a target ring: marks an enemy). A pack's own sculpts go into `tools/icons/subjects_<pack>.py`, functions named `<pack>_...`; they can use the parts in `scene.py`.
+- Research signs since the same passes: `vision`, `cover`, `attack_all`, `ranged_heavy`, `more` (a squad larger; `"figure"` names the unit's outline, a function
+  `figure_<pack>_<unit>` in `tools/icons/signs_<pack>.py`). `"steps"` 1 to 3 puts stage marks under a research sign.
+- A cut (boolean) through a sculpt needs closed slabs, else it leaves fragments.
 - To photograph the menus: `[Test] SelectShots=<ids>` selects each unit or building and saves the screen, a unit with its wargear menu
   open; `<id>:closed` leaves the menu shut, which shows a builder's build menu. `SelectMoney=true` pays first and keeps the slot's
   computer player from spending it. `Stratagems=<donor ids>` puts other stratagems into the bar: it has room for three, and the commander

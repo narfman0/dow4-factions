@@ -82,6 +82,10 @@ table behaves as before.
   out, such as an effect), `auto` (when the computer player uses it), `icon`.
 - `calls` names the unit an ability brings to the field instead of its own: a donor unit's id or one of the pack's. The game's ability for it
   is `abi_nec_skorpekhlduniq_spawn_skorpekh` (free, cooldown 120 s, the squad appears 10 m in front, the computer player uses it).
+- An ability that fires a weapon (`TriggerWeapon` in section 5) finds it by the game's id among the unit's weapons. Since 2026-12-30 such a weapon is
+  not copied when the unit's `damage` or `ap` is scaled, so the button works on a scaled unit too; the shot deals the game's damage.
+- An extra unit of the pack shares its donor's id. To leave it out of a `give`, name the pack's own id there (`unit_gua_ironstrider`: the Scout Sentinel,
+  not the Chimera). `drop` with `*` leaves the slot of an ability the pack gives itself.
 - Texts go into `names.json`: `tooltip_abi_<pack>_<ability>_title` and `_content`. When an upgrade brings the ability, its
   `upg_<pack>_..._name` and `_description` too.
 
@@ -162,6 +166,11 @@ Not proven:
   not got to them when the 12 minute match was won. In the same runs the stock Ork players bought no commander's equipment either.
 - **The strength of the buffs in a fight.** The numbers were set and read back, only the damage abilities were measured.
 - Balance of the abilities somebody has to use: only play can tell.
+
+**Later packs.** Dark Eldar: tested, [passes/dke.md](passes/dke.md). Built on 2026-12-30 and not tested yet: Chaos Daemons (8 new, 6 swapped, 2 changed,
+[dae](passes/dae.md)), Tau (8 new, 2 swapped, [tau](passes/tau.md)), Imperial Guard (9 new, 7 swapped, [gua](passes/gua.md)). The Daemons are the first to use
+Creeping Rot (`abi_nec_skorpekhlduniq_auradot_burst`) and Blind Rage (`..._madness`; `duration` sets only the time without control, the damage keeps
+its 30 s).
 
 ## 4. The next pack
 
