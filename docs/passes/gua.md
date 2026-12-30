@@ -1,9 +1,34 @@
 # Imperial Guard: abilities and icons, proposal
 
-Written 2026-12-30 for the owner's approval. Pack `gua`, Adeptus Mechanicus rules. **Nothing here is in the game yet**; pack and plugin are
-unchanged. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out
+Written 2026-12-30 for the owner's approval. Pack `gua`, Adeptus Mechanicus rules. The proposal below is as approved;
+what was built is under "Result". Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out
 from the pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
 [Dark Eldar](dke.md), [Daemons](dae.md) and [Tau](tau.md) proposals; the Tau ride the same Mechanicus units.
+
+## Result
+
+**Built 2026-12-30, not tested in a match yet.** Everything below is checked offline only (tables, texts, icons, simulator, build).
+
+| | |
+|---|---|
+| Abilities | all 9 new and 7 swapped ones are in the tables, with own names and texts; the renamed ones too |
+| Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts, 0 slips |
+| Icons | `tools/icon_check.py`: 0 open. 76 own pictures; the rest are the game's own Guard ones, listed under `keep` |
+| Prices | unchanged. Simulator, against all four stock factions: -2 % (+-1) before and after. It counts *Fresh Recruits* (it works unasked), not the abilities on a button |
+| Models | none new or changed |
+
+**Different from the plan:**
+
+- **Terrifying Visions** and **Psychic Storm** keep the place and the equipment of the donor's two abilities; only what they do is swapped.
+- **The nine pictures of the game** needed one addition for all packs: `icons` in `units.json` also takes a picture by its key (`atlas$$name`).
+- **Plugin change for all packs:** a weapon that only an ability fires is no longer copied when a unit's `damage` or `ap` is scaled. The ability
+  looks for its weapon by the game's id and would find none in the copy [code, not seen in a match]. Such a weapon now keeps the game's damage.
+- **Six places in the WARGEAR row** on Shock Troops, Infantry Platoon, Heavy Weapons Team and Armoured Sentinels: the row is drawn at 84 %.
+- **No smoke is to be seen** from the Smoke Launchers, as expected.
+
+**Not proven, the test has to show it:** that Castellan and Commissar join a squad and strengthen it; Target Spotted, Thick Skulls, Smoke
+Launchers and Stand Fast!, whose recipes were in no match of this pack; how hard a full squad's Lance Charge hits; the Basilisk's salvo; the
+Mechanicus panel with six places; and that the computer player uses the abilities.
 
 ## Summary
 
