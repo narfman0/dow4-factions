@@ -132,6 +132,23 @@ namespace DoW4Factions
             return false;
         }
 
+        /// <summary>
+        /// Some abilities take name and text from a shared entry instead of their own id (the Gretchin's repair reads
+        /// "tooltip_abi_com_repair_title"), so a name the pack gives the twin was never asked for. It is asked for when the pack has one.
+        /// </summary>
+        internal static void OwnTooltip(Pack p, KingArt.Data.AbstractAbilityData a)
+        {
+            var id = a._identifier;
+            if (!string.IsNullOrEmpty(a.ToolTipLocaKeyNameOverride) && (p.Names.ContainsKey("tooltip_" + id + "_title") || ByPrefix(p, id, out _)))
+            {
+                Plugin.Note($"names {p.Id}: {id} has a name of its own, not that of {a.ToolTipLocaKeyNameOverride}");
+                a.ToolTipLocaKeyNameOverride = a.DoNotAppendToolTipFormat ? "tooltip_" + id + "_title" : null;   // with that switch on the entry is the whole key
+            }
+
+            if (!string.IsNullOrEmpty(a.ToolTipLocaKeyDescriptionOverride) && p.Names.ContainsKey("tooltip_" + id + "_content")) 
+                a.ToolTipLocaKeyDescriptionOverride = a.DoNotAppendToolTipFormat ? "tooltip_" + id + "_content" : null;
+        }
+
         static bool Word(char c) => char.IsLetterOrDigit(c);
 
         /// <summary>Whether the word f stands at s[i] as a word of its own ("Ork" is not in "Orky"); a plural s or z behind it

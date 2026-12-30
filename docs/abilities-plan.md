@@ -92,7 +92,8 @@ What was learned from the game:
   filled, as the Gorkanaut has for its charge (more than five places: [unit-panel.md](unit-panel.md)). A unit without upgrade slots gets the plain entry, and the log says "no button".
 - **The computer player needs a fitting `AutoAbilityInfo`.** It holds the distance at which it looks for a target. `melee_damage`
   on an ability used on oneself (reach 0) is never triggered; `aoe_debuff` looks only at 70 % of the ability's radius, too
-  near for a unit that shoots from far away. `gorkanaut_selfDmgBuff` (an enemy within 52 m, in combat) suits both cases.
+  near for a unit that shoots from far away. `melee_damage` looks at half the reach and only while held in melee: at 6 m of reach it was
+  never used. `ranged_damage_model_count_prio` looks at the whole reach and cured four abilities. `gorkanaut_selfDmgBuff` (an enemy within 52 m, in combat) suits both cases.
 - **The computer player buys by list.** Each phase of its plan has required and optional unit upgrades, by id. Commanders' equipment is
   only on the optional list, which it starts on with a full army and its required upgrades bought. That list never held a pack's ids;
   now it does, for packs with this table (`plugin/Ai.cs`, `OptionalUpgrades`).
@@ -170,7 +171,8 @@ Tyranids need nothing more here; their ability pictures are done too ([icons-pla
 2. Fill the table with keep, change, swap, new or remove. Prefer stock abilities with the right effect; check "Needs" in section 5.
 3. Show the owner the table before building.
 4. Build `units.json` and `names.json`, run `tools/pack_check.py`, then ONE `tools/ability_match.sh` with every changed unit. Look at
-   the log for an ability nobody used and at the pictures for effects that carry the wrong faction's look.
+   the log for an ability nobody used and at the pictures for effects that carry the wrong faction's look. Equipment a commander must buy
+   first: `PlayerOrders="700 grant 9000 5000|730 upgrade <unit>#1 <upgrade>"` buys it for the computer player too, who then uses it.
 5. An upgrade that two squads share and that should bring them different abilities needs `by` (section 2). Leader upgrades can only be
    bought from the first veterancy level on: a test raises it with the order `veteran <unit>`.
 6. Read the units' short descriptions again: one that names an ability the unit lost is wrong (the Hive Tyrant's "Can teleport to

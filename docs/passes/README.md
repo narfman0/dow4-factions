@@ -1,6 +1,6 @@
 # Faction passes: overview
 
-**Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built; the packs are not. New or
+**Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar; the other packs are not. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |

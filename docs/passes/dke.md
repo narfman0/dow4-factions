@@ -1,8 +1,46 @@
-# Dark Eldar: abilities and icons, proposal
+# Dark Eldar: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `dke`, Ork rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+**Approved and built 2026-12-30**, not in a release yet; it needs a shared plugin newer than 0.4.7. Pack `dke`, Ork rules. What came out of
+it, and what differs from the plan: [Result](#result). Below that stands the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables and the game's data (Patch 2), no match was run for it.
+
+## Result
+
+**As approved, except where it says so here.** One thing waits for the owner: the Kabalite with the splinter cannon (decision 4) is built and
+is not in the pack yet.
+
+| | |
+|---|---|
+| Abilities | all 7 new, 8 swapped and 3 changed ones are in, with own names and texts |
+| Computer player | uses every one of them |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; every picture is the pack's own |
+| Names | the table "Names left over" is in; no Ork word left (`tools/text_check.py`) |
+| Research *Soul Thirst* | off the menu |
+| Prices | unchanged. Simulator, against all four stock factions: -2 % (±1) before and after, stock Orks +3 %. It counts neither abilities on a button nor called squads, so it only shows that nothing else moved |
+
+**Different from the plan:**
+
+- **Reap reaches 12 m instead of 6 m.** A Talos that shoots hardly ever stands 6 m from its enemy, so the computer player never used it (run
+  `dkepass-ai1`). The Talos still walks up to its victim.
+- **Soul Trap, Savage Bite, Shardnet:** another rule for the computer player, nothing changes for the player. The stock rule `melee_damage` looks
+  at half the reach of an ability, here 3 to 4 m, and it never used the three (`dkepass-ai2`); now it does (`dkepass-ai3`).
+- **Razor Pass** deals a fifth of the stock charge: 30 for the hit and 20 around it, for each bike.
+- **Two more shared signs were drawn:** `abi_dash` and `abi_screen`. The sculpts of a pack now have a file of their own
+  (`tools/icons/subjects_<pack>.py`).
+- **Plugin fix, for all packs:** the Slaves' repair was called "Repair" on its button, whatever the pack said, because the game takes that name
+  from an entry shared by several abilities. A name of the pack's own now wins (`Names.OwnTooltip`). The Rippers' Knit Flesh has the same source.
+
+**Seen in the game** (runs in `out/runs/`, pictures and film in `out/passes/dke/`):
+
+- `dkepass-film1`: each new, swapped and changed ability once, by a player's order. All 17 started, the passive one worked by itself. In the log: the
+  Talos kills and heals, Soul Trap heals the Archon to full, Loose the Pack brings a Khymerae Pack. Film `film1/film.mp4`.
+- `dkepass-panels1` to `3`: every unit and commander with its buttons, the wargear menus, the research of four buildings, and the tooltips.
+- `dkepass-ai1`, `ai3`: the computer player. In `ai3` the commanders' equipment was bought for it by order, the use was its own.
+
+**Weak spots:** self buffs (Perfect Stroke, Lance Volley, Night Veil, Hit and Run, Splinter Racks) show no effect on the unit. Paralysing Vapours is a red
+burst and Crucible a red blast: stock effects, their colour cannot be changed. The Wrack still has the small tool sign beside its
+armour, which the game gives that unit. The Hekatrix is drawn as a Sybarite.
 
 ## Summary
 

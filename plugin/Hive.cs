@@ -197,6 +197,7 @@ namespace DoW4Factions
                             break;
                         case AbstractAbilityData ab:
                             ab._identifier = it.Twin;
+                            Names.OwnTooltip(pack, ab);
                             if (it.Rule != null)
                             {
                                 if (it.Rule.Copies) DoW4Factions.Abilities.Apply(pack, it.Rule, (AbstractAbilityData)it.Src, ab);

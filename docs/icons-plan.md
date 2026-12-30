@@ -19,7 +19,7 @@ upgrades that share one picture count once. [checked]
 | Imperial Guard | AdeptusMechanicus | 14 ability, 2 stock, 20 card, 15 DONOR | 7 card, 17 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
 | Tau Empire | AdeptusMechanicus | 15 ability, 28 card, 11 DONOR | 10 card, 14 DONOR | 1 card, 4 DONOR | 9 own | 3 ability |
 | Chaos Daemons | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 9 own, 1 DONOR | 17 ability |
-| Dark Eldar | Ork | 14 ability, 29 card, 9 DONOR | 1 card, 17 DONOR | 2 card, 4 DONOR | 10 own | 17 ability |
+| Dark Eldar | Ork | 55 own | 17 own | 6 own | 10 own | 24 own |
 | Tyranids | Ork | 55 own | 18 own | 6 own | 10 own | 24 own |
 | Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
 | Chaos Space Marines | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
@@ -148,7 +148,9 @@ open; the ability pictures followed in step 4. [checked]
 28 abilities and the upgrades that bring them; which takes which, and what was seen: [passes/tyr.md](passes/tyr.md). `tools/icon_check.py`:
 0 open, nothing on `keep`. [checked] All pictures seen in the player's own HUD, runs `abicons-02` and `abicons-03`. [seen]
 
-**Later, tasks of their own:** the other 14 packs. The 18 research signs and 15 ability signs are done for them too: a pack needs only its
+**Dark Eldar: done** (2026-12-30), 36 pictures from 31 sculpts for the 38 upgrades, 6 stratagems, 3 ability sculpts, the rest shared signs: [passes/dke.md](passes/dke.md).
+
+**Later, tasks of their own:** the other 13 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
 colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] Still to draw as signs for the other two donors: vision, reserves, reserve speed. Weapons, squads, points,
 commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).
 
@@ -158,7 +160,8 @@ commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrad
 - `tools/icons/sheet.py <folder> <out.png> [name ...]`: large and at 56 pixels, side by side. Look at the small one: the sculpts that
   failed there had too many small parts, or lay on a ground as bright as themselves.
 - An ability sign: `"abi_leap": { "style": "ability", "subject": "abi_leap" }` in `"draw"`, and the ability's id and that of its upgrade in
-  `"icons"`. The 15 signs: leap, rally, charge, blink, weaken, summon, sweep, strike, frenzy, volley, devour, regrow, grenade, repair, shock.
+  `"icons"`. The 17 signs: leap, rally, charge, blink, weaken, summon, sweep, strike, frenzy, volley, devour, regrow, grenade, repair, shock,
+  dash, screen. A pack's own sculpts go into `tools/icons/subjects_<pack>.py`, functions named `<pack>_...`; they can use the parts in `scene.py`.
 - To photograph the menus: `[Test] SelectShots=<ids>` selects each unit or building and saves the screen, a unit with its wargear menu
   open; `<id>:closed` leaves the menu shut, which shows a builder's build menu. `SelectMoney=true` pays first and keeps the slot's
   computer player from spending it. `Stratagems=<donor ids>` puts other stratagems into the bar: it has room for three, and the commander
