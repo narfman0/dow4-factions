@@ -279,6 +279,7 @@ Results (2026-12-30, offline, runs under `out/runs/`; plugin checksum in bracket
 | **`gatefix-two-here`, `gatefix-two-away`** [83002744] | the new zip on the **two PCs** (CPU line of both `Player.log` checked), all four packs of the evening and two stock slots, computer players, **all 51 systems**: **same**, 11561 ticks (12 min); the fault watch, now over the whole setup, stayed quiet |
 | **`gatefix-rematch-old`** [ceef86fb] | the fault as it was: back to the lobby during a battle, same packs, same players: our line is not sent again, the other's is missing, **start wrongly blocked** |
 | **`gatefix-f-rematch`** [83002744] | the same way with the repair: line sent again, versions compared anew, the second match starts and is recorded |
+| `gatefix-main` [79734bbc] | the rematch once more on the merged code of `main` (`4f8db43`): the same |
 | `gatefix-f-block` [83002744] | all differences of `gate-block2` once more, and at last our own check made to fail: popup, start button off, start blocked |
 | `gatefix-guest-fail` [ceef86fb] | the check made to fail on a guest's PC while his host starts: lobby left, nothing loaded |
 | `gatefix-setup` [ceef86fb] | a part made to fail at the very end of `Game.SetupBattle`, after our own hook there is through: the match ends with the message |
