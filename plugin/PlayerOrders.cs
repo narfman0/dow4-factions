@@ -60,6 +60,7 @@ namespace DoW4Factions
     ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad; nothing when one of them is joined already)
     ///   raise structure-id x y               (a finished building for slot 1)
     ///   hurt unit share                      (sets its health to this share, 0-1)
+    ///   hit units damage [ap]                (one blow through the game's own damage rules, armour and bonuses included, only the save left out: the log has the health before and after)
     ///   rightclick units carrier             the click itself: these units selected, the mouse said to rest on the carrier
     ///   tips name [path part]                every tooltip the screen offers now, one after the other (TipTour.cs); the next order waits for its end
     ///   foes unit-id x y [slot]              (a squad for slot 2, or for that slot)     photo name model (that pack model close up, alive or dying: debug/&lt;name&gt;.png)
@@ -535,6 +536,26 @@ namespace DoW4Factions
                     var who = Owned(w[2]);
                     if (who.Count == 0) { why = "no such unit"; return null; }
                     if (Battle.CombatSystem.TryGetDamageModelId(who[0], out var model)) Battle.CombatSystem.SetHealthRatio(model, Num(w[3]));
+                    return () => { };
+                }
+
+                case "hit":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    var cs = Battle.CombatSystem;
+                    float least = Configs.Configurations.GameConfiguration.MainGameConfig.MinimumIncomingDamageRatio;
+                    foreach (int e in who)
+                    {
+                        if (!cs.TryGetDamageModelId(e, out var id) || !cs.TryGetDamageModel(id, out var dm) || dm == null) continue;
+                        float share = 1f, damage = Num(w[3]), before = cs.GetCurrentHealth(id);
+                        dm.ApplyIncomingDamageMultiplier(ref share);
+                        var blow = new KingArt.BattleLib.Data.Actions.DamageTargetActionConfigSimulationData { ArmorPenetration = w.Length > 4 ? Num(w[4]) : 0f, InvulnerabilityPenetration = 1f };
+                        blow.DealDamage(-1, e, id, damage, null);
+                        float after = cs.GetCurrentHealth(id);
+                        Notes.Enqueue(FormattableString.Invariant($"hit at tick {_tick}: {SimRead.Name(e)}, {damage:0} damage with AP {blow.ArmorPenetration:0}, armour {dm.Armor:0.##}, bonuses x{share:0.00}{(dm.HasArmourOfContempt ? FormattableString.Invariant($", pool {dm.CurrentArmourOfContempt:0}") : "")}: health {before:0.0} -> {after:0.0}, {(before - after) / damage:0.000} of it; the game's least share is {least:0.###}"));
+                    }
+
                     return () => { };
                 }
 
