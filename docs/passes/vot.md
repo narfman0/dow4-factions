@@ -27,7 +27,7 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 |---|---|---|
 | 1 | Hernkyn Pioneers ride into the enemy and fight hand to hand, like the donor's bikes, although they are scouts with guns on their trikes. Make them keep their distance and shoot? And silence the pistols that both kinds of Beserks fire without carrying any? | **Yes, both.** The Pioneers' damage goes up 1.3 times; the simulator then has them as strong as now. The research *Pioneers' Momentum*, which only helps in melee, leaves the menu. Needs the plugin additions of the Death Guard (their decision 1) and the Dark Eldar (their decision 3). Without them all stays; you can already switch a squad to shooting yourself. |
 | 2 | The Brôkhyr Iron-master is invisible from a distance, like the donor's sniper captain. Take that away and make him the army's smith, who repairs vehicles and buildings? | **Yes.** He loses protection; if he dies too fast in the test, he gets more health. Same plugin addition as the Chaos Space Marines' decision 1; without it he stays hidden and repairs all the same. Salvagers and Rail Rifles keep Stealth. |
-| 3 | Show the bought weapon? Today it is always the same model. | **Yes.** The print kits we already use have the parts: axe, and hammer with shield, for the Champion; the Hekaton's magna-rail cannon; a heavier gun for the Thunderkyn; a missile launcher for one Hearthkyn; a concussion gauntlet for the Theyn, on foot and with jump pack; a maul for the Beserks' leader; and the Steeljack gets the Hearthguard's disintegrator, enlarged. Nine models. This is more work than the conversions in other packs, because each part has to be fitted, coloured and animated; it can also wait for a task of its own. You get pictures first. Without it the names marked "3" below stay as they are. |
+| 3 | Show the bought weapon? Today only the Hearthguard's heavy weapon is. | **Yes.** The print kits we already use have the parts: axe, and hammer with shield, for the Champion; the Hekaton's magna-rail cannon; a heavier gun for the Thunderkyn; a missile launcher for one Hearthkyn; a concussion gauntlet for the Theyn, on foot and with jump pack; a maul for the Beserks' leader; and the Steeljack gets the Hearthguard's disintegrator, enlarged. Nine models. This is more work than the conversions in other packs, because each part has to be fitted, coloured and animated; it can also wait for a task of its own. You get pictures first. Without it the names marked "3" below stay as they are. |
 | 4 | Raise prices? | **Only the axe Beserks, 8 % (500 to 540 requisition).** They were too strong for their price early in a match before, and now get *Stimm Surge*. The simulator has the pack at +2 % (stock Space Marines +4 %), with everything here at +1 %; real fights had it 1 % stronger early and 5 % late (±5). It gets rerun after the build. |
 
 The Dark Eldar proposal's decision for one set of flat ability signs covers this pack too. The **Hearthkyn Warriors with Blasters** have model, numbers
@@ -116,12 +116,14 @@ Reinforce, healing out of combat, retreat and joining a squad stay as they are o
 - **Same recipe as a Tyranid ability already seen in a match:** Steady Aim, Braced Fire, Teleport Strike, Breaching Charge, Rolling Bastion, High Kâhl's
   Example, Forge-tuned Guns.
 - **Not tried yet:** Judged Wanting (more damage taken, laid on enemies), Stimm Surge (less damage taken), Redline (more damage taken as the price), Hit
-  and Run on a car, Pan-spectral Scanner on a squad, Field Repair on a commander, silent pistols, squads that start as shooters, taking Stealth away, and Shattering Blows (so far
+  and Run on a car, Pan-spectral Scanner on a squad, Field Repair on a commander, silent pistols, squads that start as shooters, taking Stealth away,
+  and Shattering Blows (so far
   only on the Necrons' Skorpekh Lord; its effect may look Necron, then it goes without one).
 - **Decision 1:** nobody knows yet how the computer player copes with Pioneers that shoot. The test will show it. The Trailmaster himself still rides into
   the enemy, so he leaves the Pioneers' side when he fights; the player can switch him to shooting.
 - **Silent pistols:** what the Beserks' leader buys, plasma pistol or hand flamer, goes on firing, though he carries neither.
-- **Field Repair** works on Steeljacks, Sagitaurs, Hekaton and buildings, by the game's data also on High Kâhl and Trailmaster, not on Pioneers. He has to stand beside them and must not be held in melee. There
+- **Field Repair** works on Steeljacks, Sagitaurs, Hekaton and buildings, by the game's data also on High Kâhl and Trailmaster, not on Pioneers. He
+  has to stand beside them and must not be held in melee. There
   is no welding to see: the model has no clip for it.
 - **When Hearthguard teleport, a commander who has joined them stays behind.** That is how the stock ability works; the text will say so.
 - **Too much protection at once:** Rolling Bastion, High Kâhl's Example, Kindred's Command and Hold the Trail can come together on squads that are tough
