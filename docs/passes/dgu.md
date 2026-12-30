@@ -1,10 +1,36 @@
-# Death Guard: abilities and icons, proposal
+# Death Guard: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `dgu`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+Proposal of 2026-12-30, approved the same day with every recommendation; built the same day, **not tested in a match yet** (branch `pass/dgu`). Pack `dgu`,
+Space Marine rules. The proposal below is unchanged; what came out is in "Result".
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. What all five Chaos packs share is settled in the
 [Chaos Space Marines proposal](csm.md); it is listed here, but explained there. Other shared names come from the [World Eaters](wea.md),
 [Daemons](dae.md), [Dark Eldar](dke.md), [Tau](tau.md) and [Guard](gua.md) proposals.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
+weapons (decision 4) are not in the pack; they wait for the owner's eye.
+
+| | |
+|---|---|
+| Abilities | all 9 new ones, the swapped one and the 2 changes are in, with own names and texts; Poxwalkers start in melee with their guns silent |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 15 of them sculpted for this pack |
+| Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | Plaguebearers and Blight Drones 10 % up, as approved |
+| Simulator | +4 % (±1) against all four stock factions, before +8 %; early +7 % (before +12 %), late +1 % (before +5 %) |
+
+**Different from the plan, or worth knowing:**
+
+- **The simulator needs Poxwalkers in melee to be right.** It knows neither that rule nor silent guns, so both were put in by hand for this figure. If the
+  new damage counted for their carbines, the pack would stand at +16 %: should they still shoot in a match, that is the first thing to mend. No ability
+  is in the figure.
+- **Creeping Rot** has the stock ability's numbers: every 5 s a little damage, and 2 armour less for 5 s.
+- **Raise the Dead is a piece of equipment** the Herald buys, as his charge was.
+- **Plague Marines have six places in the panel**, as the Chaos Space Marines, where the sixth was tried with mouse and key.
+- **97 pictures instead of 102:** some things share one.
+- **Decision 4, the Blight Drones' strike:** their model has no strike of its own, the new one is a short jolt.
 
 ## Summary
 
