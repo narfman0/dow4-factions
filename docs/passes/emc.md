@@ -1,7 +1,7 @@
 # Emperor's Children: abilities and icons
 
-Pack `emc`, Space Marine rules. Proposed and approved 2026-12-30, **built 2026-12-30 on the branch `pass/emc`, not tested in a match yet**. The section
-"Result" says what was built; everything below it is the proposal as approved.
+Pack `emc`, Space Marine rules. Proposed, approved, **built and tested 2026-12-30**; the bought weapons' models wait for the owner. The section
+"Result" says what was built and what the matches showed; everything below it is the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. What all five Chaos packs share is settled in the
 [Chaos Space Marines proposal](csm.md); it is listed here, but explained there. Other shared names come from the [World Eaters](wea.md),
@@ -9,27 +9,58 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
-weapons (decision 3) are not in the pack; they wait for the owner's eye.
+**Built as approved, except where it says so here, and tested in four matches without a repair.** One thing waits for the owner: the models with bought
+weapons (decision 3) are built and are not in the pack.
 
 | | |
 |---|---|
-| Abilities | all 10 new, 3 swapped and 2 changed ones are in, with own names and texts; Noise Marines and Lord Kakophonist have lost their Stealth |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 98 pictures, 20 of them sculpted for this pack |
+| Abilities | all 10 new, 3 swapped and 2 changed ones are in, with own names and texts, and each was seen working; Noise Marines and Lord Kakophonist have lost their Stealth |
+| Computer player | used every one of them by itself; the commanders' equipment was bought for it by order |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 98 pictures, 20 of them sculpted for this pack. 91 of the 98 were shown in the runs |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
 | Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
 | Prices | Daemonettes and Fiends 10 % up, as approved |
-| Simulator | +3 % (±1 or less) against all four stock factions, before +5 %; stock Space Marines +4 %. It leaves out Quicksilver and Stupefying Musk |
+| Simulator | run again on the finished pack: +3 % (±1) against all four stock factions, before +5 %; stock Space Marines +4 %. It leaves out Quicksilver and Stupefying Musk, and every ability on a button |
+
+![Wargear of Kakophonist, Herald and Dreadnought; research; Lord Exultant, Legionaries, Noise Marines](https://raw.githubusercontent.com/narfman0/dow4-emperors-children/main/docs/panels.jpg)
 
 **Different from the plan:**
 
 - **Stupefying Musk needed a change in the shared plugin.** The ability it is made from deals its damage in a step of its own, which a table could not take
-  out. `"without"` in `units.json` now reaches the steps too. The proposal feared a Necron look; that effect goes out the same way if a match shows it.
+  out. `"without"` in `units.json` now reaches the steps too. The proposal feared a Necron look; it has none, red marks over the weakened enemies are all there is to see.
 - **Fatal Embrace reaches 12 m instead of 6,** with the computer player's setting for ranged abilities from the start: the Daemons' Soul Grinder needed both.
 - **The new weapon names are in, the new weapons are not.** Until the owner has said yes to the models, *Sonic Blaster* and *Blastmaster* stand on a Dreadnought
   that still shows its autocannon, *Plasma Pistol* on a Lord and a Kakophonist with bolt pistols.
 - **Legionaries have six places in the panel**, as in the Chaos Space Marines' pack, where the sixth was tried with mouse and key.
 - **98 pictures instead of 104:** some things share one.
+
+**Seen in the game** (runs in `out/runs/`, scripts, film and pictures in `out/passes/emc/` on `ai`; no plugin fault in any of them):
+
+| Run | Pack | What |
+|---|---|---|
+| `emcpass-film` | `6d661d2` | All 16 scenes on open ground by a player's order, the three passive ones too; each ordered ability started once. Film: `film1/film.mp4` |
+| `emcpass-panels` | `6d661d2` | Every unit and commander with buttons and tooltips, 12 wargear menus, research, buildings, two stratagems |
+| `emcpass-models` | trial copy | The bought weapons on their models; two more stratagems, power node. The fight it was also meant for did not happen: an order in the test script waited for a squad that had changed its name |
+| `emcpass-last` | trial copy | Computer player, won. Warp Step 5 times, which it had not used before, Fire Frenzy, Rapture, Headlong Dance and Perfect Duel twice each |
+| `merge2-emc` | `6d661d2` | Computer player, won, played by the merge before this test: Stupefying Musk 8 times, Headlong Dance 3, Smoke Launchers 3, Quickening Rhythm and Perfect Duel 2, all others but Warp Step at least once |
+
+The first four ran on plugin `ebb91cfb` (built from `e869832` of `main`), `merge2-emc` on `2f94815f` (the same code for this pack). The trial copy is the pack
+with the models that wait; its abilities, names, prices and icons are the same.
+
+Measured in these runs, damage taken: **Shattering Chord** 1.15 times on all three Ork squads near, for 8 s; **Rapture** 1.15 times on the Legionaries themselves;
+**Fire Frenzy** 1.2 times on the Dreadnought; **Smoke Launchers** 0.65 times on Predator and Vindicator. **Warp Step** set the Terminators down 28 m on,
+**Headlong Dance** took the Herald 34 m. Six buttons fit in the Legionaries' panel.
+
+**Not proven:** the strength of Quicksilver, of the Musk's slowing and weakening, of Wall of Noise, Phoenician's Perfection and Rising Cacophony, and how much
+Fatal Embrace heals (the log says that they run and with which numbers, nobody measured the effect); a Herald who is torn from her squad by Headlong Dance (she was
+alone in the film); the new voices of Fiends and Seducer by ear. Not shown on screen: the pictures of *Terminators from the Warp*, of the four commanders' squads
+(*Lord's Retinue*, *Sorcerer's Coven*, *Dancing Troupe*, *Kakophonist's Choir*), of the listening post's third stage and of the Havoc Launcher, which no unit has.
+Nobody clicked a button with a mouse.
+
+**Weak spots:** Wall of Noise and Shattering Chord are a bright red burst on every enemy in reach, for a second nearly the whole screen when a squad stands in the
+middle of them. It is the stock effect and its colour cannot be changed. The buffs on oneself show nothing on the unit.
+
+**The matches again:** `film.sh`, `panels.py`, `models.sh`, `last.sh` in `out/passes/emc/`.
 
 ## Summary
 
