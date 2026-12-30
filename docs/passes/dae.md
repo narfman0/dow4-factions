@@ -1,21 +1,22 @@
 # Chaos Daemons: abilities and icons
 
-Pack `dae`, Ork rules. Proposal and approval ("yes" to every recommendation) 2026-12-30. **Built on 2026-12-30, not tested in a match yet.**
+Pack `dae`, Ork rules. Proposal and approval ("yes" to every recommendation) 2026-12-30. **Built and tested in matches on 2026-12-30**,
+not in a release yet; it needs a shared plugin newer than 0.4.7. What came out of it: [Result](#result).
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for the proposal. Shared things have the names of the
 [Dark Eldar proposal](dke.md), which rides the same Ork units.
 
 ## Result
 
-**Built as approved, checked offline only.** Nothing here has been seen in the game. Three models wait for the owner and are not in the pack:
-the Bloodletters' and the Pink Horrors' own leaders (decision 2) and the Obelisk Wall (decision 4). Until his yes a Daemonette leads both squads
-under her old name, and the wall on the field stays the Orks'. Picture and the change to the tables: `out/passes/dae/models/`.
+**As approved, except where it says so here.** Three models wait for the owner and are not in the pack: the Bloodletters' and the Pink Horrors'
+own leaders (decision 2) and the Obelisk Wall (decision 4). Until his yes a Daemonette leads both squads under her old name, and the wall on
+the field stays the Orks'; its picture in the build menu is the pack's own already. The three were seen in a match, on a trial copy of the pack.
 
 | | |
 |---|---|
-| Abilities | all 8 new, 6 swapped and 2 changed ones are in, with own names and texts |
-| Computer player | every active one has a rule; whether it uses them is for the test |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 80 pictures, each the pack's own |
+| Abilities | all 8 new, 6 swapped and 2 changed ones are in, with own names and texts, and each was seen working |
+| Computer player | uses every one of them |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the match showed (`--census`); 80 pictures, each the pack's own |
 | Names | the table "Names left over" is in, but for the two leaders; `tools/text_check.py` is clean and now also reads titles ending in "repair" |
 | Research *Gathering Storm* | off the menu |
 | Prices | Pink Horrors 1.0 times the Shoota Boyz' price (was 0.9), Plaguebearers 1.1 times the Meganobz' (was 1.0) |
@@ -32,6 +33,31 @@ step pays for, and counts neither abilities on a button nor called squads.
   new row follows the line of the Orks' wall, so the squad finds its cover where it did.
 - **80 pictures instead of 81:** the sign for *Gathering Storm* falls away with the research. The cover wall's menu picture is drawn.
 - **One new shared sign:** `abi_corrode`. `abi_regrow` existed already.
+- **Found in the test and repaired, for all packs:** the cover wall still showed the Orks' picture in the build menu, because the plugin gave buildings
+  only their own card. `icons.json` can now name a picture for one without a card, by its construction option's id (`5b7542a`).
+
+**Seen in the game** (runs in `out/runs/`, pictures and film in `out/passes/dae/`; no plugin fault in any of them):
+
+- `daepass-film1` (plugin `d4897585`, on the trial copy with the three models): 17 scenes, each new, swapped and changed ability and the Screamer once, by a
+  player's order. All 14 active ones started. By the log: the Soul Grinder heals to full while its target squad loses 79
+  health (one Ork, not told apart from the shots around it), one pack of Flesh Hounds appears beside the
+  Juggernaut, Creeping Rot works once every 5 s for a whole squad and not once per member, Splitting Flesh gives members back during the fight.
+  Film: `film1/film.mp4`.
+- `daepass-panels1` (same plugin): every unit and commander with its buttons, the research of four buildings, the tooltips of the abilities. The longest texts
+  fit, and so do the two rows of six places (Plaguebearers, Pink Horrors).
+- `daepass-ai1` (same plugin): the computer player, won. Slot 1 was given one of each unit, and the commanders' equipment by order; the use was
+  its own: Pounce 15 times, Rage of Khorne 12, Hunger for Skulls 11, Chaos Cry 10, Descent of Wrath 8, Bolt of Change 6, Stupefying Musk 5, Grind Souls 5, Corroding Fog 4, Loose the Hounds 3,
+  Blind Rage 2, Wards of Blood 2, Fires of Spite 1.
+- `daepass-final`: **the final build**, `5b7542a` here (plugin `947ade95`) and the pack's `pass/dae` with all pictures. Descent of Wrath: on landing one squad
+  lost 340 health and another 240 within the same second. Blind Rage: a move order 3 s after it was ignored, one 14 s after it was obeyed. The
+  wargear menus, the other three stratagems, the upgrades of the power node, the cover wall's own picture.
+- 78 of the 80 pictures were shown in these runs; not seen: the first stage of the Warp Beacon and Lord of Slaughter.
+- No dark patches on wings, feathers or cloth as on the Broodlord's horn. No dead copies of vehicles were looked for (task #52).
+
+**Weak spots:** buffs on oneself (Hunger for Skulls, Fires of Spite, Wards of Blood, Blind Rage) show no effect on the unit. Stupefying Musk and Corroding Fog
+are a bright red burst on every enemy in reach, white for a moment when thirty Orks stand close together: a stock effect, its colour cannot
+be changed. The second effect of Corroding Fog (-1 armour) and Veil of Fate's 10 % are set by the log, but were not measured. That several
+squads of Plaguebearers count once is set (`"stack": false`), not measured. Nobody clicked a button with a mouse.
 
 ## Summary
 

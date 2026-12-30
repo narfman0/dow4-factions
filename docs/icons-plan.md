@@ -150,8 +150,11 @@ open; the ability pictures followed in step 4. [checked]
 
 **Dark Eldar: done** (2026-12-30), 36 pictures from 31 sculpts for the 38 upgrades, 6 stratagems, 3 ability sculpts, the rest shared signs: [passes/dke.md](passes/dke.md).
 
-**Chaos Daemons, Tau Empire, Imperial Guard: drawn** (2026-12-30), 80, 88 and 76 pictures, `tools/icon_check.py`: 0 open in each [checked]; only two of the Guard's menus seen in the
-game yet. The Guard keeps ten of the game's own Guard pictures: [passes/dae.md](passes/dae.md), [passes/tau.md](passes/tau.md), [passes/gua.md](passes/gua.md).
+**Chaos Daemons: done** (2026-12-30), 80 pictures, 78 of them seen in a match: [passes/dae.md](passes/dae.md). A building without a card (the cover wall) takes its
+build-menu picture from `icons.json` too, by `con_...` id; style `card` of `draw_icons.py`.
+
+**Tau Empire, Imperial Guard: drawn** (2026-12-30), 88 and 76 pictures, `tools/icon_check.py`: 0 open in each [checked]; only two of the Guard's menus seen in the
+game yet. The Guard keeps ten of the game's own Guard pictures: [passes/tau.md](passes/tau.md), [passes/gua.md](passes/gua.md).
 
 **Later, tasks of their own:** the other 10 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
 colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] The Tau's pass added the signs the Mechanicus
@@ -163,6 +166,7 @@ commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrad
 - `tools/icons/draw_icons.py <pack repo> [name ...] [--out DIR]`: all 62 Tyranid pictures in 2.5 minutes on `ai`.
 - `tools/icons/sheet.py <folder> <out.png> [name ...]`: large and at 56 pixels, side by side. Look at the small one: the sculpts that
   failed there had too many small parts, or lay on a ground as bright as themselves.
+- **Look that git takes the pictures:** most packs' `.gitignore` has `*.png`; add `!pack/icons/*.png` below it.
 - An ability sign: `"abi_leap": { "style": "ability", "subject": "abi_leap" }` in `"draw"`, and the ability's id and that of its upgrade in
   `"icons"`. The 17 signs: leap, rally, charge, blink, weaken, summon, sweep, strike, frenzy, volley, devour, regrow, grenade, repair, shock,
   dash, screen. Since the passes of 2026-12-30 seven more: `abi_corrode` (cracked, dripping shield: takes armour away), `abi_stealth`, `abi_aim`, `abi_missile`,
