@@ -48,7 +48,7 @@ Seen and not seen:
   - Poxwalkers start in melee, all their guns are off in the live battle; bikes start as shooters, Tau Rangers in melee.
   - The research *Boost Waaagh* is missing from the Daemons' menu (four tiles, the stock building has five), the Phobos one from the Death Guard's.
 - A melee squad without a gun that fires cannot be switched to shooting. In `add-02` it still could (the game's `UnitData.Register` had overwritten
-  the entry); fixed in 0226a15 and seen in run `add-style2` (plugin sha256 `72939c44...`): the live battle says `style Melee (fixed)` for the
+  the entry); fixed in 5c2b445 and seen in run `add-style2` (plugin sha256 `72939c44...`): the live battle says `style Melee (fixed)` for the
   Poxwalkers and for Nurglings with the same entries, the scripted player's order to switch the Nurglings did nothing, the same order switched the
   Bloodletters, and a stock Infiltrator squad in that battle, the Poxwalkers' donor, can still be switched. [checked: `factions.log`, `orders.tsv`]
 - `"style"` cannot make a squad do what it has no weapon for: Crisis Battlesuits with `"style": "melee"` stay shooters, they have only guns.
