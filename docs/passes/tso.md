@@ -1,36 +1,64 @@
 # Thousand Sons: abilities and icons
 
-**Approved 2026-12-30 ("yes" to every recommendation) and built the same day; not tested in a match yet**, not in a release. It needs a shared plugin
-newer than 0.4.7. Pack `tso`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands the
-proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). What all five Chaos
-packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed here, but explained there. Other shared names come from the
-[World Eaters](wea.md), [Death Guard](dgu.md), [Daemons](dae.md) and [Guard](gua.md) pages.
+**Approved, built and tested on 2026-12-30**, not in a release yet; it needs a shared plugin newer than 0.4.7. Pack `tso`, Space Marine rules. What
+came out of it, and what differs from the plan: [Result](#result). Below that stands the proposal as approved. Method, limits and icon style:
+[abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). What all five Chaos packs share is settled in the [Chaos Space
+Marines' page](csm.md); it is listed here, but explained there. Other shared names come from the [World Eaters](wea.md), [Death Guard](dgu.md),
+[Daemons](dae.md) and [Guard](gua.md) pages.
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
-weapons and the Herald in front of the Screamers (decisions 2 and 3) are not in the pack; they wait for the owner's eye.
+**As approved, except where it says so here.** The bought weapons and the Herald in front of the Screamers (decisions 2 and 3) are built and not in
+the pack; they wait for the owner's eye.
 
 | | |
 |---|---|
-| Abilities | all 10 new and 3 swapped ones are in, with own names and texts |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 16 of them sculpted for this pack |
+| Abilities | all 10 new and 3 swapped ones are in, with own names and texts, and each was seen working |
+| Computer player | used every one of them by itself or had it always on |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 97 pictures, 16 of them sculpted for this pack |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
-| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Tables | `tools/pack_check.py`: no problem |
 | Prices | up as approved: Possessed and Heralds 10 % |
-| Simulator | +3 % (±1) against all four stock factions, before +4 %; the stock Space Marines stand at +4 %. It counts Veil of Fate, but not Warp-Knit Flesh or anything used by hand |
+| Simulator | +3 % (±1) against all four stock factions, before +4 %; the stock Space Marines stand at +4 %. It counts Veil of Fate, but not Warp-Knit Flesh or anything used by hand, so the repair below does not move it |
 
 **Different from the plan:**
 
+- **Crimson King's Command takes 60 % off the damage taken instead of 80 %.** Found in the test: shares of damage taken add up, and with Crimson King's Design
+  (-10 %) and Veil of Fate (-10 %) the whole army near Magnus took no damage at all for 15 s. Now the three together come to -80 %, what the
+  Command did alone before this pass; Magnus without Heralds comes to -70 %.
 - **Crimson King's Design does not shorten the others' waiting times.** The game has code for that bonus on one unit, on a whole player and by unit
   type, but none for an area round somebody. The fallback named below is in: 10 % more damage dealt and 10 % less taken within 25 m, as Abaddon has it.
 - **The leader of the Screamers** is called an Aspiring Sorcerer with khopesh and pistol, as on foot, because he still is one. If the owner takes the
   Herald (decision 2), the two names *Herald: Warp Lance* and *Herald: Witchfire* and their pictures go in with him.
-- **Models waiting for the owner:** Terminators with autocannon and flamer, the Lord with maul and autocannon, the Dreadnought with the plasma cannon, the
-  Deceiver with the autocannon, the Aspiring Sorcerer with the plasma pistol, and the Herald in front of the Screamers.
+- **Cabal Doombolt keeps its 540.** The squad of three fires one bolt together, not three: the Orks it hit lost 560 health, some of it to ordinary fire.
+- **Magnus and the Lord of Change cast without trouble:** both start the spell in the air where they stand.
 - **Rubric Marines have six places in the panel**, as the main squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
-- **Warp-Knit Flesh** has the repair of the Chaos Space Marines' pass (`"fallen"`) from the start.
 - **97 pictures instead of 102:** some things share one.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/tso/`; plugin `89dabea0`, commit e869832; no plugin fault in any of them):
+
+- `tsopass-film`: 16 scenes, each new and swapped ability, Whispered Secrets and Burning Sigil once by a player's order; all 13 active ones started. By the log:
+  Warp Discharge took about 450 health from each of three squads, Crimson Storm 1050 from one and wiped out a second, unhurt one
+  (1200), Bolt of Change 740 from one; Warp Step went 28 m; under False Visions Orks went about 3.5 m a second instead of 6. Film: `film/film.mp4`.
+- `tsopass-panels`: every unit and commander with its buttons, wargear, the research of four buildings, the tooltips of the abilities. Played on a
+  trial copy with the models that wait for the owner. `panels1.jpg` to `panels3.jpg`, `menus1.jpg`, `buildings.jpg`.
+- `tsopass-ai`: the computer player, won after 67 s of play (it was given one or more of each unit). It used all but Hollow Armour and Warp Discharge.
+- `tsopass-final`: the computer player again: Hollow Armour 6 times, Warp Discharge 4, Crimson Storm 4. Here Crimson King's Command brought damage taken down to
+  x0.00 on nearly every unit. The commanders' menus, Curse of Chaos and Warp Sight (`menus2.jpg`).
+- `tsopass-final2`: **the final build**, pack 1cf8c37, after the repair: x0.20 near Magnus and the Heralds, x0.30 near Magnus alone. Scarabs from the Warp
+  in the bar. Pushed is the same plugin code; `main` had only tools and documents since.
+- 90 of the 97 pictures were shown in these runs. Not seen: Havoc Launcher (no unit has it), the first and third stage of the points, and the four for a
+  commander's bonus on the squad he joins.
+
+**Weak spots:**
+
+- Khopesh Rubricae under their own Hollow Armour take no damage while the Command and Magnus' own bonus are on them too (seen once, x0.00); by the
+  numbers the tanks' Smoke Launchers do the same. It lasts 8 s at most.
+- Hollow Armour, Warpfire Bolts, Braced Fire and Smoke Launchers show no effect on the unit.
+- Warp Discharge is a bright green flash and False Visions a red burst: stock effects, their colour cannot be changed.
+- Warp-Knit Flesh started when the Possessed were hurt to 28 %; how much it heals was measured only in the Chaos Space Marines' pass, same numbers
+  (500 health in 10 s).
+- Not measured: whether Cabal Sorcerers are seen after a Doombolt, and the 10 % more damage of the Design. Nobody clicked a button with a mouse.
 
 ## Summary
 

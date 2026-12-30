@@ -1,8 +1,8 @@
 # Faction passes: overview
 
 **Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons,
-the Tau, the Imperial Guard, the Chaos Space Marines, the Emperor's Children and the World Eaters, all tested. The other seven are built and not tested yet (branch `pass/<pack>` of their repositories; what they
-share is on `main` here): Death Guard, Thousand Sons, Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann. New or
+the Tau, the Imperial Guard, the Chaos Space Marines, the Emperor's Children, the World Eaters and the Thousand Sons, all tested. The other six are built and not tested yet (branch `pass/<pack>` of their repositories; what they
+share is on `main` here): Death Guard, Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
@@ -14,7 +14,7 @@ changed models are shown to him before they go in. Votann's nine weapon models (
 | [Chaos Space Marines](csm.md) | 5 | Noise Marines, Icon Bearer, bought weapons shown, the flamer squad nobody can build, prices |
 | [World Eaters](wea.md) | 6 | Daemon Prince, Stealth, Lord, Red Butchers, bought weapons shown, prices. Built and tested; four models wait for the owner |
 | [Death Guard](dgu.md) | 5 | Poxwalkers in melee, Herald, Stealth stays, weapons shown, balance. Built, not tested; the shown weapons wait for the owner |
-| [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices. Built, not tested; decisions 2 and 3 wait for the owner |
+| [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices. Built and tested; decisions 2 and 3 wait for the owner |
 | [Emperor's Children](emc.md) | 4 | Stealth, Lord Exultant, sonic weapons, prices. Built and tested; the sonic weapons' models wait for the owner |
 | [Eldar](eld.md) | 6 | Stealth from Reapers to Scorpions, Avatar, Autarch, bought weapons shown, Hawks as shooters (no), prices. Built, not tested; models wait for the owner |
 | [Sisters of Battle](sob.md) | 5 | Legatines in melee, Stealth, Living Saint, bought weapons shown, prices. Built, not tested; models wait for the owner |
