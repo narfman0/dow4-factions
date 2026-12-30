@@ -46,6 +46,47 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 - **Buffs do not add up:** where both help the army, the stronger one counts.
 - Later, perhaps: a small bonus when the two fight near each other. Not before the plain numbers hold.
 
+## Decided by the owner, 2026-12-30
+
+He took the recommendation for every question. Numbers marked \* may move by up to a quarter in the test fights.
+
+**The building (step 4)**
+
+- If a pack cannot have an extra building, an upgrade of the fully upgraded Daemon Pit takes its part, at the same price, used up with the avatar.
+- Any infantry squad of one's own, by right click, gone for good once inside. No commanders, primarchs, vehicles or bikes. Free squads count.
+- The meter is full at 1500\*: a squad's price, 1 power as 5 requisition, less for men already lost, nothing for bought upgrades.
+- 800 requisition, 120 power, 60 s, after the Daemon Pit is upgraded. One tower at a time, none while the avatar lives.
+- A full meter starts a bell of 30 s that everybody hears; the tower's fall in that time still stops the avatar.
+- All players get a message and a mark on the map from the start of construction.
+- Progress: a bar over the tower and a number in its panel; fallback the number alone. Fallback for the right click: a button for the nearest squad.
+
+**Primarch and avatar in numbers (steps 5 and 6)**
+
+- Primarch, Abaddon, Supreme Grand Master, Phoenix Lord, Archangel: 1200 requisition\*, 150 power\*, after the third production building is upgraded.
+  Bringing him back costs the same. 20 population\*, 90 requisition a minute\*. Even with a mixed army of his price.
+- Avatar: 40 population\*, 150 requisition and 6 power a minute\*. Beats a mixed army of his price, loses to the same price in anti-tank troops.
+- The Death Guard's avatar: Creeping Rot (always on: a little damage and -2 armour within 15 m), Death Knell (within 40 m 30 % slower and 20 % less damage
+  for 10 s, every 60 s), blows that hit groups and hurt buildings more; no charge, teleport or retreat; a blighted patch of 20 m for 30 s when he falls,
+  which hurts everybody.
+- Computer players: primarch from Medium up, as a task of its own after the five Chaos passes; avatar on Hard and above.
+- Test fights in the real game are allowed for this, without a window on `ai`.
+
+**Looks (steps 7 and 8)**
+
+- Drafts now, finished models after the balance. Every avatar 12 m high, no words, only sounds of our own.
+- Death Guard avatar: a tall, stooped, hollow giant, the ribcage a cracked bronze bell in chains with green light inside, no face but a hood of moss
+  and roots; strikes with the clapper of his bell. Tower: leaning, rotten timber and green bronze over a flooded pit that glows more with each sacrifice.
+
+| Pack | Building | Avatar |
+|---|---|---|
+| Death Guard | Rotting Belfry | The Last Toll |
+| World Eaters | Furnace Arena | The Unquenched, a walking furnace, a barred gate in its chest, blades for forearms |
+| Thousand Sons | Ring of Obelisks | The Unblinking, an empty floating robe in a ring of stone splinters, hands of light |
+| Emperor's Children | Mirrored Theatre | The Final Encore, a long serpent body, porcelain masks, wings of broken mirrors |
+| Black Legion | Altar of the Four | The Fourfold, a crowned giant with four faces, one side for each god |
+
+Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Black Legion.
+
 ## What the game and plugin offer
 
 | Need | Found | State |
