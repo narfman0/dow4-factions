@@ -139,6 +139,9 @@ namespace DoW4Factions
         /// <summary>Any pack's twin id -> the donor id it was made from.</summary>
         public static readonly Dictionary<string, string> ToDonor = new Dictionary<string, string>(StringComparer.Ordinal);
         static readonly Dictionary<int, Pack> BySlot = new Dictionary<int, Pack>();
+        /// <summary>The stock factions somebody plays in the running battle.</summary>
+        internal static readonly HashSet<Faction> Stock = new HashSet<Faction>();
+        internal static bool StockInBattle(Faction f) => Stock.Contains(f);
 
         static string InfixOf(Faction f)
         {
@@ -348,6 +351,7 @@ namespace DoW4Factions
         public static void ClearSlots()
         {
             BySlot.Clear();
+            Stock.Clear();
             foreach (var p in All) p.Slots.Clear();
         }
 

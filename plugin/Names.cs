@@ -87,6 +87,11 @@ namespace DoW4Factions
         /// <summary>A text key answered later than the fallback was cached (aliases are added when a pack is first prepared).</summary>
         internal static void ForgetFallbacks() => Fallback.Clear();
 
+        /// <summary>A unit's or building's text of the donor while a stock slot of that faction is in the battle: it is about that
+        /// slot's units, since the pack's own carry the pack's ids. It stays as it is.</summary>
+        static bool OfStockSlot(Pack p, string key) =>
+            Packs.StockInBattle(p.Donor) && (key.IndexOf("unit" + p.DonorInfix, StringComparison.OrdinalIgnoreCase) >= 0 || key.IndexOf("bdg" + p.DonorInfix, StringComparison.OrdinalIgnoreCase) >= 0);
+
         /// <summary>Faction-wide donor texts (resource, stratagems, veterancy, HUD) the pack's player reads about his own faction.</summary>
         static bool FactionText(Pack p, string key)
         {
@@ -125,8 +130,39 @@ namespace DoW4Factions
             return false;
         }
 
+        static bool Word(char c) => char.IsLetterOrDigit(c);
+
+        /// <summary>Whether the word f stands at s[i] as a word of its own ("Ork" is not in "Orky"); a plural s or z behind it
+        /// ("Deffkoptas", "Mekboyz") belongs to it. end = the first character after it.</summary>
+        static bool Stands(string s, int i, string f, out int end, out bool plural)
+        {
+            end = i + f.Length;
+            plural = false;
+            if (f.Length == 0 || end > s.Length || string.CompareOrdinal(s, i, f, 0, f.Length) != 0) return false;
+            if (Word(f[0]) && i > 0 && Word(s[i - 1])) return false;
+            if (!Word(f[f.Length - 1]) || end == s.Length || !Word(s[end])) return true;
+            if ((s[end] != 's' && s[end] != 'z') || (end + 1 < s.Length && Word(s[end + 1]))) return false;
+            plural = true;
+            end++;
+            return true;
+        }
+
+        /// <summary>The "!" of "Waaagh!" can be the end of a sentence too: true when three words or more lead up to the word at
+        /// s[from] (a title or a label has fewer) and the text ends at s[end] or goes on with a capital.</summary>
+        static bool EndsSentence(string s, int from, int end)
+        {
+            int i = end;
+            while (i < s.Length && s[i] == ' ') i++;
+            if (i < s.Length && s[i] != '\n' && (i == end || !char.IsUpper(s[i]))) return false;
+            int words = 0;
+            for (i = from - 1; i >= 0 && ".!?\n>".IndexOf(s[i]) < 0; i--)
+                if (s[i] != ' ' && (i == 0 || s[i - 1] == ' ' || s[i - 1] == '\n' || s[i - 1] == '>')) words++;
+            return words >= 3;
+        }
+
         /// <summary>One pass over the text, longest word first at each position: a replacement is never replaced again
-        /// ("Space Marine" -> "Chaos Space Marine" would otherwise hit its own output).</summary>
+        /// ("Space Marine" -> "Chaos Space Marine" would otherwise hit its own output). Whole words only; tools/text_check.py
+        /// has the same rules and says without the game what they make of every text: change both.</summary>
         internal static string Reword(Pack p, string s)
         {
             if (string.IsNullOrEmpty(s) || p.Words.Count == 0) return s;
@@ -137,10 +173,13 @@ namespace DoW4Factions
                 bool hit = false;
                 foreach (var (f, t) in p.Words)
                 {
-                    if (f.Length == 0 || i + f.Length > s.Length || string.CompareOrdinal(s, i, f, 0, f.Length) != 0) continue;
+                    if (!Stands(s, i, f, out int end, out bool plural)) continue;
                     sb ??= new System.Text.StringBuilder(s.Length + 32);
                     sb.Append(s, copied, i - copied).Append(t);
-                    i += f.Length;
+                    char last = t.Length == 0 ? ' ' : t[t.Length - 1];
+                    if (plural && Word(last) && "sSz".IndexOf(last) < 0) sb.Append('s');
+                    if (f[f.Length - 1] == '!' && Word(last) && EndsSentence(s, i, end)) sb.Append('.');
+                    i = end;
                     copied = i;
                     hit = true;
                     break;
@@ -210,23 +249,31 @@ namespace DoW4Factions
 
                 var local = Packs.Local;
                 if (local == null) return;
-                if (_keys != null && Logged.Count < 4000 && (key.IndexOf(local.DonorWord, StringComparison.OrdinalIgnoreCase) >= 0 || Resource.AboutResource(key)) && Logged.Add(key))
-                    _keys.WriteLine(key + "\t" + (__result ?? "").Replace("\n", "\\n").Replace("\t", " "));
-                if (local.Names.TryGetValue(key, out var lv))
+                string how = "";
+                // the donor's own units on the field, not ours
+                if (OfStockSlot(local, key)) how = "stock";
+                else if (local.Names.TryGetValue(key, out var lv))
                 {
                     __result = lv;
                     Replaced++;
+                    how = "pack";
                 }
                 else if (Resource.Text(local, key, ref __result))
                 {
                     // the donor's resource under the pack's name (pack.json "resource": meter tooltip, hints)
                     Replaced++;
+                    how = "resource";
                 }
                 else if (__result != null && local.Words.Count > 0 && FactionText(local, key))
                 {
                     __result = Reword(local, __result);
                     Replaced++;
+                    how = "words";
                 }
+
+                // census: the donor's keys, the text the player gets and why
+                if (_keys != null && Logged.Count < 4000 && (key.IndexOf(local.DonorWord, StringComparison.OrdinalIgnoreCase) >= 0 || Resource.AboutResource(key)) && Logged.Add(key))
+                    _keys.WriteLine(key + "\t" + (__result ?? "").Replace("\n", "\\n").Replace("\t", " ") + "\t" + how);
             }
             catch
             {

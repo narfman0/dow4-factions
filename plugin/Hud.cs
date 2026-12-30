@@ -166,13 +166,17 @@ namespace DoW4Factions
         static bool InBand(HudSkin k, float hueDeg) =>
             k.FromLo <= k.FromHi ? hueDeg > k.FromLo && hueDeg < k.FromHi : hueDeg > k.FromLo || hueDeg < k.FromHi;
 
+        /// <summary>The first letter of the Ork meter is tinted a lime (180, 242, 1) that lies outside the band of the other letters
+        /// (hue 75): it stayed Ork green while the others had the pack's colour. The game sets it again whenever the meter was full.</summary>
+        static bool Meter(Color c) => Mathf.Abs(c.r - 180 / 255f) < 0.01f && Mathf.Abs(c.g - 242 / 255f) < 0.01f && c.b < 0.02f;
+
         /// <summary>A tint colour (pixels false) or one pixel of a named sprite (pixels true) in the pack's colours:
         /// the donor's colour band turned to the pack's hue; of a sprite's pixels also the grey ones washed, when
         /// the pack asks for that.</summary>
         static Color Shift(HudSkin k, Color c, float val, bool pixels = false)
         {
             Color.RGBToHSV(c, out var h, out var s, out var v);
-            if (s > (pixels ? k.MinSat : 0.25f) && InBand(k, h * 360f))
+            if (s > (pixels ? k.MinSat : 0.25f) && (InBand(k, h * 360f) || (!pixels && Meter(c))))
             {
                 var o = Color.HSVToRGB(k.To / 360f, Mathf.Min(1f, s * k.Sat), Mathf.Min(1f, v * val));
                 return new Color(o.r, o.g, o.b, c.a);

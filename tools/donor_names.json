@@ -1,16 +1,28 @@
 {
-  "_comment": "The game's own display names per donor unit/building stem, read from Census runs (debug/lockeys.tsv). pack_words.py turns them into names.json word pairs so borrowed texts (upgrades, research, hints) name the pack's units. Stems without an entry have not been read from the game yet.",
+  "_comment": "The game's own display names per donor unit / building stem and of the weapons its building texts name, taken from the English texts of Game Patch 2 (dow4-mods tools/textdump.sh; singular where the game has it). A list = several spellings of one thing. pack_words.py turns them into names.json word pairs, so that borrowed texts (upgrades, research, hints) name the pack's units; the weapons through names.json \"weapons\".",
   "SpaceMarine": {
     "unit": {
       "infiltrat": "Infiltrator",
+      "asintjumppack": "Assault Intercessor",
       "asintercessor": "Assault Intercessor",
       "intercessor": "Intercessor",
       "eliminator": "Eliminator",
       "invictor": "Invictor Tactical Warsuit",
       "bladeguard": "Bladeguard Veteran",
       "eradic": "Eradicator",
+      "outrider": "Outrider",
       "terminator": "Terminator",
-      "dreadnoughtrdm": "Redemptor Dreadnought"
+      "dreadnoughtrdm": "Redemptor Dreadnought",
+      "gladiator_reaper": "Gladiator Reaper",
+      "gladiator_valiant": "Gladiator Valiant",
+      "repulsorexec": "Repulsor Executioner",
+      "droppod": "Storm Bolter Drop Pod",
+      "chflibribase": "Librarian",
+      "chflibruniq": "Chief Librarian",
+      "chaplainuniq": "Chaplain",
+      "termcptuniq": "Company Master",
+      "phoboscptuniq": "Captain",
+      "primarch_lion": "Lion El'Jonson"
     },
     "bdg": {
       "hq": "Chapter Keep",
@@ -21,7 +33,14 @@
       "researchcenter": "Strategium",
       "turretlarge": "Hammerfall Bunker",
       "turretsmall": "Tarantula Turret",
-      "listeningpost": "Auspex Shrine"
+      "listeningpost": "Auspex Shrine",
+      "droppod": "Storm Bolter Drop Pod",
+      "powergenerator": "Power Generator"
+    },
+    "weapon": {
+      "listeningpost2": "Twin Heavy Onslaught Gatling Cannon",
+      "listeningpost3": "Twin Las-Talon",
+      "stormbolter": "Storm Bolter"
     }
   },
   "Ork": {
@@ -29,12 +48,24 @@
       "gretchin": "Gretchin",
       "shootaboy": "Shoota Boyz",
       "choppaboy": "Slugga Boyz",
+      "stormboy": "Stormboyz",
       "beastboy": "Beast Snagga Boyz",
+      "squighogboy": "Squighog Boyz",
+      "bombsquig": ["Bomb Squig Horde", "Bomb Squig"],
       "flashgitz": "Flash Gitz",
+      "meganob": "Meganobz",
+      "mekboy": "Mekboy",
+      "wurrboybase": "Wurrboy",
+      "wurrboy": "Wurrboy",
+      "deffkopta": "Deffkopta",
+      "deffdread": "Deff Dread",
+      "gunwagon": "Gunwagon",
       "gorkanaut": "Gorkanaut",
+      "alphasquiguniq": "Squigosaur",
       "warbossuniq": "Warboss",
       "bbosssquiguniq": "Beastboss on Squigosaur",
-      "bbossuniq": "Beastboss"
+      "bbossuniq": "Beastboss",
+      "wurrboyuniq": "Buzzsnap"
     },
     "bdg": {
       "hq": "Mega Bossbunka",
@@ -45,9 +76,55 @@
       "workshop": "Mekboy Workshop",
       "mekgun": "Mek Gun",
       "banner": "Waaagh! Banner",
-      "listeningpost": "Listenin' Shack"
+      "listeningpost": "Listenin' Shack",
+      "powergenerator": "Generata",
+      "cover": "Cuvva"
+    },
+    "weapon": {
+      "bigshoota": "Big Shoota",
+      "rokkit": "Rokkit Launcha",
+      "megakannon": "Kustom Mega-kannon",
+      "megablasta": ["Kustom Mega-blasta", "Kustom Mega-Blasta"]
     }
   },
-  "AdeptusMechanicus": { "unit": {}, "bdg": {} },
-  "Necron": { "unit": {}, "bdg": {} }
+  "AdeptusMechanicus": {
+    "unit": {
+      "skiranger": "Skitarii Ranger",
+      "skivanguard": "Skitarii Vanguard",
+      "sicarian": "Sicarian Ruststalker",
+      "electropriest": "Corpuscarii Electro-priest",
+      "katabreach": "Kataphron Breacher",
+      "katadestroy": "Kataphron Destroyer",
+      "kastelan": "Kastelan Robot Maniple",
+      "ironstrider": "Ironstrider Ballistarius",
+      "skorpius": "Skorpius Disintegrator",
+      "dunecrawler": "Onager Dunecrawler",
+      "knightcastellan": "Knight Castellan",
+      "datasmith": "Cybernetica Datasmith",
+      "skimarshaluniq": "Skitarii Marshal",
+      "tchnoarchuniq": "Technoarcheologist",
+      "tchpriestuniq": "Nulpherus-1"
+    },
+    "bdg": {
+      "hq": "Dominus Forgeshrine",
+      "production1": "War Cohort Altar",
+      "production2": "Omnissian Cult",
+      "production3": "War Cohort Armoury",
+      "production4": "Drop Keep",
+      "pylon": "Cogitator Relay",
+      "shieldlarge": "Void Shield Generator",
+      "shieldsmall": "Emanatus Field Generator",
+      "turretsmall": "Cognis Weapon Platform",
+      "listeningpost": "Sensorium",
+      "powergenerator": "Thermic Plasma Regulator"
+    },
+    "weapon": {
+      "listeningpost2": "Heavy Stubber",
+      "listeningpost3": "Heavy Phosphor Blaster"
+    }
+  },
+  "Necron": {
+    "unit": {},
+    "bdg": {}
+  }
 }

@@ -40,6 +40,8 @@ namespace DoW4Factions
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   foes unit-id x y                     (a squad for slot 2)     photo name model (that pack model close up, alive or dying: debug/&lt;name&gt;.png)
+    ///   selectfoe unit-id                    (the first one of slots 4-6)
+    ///   tips name [path part]                every tooltip the screen offers now, one after the other (TipTour.cs); the next order waits for its end
     /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks
     /// after its own tick or the order before it, whichever is later.
     /// </summary>
@@ -130,6 +132,7 @@ namespace DoW4Factions
         internal static void Tick()
         {
             while (Notes.TryDequeue(out var n)) Plugin.Note(n);
+            TipTour.Tick();
             while (Main.TryDequeue(out var o))
             {
                 try
@@ -151,6 +154,12 @@ namespace DoW4Factions
             _tick = __0;
             if (_paid.id != null) Paid();
             if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
+            if (TipTour.Busy)
+            {
+                _last = __0;
+                return;
+            }
+
             var o = Orders[_next];
             if (__0 < o.At) return;
             try
@@ -294,6 +303,20 @@ namespace DoW4Factions
                     if (who.Count == 0) { why = "no such unit or building"; return null; }
                     return () => KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>().SelectEntity(who[0], true);
                 }
+
+                case "selectfoe":
+                {
+                    int foe = -1;
+                    for (int slot = 4; slot <= 6 && foe < 0; slot++)
+                        foreach (int e in SimRead.Units(slot))
+                            if (SimRead.Id(e) == w[2] && SimRead.Alive(e)) { foe = e; break; }
+                    if (foe < 0) { why = "no such enemy"; return null; }
+                    return () => KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>().SelectEntity(foe, true);
+                }
+
+                case "tips":
+                    TipTour.Ask();
+                    return () => TipTour.Start(w[2], w.Length > 3 ? w[3] : "");
 
                 case "look":
                     return () => SpawnTest.Look(Num(w[2]), Num(w[3]));

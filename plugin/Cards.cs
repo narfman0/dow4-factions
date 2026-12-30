@@ -79,16 +79,96 @@ namespace DoW4Factions
             public Image Ours;
         }
 
-        static readonly List<Panel> Panels = new List<Panel>();
-        static string _panelKey;
-        static float _panelNext;
+        static readonly List<Panel> Panels = new List<Panel>(), Results = new List<Panel>();
+        static string _panelKey, _resultKey;
+        static float _panelNext, _resultNext;
+
+        /// <summary>MatchResultViewModel.SetPortrait postfix: the result screen films the donor's portrait model too. The commander
+        /// the local player chose takes its place.</summary>
+        public static void ResultPortrait(KingArt.UI.ViewModels.MatchResultViewModel __instance)
+        {
+            try
+            {
+                _resultKey = null;
+                var p = Packs.Local;
+                if (p == null) return;
+                Lobby.Commander.TryGetValue(Lobby.LocalSlot, out var id);
+                if (id == null || !p.HeroById.TryGetValue(id, out var h)) h = p.Commanders.Count > 0 ? p.Commanders[0] : null;
+                if (h == null || !Has(p, h.Card))
+                {
+                    Plugin.Note($"result screen: no picture of the commander {id ?? "-"}, the donor's portrait stays");
+                    return;
+                }
+
+                _resultKey = CutKey(p, h.Card);
+                _resultNext = 0f;
+                __instance.PortraitData = null;
+                Plugin.Note($"result screen: portrait {_resultKey}");
+            }
+            catch (Exception e)
+            {
+                if (_portraitErrors++ < 5) Plugin.Note("result screen: " + e.Message);
+            }
+        }
+
+        /// <summary>MatchResultViewModel.Prepare postfix: the badge beside the player's level.</summary>
+        public static void ResultBadge(KingArt.UI.ViewModels.MatchResultViewModel __instance)
+        {
+            try
+            {
+                var p = Packs.Local;
+                if (p == null || !Has(p, "faction")) return;
+                __instance.FactionIcon = p.CardPrefix + "faction";
+                Plugin.Note($"result screen: badge {p.CardPrefix}faction");
+            }
+            catch (Exception e)
+            {
+                if (_portraitErrors++ < 5) Plugin.Note("result screen: " + e.Message);
+            }
+        }
+
+        /// <summary>The battle is unloaded: the window is kept by the game and may show a stock faction next.</summary>
+        internal static void ResultOver()
+        {
+            _resultKey = null;
+            try
+            {
+                Show(Results, null);
+            }
+            catch
+            {
+            }
+        }
+
+        static void Show(List<Panel> panels, string key)
+        {
+            panels.RemoveAll(p => p.Frame == null || p.Ours == null);
+            var sprite = key == null ? null : For(key);
+            foreach (var p in panels)
+            {
+                if (p.Ours.gameObject.activeSelf != (sprite != null)) p.Ours.gameObject.SetActive(sprite != null);
+                if (sprite != null && p.Ours.sprite != sprite) p.Ours.sprite = sprite;
+            }
+        }
 
         /// <summary>Puts the picture up or away; every frame, because the panel can be built after the unit was selected.</summary>
         internal static void PanelTick()
         {
-            if (_panelKey == null && Panels.Count == 0) return;
+            if (_panelKey == null && Panels.Count == 0 && _resultKey == null) return;
             try
             {
+                if (_resultKey != null)
+                {
+                    if (Results.Count == 0 && Time.unscaledTime >= _resultNext)
+                    {
+                        _resultNext = Time.unscaledTime + 1f;
+                        FindResult();
+                    }
+
+                    Show(Results, _resultKey);
+                }
+
+                if (_panelKey == null && Panels.Count == 0) return;
                 Panels.RemoveAll(p => p.Frame == null || p.Ours == null);
                 if (_panelKey != null && Panels.Count == 0 && Time.unscaledTime >= _panelNext)
                 {
@@ -96,12 +176,7 @@ namespace DoW4Factions
                     FindPanels();
                 }
 
-                var sprite = _panelKey == null ? null : For(_panelKey);
-                foreach (var p in Panels)
-                {
-                    if (p.Ours.gameObject.activeSelf != (sprite != null)) p.Ours.gameObject.SetActive(sprite != null);
-                    if (sprite != null && p.Ours.sprite != sprite) p.Ours.sprite = sprite;
-                }
+                Show(Panels, _panelKey);
             }
             catch (Exception e)
             {
@@ -121,22 +196,42 @@ namespace DoW4Factions
                 if (Plugin.CensusOn && Logged.Add("frame " + path))
                     Plugin.Note($"unit panel frame {path} {b.GetIl2CppType().Name} active {b.gameObject.activeInHierarchy} rect {(r == null ? "-" : r.rect.width.ToString("0") + "x" + r.rect.height.ToString("0"))}");
                 if (r == null || r.parent == null || b.GetIl2CppType().Name != "ContextMenuAnimatedPortraitBinding") continue;
-                var go = new GameObject("factions portrait");
-                var o = go.AddComponent<RectTransform>();
-                o.SetParent(r.parent, false);
-                o.anchorMin = r.anchorMin;
-                o.anchorMax = r.anchorMax;
-                o.pivot = r.pivot;
-                o.sizeDelta = r.sizeDelta;
-                o.anchoredPosition = r.anchoredPosition;
-                o.SetSiblingIndex(r.GetSiblingIndex() + 1);
-                var im = go.AddComponent<Image>();
-                im.raycastTarget = false;
-                im.preserveAspect = true;
-                im.maskable = raw.maskable;
-                go.SetActive(false);
-                Panels.Add(new Panel { Frame = raw, Ours = im });
+                Panels.Add(Beside(raw));
             }
+        }
+
+        static void FindResult()
+        {
+            foreach (var b in Resources.FindObjectsOfTypeAll<Assets.Code.UI.com.kingart.dow.ui.MVVM.MainMenuAnimatedPortraitBinding>())
+            {
+                if (b == null || !b.gameObject.scene.IsValid() || b.TargetImage == null || b.transform.parent == null) continue;
+                bool here = false;
+                for (var t = b.transform; t != null && !here; t = t.parent) here = t.name == "MatchResult";
+                if (here) Results.Add(Beside(b.TargetImage));
+            }
+
+            Plugin.Note($"result screen: {Results.Count} portrait frames");
+        }
+
+        /// <summary>An empty picture in the place of the filmed portrait.</summary>
+        static Panel Beside(RawImage raw)
+        {
+            var r = raw.rectTransform;
+            var go = new GameObject("factions portrait");
+            var o = go.AddComponent<RectTransform>();
+            o.SetParent(r.parent, false);
+            o.anchorMin = r.anchorMin;
+            o.anchorMax = r.anchorMax;
+            o.pivot = r.pivot;
+            o.sizeDelta = r.sizeDelta;
+            o.anchoredPosition = r.anchoredPosition;
+            o.SetSiblingIndex(r.GetSiblingIndex() + 1);
+            var im = go.AddComponent<Image>();
+            im.raycastTarget = false;
+            im.preserveAspect = true;
+            im.maskable = raw.maskable;
+            go.SetActive(false);
+            return new Panel { Frame = raw, Ours = im };
         }
 
         /// <summary>Census: which places show which of our pictures, and how large (once per place and kind of picture).</summary>
@@ -234,6 +329,8 @@ namespace DoW4Factions
                 return Icon(local, neutral);
             }
 
+            // a stock slot of the donor is in the battle: its units keep their own cards (the pack's units have keys of the pack's)
+            if (Packs.StockInBattle(local.Donor) && key.Contains("Icon_UnitCard", StringComparison.OrdinalIgnoreCase)) return null;
             var ck = local.Id + "|" + key;
             if (!KeyModel.TryGetValue(ck, out var m))
             {

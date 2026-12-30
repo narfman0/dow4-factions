@@ -171,14 +171,13 @@ The meter's word:
   tooltip.
 - **Ork donor:** the word WAAAGH! is not a text but sprites, so it cannot be written at run time. A pack that wants
   its own word supplies pictures named after the sprites, in `packs/<id>/hud/`. In a pack's files that is
-  `pack/hud/`: `tools/testrun.sh` installs the whole `pack/` folder, so pictures there reach the game; it does not
-  install `out/hud/`. Pictures derived from the game's sprites are art and stay out of the public pack repositories
-  (keep them in the test snapshot given to `PACKS=`). Seven letter slots
+  `out/hud/<id>/`: `tools/testrun.sh` and `tools/boxmatch.sh` install it and `tools/package_pack.py` packs it. Pictures derived from the game's sprites are art and stay out of the public pack repositories
+  (`out/` is git-ignored). Seven letter slots
   `W A1 A2 A3 G H Exclamation`, each with `WAAAGH!_LetterFill_<slot>_BG`, `WAAAGH_LetterFill_<slot>` (the fill, tinted
   by the game), `WAAAGH!_LetterFill_<slot>_Overlay` and `WAAAGH!_VFXLetterSprite_<slot>`, plus the whole-word
   `WAAAGH_BG` and `WAAAGH_Overlay`. Each letter fills over its own step of the meter, so a seven-glyph word fits best
-  (the Tyranid plugin's `tools/make_hud.py` makes BIOMASS this way from the game's own sprites; a pack tool of that
-  kind is not written yet). Without pictures the meter keeps the donor's word in the pack's colours.
+  (`tools/make_hud.py` makes one from `"word"` in the pack's `hud` block; the Tyranids' BIOMASS comes from a script of
+  their own). Without pictures the meter keeps the donor's word in the pack's colours.
 - `Hud.cs` now replaces **any** HUD sprite that has a picture `hud/<sprite name>.png`, with or without a `hud` block
   and whether or not the block's name list covers it (same rect, pivot, 9-slice border and pixels per unit as the
   recolour); `hud/<Image object name>.<sprite name>.png` tells apart one sprite used in several places (the unit bar

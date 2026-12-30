@@ -51,6 +51,7 @@ for repo in $PACKS; do
   [ -d "$repo/out/models" ] && rsync -a "$repo/out/models/" "$DOW4_HOST:$P/packs/$id/models/"
   [ -d "$repo/out/cards" ] && rsync -a "$repo/out/cards/" "$DOW4_HOST:$P/packs/$id/cards/"
   [ -d "$repo/out/audio" ] && rsync -a "$repo/out/audio/" "$DOW4_HOST:$P/packs/$id/audio/"
+  [ -d "$repo/out/hud/$id" ] && rsync -a "$repo/out/hud/$id/" "$DOW4_HOST:$P/packs/$id/hud/"
   if [ "${OVERRIDE:-0}" = 1 ]; then
     for k in models cards; do
       [ -d "$repo/out/override/$k" ] && rsync -a "$repo/out/override/$k/" "$DOW4_HOST:$P/packs/$id/$k/override/"

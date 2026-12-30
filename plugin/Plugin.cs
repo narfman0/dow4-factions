@@ -314,6 +314,8 @@ namespace DoW4Factions
             }
             if (CodiMoves.On) Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(CodiMoves), postfix: nameof(CodiMoves.Frame));
             Hook(h, typeof(KingArt.UI.DataBindingItems.InGameHud.InfoCard.InfoCardViewModel), "RefreshPortraitData", typeof(Cards), postfix: nameof(Cards.Portrait));
+            Hook(h, typeof(KingArt.UI.ViewModels.MatchResultViewModel), "SetPortrait", typeof(Cards), postfix: nameof(Cards.ResultPortrait));
+            Hook(h, typeof(KingArt.UI.ViewModels.MatchResultViewModel), "Prepare", typeof(Cards), postfix: nameof(Cards.ResultBadge));
             Hook(h, typeof(KingArt.GameLib.Game), "SetupBattle", typeof(Lobby), prefix: nameof(Lobby.SetupBattle));
             Hook(h, typeof(KingArt.GameLib.Game), "UnloadBattle", typeof(Lobby), prefix: nameof(Lobby.UnloadBattle));
             Hook(h, typeof(Assets.Code.UI.com.kingart.dow.ui.Party.PlayerSlotViewModel), "RefreshFactionHeroes", typeof(Lobby), postfix: nameof(Lobby.RefreshFactionHeroes));

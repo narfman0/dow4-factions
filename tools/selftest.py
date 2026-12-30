@@ -1667,6 +1667,25 @@ def test_icons(tmp):
     check("icon faults", all(x in said for x in ("names upg_ork_nobody", "icons/missing.png is missing", "icons/spare.png is used by nothing")) and code == 1, said)
 
 
+def test_words(tmp):
+    """tools/text_check.py: the word swaps as in plugin/Names.cs. tools/pack_words.py: pairs from the tables, hand edits kept."""
+    import text_check
+    words = sorted([("Ork", "Daemon"), ("Deffkopta", "Drone"), ("Meganobz", "Terminators"), ("Waaagh!", "Favour")], key=lambda w: -len(w[0]))
+    for was, want in (("Orky Orks", "Orky Daemons"), ("2 Deffkoptas", "2 Drones"), ("Meganobz.", "Terminators."),
+                      ("Unlocked by gaining enough Waaagh! Build more", "Unlocked by gaining enough Favour. Build more"),
+                      ("Insufficient Waaagh!", "Insufficient Favour"), ("Increases Waaagh! when built", "Increases Favour when built")):
+        got = text_check.reword(words, was)
+        check(f"words: {was}", got == want, got)
+    repo = os.path.join(tmp, "dow4-wordtest")
+    os.makedirs(os.path.join(repo, "pack"))
+    json.dump({"id": "tst", "name": "Test", "donor": "Ork"}, open(os.path.join(repo, "pack", "pack.json"), "w"))
+    json.dump({"prefixes": {"unit_tst_deffkopta": "Drone", "bdg_tst_hq": "Rift"}, "weapons": {"rokkit": "Mortar"}, "words": [["Mega Bossbunka", "Great Rift"]]},
+              open(os.path.join(repo, "pack", "names.json"), "w"))
+    run([sys.executable, os.path.join(HERE, "pack_words.py"), repo])
+    got = json.load(open(os.path.join(repo, "pack", "names.json")))["words"]
+    check("pack_words: units, weapons, hand edits", got == [["Mega Bossbunka", "Great Rift"], ["Rokkit Launcha", "Mortar"], ["Deffkopta", "Drone"]], got)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -1695,6 +1714,7 @@ def main():
         test_paint(tmp)
         test_surface(tmp)
         test_icons(tmp)
+        test_words(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))

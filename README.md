@@ -113,7 +113,7 @@ A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
 |---|---|
 | `pack.json` | `id` (2-8 letters, used in identifiers), `name`, `value` (optional: the lobby faction value the pack would like, 10-30; it gets that one when no other pack or mod has it, else the highest free one, see "Lobby faction values"), `donor` (`SpaceMarine`, `Ork`, `Necron`, `AdeptusMechanicus`), `heroes` (own id, donor commander, name, blurb, card; the first is the lobby's default; `"primarch": true` takes one off the lobby's list, a person's slot can then buy him in the match beside its commander, computer players do not get him), optional `subfaction`, optional `hud` (donor HUD sprite name parts, the hue band to replace and the hue it becomes; `minSat` and `wash` for donor HUDs that are grey, see below), optional `hideEffects` / `keepEffects` (donor status effects, see below), optional `resource` (the pack's own name and income rule for the donor's faction resource, see "A resource of its own" below) |
 | `units.json` | own units: `id`, `donor` unit, multipliers `squad`, `hp`, `speed`, `damage`, `cost`, `time` and combat keys `armor`, `invuln`, `ap`, `melee`, `tag`, `concealed`, `aoc`, `population`, `upkeep`, `limit` (see "Unit numbers" below); `stats`: the same keys for every donor unit whose id starts with a prefix (longest prefix wins, a `units` entry wins over both); `buildings` multipliers |
-| `names.json` | `names`: text key -> text; `prefixes`: id prefix -> name for every `_name` key starting with it; `words`: replacements applied to donor texts the pack has no text for |
+| `names.json` | `names`: text key -> text; `prefixes`: id prefix -> name for every `_name` key starting with it; `words`: replacements applied to donor texts the pack has no text for (whole words; a plural s is carried over; the `resource` name of `pack.json` stands in for the donor's resource by itself); `weapons`: donor weapon -> name, read by `tools/pack_words.py` only. See "Texts" below |
 | `mapping.json` | which model (`models/*.tyrm`, own skeleton and clips) is drawn over which donor unit or building, and which clip plays when; a key whose model is not built gives way to the next longest key that fits, and only when none is built does the unit keep its donor look. Wrecks (`..._wreck`) are only dressed by a key that names them whole. A key may give `"none"` instead of a model: that puppet is hidden and nothing is drawn in its place (`"tau_commander_escort*": "none"`: the two escort models of a commander cloned from a vehicle-with-escort unit, whose puppets are called `md_<unit id without unit_>_escort`). Keys are tried against a clone's own puppet name first, then against the donor model it was cloned from. Per model: clip lists `idle`, `move`, `melee`, `fire`, `die`; `yaw`, `lift`, `moveSpeed`; `aim`: the guns that follow the target (see "Attacks and guns" below); size: by default the model is drawn as tall as the donor unit or building it stands on (measured in the game), `fit` multiplies that (default 1.0), and `height` (metres) sets the size outright instead |
 | `voices.json` | which voice set (a folder of `audio/speech/`) answers for which units |
 | `icons.json`, `icons/` | the pack's own pictures for upgrades, research and stratagems (see "Icons" below) |
@@ -124,6 +124,16 @@ When a battle starts, every unit, building, build option, upgrade, research, str
 donor faction gets a twin with the pack's identifiers (`unit_spm_...` -> `unit_<id>_...`). A pack slot
 builds, researches and fields only its twins; the skirmish AI keeps planning in donor ids and is translated
 per slot. Nothing of the donor faction changes, so stock and pack players of the same donor can share a match.
+
+### Texts
+
+- The donor's own units keep their names and cards while a stock slot of that faction is in the battle.
+- `tools/pack_words.py <pack repo>` writes the `words` that turn the donor's units, buildings and weapons into the pack's, from
+  `prefixes`, `weapons` and `tools/donor_names.json`. A pair you wrote yourself is kept.
+- `tools/text_check.py <texts.tsv> <pack repo>... [--list] [--all]` says without the game what the pack's player still reads of the donor. It
+  needs a dump of the game's texts (dow4-mods `tools/textdump.sh`).
+- `tools/make_hud.py <pack repo>...` (Ork donor) draws the pack's own seven-letter word for the meter (`"word"` in `pack.json` `hud`) and puts
+  its badge over the Ork skulls, from the game's own pictures: the result in `out/hud/<id>/` is not for a repository.
 
 `tools/new_pack.py` starts a pack; `tools/testrun.sh` installs the plugin and packs on the game host, plays a
 scenario unattended and fetches the logs. `tools/showcase.sh <pack id> <out dir>` is the one-run check of a pack's

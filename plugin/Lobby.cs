@@ -15,6 +15,8 @@ namespace DoW4Factions
     internal static class Lobby
     {
         internal static Game CurrentGame;
+        /// <summary>Battle slot of a pack -> the id of the commander chosen for it.</summary>
+        internal static readonly Dictionary<int, string> Commander = new Dictionary<int, string>();
         /// <summary>Test: slot -> pack id picked automatically in the lobby.</summary>
         internal static readonly Dictionary<int, string> ForceInLobby = new Dictionary<int, string>();
         static readonly HashSet<int> SwitchedFaction = new HashSet<int>();
@@ -207,12 +209,14 @@ namespace DoW4Factions
                         }
 
                         Packs.Assign(id, pack);
+                        Commander[id] = heroes != null && heroes.Count > 0 ? heroes[0] : null;
                         Ai.Prepare(pack);
                         // showcase: no skirmish AI for the slot that is shown, so what is spawned for it stays where
                         // it is put (the AI takes every unit of its slot and walks it off, and builds)
                         if (((UnitFilm.On || GroupShot.On) && id == SpawnTest.Slot) || (SpawnTest.ShowcaseOn && SpawnTest.NoAI && string.Equals(pack.Id, SpawnTest.Showcase, StringComparison.OrdinalIgnoreCase)))
                             NoAIFor(__4, s, id);
                     }
+                    else if (id > 0 && (people.Contains(id) || s.AIType != KingArt.BattleLib.Config.OperatorConfigs.AIType.None)) Packs.Stock.Add(s.ChosenFaction);
 
                     Plugin.Note($"battle slot {id}: {s.ChosenFaction}, heroes [{(heroes == null ? "" : string.Join(",", ToList(heroes)))}], AI {s.AIType}{(pack != null ? ", PACK " + pack.Id : "")}; {Schemes(s)}");
                 }
@@ -289,6 +293,7 @@ namespace DoW4Factions
             {
             }
 
+            Cards.ResultOver();
             Packs.ClearSlots();
             CurrentGame = null;
             Plugin.Note("battle unloaded");

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Every text of a pack that still speaks the donor's language, without the game.
 
-    tools/text_check.py <texts.tsv> <pack repo>... [--list] [--census <lockeys.tsv>]
+    tools/text_check.py <texts.tsv> <pack repo>... [--list] [--all] [--census <lockeys.tsv>]
 
 texts.tsv: all texts of the game (dow4-mods tools/textdump.sh; game data, never publish it or this tool's --list output
 in bulk). For every text about the donor's units, buildings, upgrades, research, abilities, stratagems, resource and
 hints this works out what a player of the pack reads (the rules of plugin/Names.cs and Resource.Text) and reports
 
     name   a name or title that is still the donor's own
-    body   a description or hint with a donor word in it
-    slip   grammar broken by the word swap (a doubled plural, a sentence that lost its end)
+    body   a description or hint with a donor word in it, or the bare key of a text the game does not have
+    slip   grammar broken by the word swap (a wrong or doubled plural, "a Evolution Chamber", a sentence that lost its end)
     split  the resource has one name in pack.json and another in names.json "words"
 
---list prints them, --census compares the prediction with the texts a Census run logged. Exit 1 when something is found.
+--list prints them, --all every name the swaps made (to read once), --census compares the prediction with the texts a Census run logged. Exit 1 when something is found.
 Texts of the campaign, Last Stand, the tutorial and achievements are left out. Keep the rules in step with Names.cs.
 """
 import json
@@ -45,13 +45,33 @@ def jsonc(path):
     return json.loads(re.sub(r"^\s*//.*$", "", open(path, encoding="utf-8").read(), flags=re.M))
 
 
+def ends_sentence(s, start, end):
+    """The "!" of "Waaagh!" before s[end] ended a sentence too: three words or more lead up to it, then a capital or nothing."""
+    after = s[end:].lstrip(" ")
+    if after and after[0] != "\n" and (after == s[end:] or not after[0].isupper()):
+        return False
+    return len(re.split(r"[.!?\n>]", s[:start])[-1].split()) >= 3
+
+
 def reword(words, s):
+    """Names.Reword: whole words, a plural s or z allowed; no doubled s; a full stop for a "!" that ended a sentence."""
     out, i = [], 0
     while i < len(s):
         for f, t in words:
             if f and s.startswith(f, i):
+                end, plural = i + len(f), False
+                if f[0].isalnum() and i and s[i - 1].isalnum():
+                    continue
+                if f[-1].isalnum() and s[end:end + 1].isalnum():
+                    if s[end] not in "sz" or s[end + 1:end + 2].isalnum():
+                        continue
+                    end, plural = end + 1, True
                 out.append(t)
-                i += len(f)
+                if plural and t[-1:].isalnum() and t[-1] not in "sSz":
+                    out.append("s")
+                if f[-1] == "!" and t[-1:].isalnum() and ends_sentence(s, i, end):
+                    out.append(".")
+                i = end
                 break
         else:
             out.append(s[i])
@@ -66,7 +86,7 @@ class Pack:
         self.names = n.get("names", {})
         self.prefixes = sorted(n.get("prefixes", {}).items(), key=lambda x: -len(x[0]))
         words = [tuple(w) for w in n.get("words", [])]
-        self.res = (p.get("resource") or {}).get("name")
+        self.res, self.blurb = ((p.get("resource") or {}).get(x) for x in ("name", "blurb"))
         donor_res = ["WAAAGH!", "Waaagh!", "WAAAGH", "Waaagh"] if self.word == "ork" else \
             ["Command Points", "Command Point", "COMMAND POINTS", "command points"]
         self.split = sorted({t for f, t in words if f in donor_res and self.res and t.lower() != self.res.lower()})
@@ -74,13 +94,15 @@ class Pack:
             have = {f for f, _ in words}
             words += [(f, self.res.upper() if f.isupper() else self.res) for f in donor_res if f not in have]
         self.words = sorted(words, key=lambda w: -len(w[0]))
+        self.lobby = [(h["id"], x) for h in p.get("heroes", []) for x in (h.get("name"), h.get("blurb")) if x]
         self.own = " ".join([v for _, v in self.prefixes] + list(self.names.values())).lower()
 
-    def shown(self, key, text):
-        """What the pack's player reads for a donor key: (text, rule), or None when the text is not about his faction."""
+    def shown(self, key, text, twin=True):
+        """What the pack's player reads for a donor key: (text, rule), or None when the text is not about his faction.
+        twin: the game asks with the pack's own id, as it does for everything the pack's slot owns; else with the donor's key."""
         k, w = key.lower(), self.word
         head = "tooltip_resource_waaagh" if w == "ork" else "tooltip_command_point_counter"
-        if f"_{w}_" in key and FAMILY.match(key):
+        if twin and f"_{w}_" in key and FAMILY.match(key):
             twin = key.replace(f"_{w}_", f"_{self.id}_")
             if twin in self.names:
                 return self.names[twin], "name"
@@ -92,14 +114,34 @@ class Pack:
         if key in self.names:
             return self.names[key], "name"
         if self.res and k.startswith(head):
-            return None
+            if twin:  # the name and the sentence of pack.json; the check has nothing to say about them
+                return None
+            if k.endswith("_title") or (k.endswith("_content") and self.blurb):
+                return (self.res if k.endswith("_title") else self.blurb), "name"
+        if not twin and re.search(f"(strat|vet|resource|abi|upg|res|buff|unit|bdg)_{w}", k):
+            return reword(self.words, text), "words"
         if k.startswith(f"rec_{w}_") or f"{w}_stratagem" in k or ("waaagh" if w == "ork" else "command_point") in k:
             return reword(self.words, text), "words"
         return None
 
 
+def swapped(p, texts):
+    """Every name made by the word swaps: worth one reading, since a swap can be right word by word and still be nonsense."""
+    return [(k, texts[k], got[0]) for k in texts if texts[k] and k.endswith(("_name", "_title")) and not OUT.search(k.lower()) and not PLAIN.search(k)
+            for got in [p.shown(k, texts[k])] if got and got[1] == "words" and got[0] != texts[k]]
+
+
 def check(p, texts):
     pat, found = re.compile(WORDS[p.donor], re.I), []
+    for hero, text in p.lobby:   # pack.json: the commander list's names and tooltips
+        hits = sorted({m.group(0).lower() for m in pat.finditer(text)})
+        if hits:
+            found.append(("body", "pack.json " + hero, text, hits))
+    for key in texts:            # the game has a name but no role for a few things: their tooltip shows the bare key
+        role = key[:-5] + "_role"
+        if re.match(f"(unit|bdg)_{p.word}_.*_name$", key) and role not in texts and not OUT.search(key.lower()) and not PLAIN.search(key) and \
+                role.replace(f"_{p.word}_", f"_{p.id}_") not in p.names:
+            found.append(("body", role, "no text in the game", [role]))
     for key, text in texts.items():
         if not text or OUT.search(key.lower()) or PLAIN.search(key):
             continue
@@ -113,20 +155,24 @@ def check(p, texts):
             found.append(("name", key, t, hits))
         elif hits:
             found.append(("body", key, t, hits))
-        if t != text and (any(re.search(re.escape(v) + r"(s|z)\b", t) for f, v in p.words if v[-1:] in "sz" and f in text) or
-                          any(re.search(re.escape(f) + r" [A-Z]\w+ [A-Z]", text) for f, v in p.words if f.endswith("!") and v[-1:].isalnum())):
+        slip = [v for f, v in p.words if f in text and v and (re.search(r"\ba " + re.escape(v), t) and v[0] in "AEIO" or
+                re.search(re.escape(v) + r"s\b", t) and (" of " in v or v[-1] == "y"))]
+        if t != text and (slip or any(re.search(re.escape(v) + r"(s|z)\b", t) for f, v in p.words if v[-1:] in "sz" and f in text) or
+                          any(re.search(re.escape(v) + r" [A-Z]\w+ [A-Z]", t) for f, v in p.words if f.endswith("!") and v[-1:].isalnum() and f in text)):
             found.append(("slip", key, t, []))
     return found
 
 
 def main():
-    args, census, lst = [], None, False
+    args, census, lst, every = [], None, False, False
     it = iter(sys.argv[1:])
     for a in it:
         if a == "--census":
             census = next(it)
         elif a == "--list":
             lst = True
+        elif a == "--all":
+            every = True
         else:
             args.append(a)
     if len(args) < 2:
@@ -146,14 +192,20 @@ def main():
         if lst:
             for kind, k, t, hits in sorted(found):
                 print(f"    {kind} {k} | {t[:200]!r} {', '.join(hits)}")
+        if every:
+            for k, was, now in swapped(p, texts):
+                print(f"    swap {k} | {was!r} -> {now!r}")
         if census:
             same = other = 0
             for line in open(census, encoding="utf-8", errors="replace"):
                 c = line.rstrip("\n").split("\t")
                 dk = c[0].replace(f"_{p.id}_", f"_{p.word}_")
-                if len(c) < 3 or f"_{p.id}_" not in c[0] or dk not in texts:
+                ours = f"_{p.id}_" in c[0]
+                # donor keys: only those a rule of ours answered ("stock" = a stock slot's own unit, whose text has to stay the game's)
+                if len(c) < 3 or dk not in texts or not (ours or c[2] in ("pack", "resource", "words", "stock")):
                     continue
-                want = (p.shown(dk, texts[dk]) or ("",))[0].replace("\n", "\\n")
+                want = texts[dk] if c[2] == "stock" else (p.shown(dk, texts[dk], ours) or (texts[dk],))[0]
+                want = want.replace("\n", "\\n").replace("\t", " ")
                 if want == c[1]:
                     same += 1
                 else:
