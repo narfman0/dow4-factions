@@ -1,9 +1,40 @@
-# Adeptus Custodes: abilities and icons, proposal
+# Adeptus Custodes: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `cus`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+Proposal of 2026-12-30, approved the same day with every recommendation; built the same day, **not tested in a match yet** (branch `pass/cus`). Pack
+`cus`, Space Marine rules. The proposal below is unchanged; what came out is in "Result".
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
 [Chaos Space Marines](csm.md) (same donor), [Sisters](sob.md), [Inquisition](inq.md), [Eldar](eld.md) and [World Eaters](wea.md) proposals.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The figures
+with their bought weapons (decision 5) are not in the pack; they wait for the owner's eye.
+
+| | |
+|---|---|
+| Abilities | all 10 new ones, the 8 swapped ones and the 2 changes are in, with own names and texts |
+| Stealth | gone from Sagittarum and Shield-Captain; he has double health and costs 400 requisition |
+| Silent guns | Knight-Centura and Vigilators; both start in melee |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 100 pictures, 65 of them sculpted for this pack |
+| Building cards | the 8 missing ones are rendered, and 3 more for points, generator and power node |
+| Names | the table "Names left over" is in, without the entries marked 5; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Prices | Vigilators to Venatari four times dearer, Trajann 700 and 60, as approved |
+| Simulator | +2 % (±1) against all four stock factions, before +4 %; early +2 % (before +4 %), late +2 % (before +3 %) |
+
+**Different from the plan, or worth knowing:**
+
+- **The simulator** knows neither squads that start in melee nor silent guns. Both, and the Sagittarum's lost Stealth, were put in by hand. No ability,
+  bought weapon or commander is in the figure.
+- **Vigilators and Knight-Centura start in melee.** With silent pistols they would otherwise stand off and do nothing. The player can switch them back.
+- **Decision 5, the figures:** Guard's leader with axe or pyrithite spear, Allarus with pyrithite spear, Allarus Shield-Captain with a guardian spear,
+  Telemon firing from its fist. Not only table entries, as the page said: three needed a new model. The print kits are not on the build machine, so
+  `art/swap_arm.py` in the pack's repository puts the arm and weapon of one finished figure on another. The leader keeps his white plume.
+- **The Allarus Shield-Captain's first weapon** is called Auric Castellan Axe until the figures are in, as the page provides.
+- **Teleport Strike and Interceptor Charge** say in their texts what happens to an attached commander.
+- **100 pictures instead of 104:** some things share one. Run Them Down has the runner, as with the Chaos Bikers.
+- **Walking speeds** set by hand were only in `mapping.json`; they are in `sources.json` too now, so a redraft keeps them.
 
 ## Summary
 
