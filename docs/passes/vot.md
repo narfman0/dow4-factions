@@ -1,0 +1,224 @@
+# Leagues of Votann: abilities and icons, proposal
+
+Written 2026-12-30 for the owner's approval. Pack `vot`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
+pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
+[Chaos Space Marines](csm.md) (same donor), [Inquisition](inq.md), [Sisters](sob.md), [Tau](tau.md), [Guard](gua.md) and [Eldar](eld.md) proposals.
+
+## Summary
+
+- **The idea behind it:** the Kin come for the ground and stay on it. They judge an enemy, then shoot him down together, and what breaks gets repaired.
+- **New (13):** Hearthkyn Warriors *Judged Wanting*, Rail Rifles *Steady Aim*, axe Beserks *Stimm Surge*, gauntlet Beserks *Shattering Blows*
+  (passive), Thunderkyn *Braced Fire*, Hearthguard *Teleport Strike*, Pioneers *Pan-spectral Scanner* (passive), Steeljacks *Redline* and *Breaching
+  Charge*, both Sagitaurs *Hit and Run*, Hekaton *Rolling Bastion* (passive), High Kâhl *High Kâhl's Example* (passive), Iron-master *Field Repair*.
+- **Swapped (1):** the Iron-master buys *Forge-tuned Guns* for all Kin near him in place of Stealth for his squad.
+- **Changed (4):** Pioneers shoot instead of ramming; the Trailmaster's bonus for them counts for guns too; the computer player uses his charge, and his
+  *Outrun and Outgun* in melee too.
+- **Kept:** both Salvagers, everything of Einhyr Champion and Grimnyr, all other commander abilities; some get a better name.
+- **The player loses:** Stealth on the Iron-master and his squad, the Pioneers' ramming, the Beserks' pistols, one research.
+- **Icons:** 101 pictures. 49 upgrades and 6 stratagems drawn for this pack, 18 shared ones for research, 28 for abilities (18 shared signs). No
+  Space Marine picture stays.
+
+## Decisions
+
+"Yes to all" takes every recommendation.
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Hernkyn Pioneers ride into the enemy and fight hand to hand, like the donor's bikes, although they are scouts with guns on their trikes. Make them keep their distance and shoot? And silence the pistols that both kinds of Beserks fire without carrying any? | **Yes, both.** The Pioneers' damage goes up 1.3 times; the simulator then has them as strong as now. The research *Pioneers' Momentum*, which only helps in melee, leaves the menu. Needs the plugin additions of the Death Guard (their decision 1) and the Dark Eldar (their decision 3). Without them all stays; you can already switch a squad to shooting yourself. |
+| 2 | The Brôkhyr Iron-master is invisible from a distance, like the donor's sniper captain. Take that away and make him the army's smith, who repairs vehicles and buildings? | **Yes.** He loses protection; if he dies too fast in the test, he gets more health. Same plugin addition as the Chaos Space Marines' decision 1; without it he stays hidden and repairs all the same. Salvagers and Rail Rifles keep Stealth. |
+| 3 | Show the bought weapon? Today it is always the same model. | **Yes.** The print kits we already use have the parts: axe, and hammer with shield, for the Champion; the Hekaton's magna-rail cannon; a heavier gun for the Thunderkyn; a missile launcher for one Hearthkyn; a concussion gauntlet for the Theyn, on foot and with jump pack; a maul for the Beserks' leader; and the Steeljack gets the Hearthguard's disintegrator, enlarged. Nine models. This is more work than the conversions in other packs, because each part has to be fitted, coloured and animated; it can also wait for a task of its own. You get pictures first. Without it the names marked "3" below stay as they are. |
+| 4 | Raise prices? | **Only the axe Beserks, 8 % (500 to 540 requisition).** They were too strong for their price early in a match before, and now get *Stimm Surge*. The simulator has the pack at +2 % (stock Space Marines +4 %), with everything here at +1 %; real fights had it 1 % stronger early and 5 % late (±5). It gets rerun after the build. |
+
+The Dark Eldar proposal's decision for one set of flat ability signs covers this pack too. The **Hearthkyn Warriors with Blasters** have model, numbers
+and name, but no building makes them: that is the Chaos Space Marines' decision 4, for all ten packs.
+
+## Abilities
+
+"Now" uses the names the player sees today. cd = cooldown in seconds, m = metres. All numbers are first guesses. Everything is a stock ability
+of some faction with its own numbers, name and text; none needs an animation the model lacks.
+
+### Units
+
+| Unit | Now | Fits? | Proposal |
+|---|---|---|---|
+| Hearthkyn Salvagers | "Weavefield Shroud": unseen from a distance | yes | Keep. |
+| | bought, one of two: "Hearthkyn Salvagers Comms Array" (+8 % Yield) or "Medipack" (lost members come back, free) | the effect fits, the first name does not | Keep. The first is renamed Salvage Rights. |
+| Hearthkyn Warriors | "Gravitic Grenades"; "Overcharged Plasma" with one of the Theyn's weapons | yes | Keep. |
+| | nothing of their own | - | **New: Judged Wanting.** Enemies within 50 m take 15 % more damage for 10 s, cd 45. Several count once. The numbers of the Tau's Markerlights. |
+| Cthonian Beserks (Axes) | only the leader's "Overcharged Plasma" | - | **New: Stimm Surge.** 8 s of +20 % damage and -25 % damage taken, cd 45: they feel nothing. Beserks traded for Salvagers with jump packs swap it for the jump. |
+| Hearthkyn Salvagers (Jump Packs) | "Jump Packs", 50 m, cd 25 | yes | Keep. |
+| Cthonian Beserks (Gauntlets) | nothing | - | **New, passive: Shattering Blows.** Every 5 s enemies within 12 m take a little damage and lose 2 armour for 5 s. Several squads count once. As the Inquisition's Purifying Fire. |
+| Hearthkyn Rail Rifles | "Weavefield Shroud" | yes | Keep. |
+| | nothing else | - | **New: Steady Aim.** 8 s of +30 % damage and +3 armour penetration, cd 40. As the Inquisition's Marksmen. |
+| Brôkhyr Thunderkyn | nothing | - | **New: Braced Fire.** 10 s of +35 % attack rate and +3 armour penetration, but 60 % slower. cd 40. As the Chaos Havocs; here the exo-frame digs in. |
+| Einhyr Hearthguard | nothing | - | **New: Teleport Strike.** Gone, and there again within 45 m, cd 60. As the Inquisition's Terminators; the Hearthguard do it with their teleport crests. |
+| Hernkyn Pioneers | fight hand to hand | no | **Changed:** they shoot (decision 1). |
+| | nothing to use | - | **New, passive: Pan-spectral Scanner.** Uncovers hidden enemies within 45 m. |
+| Ironkin Steeljack (Guns) | "Grenade Launchers", or "Volkanite Overcharge" with the disintegrator | yes | Keep. |
+| | nothing else | - | **New: Redline.** 8 s of +50 % attack rate, but it takes 20 % more damage. cd 45. The numbers of the Chaos Dreadnought's Fire Frenzy; here a core runs hot. |
+| Ironkin Steeljack (Gauntlets) | "Grenade Launchers" | yes | Keep. |
+| | nothing else | - | **New: Breaching Charge.** Charge up to 35 m, knocks enemies down, cd 35. The numbers of the Defiler's Claw Rush. |
+| Sagitaur (Autocannon), Sagitaur (Beamer) | nothing | - | **New: Hit and Run.** 6 s of +40 % speed and -25 % damage taken, cd 35. As the Tau's Piranha. |
+| Hekaton Land Fortress | "Grenade Launchers", "Ion Overcharge" | yes | Keep. |
+| | nothing else | - | **New, passive: Rolling Bastion.** Kin within 20 m take 10 % less damage. Several count once. The numbers of the Sisters' Sacred Guardians. |
+| Hearthkyn Warriors (Blasters) | cannot be built | - | Leave. Once they are on sale, they get Judged Wanting. |
+
+Gauntlet Beserks and Pioneers have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
+
+### Commanders
+
+| Commander | Now | Fits? | Proposal |
+|---|---|---|---|
+| High Kâhl | "Kindred's Command": +75 % damage, -80 % damage taken within 30 m for 15 s, cd 45 | yes | Keep. |
+| | "Luck Has, Need Keeps, Toil Earns": a charge, 52 m, three charges | the effect fits, the name does not: a proverb that says nothing about a charge | Keep, renamed Lead from the Front. |
+| | nothing passive | - | **New, passive: High Kâhl's Example.** Kin within 25 m deal 10 % more and take 10 % less damage. The name was approved with the donor words, but the bonus it belongs to works only in a campaign mission. The numbers of Abaddon's Warmaster's Will. |
+| Einhyr Champion | "Exemplar of the Einhyr", "Weight of Grudges", "Champion's Oathguard", "Oathguard: Unyielding", "Einhyr Grit", "Weavefield Crest", "Weight of Vengeance", "Emergency Teleport Crest", "Fire Overwatch" | yes | Keep. |
+| Grimnyr | "Ancestral Wrath", "Storm of the Fane", "Fortify" (stands still under a dome that stops shots), "Interface Echo", "Grimnyr's Ward", "Ward: Ancestors' Fury" | yes | Keep. |
+| | "Ancestral Wrath: Piercing": hits an area, bought | the effect fits, the name says the opposite | Keep, renamed Ancestral Wrath: Lightning, in its tooltip too, which now says only Ancestral Wrath. |
+| Brôkhyr Iron-master | "Weavefield Shroud" | no | **Removed** (decision 2). |
+| | nothing else from the start | - | **New: Field Repair.** Heals a vehicle or building beside him, 60 health a second, faster the longer he works. The Tau's Builder Drone has it under that name. |
+| | "Crew: Hidden": his squad is unseen from a distance, bought | no | **Swap: Forge-tuned Guns.** Kin within 30 m attack 25 % faster for 10 s, cd 50, for the same price (decision 2). The numbers of the Farseer's Guide. |
+| | "Graviton Shot", "Improved Graviton Shot", "Plasma Conversion: Overcharge", "Mining Charge", "Spectral Scan", "Iron-master's Crew", "Guild Foresight", "Weak Point Found" | yes | Keep. |
+| Hernkyn Trailmaster | "Trailmaster's Crew": he and the Pioneers with him deal 30 % more melee damage | not once they shoot | **Changed:** it counts for every weapon (with decision 1). |
+| | "Coil Surge": a charge, 50 m, cd 30, bought | yes | **Changed:** the computer player may use it; in the stock game it never does. As the World Eaters. |
+| | "Outrun and Outgun": +40 % damage within 30 m for 10 s, bought | yes | **Changed:** the computer player uses it in melee too, not only in a firefight. As the World Eaters. |
+| | "Trail Kinship", "Hold the Trail", "Coil Overdrive", "Close the Claim", "Too Stubborn to Fall", "Grudge Kept", "Dust in Their Eyes" | yes | Keep. |
+
+Reinforce, healing out of combat, retreat and joining a squad stay as they are on every unit.
+
+### Names left over
+
+`tools/text_check.py` finds no Space Marine word any more. These are wrong for what they stand on. "3" = only with decision 3.
+
+| Where | Now | New | Why |
+|---|---|---|---|
+| All vehicles, the button for fast repair | Power of the Machine Spirit | Ironkin Repairs | the donor's word; the check skips it, as the CSM proposal says |
+| Upgrade that trades axe Beserks for Salvagers | Plasma Knives | Call the Salvagers | that is what it does; "Can equip Jump Packs" becomes "Can be traded for Salvagers" |
+| Leader of the axe Beserks, both weapons | Berserk Leader: ... | Beserk Leader: ... | spelled as the unit |
+| The same, against armour | Maul and Plasma Pistol | Concussion Maul and Plasma Pistol | 3; the pistol itself cannot be shown, both his hands are on the maul |
+| Theyn of Warriors and Salvagers, against armour | Theyn: Concussion Hammer and Plasma Pistol | Theyn: Concussion Gauntlet and Plasma Pistol | 3 |
+| Hearthkyn Warriors, one member's upgrade against vehicles | Underslung Grenade Launcher | Missile Launcher | 3 |
+| Steeljack (Gauntlets), gun against armour, long range | Twin Autocannon | Magna-coil Autocannon | the model has one gun on its shoulder |
+| Champion, weapon against vehicles that also protects him | Mass Hammer | Mass Hammer and Shield | 3 |
+| Champion, text of Exemplar of the Einhyr | "Increase melee damage" | "Increases damage" | by the game's data it counts for every weapon |
+| Champion, text of Weight of Vengeance | "Reduces all damage taken" | "Increases damage dealt" | a mistake of the stock game |
+| Trailmaster, text of Outrun and Outgun | "Increases ranged damage" | "Increases damage" | by the game's data it counts for every weapon |
+| Iron-master, description | Invisible at a distance | Repairs vehicles | with decision 2 |
+| Pioneers' role | Melee Infantry | Fast Skimmers | with decision 1. As the Inquisition |
+| Research, more HP for Salvagers, Rail Rifles, Steeljack (Gauntlets) | Salvager Plate I | Hardened Plate | a Steeljack is no Salvager, and there is no II |
+| Research with a I but no II | Brôkhyr-tuned Arms I, Swift Claim I | Brôkhyr-tuned Arms, Swift Claim | |
+| Research, tanks start with experience | Brôkhyr Forge Veterancy | Veteran Crews | clumsy. As the Inquisition |
+| Stratagem, reinforcements | Hearthguard Reinforcements | Hearthguard by Teleport Crest | clumsy |
+
+### To watch when building
+
+- **Same recipe as a Tyranid ability already seen in a match:** Steady Aim, Braced Fire, Teleport Strike, Breaching Charge, Rolling Bastion, High Kâhl's
+  Example, Forge-tuned Guns.
+- **Not tried yet:** Judged Wanting (more damage taken, laid on enemies), Stimm Surge (less damage taken), Redline (more damage taken as the price), Hit
+  and Run on a car, Pan-spectral Scanner on a squad, Field Repair on a commander, silent pistols, squads that start as shooters, taking Stealth away, and Shattering Blows (so far
+  only on the Necrons' Skorpekh Lord; its effect may look Necron, then it goes without one).
+- **Decision 1:** nobody knows yet how the computer player copes with Pioneers that shoot. The test will show it. The Trailmaster himself still rides into
+  the enemy, so he leaves the Pioneers' side when he fights; the player can switch him to shooting.
+- **Silent pistols:** what the Beserks' leader buys, plasma pistol or hand flamer, goes on firing, though he carries neither.
+- **Field Repair** works on Steeljacks, Sagitaurs, Hekaton and buildings, by the game's data also on High Kâhl and Trailmaster, not on Pioneers. He has to stand beside them and must not be held in melee. There
+  is no welding to see: the model has no clip for it.
+- **When Hearthguard teleport, a commander who has joined them stays behind.** That is how the stock ability works; the text will say so.
+- **Too much protection at once:** Rolling Bastion, High Kâhl's Example, Kindred's Command and Hold the Trail can come together on squads that are tough
+  already. If nothing dies any more, Rolling Bastion goes down first.
+- **Decision 4:** the simulator counted Rolling Bastion, the shooting Pioneers and the silent pistols. It cannot count abilities somebody has to use,
+  Shattering Blows, or commanders.
+- **Decision 3:** the parts were looked at one by one, not fitted. The hand flamers of the leaders cannot be shown: the kits have none. The leader of the
+  Rail Rifles gets the Salvagers' rifle once his carbine is bought; that is only a table entry and comes in any case.
+- **Looks:** the buffs on oneself show no effect of their own, and teleporting units are simply gone and there again.
+- **Considered, left out:** drones for the Iron-master (a print kit for them exists, but they would be a new unit); a dome for the Hekaton (it would have to
+  stand still); taking Stealth off the Rail Rifles (the simulator says the pack would fall by 2 points).
+
+## Icons
+
+From `tools/icon_check.py`: 75 open pictures (44 show a unit card in place of the upgrade, research or stratagem, 31 are the Space Marines'), and
+the ability pictures, which the check does not count. "Own" = sculpted for this pack, "shared" = drawn once for all packs, coloured per pack.
+
+**Look:** dark steel in heavy bevelled blocks, warm orange plates, bone trim with knotwork, and a pale cyan glow. Stratagem sky: black to copper with
+forge light.
+
+### Upgrades: 49 pictures, own, from 40 sculpts
+
+| Group | Pictures |
+|---|---|
+| Points (6) | Prospect Marker I to III: one drill tower with stage marks; Generator Output I to III: one core with stage marks |
+| Buildings (3) | expanded building (one picture on all three that train units); twin beamer; forge flamer |
+| Tanks (4) | Sagitaur: autocannon, beamer (the turret's sculpt); Hekaton: ion cannon, magna-rail cannon |
+| Steeljacks (4) | rotary cannon, volkanite disintegrator; forge flamer (the turret's sculpt), autocannon (the Sagitaur's sculpt) |
+| Hearthguard (2), Thunderkyn (1) | disintegrator (the Steeljack's sculpt), shoulder grenade launcher; heavy graviton cannon |
+| Rail Rifles (2) | magna-rail rifle, ion carbine |
+| Hearthkyn Warriors (3) | rapid-fire bolter, ion blaster, missile launcher (without decision 3: grenade launcher) |
+| Squad leaders (3) | concussion gauntlet with plasma pistol (without decision 3: hammer); plasma axe with hand flamer; concussion maul |
+| Einhyr Champion (6) | weapons: axe, hammer with shield, gun gauntlet; bonuses: Weavefield Crest, Weight of Vengeance, Einhyr Grit |
+| Grimnyr (1) | ward stave |
+| Trailmaster (6) | shotgun; bonuses: Coil Overdrive, Close the Claim, Too Stubborn to Fall, Grudge Kept, Dust in Their Eyes |
+| Iron-master (8) | weapons: graviton rifle, plain and with tracer lamp (one sculpt), plasma conversion; bonuses: Iron-master's Crew, Improved Graviton Shot, Guild Foresight, Weak Point Found, Spectral Scan |
+
+The other two open upgrades take the sign of their ability: *Weavefield Shroud* and *Forge-tuned Guns*. If you turn down decision 2, Crew: Hidden takes
+`abi_stealth`. The maul is extra: in the stock game the Beserks' leader shares his pictures with the Theyn.
+
+### Research: 18 pictures from 15 signs, all shared
+
+The same as all ten Space Marine packs, explained in the [CSM proposal](csm.md), without `melee` (*Pioneers' Momentum*), which falls away with decision 1.
+
+| Sign | Research | Sign | Research |
+|---|---|---|---|
+| `armour` | Prospect Armour | `attack_all` | Brôkhyr-tuned Arms |
+| `armour_heavy` | Void Shields | `stealth` | Weavefield Cloaks |
+| `health` | Hardened Plate, Reinforced Bulwarks | `contempt` | Long Grudges |
+| `health_heavy` | Ironkin Fortitude | `reserve` | Expanded Reserves |
+| `guard` | Braced Stance | `gate` | Wider Crest Array |
+| `speed_squad` | Rapid Muster, Swift Hearthguard Muster | `reserve_speed` | Lightning Deployment |
+| `capture` | Swift Claim | `xp` | Einhyr Drill |
+| `veteran` | Names in the Ledger, Veteran Crews | | |
+
+### Stratagems: 6 pictures, own
+
+| Stratagem | Subject |
+|---|---|
+| Prospect Barrage | blocky gunship, bombs falling |
+| Mining Laser from Orbit | beam boring into rock, sparks |
+| Ancestors' Reckoning | bearded stone face in a ray of light |
+| Eye of the Ancestors | eye in a ring of runes |
+| Seismic Survey | waves running through layers of rock |
+| Hearthguard by Teleport Crest | round Hearthguard helmet under a crest, lightning around it |
+
+### Abilities: 28 pictures
+
+18 shared signs, all of them in the other proposals already:
+
+| Sign | Shows | Here on |
+|---|---|---|
+| `abi_stealth` | hooded figure, half drawn | Weavefield Shroud |
+| `abi_regrow` | figure rising out of a broken one | Medipack |
+| `abi_income` | the research sign's drop | Salvage Rights |
+| `abi_grenade` | grenade | Gravitic Grenades, Grenade Launchers |
+| `abi_shot` | muzzle flash | all overcharged shots, Graviton Shot |
+| `abi_missile` | missile, nose up | Skyfire Missile Pod (in the tables, no unit has it now) |
+| `abi_mark` | figure in a target ring | Judged Wanting |
+| `abi_frenzy` | three quick strokes | Stimm Surge, Braced Fire, Redline, Forge-tuned Guns |
+| `abi_dash` | runner with speed lines | Hit and Run |
+| `abi_leap` | arc with landing mark | Jump Packs, Call the Salvagers |
+| `abi_blink` | figure, faded and solid | Teleport Strike, Emergency Teleport Crest |
+| `abi_charge` | wedge breaking a line | Breaching Charge, Coil Surge, Lead from the Front |
+| `abi_screen` | shield in a haze | Rolling Bastion, Hold the Trail, Fortify |
+| `abi_weaken` | broken blade in a ring | Weight of Grudges |
+| `abi_rally` | raised blade with rays | Kindred's Command, Exemplar of the Einhyr, Outrun and Outgun |
+| `abi_aim` | crosshair | Steady Aim, Fire Overwatch |
+| `abi_mine` | spiked mine, half buried | Mining Charge |
+| `abi_repair` | the research sign's tool | Field Repair |
+
+10 own: Ancestral Wrath (a fist of light over a stave), Ancestral Wrath: Lightning, Storm of the Fane, and in a hexagon as lasting bonuses: Interface
+Echo, Grimnyr's Ward, Ward: Ancestors' Fury, Champion's Oathguard, Oathguard: Unyielding, Trail Kinship, Trailmaster's Crew. If the panel shows the
+abilities without a button, Shattering Blows takes `abi_corrode`, Pan-spectral Scanner the picture of Spectral Scan, and High Kâhl's Example that of Trail
+Kinship. Ground for the signs: the dark disc with a glowing rim from the Dark Eldar proposal.
+
+### Keep
+
+- **Buildings:** all eight in the build menu show the pack's own cards already.
+- **Nothing of the Space Marines'.** The small white symbols and the order buttons are the same for every faction of the game and stay.
