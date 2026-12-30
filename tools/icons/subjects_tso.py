@@ -283,3 +283,8 @@ def tso_threads():
             y = -0.30 if i in (0, 1, 5, 6) else (-0.32 if (i % 2 == 0) == (f > 0) else 0.12)
             pts.append((x, y, z, 0.045))
         tube(pts, "glow", 1, n=70, ring=10)
+
+
+def tso_lance_up():
+    """The warp lance for a square place: the beam goes up to the left."""
+    placed(tso_lance, 0.0, 0.0, 0.60, 45)
