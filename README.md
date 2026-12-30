@@ -326,7 +326,7 @@ A pack may change the numbers of its copies of the donor's abilities, put a stoc
 one, and give units abilities they do not have. Without the table nothing changes. Keys, an example, the stock abilities to
 choose from and what has been seen working: [docs/abilities-plan.md](docs/abilities-plan.md). Every rule gets an
 `abilities <pack>: ...` line in `factions.log`. `[Test] AbilityLog = true` logs which unit used which ability;
-`tools/ability_match.sh` plays one match for it. No released pack uses the table yet.
+`tools/ability_match.sh` plays one match for it. The Tyranid pack on `main` uses the table; no released pack does yet.
 
 ### Price of an upgrade (`units.json` `upgrades`)
 

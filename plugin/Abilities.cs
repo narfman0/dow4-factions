@@ -22,6 +22,8 @@ namespace DoW4Factions
     ///   "abi_&lt;id&gt;_z": { "like": "abi_nec_y", "give": ["unit_ork_shootaboy"], ... }   an ability of the pack's own, copied from a stock one
     ///
     ///   "give" / "take"   donor unit id prefixes that get it / lose it (every state of a squad is a unit id of its own)
+    ///   "by"              a donor upgrade that brings an ability: the "give" units are offered a copy of it that brings this ability
+    ///                     instead (two squads can share an upgrade and get different abilities from it)
     ///   cooldown, duration, radius, range, amount, period, charges   plain values, in the game's units
     ///   damage            multiplier on the explosions, areas and projectiles the ability makes
     ///   buff              { "AllDamage": 0.2, ... } values of the stat changes its buff has; 0 takes one out
@@ -40,7 +42,7 @@ namespace DoW4Factions
     /// </summary>
     internal sealed class AbilityRule
     {
-        public string Id, Like, Auto, Icon;
+        public string Id, Like, Auto, Icon, By;
         public readonly List<string> Give = new List<string>(), Take = new List<string>();
         public float? Cooldown, Duration, Radius, Range, Amount, Period;
         public int? Charges;
@@ -53,7 +55,8 @@ namespace DoW4Factions
         public bool Own;
         /// <summary>The registered copy, once the pack is prepared.</summary>
         public AbstractAbilityData Made;
-        /// <summary>The upgrade that brings an own ability: it fills a slot of its own on every unit that gets it.</summary>
+        /// <summary>The upgrade that brings an own ability: it fills a slot of its own on every unit that gets it, or with "by" stands in
+        /// the place of the donor's upgrade.</summary>
         public UpgradeData Carrier;
         public string CarrierId => "upg_" + (Id.StartsWith("abi_", StringComparison.Ordinal) ? Id.Substring(4) : Id);
 
@@ -66,7 +69,7 @@ namespace DoW4Factions
     {
         static readonly string[] Keys =
         {
-            "like", "give", "take", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "without", "auto", "icon", "_comment"
+            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "without", "auto", "icon", "_comment"
         };
 
         internal static void Read(Pack p, JsonElement root)
@@ -91,6 +94,7 @@ namespace DoW4Factions
                     r.Like = S("like");
                     r.Auto = S("auto");
                     r.Icon = S("icon");
+                    r.By = S("by");
                     L("give", r.Give);
                     L("take", r.Take);
                     r.Cooldown = F("cooldown");
@@ -109,6 +113,7 @@ namespace DoW4Factions
                     if (e.Value.TryGetProperty("without", out var wo))
                         foreach (var x in wo.EnumerateArray()) r.Without.Add(x.GetString());
                     if (r.Own && r.Like == null) throw new Exception("an ability of the pack's own needs \"like\"");
+                    if (r.By != null && !r.Own) throw new Exception("\"by\" is for abilities of the pack's own");
                     p.Abilities.Add(r);
                 }
                 catch (Exception x)
@@ -406,6 +411,12 @@ namespace DoW4Factions
                 }
 
                 var slots = Units.Find<UpgradeSlotsData>(u.UnitySystemData).FirstOrDefault()?.UpgradeSlots?._list;
+                if (r.By != null)
+                {
+                    Plugin.Note($"abilities {p.Id}: {u._identifier} {ByUpgrade(p, r, u, slots)}");
+                    continue;
+                }
+
                 var slot = slots == null || r.Carrier == null ? null : NewSlot(r.Carrier);
                 if (slot != null) slots.Add(slot);
                 else
@@ -418,6 +429,56 @@ namespace DoW4Factions
                 p.AbilityGiven++;
                 Plugin.Note($"abilities {p.Id}: {u._identifier} gets {ability._identifier} {(slot != null ? $"in slot {slots.Count}" : "as a link: no button")}");
             }
+        }
+
+        /// <summary>
+        /// "by": wherever the unit's slots name the donor's upgrade they name the rule's copy of it. A squad that is made with the
+        /// upgrade already in its slot has the ability as a link beside it (the slot's own actions are switched off there).
+        /// </summary>
+        static string ByUpgrade(Pack p, AbilityRule r, UnitData u, Il2CppSystem.Collections.Generic.List<UpgradeSlotData> slots)
+        {
+            if (r.Carrier == null) return $"does not get {r.Id}: no copy of {r.By}";
+            p.ToTwin.TryGetValue(r.By, out var twin);
+            bool Is(UpgradeData g) => g != null && (g._identifier == r.By || g._identifier == twin);
+            int offered = 0, filled = 0;
+            for (int i = 0; slots != null && i < slots.Count; i++)
+            {
+                var s = slots[i];
+                if (s == null) continue;
+                for (int k = 0; s.AvailableUpgradeOptions != null && k < s.AvailableUpgradeOptions.Count; k++)
+                    if (Is(s.AvailableUpgradeOptions[k]?.Upgrade))
+                    {
+                        s.AvailableUpgradeOptions[k].Upgrade = r.Carrier;
+                        offered++;
+                    }
+
+                if (!Is(s.PreInstalledUpgradeData)) continue;
+                s.PreInstalledUpgradeData = r.Carrier;
+                filled++;
+                if (!s.IgnoreUpgradeActions) continue;
+                var link = NewLink(r.Made);
+                if (link != null) u.UnitySystemData._list.Add(link);
+            }
+
+            if (offered + filled == 0) return $"does not get {r.Id}: none of its slots has {r.By}";
+            p.AbilityGiven++;
+            return $"gets {r.Id} by {r.CarrierId} in the place of {r.By} ({offered} offered, {filled} filled)";
+        }
+
+        /// <summary>The copy of a "by" upgrade: its ability is the rule's. Before the ids in it are the pack's.</summary>
+        internal static void SetBy(AbilityRule r, UpgradeData g)
+        {
+            int n = 0;
+            foreach (var x in g.UpgradeEffects._list)
+            {
+                var assign = x?.TryCast<AssignAbilityActionConfigData>();
+                if (assign == null) continue;
+                assign.Ability = r.Made;
+                n++;
+            }
+
+            if (n != 1 || r.Made == null) throw new Exception($"{r.By} assigns {n} abilities, {r.Id} is {(r.Made == null ? "not made" : "made")}");
+            r.Carrier = g;
         }
 
         const string SlotUnit = "unit_ork_gorkanaut_megashoota_default", SlotUpgrade = "upg_ork_gorkanaut_charge";
@@ -516,11 +577,48 @@ namespace DoW4Factions
             if (!Log) return;
             h.Patch(AccessTools.Method(typeof(KingArt.BattleLib.Public.Abilities.AutoAbilitySystem), "HandleAbilityStartedMessage"), postfix: new HarmonyMethod(typeof(Abilities), nameof(Started)));
             Plugin.Note("hooked AutoAbilitySystem.HandleAbilityStartedMessage (ability log)");
+            h.Patch(AccessTools.Method(typeof(KingArt.BattleLib.Battle), "ComputeTick"), prefix: new HarmonyMethod(typeof(Abilities), nameof(Upgraded)));
         }
+
+        /// <summary>[Test] RichSlot.</summary>
+        internal static int RichSlot;
+
+        static readonly HashSet<(int unit, int place, string upgrade)> Had = new HashSet<(int, int, string)>();
+        static int _errors;
+
+        /// <summary>On the simulation thread, every 5 s of play: what sits in the upgrade slots of all units and was not there before.</summary>
+        public static void Upgraded(int __0)
+        {
+            if (__0 % 80 != 40 || _errors > 5) return;
+            try
+            {
+                if (RichSlot > 0 && __0 % 480 == 40) SelectShots.Pay((KingArt.BattleLib.Factions.BattleSlotId)RichSlot);
+                var us = KingArt.BattleLib.Battle.UpgradeSystem;
+                for (int slot = 1; slot <= 6; slot++)
+                    foreach (int e in SimRead.Units(slot))
+                    {
+                        var places = us.GetUpgradeSlots(e);
+                        for (int i = 0; places != null && i < places.Length; i++)
+                        {
+                            if (!us.HasUpgradeSlotted(e, places[i].Id, out var got)) continue;
+                            var id = us.GetUpgradeOption((KingArt.BattleLib.Factions.BattleSlotId)slot, got)?.Identifier;
+                            if (id != null && Had.Add((e, places[i].Id, id))) Lines.Enqueue($"upgrade log: slot {slot} {SimRead.Name(e)} has {id}");
+                        }
+                    }
+            }
+            catch (Exception x)
+            {
+                if (_errors++ == 0) Lines.Enqueue("upgrade log: " + x);
+            }
+        }
+
+        /// <summary>How often the game has started this ability in this battle (with AbilityLog).</summary>
+        internal static int Count(int slot, string unit, string ability) => Uses.TryGetValue((slot, unit, ability), out int n) ? n : 0;
 
         internal static void Reset()
         {
             Uses.Clear();
+            Had.Clear();
             _t = 0f;
             _next = 60f;
         }
@@ -548,7 +646,7 @@ namespace DoW4Factions
             _t += dt;
             if (_t < _next) return;
             _next += 60f;
-            foreach (var kv in Uses.OrderBy(x => x.Key.slot).ThenBy(x => x.Key.unit, StringComparer.Ordinal).ThenBy(x => x.Key.ability, StringComparer.Ordinal))
+            foreach (var kv in Uses.ToArray().OrderBy(x => x.Key.slot).ThenBy(x => x.Key.unit, StringComparer.Ordinal).ThenBy(x => x.Key.ability, StringComparer.Ordinal))
                 Plugin.Note($"ability uses: slot {kv.Key.slot}\t{kv.Key.unit}\t{kv.Key.ability}\t{kv.Value}");
         }
     }

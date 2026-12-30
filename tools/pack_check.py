@@ -189,7 +189,7 @@ def ability_problems(doc, pid, names=None):
                 ok = num(v) and v > 0
             elif f == "charges":
                 ok = isinstance(v, int) and not isinstance(v, bool) and v >= 0
-            elif f in ("like", "auto", "icon"):
+            elif f in ("like", "auto", "icon", "by"):
                 ok = isinstance(v, str)
             elif f in ("give", "take", "without"):
                 ok = texts(v)
@@ -206,6 +206,11 @@ def ability_problems(doc, pid, names=None):
                 continue
             if not ok:
                 out.append(f"{w}: bad value for {f}: {v!r}")
+        if "by" in e:
+            if not own:
+                out.append(f"{w}: \"by\" is for abilities of the pack's own (the plugin skips the whole entry)")
+            if names is not None:
+                out += [f"{w}: no text upg_{k[4:]}_{t} in names.json (the copy of {e['by']})" for t in ("name", "description") if f"upg_{k[4:]}_{t}" not in named]
         key = "tooltip_abi_" + (k[4:] if own else pid + "_" + k.split("_", 2)[-1]) + "_"
         if names is not None and (own or "like" in e):
             out += [f"{w}: no text {key}{t} in names.json" for t in ("title", "content") if key + t not in named]

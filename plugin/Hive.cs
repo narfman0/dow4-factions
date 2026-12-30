@@ -133,7 +133,12 @@ namespace DoW4Factions
                     }
 
                     var from = DoW4Factions.Abilities.Source(pack, r);
-                    if (from != null) items.Add(new Item { Kind = "ability", Donor = r.Like, Twin = r.Id, Src = from, Of = from, Rule = r });
+                    if (from == null) continue;
+                    items.Add(new Item { Kind = "ability", Donor = r.Like, Twin = r.Id, Src = from, Of = from, Rule = r });
+                    if (r.By == null) continue;
+                    // after its ability, in the list and so in every step below
+                    if (UpgradeData.TryGetData(r.By, out var by) && by != null) items.Add(new Item { Kind = "upgrade", Donor = r.By, Twin = r.CarrierId, Src = by, Of = by, Rule = r });
+                    else Plugin.Note($"abilities {pack.Id}: {r.Id}: the game has no upgrade {r.By}");
                 }
 
             Native.MakeModels(pack);
@@ -163,6 +168,7 @@ namespace DoW4Factions
                             break;
                         case UpgradeData g:
                             g._identifier = it.Twin;
+                            if (it.Rule != null) DoW4Factions.Abilities.SetBy(it.Rule, g);
                             Native.SetUpgrade(pack, it.Donor, (UpgradeData)it.Of, g);
                             Units.PriceUpgrade(pack, it.Donor, (UpgradeData)it.Src, g);
                             break;
@@ -178,15 +184,15 @@ namespace DoW4Factions
                             {
                                 if (it.Rule.Copies) DoW4Factions.Abilities.Apply(pack, it.Rule, (AbstractAbilityData)it.Src, ab);
                                 it.Rule.Made = ab;
-                                if (it.Rule.Own) DoW4Factions.Abilities.MakeCarrier(pack, it.Rule);
+                                if (it.Rule.Own && it.Rule.By == null) DoW4Factions.Abilities.MakeCarrier(pack, it.Rule);
                             }
 
                             break;
                     }
 
                     // an ability of the pack's own has its picture under its own id, and its button shows the upgrade's
-                    Icons.Apply(pack, it.Rule != null && it.Rule.Own ? it.Twin : it.Donor, it.Clone);
-                    if (it.Rule?.Carrier != null) it.Rule.Carrier.Icon = it.Rule.Made.Icon;
+                    Icons.Apply(pack, it.Rule != null && it.Rule.Own && it.Kind == "ability" ? it.Twin : it.Donor, it.Clone);
+                    if (it.Rule?.Carrier != null && it.Rule.By == null) it.Rule.Carrier.Icon = it.Rule.Made.Icon;
                     if (!it.Added) twinOf[it.Of.Pointer] = it.Clone;
                 }
                 catch (Exception e)
@@ -280,7 +286,7 @@ namespace DoW4Factions
                             break;
                         case AbstractAbilityData ab:
                             ab.Register();
-                            it.Rule?.Carrier?.Register();
+                            if (it.Rule != null && it.Rule.By == null) it.Rule.Carrier?.Register();   // a "by" copy is an entry of its own
                             Abilities++;
                             break;
                     }

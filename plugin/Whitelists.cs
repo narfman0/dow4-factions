@@ -226,7 +226,11 @@ namespace DoW4Factions
                         bool there = false;
                         for (int i = 0; i < l.Count && !there; i++) there = l[i]?.Identifier == rule.CarrierId;
                         if (there) continue;
-                        l.Add(new UpgradesWhitelistEntry(rule.CarrierId, default));
+                        // a copy of a donor's upgrade is as free or locked as that one
+                        UpgradesWhitelistEntry like = null;
+                        for (int i = 0; rule.By != null && i < l.Count && like == null; i++) like = l[i]?.Identifier == rule.By ? l[i] : null;
+                        if (rule.By != null && like == null) continue;
+                        l.Add(new UpgradesWhitelistEntry(rule.CarrierId, like == null ? default : like.Status));
                         u++;
                     }
             }

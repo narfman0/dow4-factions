@@ -4,12 +4,12 @@ Owner's request, 2026-12-29: every unit gets abilities that fit its lore, in the
 plan for it: how the plugin does it, the Tyranid table (first pack), what is proven, and how the next pack is done.
 It changes the earlier rule in [faction-plan.md](faction-plan.md) that ability mechanics stay the donor's.
 
-**State:** the plugin part works in a match. The Tyranid table below is a **proposal that waits for the owner**; the
-pack on `main` is unchanged until he says yes.
+**State:** Tyranids are done and on `main` of `dow4-tyranids`; the owner approved the table on 2026-12-29. Not in a release yet.
+The other 14 packs are not started.
 
-## 1. Tyranids: the proposal
+## 1. Tyranids: the table, as built
 
-"Now" is what the unit has today, with the Ork name the player sees. Numbers: cd = cooldown in seconds, m = metres.
+"Now" is what the unit had before, with the Ork name the player saw. A unit marked "Leave" or "Keep" is unchanged but for its texts. Numbers: cd = cooldown in seconds, m = metres.
 Everything is taken from a stock ability of some faction, with its own numbers, name and text.
 
 ### Units
@@ -54,7 +54,8 @@ What the player will notice:
 - **Pictures:** new and swapped abilities show the icon of the stock ability they come from, for now.
 - **Effects and sounds** are stock too, and an ability from another faction may show no effect at all (section 3).
 - **Yellow rings** under squads inside a Synaptic Web: probably the game's own mark for a buff. They were not there without the table.
-- **Strength:** eight kinds of unit and the Neurothrope gain something for free, so the pack gets stronger. Prices are looked at after his yes.
+- **Strength:** eight kinds of unit and the Neurothrope gain something for free. Both kinds of Tyranid Warriors cost 1.2 times as much for it (section 3, balance).
+- **Leader upgrades** need the squad's first veterancy level, a stock rule: Hormagaunts leap only after that.
 
 ## 2. How the plugin does it
 
@@ -72,6 +73,9 @@ table behaves as before.
   faction in its place. Whatever gave the unit the old one, unit or upgrade, gives the new one.
 - **An id of the pack's own** (`abi_<pack>_...`) is a new ability; `give` lists the units, by the start of the donor unit's id.
 - `take` removes an ability a unit has by itself. It does not reach one that an upgrade brings.
+- `by` names a donor upgrade that brings an ability. The `give` units are then offered a copy of that upgrade which brings the new
+  ability instead. Needed where two squads share an upgrade: Termagants keep the grenade, Hormagaunts get the leap. The copy is
+  called `upg_<pack>_<ability>` and needs its name and description.
 - Numbers: `cooldown`, `duration`, `radius`, `range`, `amount`, `period`, `charges`, `damage` (a multiplier), `buff` (the stat
   changes by name, 0 takes one out), `with` (a stat change copied from another stock buff), `stack`, `without` (an action left
   out, such as an effect), `auto` (when the computer player uses it), `icon`.
@@ -86,6 +90,9 @@ What was learned from the game:
 - **The computer player needs a fitting `AutoAbilityInfo`.** It holds the distance at which it looks for a target. `melee_damage`
   on an ability used on oneself (reach 0) is never triggered; `aoe_debuff` looks only at 70 % of the ability's radius, too
   near for a unit that shoots from far away. `gorkanaut_selfDmgBuff` (an enemy within 52 m, in combat) suits both cases.
+- **The computer player buys by list.** Each phase of its plan has required and optional unit upgrades, by id. Commanders' equipment is
+  only on the optional list, which it starts on with a full army and its required upgrades bought. That list never held a pack's ids;
+  now it does, for packs with this table (`plugin/Ai.cs`, `OptionalUpgrades`).
 - **Area buffs that count once** (`stack: false`) work only for armour, damage taken, speed and the damage stats: the game
   has no code for the others.
 
@@ -109,34 +116,64 @@ Run folders are in `out/runs/` of the main checkout:
 
 Static Discharge was used in `abi-01`, `abi-02` and `abi-05`, not in `abi-03`.
 
+After the owner's yes (2026-12-29), with the finished pack:
+
+| Run | What | Result |
+|---|---|---|
+| `abi-09` | computer player, bought leader upgrades | match won; two Hormagaunt squads bought `upg_tyr_leaping_assault` and leapt 9 times, Termagants bought theirs and got the Spore Sac |
+| `abi-11-player` | a human slot with scripted orders, through the calls behind the game's buttons (`Game.StartUpgrade`, `Game.UseAbility`) | four upgrades bought, 17 ability orders sent on time, none refused by the test; the game started 16. The Spore Sac's order was sent but not started here (target 55 m away); it is seen in `abi-15-film` |
+| `abi-12` | computer player with extra money, strong opponents | match won in 12 min; the list of optional upgrades is in the pack's ids; all abilities of the units it had were used |
+| `abi-14-film`, `abi-15-film` | every ability by order, filmed on open ground, away from the turrets | film and stills in `out/abilities-film/` (`film.mp4`, 4 min 36 s; `index.txt` has the times); Mind Shriek and Unseen Approach bought first |
+
+No plugin fault in any of these. Measured in the film runs: Mind Lance takes 540 off its target, as set (1400 to 860). Mind Storm
+took 508, 568 and 228 off three squads at once, the Spore Sac 269 off one. Lost Termagants come back one at a time.
+
+How it looks:
+
+- **Clear effect:** Shrill Cry and Mind Shriek (red), Hive Will, Scent Trail, Brood Fury and Rising Frenzy (yellow), Static Discharge
+  (bright green flash), Mind Lance and Mind Storm (violet sparks), Spore Mines, Synaptic Web (yellow rings under the squads inside it).
+- **Weak:** Leaping Assault. The squad glides over the ground in its pose, with dust on landing: the models have no jump.
+  The two charges show the run and dust.
+- **No effect of its own:** Tearing Frenzy, Restless Brood, Burrow and Unseen Approach. The last two are simply gone and there again,
+  with no digging.
+
+Balance (`dow4-balance`, which now counts abilities that work unasked: Synaptic Web and Restless Brood). Strength against the stock
+factions for the same money, all +-1:
+
+| Tyranids | all fights |
+|---|---|
+| before the abilities, old prices | +9 % |
+| with abilities, both kinds of Tyranid Warriors at 1.2 times the price | +8 % |
+| the same prices without the abilities | +1 % |
+
+So the price takes back what the two passive abilities add. The pack stands where it stood, still above its donor (+3 %). The
+simulator cannot judge abilities somebody has to use, commanders (Synaptic Web on the Neurothrope included), or upgrades.
+
 Not proven:
 
-- **Mind Shriek** (Hive Tyrant) and **Unseen Approach** (Broodlord) come with bought equipment; nobody bought it in these runs.
-- That a squad which BUYS its leader upgrade keeps or gets its ability: the runs placed the finished squads.
-- That a player's click works: the buttons are there, only the computer player has used them.
-- How it looks. No ability has been filmed. The pack's models only stand, walk, strike, shoot and die, so a gesture of the
-  stock ability does not show; and effects belong to the donor's model, so an ability from another faction may show none.
-- The numbers on the buffs were set and read back from the data, their effect in a fight was not measured.
-- Balance: nothing rerun yet.
+- **A mouse click.** The orders went through the calls behind the buttons, nobody clicked one.
+- **The computer player buying Mind Shriek or Unseen Approach.** They are on its list now, but it buys larger squads first and had
+  not got to them when the 12 minute match was won. In the same runs the stock Ork players bought no commander's equipment either.
+- **The strength of the buffs in a fight.** The numbers were set and read back, only the damage abilities were measured.
+- Balance of the abilities somebody has to use: only play can tell.
 
-## 4. What is left, and the next pack
+## 4. The next pack
 
-Tyranids, after the owner's yes:
-
-1. Put the table and the texts on `main` of `dow4-tyranids`. The draft is finished and is the one of run `abi-03`.
-2. Take the grenade from Hormagaunts that BUY the leader upgrade: that upgrade brings it and Termagants share it.
-3. Film the abilities in a match for the owner (rule for changed units), watching for poses that do not fit.
-4. Teach the simulator (`dow4-balance`) the new table: today it leaves a pack out that has one. Its fights have no
-   clicked abilities, so it can judge Synaptic Web and Restless Brood once they are built in, not the rest. Then prices.
-5. README of the pack.
-
-The next pack:
+Tyranids need nothing more here but their own ability pictures, which are the icon plan's work ([icons-plan.md](icons-plan.md)).
 
 1. List what its units have, as in section 1, from the donor's unit data and `tools/ability_list.py`.
 2. Fill the table with keep, change, swap, new or remove. Prefer stock abilities with the right effect; check "Needs" in section 5.
 3. Show the owner the table before building.
 4. Build `units.json` and `names.json`, run `tools/pack_check.py`, then ONE `tools/ability_match.sh` with every changed unit. Look at
    the log for an ability nobody used and at the pictures for effects that carry the wrong faction's look.
+5. An upgrade that two squads share and that should bring them different abilities needs `by` (section 2). Leader upgrades can only be
+   bought from the first veterancy level on: a test raises it with the order `veteran <unit>`.
+6. Read the units' short descriptions again: one that names an ability the unit lost is wrong (the Hive Tyrant's "Can teleport to
+   safety"). Keep them under about 25 letters, or they run into the portrait.
+7. Film each ability: `[Test] UnitFilm` with `unit id=model=ability id>self|enemy|metres[>upgrade[>own units beside it]]`, `HumanPlayer`,
+   `AbilityLog`, `UnitFilmFoes`, on open ground (`SpawnPos=-32;-198` on the test map; beside the base the turrets' shots hide everything).
+   Spells and grenades are refused to a unit held in melee, by the game's own rule. `tools/ability_film.py` cuts film and stills.
+8. Run the simulator (`dow4-balance`, `sim/battle.py pack <id>`) and set prices for the abilities that work unasked.
 
 ## 5. The stock abilities
 

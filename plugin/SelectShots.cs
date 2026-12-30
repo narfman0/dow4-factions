@@ -82,15 +82,18 @@ namespace DoW4Factions
         static void Pay()
         {
             var slot = (BattleSlotId)Lobby.LocalSlot;
-            Jobs.Enqueue(() =>
-            {
-                foreach (var (what, much) in new[]
-                         {
-                             (KingArt.BattleLib.Resources.ResourceType.Requisition, 3000f), (KingArt.BattleLib.Resources.ResourceType.Power, 1000f),
-                             (KingArt.BattleLib.Resources.ResourceType.Waaagh, 70f), (KingArt.BattleLib.Resources.ResourceType.CommandPoints, 10f)
-                         })
-                    KingArt.BattleLib.Battle.ResourceSystem.GrantResource(slot, what, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, much, false, -1, default);
-            });
+            Jobs.Enqueue(() => Pay(slot));
+        }
+
+        /// <summary>Simulation thread.</summary>
+        internal static void Pay(BattleSlotId slot)
+        {
+            foreach (var (what, much) in new[]
+                     {
+                         (KingArt.BattleLib.Resources.ResourceType.Requisition, 3000f), (KingArt.BattleLib.Resources.ResourceType.Power, 1000f),
+                         (KingArt.BattleLib.Resources.ResourceType.Waaagh, 70f), (KingArt.BattleLib.Resources.ResourceType.CommandPoints, 10f)
+                     })
+                KingArt.BattleLib.Battle.ResourceSystem.GrantResource(slot, what, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, much, false, -1, default);
         }
 
         internal static void Tick(float dt)

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using HarmonyLib;
 using KingArt.BattleLib.AI;
@@ -87,6 +88,7 @@ namespace DoW4Factions
             Pre(h, AccessTools.Method(typeof(NoosphereNetworkAgent), "WantToBuild"), nameof(WantRelay));
             Pre(h, AccessTools.Method(typeof(SteeleAgent), "WantToBuild"), nameof(WantStele));
             Pre(h, AccessTools.Method(typeof(TemplateStructureSolver), "QueryLegalStatus"), nameof(LegalStatus));
+            if (Optional) Pre(h, AccessTools.Method(typeof(UnitUpgradeAgent), "SetOptionalUpgrade"), nameof(OptionalUpgrades));
             if (Plugin.CensusOn) Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "ExecuteBestPurchase"), nameof(Purchase));
             if (Plugin.CensusOn) Post(h, AccessTools.Method(typeof(HeroAgent), "TrySetBestOption"), nameof(HeroAsked));
             if (Confirm || Plugin.CensusOn)
@@ -230,8 +232,20 @@ namespace DoW4Factions
         {
             if (src == null) return null;
             var r = new IL.List<string>();
-            for (int i = 0; i < src.Count; i++) r.Add(Map(pack, src[i], t));
+            for (int i = 0; i < src.Count; i++)
+            {
+                r.Add(Map(pack, src[i], t));
+                foreach (var own in Copies(pack, src[i])) r.Add(own);
+            }
+
             return r;
+        }
+
+        /// <summary>The pack's own copies of a donor upgrade (units.json "abilities", "by"): wanted wherever that one is.</summary>
+        static IEnumerable<string> Copies(Pack pack, string donor)
+        {
+            foreach (var r in pack.Abilities)
+                if (r.By != null && r.By == donor && r.Carrier != null) yield return r.CarrierId;
         }
 
         static IL.Dictionary<string, int> MapCounts(Pack pack, IL.Dictionary<string, int> src, Tally t)
@@ -860,6 +874,79 @@ namespace DoW4Factions
                 "(the upgrade agents compare those lists with the slot's options; 0 = already there from an earlier battle)");
         }
 
+        /// <summary>[Test] AiOptionalUpgrades.</summary>
+        internal static bool Optional;
+
+        static readonly HashSet<string> OptionalSaid = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// UnitUpgradeAgent.SetOptionalUpgrade prefix (HandleNewGamePhase, which fills the list, is compiled into Plan). A phase has two lists of unit upgrades: the required ones (above) and the
+        /// optional ones, with priorities, a commander's equipment among them. The agent sorts the phase's optional list
+        /// into an object of its own; for a pack slot that object gets the same list again in the pack's ids, so the donor's data
+        /// stays. Only for packs with abilities of their own (units.json "abilities"): without this their computer player never
+        /// buys the equipment that brings them. The items are structs with a text field, which the interop layer cannot put into a
+        /// list (Canary): they are read and written as what they are, 16 bytes: the text, the priority.
+        /// </summary>
+        public static void OptionalUpgrades(UnitUpgradeAgent __instance)
+        {
+            try
+            {
+                var bb = __instance._blackBoard;
+                var pack = bb == null ? null : Packs.ForSlot((int)bb.BattleSlotId);
+                if (pack == null || pack.Abilities.Count == 0) return;
+                var own = __instance._optionalUpgrades;
+                var from = own?._options;
+                if (from == null) return;
+                IntPtr items = Marshal.ReadIntPtr(from.Pointer, 0x10);
+                int n = Marshal.ReadInt32(from.Pointer, 0x18);
+                if (items == IntPtr.Zero || n <= 0) return;
+                var want = new List<(string id, int priority)>();
+                bool changed = false;
+                for (int i = 0; i < n; i++)
+                {
+                    var text = Marshal.ReadIntPtr(items, 0x20 + i * 16);
+                    var id = text == IntPtr.Zero ? null : Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(text);
+                    int priority = Marshal.ReadInt32(items, 0x28 + i * 16);
+                    if (id == null) continue;
+                    if (pack.ToTwin.TryGetValue(id, out var twin))
+                    {
+                        want.Add((twin, priority));
+                        foreach (var copy in Copies(pack, id)) want.Add((copy, priority));
+                        changed = true;
+                    }
+                    else want.Add((id, priority));
+                }
+
+                if (!changed) return;
+                var type = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(items);
+                var array = Il2CppInterop.Runtime.IL2CPP.il2cpp_array_new(Il2CppInterop.Runtime.IL2CPP.il2cpp_class_get_element_class(type), (ulong)want.Count);
+                var list = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_new(Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(from.Pointer));
+                Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_wbarrier_set_field(list, list + 0x10, array);
+                for (int i = 0; i < want.Count; i++)
+                {
+                    Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_wbarrier_set_field(array, array + 0x20 + i * 16, Il2CppInterop.Runtime.IL2CPP.ManagedStringToIl2Cpp(want[i].id));
+                    Marshal.WriteInt32(array, 0x28 + i * 16, want[i].priority);
+                }
+
+                Marshal.WriteInt32(list, 0x18, want.Count);
+                own.SetOptions(new IL.List<PrioritizedOption<string>>(list));
+
+                // read back what the agent holds now
+                var now = own._options;
+                var sb = new StringBuilder();
+                int m = Marshal.ReadInt32(now.Pointer, 0x18);
+                items = Marshal.ReadIntPtr(now.Pointer, 0x10);
+                for (int i = 0; i < m; i++)
+                    sb.Append(i == 0 ? "" : ", ").Append(Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(Marshal.ReadIntPtr(items, 0x20 + i * 16))).Append(' ').Append(Marshal.ReadInt32(items, 0x28 + i * 16));
+                var line = $"ai {pack.Id} slot {(int)bb.BattleSlotId}: optional unit upgrades in the pack's ids: {n} -> {m} [{sb}]";
+                if (OptionalSaid.Add(line)) Say(line);
+            }
+            catch (Exception e)
+            {
+                Fail("optional upgrades", e);
+            }
+        }
+
         static int AddTwins(IL.List<string> list, Pack pack)
         {
             if (list == null) return 0;
@@ -870,6 +957,11 @@ namespace DoW4Factions
                 if (id == null || !pack.ToTwin.TryGetValue(id, out var twin) || list.Contains(twin)) continue;
                 list.Add(twin);
                 added++;
+                foreach (var own in Copies(pack, id))
+                {
+                    list.Add(own);
+                    added++;
+                }
             }
 
             return added;

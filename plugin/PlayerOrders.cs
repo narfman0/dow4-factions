@@ -28,13 +28,15 @@ namespace DoW4Factions
     /// Verbs (x y = map position; units by id, "id#2" the second one by entity number, "id*" all of them):
     ///   build construction-id x y degrees    produce unit-id          research research-id
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
-    ///   ability units ability-id x y | self  upgrade unit-id upgrade-id
+    ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6)
+    ///   upgrade unit-id upgrade-id
     ///   list                                 (log only: what the slot has and may buy)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
     ///   grant requisition power              fell unit-id             his health is pushed down until he falls
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
+    ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks
     /// after its own tick or the order before it, whichever is later.
     /// </summary>
@@ -246,6 +248,15 @@ namespace DoW4Factions
                 case "shot":
                     return () => UnityEngine.ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"order_{w[2]}.png"));
 
+                case "veteran":
+                {
+                    var up = Owned(w[2]);
+                    if (up.Count == 0) { why = "no such unit"; return null; }
+                    int e = up[0];
+                    why = SimRead.Name(e);
+                    return () => game.VeterancyLevelUp(e);
+                }
+
                 case "build":
                 {
                     var cs = Battle.ConstructionSystem;
@@ -351,20 +362,16 @@ namespace DoW4Factions
                     why = string.Join(", ", names);
                     if (w[1] == "ability")
                     {
-                        if (!SimRead.Ability(who[0], w[3], out var type, out var aid, out var state)) { why = SimRead.Name(who[0]) + " does not have it"; return null; }
-                        if (state.State != KingArt.BattleLib.Abilities.AbilityState.ReadyToExecute || !state.Enabled) { why = $"not ready: {state.State}, enabled {state.Enabled}"; return null; }
-                        SimRead.At(who[0], out float ux, out float uy);
-                        bool self = w[4] == "self";
-                        var to = self ? new Vector2D(ux, uy) : new Vector2D(Num(w[4]), Num(w[5]));
-                        float dx = to.X - ux, dy = to.Y - uy, len = (float)Math.Sqrt(dx * dx + dy * dy);
-                        var face = len < 0.1f ? new Vector2D(1f, 0f) : new Vector2D(dx / len, dy / len);
-                        int target = self ? who[0] : -1;
-                        why += $"; {type}, target type {state.TargetType}";
-                        return () =>
+                        int target = -1;
+                        if (w[4] == "self") target = who[0];
+                        else if (w[4] == "enemy")
                         {
-                            Select(game, who.ToArray());
-                            game.UseAbility(type, w[3], target, to, face, false, false);
-                        };
+                            SimRead.At(who[0], out float ux, out float uy);
+                            target = Nearest(ux, uy);
+                            if (target < 0) { why = "no enemy unit"; return null; }
+                        }
+
+                        return UseAbility(who, w[3], target, target < 0 ? Num(w[4]) : 0f, target < 0 ? Num(w[5]) : 0f, ref why);
                     }
 
                     var goal = new Vector2D(Num(w[3]), Num(w[4]));
@@ -396,6 +403,43 @@ namespace DoW4Factions
 
             why = "unknown verb";
             return null;
+        }
+
+        /// <summary>The unit of slots 4-6 (the other team on the test map) nearest to a place, or -1. Simulation thread.</summary>
+        internal static int Nearest(float x, float y)
+        {
+            int best = -1;
+            float bd = 1e9f;
+            for (int slot = 4; slot <= 6; slot++)
+                foreach (int e in SimRead.Units(slot))
+                {
+                    float d = SimRead.Far(e, x, y);
+                    if (d < bd) { bd = d; best = e; }
+                }
+
+            return best;
+        }
+
+        /// <summary>
+        /// What the main thread has to call for an ability to be used by a player, or null and the reason why not. target: a unit
+        /// (the user itself for abilities that need no target), or -1 and a place. Simulation thread.
+        /// </summary>
+        internal static Action UseAbility(List<int> who, string ability, int target, float x, float y, ref string why)
+        {
+            var game = Lobby.CurrentGame;
+            if (!SimRead.Ability(who[0], ability, out var type, out var aid, out var state)) { why = SimRead.Name(who[0]) + " does not have it"; return null; }
+            if (state.State != KingArt.BattleLib.Abilities.AbilityState.ReadyToExecute || !state.Enabled) { why = $"not ready: {state.State}, enabled {state.Enabled}"; return null; }
+            SimRead.At(who[0], out float ux, out float uy);
+            if (target >= 0) SimRead.At(target, out x, out y);
+            var to = new Vector2D(x, y);
+            float dx = to.X - ux, dy = to.Y - uy, len = (float)Math.Sqrt(dx * dx + dy * dy);
+            var face = len < 0.1f ? new Vector2D(1f, 0f) : new Vector2D(dx / len, dy / len);
+            why += $"; {type}, target type {state.TargetType}{(target >= 0 && target != who[0] ? ", on " + SimRead.Name(target) : "")}, {len:0.0} m";
+            return () =>
+            {
+                Select(game, who.ToArray());
+                game.UseAbility(type, ability, target, to, face, false, false);
+            };
         }
 
         static void Select(KingArt.GameLib.Game game, params int[] ids)
