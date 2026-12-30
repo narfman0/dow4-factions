@@ -2,7 +2,7 @@
 # The matches of the Tau Empire's faction pass (docs/passes/tau.md): one unattended run each, through box_away.sh. Tau on slot 1 of the
 # AdmTest map (a Mechanicus pack can sit on the local slot only there).
 #   tools/pass_test_tau.sh film|panels|ai|final <pack repo with built out/> <out dir> [key=value...]      DRY=1: print the call, run nothing
-#   film    every new, swapped and kept ability once, by order, at normal speed; then /usr/bin/python3 tools/ability_film.py <out> <folder>
+#   film    every new, swapped and kept ability once, by order; then /usr/bin/python3 tools/ability_film.py <out> <folder>
 #           "unit film NN ability done: ... started by the game 1 times" per scene; NEVER ORDERED or 0 times = fault
 #   panels  every unit and both commanders selected, their ability tooltips read, wargear menus open, research menus, three stratagems
 #   ai      the computer player with every unit and enemies beside them: grep 'ability log\|ability uses' <out>/factions/factions.log
@@ -24,7 +24,9 @@ join() { local IFS=,; echo "$*"; }
 N=400 ORDERS=
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + ${S:-6})); }
 extra() { echo "{\"scenario\": \"HiveCity_Manufactorum_Custom_AdmTest_6P\", \"untilFinished\": false, \"difficulty\": {\"1\": $1, \"2\": 0, \"3\": 0, \"4\": $2, \"5\": 0, \"6\": 0}}"; }
-export PICTURE="${PICTURE:-1920x1080 medium}" SLOT=1 FOLLOW=0
+# only the film needs the looks; two runs at low fit side by side on the other machine. Speed, SLOW and the end: plugin/Pace.cs
+if [ "$WHAT" = film ]; then Q=medium; else Q=low; fi
+export PICTURE="${PICTURE:-1920x1080 $Q}" SLOT=1 FOLLOW=0
 run() { if [ "${DRY:-0}" = 1 ]; then printf '%q ' env SPEED="$SPEED" SLOW="${SLOW:-}" SECS="$SECS" MAXREAL="$MAXREAL" SHOT="$SHOT" SLOT=1 EXTRA="$EXTRA" tools/box_away.sh tau "$OUT" "$@"; echo; else tools/box_away.sh tau "$OUT" "$@"; fi; }
 
 case $WHAT in
@@ -43,20 +45,20 @@ film)
   f $RIPTIDE riptide "abi_tau_knightcastellan_shieldbreakermissile>enemy"
   f $ETH ethereal "abi_tau_tchnoarchuniq_electricity>self>${E}_electricity>$FIRE+$CRISIS"
   f $ETH ethereal "abi_tau_tchnoarchuniq_overload>self>${E}_overload>$FIRE+$CRISIS"
-  export SPEED=1 SECS=${SECS:-560} MAXREAL=1100 SHOT=60 EXTRA; EXTRA=$(extra 0 0)
+  export SPEED=5 SECS=${SECS:-560} MAXREAL=1100 SHOT=60 EXTRA; EXTRA=$(extra 0 0)
   run HumanPlayer=true AbilityLog=true OrderLog=true SpawnSlot=1 "SpawnPos=-32;-198" SpawnAt=20 \
     "SpawnUnits=$(join $FIRE $PATH_ $VESPID $CRISIS $KROOTOX $BROAD $PIRANHA $SKYRAY $HAMMER $RIPTIDE $ETH $ETH)" \
     "UnitFilm=$F" "UnitFilmFoes=$(join $CHOPPA $SHOOTA $DREAD)" "$@" ;;
 panels)
   S=2 o grant 9000 5000 300; S=2 o grant 9000 5000 300
   S=4 o upgrade $ETH#1 ${E}_electricity; S=4 o upgrade $ETH#2 ${E}_overload; S=4 o upgrade $COM#1 ${M}_aurabuff; S=4 o upgrade $COM#2 ${M}_modelincrease
-  S=200 o upgrade $CRISIS upg_tau_kastelan_protocol_protector
+  S=4 o members $CRISIS; S=200 o upgrade $CRISIS upg_tau_kastelan_protocol_protector; S=4 o members $CRISIS
   for u in $ALL $COM#1 $COM#2 $ETH#1 $ETH#2; do
     n=${u#unit_tau_}; n=${n%_default}; n=${n//#/}
     S=20 o select $u; S=6 o shot "$n"; S=6 o tips "$n" ActiveAbility
   done
   for u in $FIRE $PATH_ $CRISIS $BROAD $SKYRAY $HAMMER $COM $ETH; do n=${u#unit_tau_}; S=100 o menu $u "menu_${n%_default}"; done
-  export SPEED=5 SLOW="8-$((N / 16 + 110))" SECS=${SECS:-$((N / 16 + 120))} MAXREAL=1000 SHOT=60 EXTRA; EXTRA=$(extra 0 0)
+  export SPEED=5 SECS=${SECS:-$((N / 16 + 120))} MAXREAL=1000 SHOT=60 EXTRA; EXTRA=$(extra 0 0)
   run HumanPlayer=true OrderLog=true "PlayerOrders=$ORDERS" SelectMoney=true SpawnSlot=1 SpawnAt=15 "SpawnUnits=$(join $ALL $COM $COM $ETH $ETH)" \
     "SpawnPos=110;-300" Stratagems=strat_adm_attack_radbombard,strat_adm_buff_electricity,strat_adm_buff_shroud \
     SpawnStructures=bdg_tau_production1_s1,bdg_tau_production2_s1,bdg_tau_production3_s1,bdg_tau_pylon_s1 \
@@ -69,7 +71,7 @@ ai)
 final)
   S=10 o grant 9000 5000 300; S=20 o select $HAMMER; S=6 o shot hammer_ion; S=20 o select $RAIL; S=6 o shot hammer_rail
   S=10 o members $HAMMER hammer_ion_model; S=10 o members $RAIL hammer_rail_model
-  export SPEED=1 SECS=${SECS:-150} MAXREAL=700 SHOT=30 EXTRA; EXTRA=$(extra 0 0)
+  export SPEED=5 SECS=${SECS:-150} MAXREAL=700 SHOT=30 EXTRA; EXTRA=$(extra 0 0)
   run HumanPlayer=true "PlayerOrders=$ORDERS" SelectMoney=true SpawnSlot=1 SpawnAt=15 "SpawnUnits=$(join $HAMMER $RAIL $COM)" "SpawnPos=110;-300" \
     Stratagems=strat_adm_reinforce_fortification,strat_adm_knight_castellan SpawnStructures=bdg_tau_listeningpost_s1,bdg_tau_powergenerator_s1 \
     SelectShots=bdg_tau_listeningpost,bdg_tau_powergenerator,bdg_tau_turretsmall "$@" ;;

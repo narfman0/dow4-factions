@@ -376,7 +376,8 @@ copies of three packs that `tools/trial_packs.py` makes.
 A pack may change the numbers of its copies of the donor's abilities, put a stock ability of any faction in the place of
 one, and give units abilities they do not have. Without the table nothing changes. Keys, an example, the stock abilities to
 choose from and what has been seen working: [docs/abilities-plan.md](docs/abilities-plan.md). Every rule gets an
-`abilities <pack>: ...` line in `factions.log`. `[Test] AbilityLog = true` logs which unit used which ability;
+`abilities <pack>: ...` line in `factions.log`. `[Test] AbilityLog = true` logs which unit used which ability, and
+every unit whose share of incoming damage changes (`damage taken: ... x1.15`);
 `tools/ability_match.sh` plays one match for it. The Tyranid pack on `main` uses the table; no released pack does yet.
 
 ### Price of an upgrade (`units.json` `upgrades`)

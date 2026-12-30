@@ -642,12 +642,35 @@ namespace DoW4Factions
         static readonly HashSet<(int unit, int place, string upgrade)> Had = new HashSet<(int, int, string)>();
         static int _errors;
 
+        static readonly Dictionary<int, float> Taken = new Dictionary<int, float>();
+        static int _takenLines;
+
+        /// <summary>On the simulation thread, once a second of play: every unit whose share of incoming damage has changed (buffs only, no armour).</summary>
+        static void DamageTaken()
+        {
+            var cs = KingArt.BattleLib.Battle.CombatSystem;
+            for (int slot = 1; slot <= 6 && _takenLines < 400; slot++)
+                foreach (int e in SimRead.Units(slot))
+                {
+                    if (!cs.TryGetDamageModelId(e, out var id) || !cs.TryGetDamageModel(id, out var dm) || dm == null) continue;
+                    float now = 1f;
+                    dm.ApplyIncomingDamageMultiplier(ref now);
+                    if (!Taken.TryGetValue(e, out float was)) was = 1f;
+                    Taken[e] = now;
+                    if (Math.Abs(now - was) < 0.005f) continue;
+                    _takenLines++;
+                    Lines.Enqueue(FormattableString.Invariant($"damage taken: slot {slot} {SimRead.Name(e)} x{now:0.00} (was x{was:0.00})"));
+                }
+        }
+
         /// <summary>On the simulation thread, every 5 s of play: what sits in the upgrade slots of all units and was not there before.</summary>
         public static void Upgraded(int __0)
         {
-            if (__0 % 80 != 40 || _errors > 5) return;
+            if (_errors > 5) return;
             try
             {
+                if (__0 % 16 == 8) DamageTaken();
+                if (__0 % 80 != 40) return;
                 if (RichSlot > 0 && __0 % 480 == 40) SelectShots.Pay((KingArt.BattleLib.Factions.BattleSlotId)RichSlot);
                 var us = KingArt.BattleLib.Battle.UpgradeSystem;
                 for (int slot = 1; slot <= 6; slot++)
@@ -675,6 +698,8 @@ namespace DoW4Factions
         {
             Uses.Clear();
             Had.Clear();
+            Taken.Clear();
+            _takenLines = 0;
             _t = 0f;
             _next = 60f;
         }
