@@ -21,7 +21,8 @@ for path in sys.argv[1:]:
     bad = [r for r in rests if min(r["own"], r["squad"]) < 1.5]
     print(f"== {path}")
     for r in rests:
-        print(f"#{r['him']} ticks {r['from']}-{r['to']} at {r['at']}{' with #' + r['with'] if r['with'] else ' alone'}: escort {r['own']:.2f} m"
+        print(f"#{r['him']} ticks {r['from']}-{r['to']} at {r['at']}{' with #' + r['with'] if r['with'] else ' alone'}: escort {'%.2f m' % r['own'] if r['own'] < 99 else 'gone'}"
               + (f", squad {r['squad']:.2f} m" if r["squad"] < 99 else "") + ("   INSIDE" if r in bad else ""))
     if rests:
-        print(f"{len(rests)} rests, {len(bad)} with a model inside him; nearest escort {min(r['own'] for r in rests):.2f} m, nearest of a squad {min(r['squad'] for r in rests):.2f} m")
+        print(f"{len(rests)} rests, {len(bad)} with a model inside him; nearest escort {min(r['own'] for r in rests):.2f} m"
+              + (f", nearest of a squad {min(r['squad'] for r in rests):.2f} m" if any(r["squad"] < 99 for r in rests) else ""))

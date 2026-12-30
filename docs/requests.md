@@ -353,7 +353,7 @@ its middle (idle, 95 % of the model), a Fire Warrior 0.49 m, so below about 1.5 
 | before (escort only made visible) | **1.22 m** | 2.2 m and more | 2.2 m and more |
 | `BodyToSpacing` of the escort x2.2 (the way named in batch 5) | 2.7 m | 6 to 9 m behind him | 5 to 8 m behind him; gave up two of the narrow places |
 | first version of 2026-12-30: only the ring they appear in x2.2 | 2.7 m | alone 1.83 m and more; **joined with a squad as near as 0.37 m, inside him** | 2.0 m and more on long walks |
-| now: that ring, and room kept around him at rest | 2.7 m | 1.69 m and more, alone or with a squad | the same |
+| now: that ring, and room kept around him at rest | 2.7 m | 1.69 m and more, alone or with a squad, in 122 rests | the same |
 
 **Where they appear.** `SpawnUtil` puts the models in a ring around the vehicle without a look at the vehicle's size. Only that ring is wider
 (hook on `SpawnUtil.GetAverageModelSpawnParameters`, for the escort's own model id). Body, squad circle and pathing are the donor's. A larger
@@ -369,22 +369,26 @@ that may happen (no path, no melee) stays the game's decision, and walking is no
 | six commanders, each joined with a squad from about 30 m away, then six short walks (`WHAT=joins`) | rests | with a model inside him (under 1.5 m) | nearest |
 |---|---|---|---|
 | first version (`[Test] StockEscort=true`, `escort-joins-old`) | 42 | **8**, four of them right after joining | escort 0.37 m, squad 0.67 m |
-| now (`escort-joins-new`) | 42 | **0** | escort 1.89 m, squad 1.69 m |
+| now (`escort-joins-new`, `escort-joins-final`) | 42 and 43 | **0** | escort 1.89 m, squad 1.69 m |
 
 Seen in the game (`tools/escort_test.sh`, AdmTest map, scripted orders; `tools/escort_rests.py` lists the rests of a run):
 
 - Standing, walking, fighting, with each of the four weapons, with the larger escort (four), after the reinforcement ability, joined with a squad:
-  nobody inside him in the pictures (`escort-all-2/sheet_states.jpg`, `escort-joins-new/sheet_joined.jpg` before and now).
+  nobody inside him in the pictures (`escort-all-final/sheet_states.jpg`; `escort-joins-final/sheet_joined.jpg` shows before and now).
 - 32 more rests after short walks, alone and with a squad (`escort-stops-2`): 2.13 m and more. Once settled nobody shifts about: every distance stays the
   same to the end of the run.
 - Narrow places: all legs through gaps about 6 m wide reached, in the same time as before (a few ticks either way).
 - Dying: both fall beside him (`escort-dies`, first version; this part is unchanged). The carbine model's death move throws the body about 3 m backwards,
   so one who stood in front of him ends up at his feet. Every Fire Warrior with that gun dies like that; not changed.
 
-What stays: **on the move** a model can brush through him for a second when a joined squad turns round or comes to a halt (4 of 178 seconds of short walks
-with a squad, nearest 0.58 m; 10 of 188 before). Curing that means changing how the squad walks.
+What stays: **on the move** a model can brush through him for about a second while a joined squad turns round or comes to a halt: in the two runs 12 of
+355 moving seconds had one nearer than 1.5 m (10 of 188 before), nearest 0.58 m. Eleven times it was one of the squad's own Fire Warriors, once one of
+the escort (1.21 m); in `escort-stops-2` it happened once more to the escort (1.3 m, just after joining). With only his escort around him it was not
+seen. Curing that means changing how the squad walks.
 
-@@DET@@
+Same result when repeated: a recorded battle in which he is bought, joins a squad by his own ability and walks nine times was played again from the recording,
+3841 ticks with equal checksums, the same places given (`escort-determinism-2`, `tools/determinism.sh` step H with the new `GRANT`). An online match with
+it has not been played. Cost: about 0.7 ms more a tick on average, of 62.5 ms, in battles where the Tau play.
 
 Found on the way: every weapon upgrade of the Commander left a dead Commander lying behind him. Cured the same day in a task of its own
 (`docs/weapon-upgrades.md`).
@@ -392,6 +396,7 @@ Found on the way: every weapon upgrade of the Commander left a dead Commander ly
 Not seen: an online match, and the computer player's Commander looked at from near. His "Drone Escort" ability and the "Accompanied by Fire
 Warriors" line in the panel do not agree; the names belong to the Tau pass.
 
-Runs (`out/runs/`, not in git): `escort-joins-new`, `escort-joins-old`, `escort-all-2`, `escort-stops-2` on build 48b33191 (@@TESTED@@). First version:
+Runs (`out/runs/`, not in git): `escort-joins-final`, `escort-all-final`, `escort-determinism-2` on commit dbfe39c, build 78608e92; `escort-joins-old`,
+`escort-joins-new`, `escort-all-2`, `escort-stops-2` on build 48b33191, the same change before the rebase. First version:
 `escort-final`, `escort-dies` on commit 495ba17, build 4b88e32e, and `escort-1`, `escort-stops-new`, `escort-stops-old`, `escort-gaps-new`, `-a`,
 `-b`, `-old` on earlier builds of it.
