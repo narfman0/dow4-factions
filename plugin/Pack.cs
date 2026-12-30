@@ -64,6 +64,8 @@ namespace DoW4Factions
         public readonly List<AbilityRule> Abilities = new List<AbilityRule>();
         /// <summary>Ability links the rules added to unit twins.</summary>
         public int AbilityGiven;
+        /// <summary>A unit of the pack is a transport (Transports.cs).</summary>
+        public bool Carries;
         public float BuildingHp = 1f, BuildingCost = 1f, BuildingTime = 1f;
         public readonly Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>names.json "prefixes": identifier prefix (unit_&lt;id&gt;_intercessor, bdg_&lt;id&gt;_hq) -> display name for
@@ -266,6 +268,7 @@ namespace DoW4Factions
                     p.Map.Load();
                     Units.Load(p);
                     Names.Load(p);
+                    Transports.AddTexts(p);
                     DoW4Factions.Resource.Load(p, r);
                     Voices.Load(p);
                     try

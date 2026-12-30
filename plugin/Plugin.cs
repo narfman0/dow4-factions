@@ -262,6 +262,7 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Combat.Install(h);
             Wargear.Install(h);
+            Transports.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
             TwoHeroes.Install(h);
@@ -443,6 +444,7 @@ namespace DoW4Factions
                 Follow.Tick(UnityEngine.Time.deltaTime);
                 SelectShots.Tick(UnityEngine.Time.deltaTime);
                 Abilities.Tick(UnityEngine.Time.deltaTime);
+                Transports.Tick();
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
                 Units.DrainFired();

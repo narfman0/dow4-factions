@@ -741,6 +741,9 @@ def test_check(tmp, repo, root):
     check("pack_check.stat_problems: population, upkeep and limit",
           pack_check.stat_problems("x", {"population": 40, "upkeep": [150, 0], "limit": 1}) == [] and pack_check.stat_problems("x", {"upkeep": 90.5}) == []
           and len(pack_check.stat_problems("x", {"population": 2.5, "upkeep": [1], "limit": 2})) == 3)
+    check("pack_check.stat_problems: transport and boards",
+          pack_check.stat_problems("x", {"transport": {"squads": 2}, "boards": False}) == []
+          and len(pack_check.stat_problems("x", {"transport": 1, "boards": 0})) == 2 and len(pack_check.stat_problems("x", {"transport": {"squads": 0}})) == 1)
     check("pack_check.stat_problems: armor as a whole float is fine, a bool is no number",
           pack_check.stat_problems("x", {"armor": 3.0}) == [] and len(pack_check.stat_problems("x", {"armor": True, "invuln": False})) == 2)
     check("pack_check: summary counts units.json problems", f"units.json problems {len(want)}" in out, out[-300:])

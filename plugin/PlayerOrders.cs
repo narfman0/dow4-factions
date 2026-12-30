@@ -28,7 +28,8 @@ namespace DoW4Factions
     /// Verbs (x y = map position; units by id, "id#2" the second one by entity number, "id*" all of them):
     ///   build construction-id x y degrees    produce unit-id [n]      research research-id     (n = orders in the same tick)
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
-    ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6)
+    ///   board units carrier                  (the order of a right click on a transport)
+    ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6) | unit-id (an own unit)
     ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
     ///   upgrade unit-id upgrade-id
     ///   list                                 (log only: what the slot has and may buy)
@@ -42,6 +43,9 @@ namespace DoW4Factions
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
+    ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad)
+    ///   hurt unit share                      (sets its health to this share, 0-1)
+    ///   rightclick units carrier             the click itself: these units selected, the mouse said to rest on the carrier
     ///   tips name [path part]                every tooltip the screen offers now, one after the other (TipTour.cs); the next order waits for its end
     ///   foes unit-id x y [slot]              (a squad for slot 2, or for that slot)     photo name model (that pack model close up, alive or dying: debug/&lt;name&gt;.png)
     /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks
@@ -354,6 +358,47 @@ namespace DoW4Factions
                 case "foes":
                     return () => game.SpawnUnit(w[2], (BattleSlotId)(w.Length > 5 ? (int)Num(w[5]) : 2), 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
 
+                case "spawn":
+                    return () => game.SpawnUnit(w[2], Me, 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
+
+                case "hurt":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    if (Battle.CombatSystem.TryGetDamageModelId(who[0], out var model)) Battle.CombatSystem.SetHealthRatio(model, Num(w[3]));
+                    return () => { };
+                }
+
+                case "attach":
+                {
+                    List<int> he = Owned(w[2]), them = Owned(w[3]);
+                    if (he.Count == 0 || them.Count == 0) { why = "no such unit"; return null; }
+                    bool done = Battle.UnitSystem.AttachUnit(he[0], them[0], false);
+                    Notes.Enqueue($"attach at tick {_tick}: {SimRead.Name(he[0])} to {SimRead.Name(them[0])}: {done}");
+                    return () => { };
+                }
+
+                case "board":
+                case "rightclick":
+                {
+                    List<int> go = Owned(w[2]), into = Owned(w[3]);
+                    if (go.Count == 0 || into.Count == 0) { why = "no such unit"; return null; }
+                    why = string.Join(", ", go.ConvertAll(SimRead.Name)) + " -> " + SimRead.Name(into[0]);
+                    int to = into[0];
+                    if (w[1] == "board")
+                        return () =>
+                        {
+                            Select(game, go.ToArray());
+                            Transports.Order(to, false);
+                        };
+                    return () =>
+                    {
+                        KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>().SelectEntity(go[0], true);
+                        Select(game, go.ToArray());
+                        Transports.TestClick(to);
+                    };
+                }
+
                 case "photo":
                     return () => Notes.Enqueue("photo " + Overlay.PhotoOf(1, w[3], w[2]));
 
@@ -484,6 +529,12 @@ namespace DoW4Factions
                             SimRead.At(who[0], out float ux, out float uy);
                             target = Nearest(ux, uy);
                             if (target < 0) { why = "no enemy unit"; return null; }
+                        }
+                        else if (w[4].StartsWith("unit_", StringComparison.Ordinal))
+                        {
+                            var on = Owned(w[4]);
+                            if (on.Count == 0) { why = "no such target"; return null; }
+                            target = on[0];
                         }
 
                         return UseAbility(who, w[3], target, target < 0 ? Num(w[4]) : 0f, target < 0 ? Num(w[5]) : 0f, ref why);
@@ -999,6 +1050,7 @@ namespace DoW4Factions
 
             if (c.TryCast<MoveCommand>() is { } mv)
             {
+                if (mv._targetEntityId >= 0) return Board(mv._targetEntityId);
                 Go("move", mv._positionX, mv._positionY, false);
                 return $"to {F(mv._positionX)},{F(mv._positionY)} by [{Names(Selected)}]";
             }
@@ -1045,6 +1097,18 @@ namespace DoW4Factions
             }
 
             return "";
+        }
+
+        /// <summary>The way to a transport: off the field, or not.</summary>
+        static string Board(int to)
+        {
+            foreach (int u in new List<int>(Selected))
+            {
+                var name = SimRead.Name(u);
+                Expect($"board of {name}", () => Battle.ReserveSystem.IsUnitInReserve(u) ? "+off the field" : null);
+            }
+
+            return $"to {SimRead.Name(to)} by [{Names(Selected)}]";
         }
 
         /// <summary>Both kinds of marching: where each selected unit was, whether it fought, when it got there.</summary>

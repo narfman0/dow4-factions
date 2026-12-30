@@ -127,6 +127,7 @@ namespace DoW4Factions
             Overlay.ReleaseAll();
             OrderLog.Reset();
             Abilities.Reset();
+            Transports.Reset();
             // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
             bool online = __5 || Online.Pretending;
             if (online && !Online.Begin(__4))
@@ -143,6 +144,7 @@ namespace DoW4Factions
                     foreach (var p in Packs.All) Hive.Prepare(p);
                 if (!online) Determinism.Prepare();
                 var people = People(__4);
+                Transports.People = people;
                 foreach (var s in slots)
                 {
                     if (s == null) continue;

@@ -55,7 +55,7 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 | Limit for the avatar | the condition `IsLimitedUnitSpawnable`: enters any unit in the same `LimitedUnitSystem` [code] | works: `"limit": 1` in `units.json` [game] |
 | Population per unit | an entry in the unit's system data, `PopulationCostSimulationData`, with `OVERRIDE_KEY_PopulationCost` [data]; the stock commanders and the Lion have none | works: `"population"` in `units.json` [game] |
 | Upkeep per unit | requisition and power per minute on the unit [data] | works: `"upkeep"` in `units.json` [game]; without it `cost` scales the requisition upkeep as before |
-| Squads into a building | `ReserveSystem.AddUnit` takes a squad off the field, `OrderMoveTo` walks it to an entity (docs/transports-plan.md) [code] | best candidate; share the work with transports |
+| Squads into a building | `ReserveSystem.AddUnit` takes a squad off the field, `OrderMoveTo` walks it to an entity | works for a vehicle [game]; `PutIn`, `LetOut` and `Reach` in `plugin/Transports.cs` take a building too ([transports-plan.md](transports-plan.md)) |
 | Lose the squad, bring the avatar | `DestroyThisUnit`, `AbstractSpawnUnitScriptingActionConfig` [name] | to be tried |
 | An extra building | the plugin makes twins of the donor's buildings and construction options only [code] | **biggest unknown** |
 | AI | `HeroAgent` keeps one `_heroToSpawn` [code] | plugin work for the second hero and the building |

@@ -26,6 +26,9 @@
 #      EXTRA=tyr      the extra pack of C              SEED=0   the battle's seed, 0 = the game picks one
 #      MAXREAL=900    real seconds a launch may take   MIN=1000 ticks needed for "same"
 #      ORDERS=...     H's orders, "tick verb arguments|..." (plugin/PlayerOrders.cs); the default is for PACK1=dke
+#      NEED, DONE     H: the commands the recording must hold, the orders that must be carried out
+#      MAP, DONORS    another map and the donors of its slots 1-3 (a Mechanicus pack on slot 1:
+#                     MAP=HiveCity_Manufactorum_Custom_AdmTest_6P DONORS="AdeptusMechanicus Ork SpaceMarine")
 #      PACKS_FROM     folder with the pack repositories (default: the siblings of this checkout)
 #      DOW4_BOX, DOW4_MODS  as in boxmatch.sh          DRY=1    print the plan, run nothing
 #
@@ -43,13 +46,13 @@ PACKS_FROM=${PACKS_FROM:-$ROOT/..}
 BOX=${DOW4_BOX:-$HOME/dow4-test/box1}
 B=$BOX/game/DawnOfWar4/BepInEx; P=$B/plugins/DoW4Factions; CFG=$B/config/narfman0.dow4.factions.cfg
 MODS=${DOW4_MODS:-$ROOT/../dow4-mods}
-MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
+MAP=${MAP:-HiveCity_Manufactorum_Custom_OrkTest_6P}; DONORS=${DONORS:-Ork AdeptusMechanicus SpaceMarine}
 CONTROL="slots 1-3 no pack"
 # x y are map positions: the building place beside the headquarters, the requisition point in front of it, the middle
 ORDERS=${ORDERS:-"20 capture unit_dke_gretchin_blasta_default 96.1 -200.2|40 build con_dke_production1_s1 102.8 -354.7 180|80 produce unit_dke_choppaboy_choppa_default|360 research res_dke_choppa_toughness_1|380 move unit_dke_choppaboy_choppa_default 120 -250|900 produce unit_dke_stormboy_choppa_default|950 attackmove unit_dke_choppaboy_choppa_default -61 -320|1250 move unit_dke_stormboy_choppa_default 133 -321|1450 ability unit_dke_stormboy_choppa_default abi_dke_stormboy_rocketjump 128 -295|1600 attackmove unit_dke_stormboy_choppa_default 92 -100|1700 upgrade unit_dke_shootaboy_shoota_default upg_dke_boy_nob"}
 # what the recorded stream must hold and the order log must show as carried out
-NEED="StartConstruction StartProduction Move AttackMove CaptureConquerable StartResearch UseAbility"
-DONE="build produce move attack-move capture research ability"
+NEED=${NEED:-StartConstruction StartProduction Move AttackMove CaptureConquerable StartResearch UseAbility}
+DONE=${DONE:-build produce move attack-move capture research ability}
 for s in $STEPS; do case "$s" in A|B|C|O|R|F|I|K|L|H) ;; *) echo "STEPS: A, B, C, O, R, F, I, K, L, H, not '$s'" >&2; exit 2 ;; esac; done
 
 log() { local l; l="$(date '+%F %T') $*"; echo "$l"; [ "${DRY:-0}" = 1 ] || echo "$l" >> "$OUT/determinism.log"; }
@@ -68,7 +71,7 @@ repo_of() {
 declare -A REPO
 if [ "$STEPS" != A ]; then
   for id in $PACK1 $PACK2 $PACK3 $EXTRA; do REPO[$id]=$(repo_of "$id") || exit 2; done
-  want=(Ork AdeptusMechanicus SpaceMarine); i=0
+  want=($DONORS); i=0
   for id in $PACK1 $PACK2 $PACK3; do
     d=$(field "${REPO[$id]}/pack/pack.json" donor)
     [ "$d" = "${want[$i]}" ] || { echo "slot $((i + 1)) of the map is ${want[$i]}, pack $id stands on $d (the battle would crash)" >&2; exit 2; }

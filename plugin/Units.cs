@@ -35,6 +35,9 @@ namespace DoW4Factions
             public float[] Upkeep;
             /// <summary>One at a time: a second one cannot be bought while one lives or is being built.</summary>
             public bool Limited;
+            /// <summary>"transport": how many squads it carries (Transports.cs). "boards": false = it is never carried itself.</summary>
+            public int Room;
+            public bool? Boards;
 
             /// <summary>A stats rule's numbers for one donor unit.</summary>
             public Spec For(string id, string donor)
@@ -144,6 +147,18 @@ namespace DoW4Factions
                 if (li.ValueKind == JsonValueKind.Number && li.TryGetInt32(out var ln) && ln == 1) s.Limited = true;
                 else Bad("limit", "must be 1 (the game's own condition knows no other)");
             }
+
+            if (e.TryGetProperty("transport", out var tr))
+            {
+                if (tr.ValueKind == JsonValueKind.Object && tr.TryGetProperty("squads", out var sq) && sq.ValueKind == JsonValueKind.Number && sq.TryGetInt32(out var room) && room > 0) s.Room = room;
+                else Bad("transport", "must be { \"squads\": a whole number, 1 or more }");
+            }
+
+            if (e.TryGetProperty("boards", out var bo))
+            {
+                if (bo.ValueKind == JsonValueKind.True || bo.ValueKind == JsonValueKind.False) s.Boards = bo.GetBoolean();
+                else Bad("boards", "must be true or false");
+            }
         }
 
         internal static int BuildingsScaled;
@@ -205,6 +220,8 @@ namespace DoW4Factions
 
                     p.UpgradeRules.Sort((a, b) => b.prefix.Length.CompareTo(a.prefix.Length));
                 }
+
+                Transports.AddRule(p);
             }
             catch (Exception e)
             {

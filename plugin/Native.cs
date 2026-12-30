@@ -255,6 +255,7 @@ namespace DoW4Factions
                 {
                     var id = g?._identifier;
                     if (id == null) return false;
+                    if (pack.Abilities.Exists(r => r.Carrier != null && r.Carrier.Pointer == g.Pointer)) return false;   // the pack gave it itself
                     return list.Contains("*") || list.Contains(id) || (Packs.ToDonor.TryGetValue(id, out var d) && list.Contains(d));
                 }
 

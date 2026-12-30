@@ -197,6 +197,13 @@ def stat_problems(where, entry, extra=()):
         elif k == "limit":
             if v != 1 or isinstance(v, bool):
                 out.append(f"{where}: limit {v!r} must be 1")
+        elif k == "transport":
+            n = v.get("squads") if isinstance(v, dict) else None
+            if not (isinstance(n, int) and is_num(n) and n >= 1):
+                out.append(f'{where}: transport {v!r} must be {{"squads": a whole number, 1 or more}}')
+        elif k == "boards":
+            if not isinstance(v, bool):
+                out.append(f"{where}: boards {v!r} must be true or false")
         else:
             out.append(f"{where}: unknown key {k!r} (the plugin ignores it)")
     return out

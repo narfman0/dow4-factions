@@ -1,8 +1,12 @@
-# Transports: plan (not started)
+# Transports: plan, step 1 done
 
 Written 2026-12-29 from the game's code (Game Patch 2), DoW4 ModKit 0.5.0 (decompiled, read only) and the pack tables.
-**Nothing here has run in the game yet.** Marks: **[code]** read in the dump, **[inferred]** concluded from it,
-**[page]** another mod's own description.
+**The Imperial Guard Chimera carries a squad since 2026-12-30: [result of step 1](#result-of-step-1-the-guard-chimera).** Everything
+else here is still a plan. Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own
+description, **[game]** seen in a run.
+
+**The owner's decision (2026-12-29):** go. The stock Space Marines and Orks get transports too, with a switch to turn that off,
+because it changes the base factions and not only our packs.
 
 ## Verdict
 
@@ -45,7 +49,8 @@ those with the flag). [code] Plan: mark passengers in `DeployTypeId` (saved by t
 - Room is counted in squads. Infantry and commanders on foot; no vehicles, walkers, bikes or cavalry.
 - Nobody shoots from inside.
 - A destroyed transport throws its squads out hurt. (The game kills the occupants of a destroyed relay.)
-- Orders go through the game's command stream (`EnterStructureCommand`), so they stay usable for multiplayer.
+- Orders go through the game's command stream, so they stay usable for multiplayer. (Not `EnterStructureCommand`, which takes
+  buildings only: `MoveCommand` with the transport as its target, and `UseAbilityCommand` for the button.)
 - The computer player keeps using these units as tanks; it will not load them.
 
 ## Who gets what
@@ -72,9 +77,8 @@ Existing hulls keep their guns, so carrying is a gift: price or toughness has to
 
 ## To do, in this order
 
-- [ ] **Owner's go-ahead**, and his word on the two stock factions. Proposed: include them, with a config switch to turn it
-      off, because that changes the base factions and not only our packs.
-- [ ] **Mechanism, on the Imperial Guard Chimera.** Guard is on the AdeptusMechanicus donor, which has no reserve. Done when a
+- [x] **Owner's go-ahead**, and his word on the two stock factions: both in, with a config switch (2026-12-29).
+- [x] **Mechanism, on the Imperial Guard Chimera** (2026-12-30, [result](#result-of-step-1-the-guard-chimera))**.** Guard is on the AdeptusMechanicus donor, which has no reserve. Done when a
       run shows: squad walks over and boards, transport drives off, squad unloads, a loaded transport dies and throws it out.
 - [ ] **Reserve filter, on one SpaceMarine-donor pack.** Done when a passenger is missing from the reserve bar while another
       squad sits in the real reserve, and the AI's `DeployPlanner` leaves passengers alone.
@@ -83,9 +87,48 @@ Existing hulls keep their guns, so carrying is a gift: price or toughness has to
 - [ ] **Save and load** with passengers aboard.
 - [ ] **Balance.** Simulator run for every hull that can now carry; adjust price or toughness.
 - [ ] **New art:** Devilfish, then Rhinos: model, card, build option (`extra` / `offers`, on branch `guard`).
-- [ ] **READMEs.** Each pack's unit table; the Guard README says today that the Chimera carries nobody.
+- [ ] **READMEs.** Each pack's unit table (Guard: done).
+- [ ] **Show who is inside.** While a squad is carried its card is gone from the unit bar; only the lit button says that somebody is in.
 
-## Unknown until it runs
+## Result of step 1: the Guard Chimera
 
-A squad with a commander attached (ModKit refuses it); how the unload button is made (a cloned ability is the first try);
-whether the "unit ready to deploy" voice line plays on boarding; loading a saved game with passengers aboard.
+Code: `plugin/Transports.cs`. Tables: `"transport": {"squads": 1}` on the unit, `"boards": false` on units that are never carried (the
+Rough Riders: the game tags them as infantry). Test: `tools/transport_test.sh`, slot 1 is a person's slot and gets scripted orders.
+
+![Boarding, driving, unloading](img/transports-steps.jpg)
+
+| Step | Seen [game] |
+|---|---|
+| Boarding | the squad walks over and is off the field when 5 m are left between the outlines, also when the Chimera drives on meanwhile |
+| Right click | the click itself, sent through the game's own mouse mode: the order is given and the mouse shows the game's "Enter" sign |
+| Driving off | the Chimera drives away and the squad is not left behind |
+| Unload button | lets the squad out behind the Chimera with the health it had; boarding and unloading again works |
+| Full | a second squad walks over, finds no room and stops |
+| Destroyed | the squad lies where the Chimera stood and gets up: 990 -> 594 health, 7 of 10 men left. It loses 40 % of the health it had, armour does not count |
+| Not carried | the Rough Riders, sent to the Chimera, stay outside. An Enginseer sent to repair it repairs it and does not climb in |
+
+![The button: nobody inside, squad inside](img/transports-button.jpg)
+
+**The three open points:**
+
+- **A squad with a commander attached** boards with him; he takes no room of his own. The plugin takes him off the squad first, as the
+  game's own way into the reserve does, stores both, and puts him back to his squad half a second after they are out. Also
+  when the Chimera is destroyed: squad 1080 -> 648, Castellan 525 -> 315, together again.
+- **The unload button** is a copy of a stock ability that is over at once (`abi_nec_tristalker_weapon_mode_toggle`) with its effects left
+  out, given to the unit the way the pack abilities are (`give`). The simulation hears of its use and lets the squad out. Picture: the
+  game's own sign for bringing a squad out of the reserve. It is grey while nobody is inside.
+- **The voice.** The line that would play on boarding is not "ready to deploy" but "reserve full": the game says it when a unit goes into the
+  reserve and no place is left, and a faction without a reserve counts as full. The plugin leaves it out for passengers; every
+  boarding in the runs carried that flag. "Ready to deploy" has no listener among the voice triggers [code]. Nobody has listened to a run.
+
+**Online.** All orders are commands of the game. A recorded battle played back from its commands alone (`tools/determinism.sh`, step H; boarding, driving,
+unloading, boarding again, destroyed by Orks) gives the same checksum of all systems in 2401 of 2401 ticks. No online match was played.
+
+**For buildings (Avatars 3).** `Transports.Reach` (distance), `PutIn` and `LetOut` know nothing of vehicles, and a `MoveCommand` with a target
+walks to a building just as well. What a building needs of its own: `Follow` accepts only units with `"transport"` as a goal.
+
+**Not proven:** loading a saved game with passengers aboard (the plugin reads them back from the mark in the reserve, never tried); a computer
+player with the pack (its squads never board, by rule in the code); more than one squad in a transport; a slot with a real reserve.
+
+**Runs** (`out/runs/`, not in the repository): `tr1-05` all steps and pictures, `tr1-04` the same without the last one, `tr1-replay2` the
+replay. All three with the plugin `181bab96...` (sha256 of the DLL).
