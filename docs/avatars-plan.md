@@ -1,7 +1,8 @@
-# Commander, primarch, avatar: plan (steps 1 and 1b done, the rest not started)
+# Commander, primarch, avatar: plan (steps 1, 1b, 2 and 3 done, the rest not started)
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
-Steps 1 and 1b have run in the game on the same day ([step 1](#result-of-step-1), [step 1b](#result-of-step-1b-the-primarch-in-every-match)); **nothing else here has.** Marks: **[game]** seen in a match
+Steps 1 to 3 have run in the game on the same day ([step 1](#result-of-step-1), [step 1b](#result-of-step-1b-the-primarch-in-every-match),
+[steps 2 and 3](#result-of-steps-2-and-3-the-avatar-as-a-purchase)); **nothing else here has.** Marks: **[game]** seen in a match
 of ours, **[code]** read in our plugin or its docs, **[data]** seen in the dump or a log,
 **[name]** only the class or field name was seen, **[inferred]** concluded from those, **[owner]** the owner's decision.
 
@@ -50,10 +51,10 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 | Need | Found | State |
 |---|---|---|
 | Buildable primarch | `Hive.OfferHeroes` copies another commander's build option for a hero no building makes [code] | the option is there, but it can only be used for a hero on the slot's list of chosen heroes [game]; the lobby puts one there, `Lobby.SetupBattle` adds the primarch for a person's slot (step 1b) |
-| One at a time | the option's `IsHeroUnspawned` condition, rewritten to the pack's own id [data]; behind it `LimitedUnitSystem`, limit 1 per listed hero [game] | works for commander and primarch side by side; avatar is no hero and needs its own limit |
-| Limit for the avatar | `HasStructureCondition`, `UnitLimitConditionStates`, `GetUnitCountForBattleSlotWithIdentifier` [name] | to be read |
-| Population per unit | `OVERRIDE_KEY_PopulationCost` on a unit [data], `PopulationCostSimulationData` [name]; the plugin does not set it yet [code] | small addition to `units.json` |
-| Upkeep per unit | the plugin scales requisition upkeep with `cost` [code] | works; a key of its own would be better |
+| One at a time | the option's `IsHeroUnspawned` condition, rewritten to the pack's own id [data]; behind it `LimitedUnitSystem`, limit 1 per listed hero [game] | works for commander and primarch side by side; it fails for a unit that is no listed hero |
+| Limit for the avatar | the condition `IsLimitedUnitSpawnable`: enters any unit in the same `LimitedUnitSystem` [code] | works: `"limit": 1` in `units.json` [game] |
+| Population per unit | an entry in the unit's system data, `PopulationCostSimulationData`, with `OVERRIDE_KEY_PopulationCost` [data]; the stock commanders and the Lion have none | works: `"population"` in `units.json` [game] |
+| Upkeep per unit | requisition and power per minute on the unit [data] | works: `"upkeep"` in `units.json` [game]; without it `cost` scales the requisition upkeep as before |
 | Squads into a building | `ReserveSystem.AddUnit` takes a squad off the field, `OrderMoveTo` walks it to an entity (docs/transports-plan.md) [code] | best candidate; share the work with transports |
 | Lose the squad, bring the avatar | `DestroyThisUnit`, `AbstractSpawnUnitScriptingActionConfig` [name] | to be tried |
 | An extra building | the plugin makes twins of the donor's buildings and construction options only [code] | **biggest unknown** |
@@ -65,7 +66,8 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 2. Can a pack offer a building its donor does not have (build menu, plot, AI build spot)? Fallback: a seldom used donor building, or an
    upgrade of an existing one, takes the part.
 3. ~~Does `IsHeroUnspawned` count a hero who is down but not revived as spawned?~~ No. He can be bought again, and that revives him (step 1).
-4. Does the avatar as a non-hero unit get a card, voice and death clip as it should?
+4. ~~Does the avatar as a non-hero unit get a card, voice and death clip as it should?~~ Card yes, voice yes, **death clip no**: he stands
+   idle until his wreck explodes ([details](#question-4-card-and-voice-yes-death-clip-no)).
 5. How are the meter and the "send squads in" order shown? Fallback: a button on the building that takes the nearest squad.
 
 ## Steps (Death Guard first)
@@ -73,8 +75,8 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 1. **Two heroes. Done 2026-12-29, [result](#result-of-step-1).** Commander and primarch out together in one match. Answers 1 and 3. *Done when: both seen fighting in one picture, and in the log.*
    **1b. The primarch in every match. Done 2026-12-29, [result](#result-of-step-1b-the-primarch-in-every-match).** Off the lobby's
    commander list, bought beside the commander; persons only, computer players get him with step 5.
-2. **Avatar as a plain purchase.** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
-3. **Population and upkeep** as keys in `units.json`. *Done when: read back in the battle, not only in the stats line.*
+2. **Avatar as a plain purchase. Done 2026-12-29, [result](#result-of-steps-2-and-3-the-avatar-as-a-purchase).** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
+3. **Population and upkeep** as keys in `units.json`. **Done 2026-12-29, same result.** *Done when: read back in the battle, not only in the stats line.*
 4. **The building**, placeholder look. Answers 2. Then sacrifice, meter, spawn, loss when destroyed. Answers 5.
 5. **AI.** Primarch first, avatar when it can spare the squads. If it cannot manage sacrifices, its building fills with time instead.
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units.
@@ -181,6 +183,65 @@ Not proven, or open:
   matches of 0.4.2 and 0.4.7 on the same map (Labyrinth of Steel) have over 2,200 each. Beside them the game complains that a garrison
   with 7 places holds 8 or 9: probably our large squads in a garrison. Not looked into.
 - Whether 700 requisition and 60 power is the right price for a hero everybody can now add to his commander: step 6.
+
+## Result of steps 2 and 3: the avatar as a purchase
+
+**No player meets him.** The plugin code and the new keys are on `main`; the Death Guard pack is unchanged. `tools/avatar_pack.py` makes a
+test copy of the pack that sells a placeholder at the headquarters: the Plague Hulk's model at 9 m instead of 5 m, on the rules of the
+Redemptor Dreadnought. His numbers (1500 requisition, 300 power, 60 s, population 40, upkeep 150 and 6 a minute) only serve the test.
+
+![Headquarters before the purchase, while he is built, his panel, headquarters while he lives; he walks, fights, and stands idle after his death (two pictures)](img/avatars-placeholder.jpg)
+
+**Three new keys in `units.json`**, for any unit of any pack (README, "Unit numbers"): `population`, `upkeep` and `limit`. The plugin and
+`tools/pack_check.py` refuse bad values.
+
+**The limit** is the game's own condition `IsLimitedUnitSpawnable`; the Necron headquarters uses it. It puts the unit into
+`LimitedUnitSystem`, which counts what is on the field and what is in production. `HasUnitAmountCondition` could count too; it was not needed.
+
+Run `av2-c`, read from the running battle:
+
+| Moment | On the field / in production | Can be bought | Population used | Requisition a minute: upkeep, net | Power a minute: upkeep, net |
+|---|---|---|---|---|---|
+| before | 0 / 0 | yes | 7 of 200 | 18, +292 | 0, +15 |
+| in production | 0 / 1 | **no** | **47** | 18, +292 | 0, +15 |
+| on the field | 1 / 0 | **no** | 47 | **168, +142** | **6, +9** |
+| after his death | 0 / 0 | yes | 7 | 18, +292 | 0, +15 |
+| bought again | 0 / 1 | no | 47 | 18, +292 | 0, +15 |
+
+- Population is taken with the order, upkeep only once he stands on the field. The game's top bar shows the same: `+142 (167)`, `+8 (6)`.
+- Further orders were not paid for: 6 ticks after the purchase, once in each of 100 ticks around the moment he came out, and while he
+  lived. After his death two orders in one tick gave one avatar and one payment.
+- His button is grey while he is built or lives. After his death it is back (the headquarters was selected anew for that picture).
+- The keys work on other units too: the plain squad takes 7 by a `stats` rule, and Mortarion, who had no population entry, takes 20 with
+  an upkeep of 90 (47 to 67 used, 168 to 258 upkeep).
+
+### Question 4: card and voice yes, death clip no
+
+- **Card:** the tall card in the headquarters and the queue, the cut-out and his name in the unit panel, the card in the squad bar.
+- **Voice:** spawn, move, enemy seen and under fire, from the Nurgle herald's lines `voices.json` gives him.
+- **Death clip: none.** He stood in his idle clip for about 6 s after his death, then the donor's wreck blew up and he was gone. The model
+  has a `die` clip, but our plugin plays it only once the dead unit's entity is gone [code], and here the entity was still there: at his
+  death the log shows a new overlay on the same entity, in its idle state. Probably the Redemptor Dreadnought keeps its object for its own
+  wreck animation [inferred], and being no hero has nothing to do with it. Not every vehicle does this: the Tyranids' Ravener, on the Ork
+  Squighog, plays its death clip (`abi-11-player`). Other walkers and tanks were not checked; no log under `out/runs/` names a dying one, so
+  they may have the same fault. **Not fixed here**; it wants a task of its own before the avatar gets his real model, or another donor.
+
+| Run (`out/runs/`) | Build | What for |
+|---|---|---|
+| `av2-c` | commit `a8047d5`, DLL sha256 `a4b087b4`, on `ai` | everything above |
+| `av2-b` | DLL `dc9b6cf4`, the same change before it was merged with the abilities work, on `9900x` | the same script: same numbers at the same ticks |
+| `av2-a` | first build | first try, no close pictures |
+
+To repeat: `tools/avatar_test.sh <death guard repo> <out dir>`. Staged: 7,000 requisition and 1,500 power as a gift, orders by script through
+the calls the buttons make, the Orks he fights, and his death (health pushed down, not enemy fire).
+
+Not proven, or open:
+
+- Clicking the button with a mouse, a person playing with him, an online match, a saved and loaded battle.
+- The population cap turning him down: 200 was never full.
+- The tooltip should say "Build limit: 1" [code]; nobody has hovered over the button.
+- The limit counts unit ids. A unit whose upgrade turns it into another unit would get round it, so the placeholder has no upgrades to buy.
+- Computer players: they never buy units added through `offers` (step 5).
 
 ## Art rules
 
