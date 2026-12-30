@@ -1,7 +1,7 @@
 # Faction passes: overview
 
-Proposals of 2026-12-30, all waiting for the owner. Nothing of them is in the game. Each page starts with a summary and its decisions;
-"yes to all" takes every recommendation.
+**Approved by the owner on 2026-12-30, every recommendation.** Not built yet: first the shared plugin additions below, then the packs. New or
+changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
 |---|---|---|
@@ -20,7 +20,7 @@ Proposals of 2026-12-30, all waiting for the owner. Nothing of them is in the ga
 | [Adeptus Custodes](cus.md) | 6 | Knight-Centura, Stealth, grenades, Trajann, weapons shown, price of the Venatari |
 | [Leagues of Votann](vot.md) | 4 | Pioneers, Iron-master, bought weapons shown, prices |
 
-72 decisions in all. [Tyranids](tyr.md): the abilities are built, only the icon style is open (the same question as decision 5 of the Dark Eldar).
+72 decisions in all. [Tyranids](tyr.md): the abilities are built; the icon style is approved for all packs (decision 5 of the Dark Eldar).
 
 ## Plugin additions several packs wait for
 
