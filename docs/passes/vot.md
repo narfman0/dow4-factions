@@ -1,9 +1,39 @@
-# Leagues of Votann: abilities and icons, proposal
+# Leagues of Votann: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `vot`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
+Pack `vot`, Space Marine rules. Proposed and approved 2026-12-30, **built 2026-12-30 on the branch `pass/vot`, not tested in a match yet**. The section
+"Result" says what was built; everything below it is the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
 [Chaos Space Marines](csm.md) (same donor), [Inquisition](inq.md), [Sisters](sob.md), [Tau](tau.md), [Guard](gua.md) and [Eldar](eld.md) proposals.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** Decision 3, the
+bought weapons, is a task of its own (#43); its names (marked "3" below) are not in.
+
+| | |
+|---|---|
+| Abilities | all 13 new ones, the swapped one and the changed ones are in, with own names and texts; the Iron-master has lost his Stealth |
+| Pioneers, Beserks | Pioneers start as shooters, damage 1.3 times as before; both kinds of Beserks have their pistols switched off; *Pioneers' Momentum* is out of the menu |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 95 pictures from 57 sculpts of this pack and 34 shared signs |
+| Names | the table "Names left over" is in, without the rows marked "3"; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: no problem (one key it cannot see, below); `tools/selftest.py`: 321 of 321 |
+| Prices | axe Beserks 500 to 540 requisition, as approved |
+| Simulator | +0.9 % (±0.6) against all four stock factions, before +1.6 %; early +3.6 % (before +4.9), late -1.6 % (unchanged). Axe Beserks at the old price: +1.9 % |
+
+The simulator counts the shooting Pioneers, the silent pistols and Rolling Bastion on the Hekaton itself. It leaves out what Rolling Bastion does for others,
+Shattering Blows, abilities somebody has to use, and commanders.
+
+**Different from the plan:**
+
+- **Shattering Blows reaches 15 m, not 12.** The stock ability has its reach in two places no table entry gets at; the Inquisition's Purifying Fire, which it
+  follows, has 15 m too. The Necron glow on those hit is taken out from the start.
+- **95 pictures instead of 101:** the autocannon, the twin beamer, the forge flamer and the disintegrator each serve two weapons.
+- **The hammer's picture shows the shield** already, though the Champion carries none before #43; the upgrade protects him today. The Theyn's picture shows
+  the hammer, as its name does.
+- **The Rail Rifles' leader** gets the Salvagers' rifle with his carbine, as planned. `pack_check.py` calls that table key dead: its list does not know models that
+  only an upgrade brings. The game's own data names it.
+- **Hearthkyn Warriors have six places in the panel**, as the same squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
 
 ## Summary
 
