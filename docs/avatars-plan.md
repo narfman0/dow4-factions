@@ -66,8 +66,8 @@ First version: the same rule for every pack (squads in, meter up). The differenc
 2. Can a pack offer a building its donor does not have (build menu, plot, AI build spot)? Fallback: a seldom used donor building, or an
    upgrade of an existing one, takes the part.
 3. ~~Does `IsHeroUnspawned` count a hero who is down but not revived as spawned?~~ No. He can be bought again, and that revives him (step 1).
-4. ~~Does the avatar as a non-hero unit get a card, voice and death clip as it should?~~ Card yes, voice yes, **death clip no**: he stands
-   idle until his wreck explodes ([details](#question-4-card-and-voice-yes-death-clip-no)).
+4. ~~Does the avatar as a non-hero unit get a card, voice and death clip as it should?~~ Card yes, voice yes. The death clip did not
+   play in step 2 ([details](#question-4-card-and-voice-yes-death-clip-no)); fixed since for every vehicle ([vehicle-deaths.md](vehicle-deaths.md)).
 5. How are the meter and the "send squads in" order shown? Fallback: a button on the building that takes the nearest squad.
 
 ## Steps (Death Guard first)
@@ -224,7 +224,9 @@ Run `av2-c`, read from the running battle:
   death the log shows a new overlay on the same entity, in its idle state. Probably the Redemptor Dreadnought keeps its object for its own
   wreck animation [inferred], and being no hero has nothing to do with it. Not every vehicle does this: the Tyranids' Ravener, on the Ork
   Squighog, plays its death clip (`abi-11-player`). Other walkers and tanks were not checked; no log under `out/runs/` names a dying one, so
-  they may have the same fault. **Not fixed here**; it wants a task of its own before the avatar gets his real model, or another donor.
+  they may have the same fault. **Fixed 2026-12-30** for every vehicle of all
+  three donors, not by changing the avatar: [vehicle-deaths.md](vehicle-deaths.md). All of them had the fault, the Ravener too. The films there
+  show the Redemptor with the Chaos dreadnought and the Eldar wraithlord; the avatar himself was not filmed again.
 
 | Run (`out/runs/`) | Build | What for |
 |---|---|---|

@@ -161,6 +161,9 @@ namespace DoW4Factions
             SpawnTest.StructAngle = Config.Bind("Test", "StructAngle", 0f, "Test: degrees the test structures face, as UnitAngle.").Value;
             EffectWatch.Radius = Config.Bind("Test", "EffectWatch", 0f, "Test: metres. During a UnitFilm every particle effect that starts this near to the unit is named in the log.").Value;
             OutlineOff.Keep = Config.Bind("Test", "FilmOutline", false, "Test: the photo and film cameras also draw the game's outline of units behind scenery (flat blue and red shapes).").Value;
+            Overlay.VehicleDeaths = Config.Bind("Test", "VehicleDeaths", true, "Test: a pack's vehicle falls the moment it dies. false = as before: it stood idle until the donor's wreck had blown up and its entity was gone.").Value;
+            DeathTest.Spec = Config.Bind("Test", "Deaths", "", "Test: slot>unit>foe+foe|slot>unit|... Units die one after the other, filmed when they have foes (see plugin/DeathTest.cs); no computer plays.").Value.Trim();
+            Num(Config.Bind("Test", "DeathsHealth", "0.04", "Test: share of its health a unit of Deaths has left when its foes come.").Value, out DeathTest.Health);
             UnitFilm.Foes = Split(Config.Bind("Test", "UnitFilmFoes", "", "Test: enemy unit ids spawned for every fight of UnitFilm (comma-separated).").Value);
             SpawnTest.BuyAt = Config.Bind("Test", "BuyAt", 10f, "Test: seconds between the spawn and the purchase of BuyUpgrade.").Value;
             SpawnTest.At = Config.Bind("Test", "SpawnAt", 30f, "Test: seconds into the battle.").Value;
@@ -257,6 +260,7 @@ namespace DoW4Factions
             Combat.Install(h);
             Wargear.Install(h);
             UnitFilm.Install(h);
+            DeathTest.Install(h);
             TwoHeroes.Install(h);
             SelectShots.Install(h);
             Arena.Install(h);
@@ -303,6 +307,12 @@ namespace DoW4Factions
                 else Note("painter: not every hook is in place, so the packs are not offered there");
             }
 
+            Hook(h, typeof(Assets.Code.Gameplay.Vehicles.VehicleVisualPuppet), "StartDestruction", typeof(Overlay), postfix: nameof(Overlay.DestructionStarted));
+            Hook(h, typeof(KingArt.Destruction.SimpleDestructible), "SpawnRuntimeCompleteModel", typeof(Overlay), prefix: nameof(Overlay.RemainsDrawn));
+            Hook(h, typeof(KingArt.Dow.Pool.ArmyPainterDestructible), "SetVisibility", typeof(Overlay), prefix: nameof(Overlay.RemainsShown));
+            Hook(h, typeof(KingArt.Destruction.Public.GameObjectActions.ChangeDestructibleCompleteModel), "Execute", typeof(Overlay), prefix: nameof(Overlay.RemainsChanged));
+            Hook(h, typeof(Assets.Code.Destruction.DestructiblesSystemNonSimHandler), "EnqueueDestruction", typeof(Overlay), prefix: nameof(Overlay.PartsThrown));
+            Hook(h, typeof(Assets.Code.Destruction.SpawnSimpleDestructibleTimelineReceiver), "SpawnDestructible", typeof(Overlay), prefix: nameof(Overlay.PartFlies));
             if (SyncMoves.On)
             {
                 Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), prefix: nameof(SyncMoves.SyncBegin), postfix: nameof(SyncMoves.Frame));
@@ -424,6 +434,8 @@ namespace DoW4Factions
                 DonorWatch.Tick();
                 SpawnTest.Tick(UnityEngine.Time.deltaTime);
                 TwoHeroes.Tick(UnityEngine.Time.deltaTime);
+                DeathTest.Drain();
+                DeathTest.Tick(UnityEngine.Time.deltaTime);
                 Follow.Tick(UnityEngine.Time.deltaTime);
                 SelectShots.Tick(UnityEngine.Time.deltaTime);
                 Abilities.Tick(UnityEngine.Time.deltaTime);
@@ -436,7 +448,7 @@ namespace DoW4Factions
                 if (UnityEngine.Time.realtimeSinceStartup > _nextStatus)
                 {
                     _nextStatus = UnityEngine.Time.realtimeSinceStartup + 20f;
-                    Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count} ({Overlay.ParkedCount} out of view), dying {Overlay.GhostCount}, {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
+                    Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count} ({Overlay.ParkedCount} out of view), dying {Overlay.GhostCount}, vehicles laid {Overlay.WrecksLaid} (remains not drawn {Overlay.RemainsHidden}, parts {Overlay.PartsHidden}), {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
                                 $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} phases {Ai.PhasesSwapped} plots {Ai.PlotsMapped} whitelist {Whitelists.Added} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
                                 $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}, {SyncMoves.Status()}");

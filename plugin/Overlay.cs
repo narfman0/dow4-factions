@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -71,6 +72,16 @@ namespace DoW4Factions
         public int Skip;
         public float Acc;
         public float GhostT;
+        /// <summary>Body of a vehicle whose entity is still there: the donor's wreck stands and blows up later (Overlay.Wrecks).</summary>
+        public bool Wreck;
+        /// <summary>What the game keeps of the donor here, undrawn (Overlay.RemainsDrawn): the body lies there as long as that does.</summary>
+        internal Overlay.Fallen Fallen;
+        /// <summary>When a body starts to sink into the ground, seconds after the death.</summary>
+        public float SinkAt = 9f;
+        /// <summary>A vehicle without a death clip tips over instead: how far down the ground is, where it stood and how.</summary>
+        public float Drop = -1f;
+        public Vector3 DropFrom;
+        public Quaternion DropRot;
         /// <summary>A fallen commander waiting to be revived (the game's DownedHero, an entity and object of its own).</summary>
         public bool Downed;
         /// <summary>Where its death clip starts: the dying model it takes over from had come this far.</summary>
@@ -305,6 +316,13 @@ namespace DoW4Factions
             int slot = SlotOf(entity);
             Census(go, id, slot, entity);
             var pack = Packs.ForSlot(slot);
+            if (pack != null && Wrecks.ContainsKey(entity))
+            {
+                // the object the donor's wreck is shown with: our body lies there already
+                MakeBlank(go, info, id, slot, entity, pack, true);
+                return;
+            }
+
             var spec = pack?.Map.For(id);
             if (pack != null && id != null && SpawnTest.ShowcaseOn) SeenIds[pack.Id + "/" + id] = spec == null ? "" : spec.Name;
             if (spec == null)
@@ -341,7 +359,7 @@ namespace DoW4Factions
         /// renderers the game adds later are hidden too and the donor is given back when its pooled object goes
         /// to another entity.
         /// </summary>
-        static void MakeBlank(GameObject go, EntityInfoComponent info, string id, int slot, int entity, Pack pack)
+        static void MakeBlank(GameObject go, EntityInfoComponent info, string id, int slot, int entity, Pack pack, bool wreck = false)
         {
             var inst = new Instance { Donor = go, Ptr = go.Pointer, Info = info, Entity = entity, Slot = slot, Id = id, Spec = Mapping.None, Root = go.transform, Born = _now, LastPos = go.transform.position, ParentId = ParentOf(go.transform) };
             if (DonorEffects.On)
@@ -358,7 +376,7 @@ namespace DoW4Factions
 
             HideDonor(inst);
             Blanks[inst.Ptr] = inst;
-            if (BlankNoted.Add(pack.Id + "/" + id))
+            if (!wreck && BlankNoted.Add(pack.Id + "/" + id))
                 Plugin.Note($"overlay: {id} (slot {slot}) is mapped to \"none\": donor hidden ({inst.Hidden.Count} renderers), nothing drawn in its place");
         }
 
@@ -441,6 +459,8 @@ namespace DoW4Factions
             }
 
             long t0 = Stopwatch.GetTimestamp();
+            TickWrecks();
+            TickRemains();
             // new models arrive through the ModelInstance hooks; a full scene scan is expensive (~70 ms) so it is rare
             if (Pending.Count > 0)
             {
@@ -460,7 +480,13 @@ namespace DoW4Factions
                             Release(go.Pointer, true); // the object serves another entity now
                         }
 
-                        if (Blanks.ContainsKey(go.Pointer)) continue;
+                        if (Blanks.TryGetValue(go.Pointer, out var blank))
+                        {
+                            if (blank.Entity == info.EntityId) continue;
+                            Blanks.Remove(go.Pointer); // the object serves another entity now
+                            RestoreDonor(blank);
+                        }
+
                         if (!go.activeInHierarchy)
                         {
                             Wait(go, info);
@@ -1055,23 +1081,25 @@ namespace DoW4Factions
         }
 
         /// <summary>Stops drawing over a donor. If its entity died, the model stays behind as a dying ghost.</summary>
-        static void Release(IntPtr ptr, bool mayDie)
+        static void Release(IntPtr ptr, bool mayDie, bool wreck = false)
         {
             if (!Instances.TryGetValue(ptr, out var inst)) return;
             Instances.Remove(ptr);
             if (inst.Watched) Combat.Forget(inst.Entity);
             RestoreDonor(inst);
             if (mayDie && Wargear.TookOut(inst.Entity)) mayDie = false; // an upgrade put another model in its place
-            var death = mayDie ? SyncMoves.TakeDeath(inst, EntityAlive(inst)) : null;
+            bool alive = !wreck && EntityAlive(inst);
+            var death = mayDie ? SyncMoves.TakeDeath(inst, alive) : null;
             if (!mayDie) SyncMoves.Forget(inst);
-            bool died = mayDie && !inst.Downed && inst.Holder != null && inst.Shown && (death != null || !EntityAlive(inst));
-            if (died && (inst.Spec.Die.Length > 0 || death != null) && Ghosts.Count < 300)
+            bool died = mayDie && !inst.Downed && inst.Holder != null && inst.Shown && (death != null || !alive);
+            if (died && (inst.Spec.Die.Length > 0 || death != null || wreck) && Ghosts.Count < 300)
             {
                 try
                 {
                     var body = inst.Holder.transform;
                     body.SetParent(null, true);
-                    if (body.lossyScale.x < 0.01f && inst.BodyScale.x > 0.01f)
+                    // (a wreck: its object may be back in the pool already, somewhere else on the map)
+                    if (inst.BodyScale.x > 0.01f && (body.lossyScale.x < 0.01f || (wreck && (body.position - inst.BodyPos).sqrMagnitude > 4f)))
                     {
                         body.position = inst.BodyPos;
                         body.rotation = inst.BodyRot;
@@ -1082,6 +1110,7 @@ namespace DoW4Factions
                     foreach (var r in inst.Holder.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
                     inst.Ghost = true;
                     inst.GhostT = 0f;
+                    inst.Wreck = wreck;
                     inst.State = Anim.Die;
                     if (death != null)
                     {
@@ -1102,8 +1131,14 @@ namespace DoW4Factions
                     {
                         Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
                         inst.BlendT = 0f;
-                        inst.Clip = Pick(inst, Anim.Die);
+                        inst.Clip = inst.Spec.Die.Length > 0 ? Pick(inst, Anim.Die) : null;
                         inst.T = 0f;
+                        if (inst.Clip == null)
+                        {
+                            inst.Drop = Math.Max(0f, inst.Spec.Lift + inst.M.BMin.y * inst.Height / Math.Max(0.01f, inst.M.Height));
+                            inst.DropFrom = body.position;
+                            inst.DropRot = body.rotation;
+                        }
                     }
 
                     if (!inst.Holder.activeSelf) inst.Holder.SetActive(true);
@@ -1150,6 +1185,22 @@ namespace DoW4Factions
             Combat.Clear();
             SyncMoves.Clear();
             Entities.Clear();
+            Wrecks.Clear();
+            WreckLog.Clear();
+            _fallen = Array.Empty<Fallen>();
+            foreach (var r in Remains.Values)
+            {
+                try
+                {
+                    if (r.Go != null) ShowRemains(r.Go, true); // the pool outlives the battle
+                }
+                catch
+                {
+                }
+            }
+
+            Remains.Clear();
+            while (Destroyed.TryDequeue(out _)) { }
             CodiMoves.Clear();
             Rejected.Clear();
             RecentDeaths.Clear();
@@ -1221,7 +1272,10 @@ namespace DoW4Factions
                 g.GhostT += dt;
                 try
                 {
-                    if (g.Holder == null || g.GhostT > 14f)
+                    // a vehicle lies there until the donor's wreck has blown up
+                    // and as long as its remains, a real obstacle, are on the field: they are not drawn, our body stands for them
+                    if (g.Wreck && g.GhostT > g.SinkAt - 2f && g.GhostT <= g.SinkAt && ((g.GhostT < 60f && Wrecks.ContainsKey(g.Entity)) || g.Fallen?.Lies() == true)) g.SinkAt = g.GhostT + 2f;
+                    if (g.Holder == null || g.GhostT > g.SinkAt + 5f)
                     {
                         if (g.Death != null) SyncMoves.EndDeath(g.Death);
                         if (g.Holder != null) UnityEngine.Object.Destroy(g.Holder);
@@ -1241,12 +1295,18 @@ namespace DoW4Factions
                     else if (g.Clip != null)
                     {
                         g.T += dt;
-                        Sample(g, g.Clip, Math.Min(g.T, g.Clip.Length));
-                        Apply(g, dt);
+                        if (!g.Wreck || g.T < g.Clip.Length + 1f) // it may lie there for the rest of the battle: no work for that
+                        {
+                            Sample(g, g.Clip, Math.Min(g.T, g.Clip.Length));
+                            // it stays, and stands for the donor's remains: neither in the air nor under the ground (flyers; they may dig in a little)
+                            if (g.Wreck) g.M.RestOnFloor(g.Pose, g.Clip, Math.Min(g.T, g.Clip.Length), g.Spec.Lift * g.M.Height / Math.Max(0.01f, g.Height), 0.2f * g.M.Height);
+                            Apply(g, dt);
+                        }
                     }
+                    else if (g.Drop >= 0f && g.GhostT <= g.SinkAt) Topple(g);
 
                     if (Plugin.CensusOn && g.GhostT > 1f && g.GhostT - dt <= 1f && _bodyNotes++ < 80) Plugin.Note($"body {g.Spec.Name} e{g.Entity} after 1 s: {Where(g)}");
-                    if (g.GhostT > 9f)
+                    if (g.GhostT > g.SinkAt)
                     {
                         g.Holder.transform.position += Vector3.down * (dt * 0.35f * Math.Max(1f, g.Height));
                     }
@@ -1255,6 +1315,303 @@ namespace DoW4Factions
                 {
                     Ghosts.RemoveAt(i);
                 }
+            }
+        }
+
+        /// <summary>A vehicle without a death clip: down on the ground and over on its side a little, within a second.</summary>
+        static void Topple(Instance g)
+        {
+            float t = Mathf.Clamp01(g.GhostT / 0.9f);
+            t *= t; // it falls: slow at first
+            g.Holder.transform.position = g.DropFrom + Vector3.down * (g.Drop * t);
+            g.Holder.transform.rotation = g.DropRot * Quaternion.Euler(6f * t, 0f, 14f * t);
+        }
+
+        // ---------- vehicles: the entity outlives the death ----------
+
+        /// <summary>[Test] VehicleDeaths: false = as before 0.5.1: a vehicle's model stood idle until the donor's wreck had blown up.</summary>
+        internal static bool VehicleDeaths = true;
+        /// <summary>Vehicles that are dead while their entity and object are still there -> since when (Overlay time).</summary>
+        static readonly Dictionary<int, float> Wrecks = new Dictionary<int, float>();
+        static readonly Dictionary<int, (string id, int slot, float at)> WreckLog = new Dictionary<int, (string, int, float)>();
+        static readonly ConcurrentQueue<(int entity, bool skip, float offset, int type, float seconds)> Destroyed = new ConcurrentQueue<(int, bool, float, int, float)>();
+        static float _nextWreckLook;
+        internal static int WrecksLaid;
+        internal static int WrecksOpen => WreckLog.Count;
+
+        /// <summary>
+        /// VehicleVisualPuppet.StartDestruction postfix. A dead vehicle keeps its entity: the game plays the wreck animation of its
+        /// model, blows it up at the end and only then removes it, seconds later. This call is the moment it dies.
+        /// </summary>
+        public static unsafe void DestructionStarted(Assets.Code.Gameplay.Vehicles.VehicleVisualPuppet __instance, bool __0, float __1)
+        {
+            try
+            {
+                var p = (byte*)__instance.Pointer;
+                Destroyed.Enqueue((*(int*)(p + 0xF0), __0, __1, *(int*)(p + 0x1CC), *(float*)(p + 0x1D4)));
+            }
+            catch
+            {
+            }
+        }
+
+        static void TickWrecks()
+        {
+            while (Destroyed.TryDequeue(out var d))
+            {
+                int slot = SlotOf(d.entity);
+                string id = "?";
+                try { id = KingArt.Entities.PuppetFactory.Instance.EntityService.GetEntityIdentifier(d.entity); } catch { }
+                if (Plugin.CensusOn)
+                {
+                    Plugin.Note($"vehicle dies: {id} e{d.entity} slot {slot}, donor's wreck {(d.type == 1 ? "timed" : d.type == 2 ? "animated" : "none")} {d.seconds:0.00} s{(d.skip ? ", animation skipped" : "")}{(d.offset > 0f ? $", from {d.offset:0.00} s" : "")}{DeathTest.Clock}");
+                    WreckLog[d.entity] = (id, slot, _now);
+                }
+
+                if (!VehicleDeaths || Packs.ForSlot(slot) == null) continue;
+                Wrecks[d.entity] = _now;
+                LayDown(d.entity, slot);
+            }
+
+            if (_now < _nextWreckLook || (Wrecks.Count == 0 && WreckLog.Count == 0)) return;
+            _nextWreckLook = _now + 0.1f;
+            foreach (var e in new List<int>(Wrecks.Keys))
+                if (SlotOf(e) < 0)
+                {
+                    Wrecks.Remove(e);
+                    foreach (var f in _fallen)
+                        if (f.Entity == e) f.Open = false;
+                }
+
+            foreach (var kv in new List<KeyValuePair<int, (string id, int slot, float at)>>(WreckLog))
+            {
+                if (SlotOf(kv.Key) >= 0) continue;
+                WreckLog.Remove(kv.Key);
+                Plugin.Note($"vehicle gone: {kv.Value.id} e{kv.Key} slot {kv.Value.slot}, {_now - kv.Value.at:0.0} s after its death{DeathTest.Clock}");
+            }
+        }
+
+        /// <summary>The model of a vehicle that has just died falls where it stands; the donor under it stays hidden while its wreck
+        /// is shown (Try does the same for an object the game brings for that).</summary>
+        static void LayDown(int entity, int slot)
+        {
+            var mine = new List<Instance>();
+            foreach (var i in Instances.Values)
+                if (i.Entity == entity && !i.Downed) mine.Add(i);
+            mine.Sort((a, b) => a.Born.CompareTo(b.Born)); // the one shown longest is the one the player looks at
+            bool laid = false;
+            foreach (var i in mine)
+            {
+                int before = Ghosts.Count;
+                Release(i.Ptr, !laid, true);
+                if (Ghosts.Count > before)
+                {
+                    laid = true;
+                    WrecksLaid++;
+                    var f = new Fallen { Entity = entity, Pos = i.Holder.transform.position, At = _now, Word = Packs.ForSlot(slot)?.DonorWord + "_" };
+                    i.Fallen = f;
+                    var l = new List<Fallen>(_fallen);
+                    l.RemoveAll(x => _now - x.At > 60f);
+                    l.Add(f);
+                    _fallen = l.ToArray();
+                    if (Plugin.CensusOn) Plugin.Note($"vehicle falls: {i.Spec.Name} e{entity} slot {slot}, clip {(i.Death != null ? "of its paired move" : i.Clip == null ? $"none, tips over ({i.Drop:0.0} m down)" : i.Clip.Name + $" {i.Clip.Length:0.0} s")}{DeathTest.Clock}");
+                }
+
+                if (i.Donor != null && i.Donor.activeInHierarchy && i.Info != null && i.Info.EntityId == entity)
+                    MakeBlank(i.Donor, i.Info, i.Id, slot, entity, Packs.ForSlot(slot), true);
+            }
+        }
+
+        // ---------- what the game leaves of the donor vehicle ----------
+
+        /// <summary>Where a pack's vehicle fell. The donor's wreck throws parts about, and when it blows up the game puts the donor's
+        /// remains there: a destructible of the simulation, an obstacle until something destroys it. None of that is drawn here.</summary>
+        internal sealed class Fallen
+        {
+            public int Entity;
+            public Vector3 Pos;
+            public float At;
+            public string Word;
+            /// <summary>The destruction set of its donor, known with the first of its remains.</summary>
+            public string Set;
+            /// <summary>False once the donor's entity is gone: what comes after that is another wreck's.</summary>
+            public volatile bool Open = true;
+            public readonly List<GameObject> Left = new List<GameObject>();
+
+            public bool Lies()
+            {
+                for (int k = Left.Count - 1; k >= 0; k--)
+                    if (Left[k] == null || !Left[k].activeInHierarchy) Left.RemoveAt(k);
+                return Left.Count > 0;
+            }
+        }
+
+        /// <summary>Replaced as a whole: the hooks may run on another thread.</summary>
+        static volatile Fallen[] _fallen = Array.Empty<Fallen>();
+        /// <summary>Remains that are not drawn, by object. The game uses the objects again for other places.</summary>
+        static readonly Dictionary<IntPtr, Hid> Remains = new Dictionary<IntPtr, Hid>();
+
+        sealed class Hid
+        {
+            public GameObject Go;
+            public Fallen F;
+            public Vector3 Pos;
+            public float At;
+        }
+
+        internal static int RemainsHidden, PartsHidden;
+        /// <summary>Test: every remains object the game has made (DeathTest clears the field with them).</summary>
+        internal static readonly List<GameObject> AllRemains = new List<GameObject>();
+
+        static Fallen FallenAt(Vector3 at, string id)
+        {
+            Fallen best = null;
+            float d = 64f; // 8 m: the set is spread about the place, and the wreck may have rolled on
+            foreach (var f in _fallen)
+            {
+                if (!f.Open || (id != null && (f.Set != null ? id != f.Set : !id.StartsWith(f.Word, StringComparison.Ordinal)))) continue;
+                float x = at.x - f.Pos.x, z = at.z - f.Pos.z, r = x * x + z * z;
+                if (r < d) { d = r; best = f; }
+            }
+
+            if (best != null && id != null) best.Set = id;
+            return best;
+        }
+
+        /// <summary>
+        /// Remains with several levels of detail are no renderers but models of the game's entity renderer, made from the object by
+        /// ArmyPainterDestructible.SetVisibility(true) (RemainsShown); what renderers there are beside it are switched off here.
+        /// </summary>
+        static void ShowRemains(GameObject go, bool on)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                if (r.TryCast<MeshRenderer>() != null || r.TryCast<SkinnedMeshRenderer>() != null) r.forceRenderingOff = !on; // its fire may burn
+        }
+
+        static float _nextRemains;
+
+        static void TickRemains()
+        {
+            if (Remains.Count == 0 || _now < _nextRemains) return;
+            _nextRemains = _now + 0.25f;
+            foreach (var kv in new List<KeyValuePair<IntPtr, Hid>>(Remains))
+            {
+                var h = kv.Value;
+                if (h.Go == null) Remains.Remove(kv.Key);
+                else if (h.Go.activeInHierarchy) ShowRemains(h.Go, false);
+                else if (_now - h.At > 1f)
+                {
+                    // back in the pool: the next wreck it stands for may be a stock vehicle's
+                    Remains.Remove(kv.Key);
+                    ShowRemains(h.Go, true);
+                }
+            }
+        }
+
+        /// <summary>One of the donor's remains at the place where a pack's vehicle lies? Then it is not drawn.</summary>
+        static bool HideRemains(GameObject go)
+        {
+            var at = go.transform.position;
+            string id = go.GetComponent<EntityInfoComponent>()?.Identifier;
+            if (string.IsNullOrEmpty(id)) id = null;
+            if (Remains.TryGetValue(go.Pointer, out var h))
+            {
+                if ((at - h.Pos).sqrMagnitude < 9f)
+                {
+                    if (id != null && !h.F.Left.Exists(x => x != null && x.Pointer == go.Pointer)) h.F.Left.Add(go);
+                    return true;
+                }
+
+                Remains.Remove(go.Pointer);
+                h.F.Left.RemoveAll(x => x == null || x.Pointer == go.Pointer);
+                ShowRemains(go, true);
+            }
+
+            // without a name of a destruction set only the scrap that belongs to one: weapons and limbs of soldiers come this way too
+            if (_fallen.Length == 0 || (id == null && !go.name.StartsWith("misc_wrecks", StringComparison.Ordinal))) return false;
+            var f = FallenAt(at, id);
+            if (Plugin.CensusOn) Plugin.Note($"remains: {id ?? go.name} at {at.ToString("F1")}: {(f == null ? "drawn" : $"not drawn, e{f.Entity} lies {(at - f.Pos).magnitude:0.0} m away since {_now - f.At:0.0} s")}{DeathTest.Clock}");
+            if (f == null) return false;
+            ShowRemains(go, false);
+            if (id != null) f.Left.Add(go); // the obstacle; the others are loose parts, which nothing ever takes away
+            Remains[go.Pointer] = new Hid { Go = go, F = f, Pos = at, At = _now };
+            RemainsHidden++;
+            go.GetComponent<KingArt.Dow.Pool.ArmyPainterDestructible>()?.SetVisibility(false, false); // if it was shown already
+            return true;
+        }
+
+        /// <summary>ArmyPainterDestructible.SetVisibility prefix: the donor's wreck comes into the picture.</summary>
+        public static bool RemainsShown(KingArt.Dow.Pool.ArmyPainterDestructible __instance, bool __0)
+        {
+            try
+            {
+                return !__0 || !HideRemains(__instance.gameObject);
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("remains: " + e.Message);
+                return true;
+            }
+        }
+
+        /// <summary>ChangeDestructibleCompleteModel.Execute prefix: another drawn part for the same destructible. For an object made
+        /// just now it comes before SpawnRuntimeCompleteModel.</summary>
+        public static bool RemainsChanged(GameObject __0)
+        {
+            try
+            {
+                return __0 == null || !HideRemains(__0);
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("remains: " + e.Message);
+                return true;
+            }
+        }
+
+        /// <summary>DestructiblesSystemNonSimHandler.EnqueueDestruction prefix: loose parts and scorch marks of a destruction set.</summary>
+        public static bool PartsThrown(string __0, Vector3 __1)
+        {
+            try
+            {
+                if (_fallen.Length == 0 || FallenAt(__1, __0) == null) return true;
+                PartsHidden++;
+                return false;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        /// <summary>SpawnSimpleDestructibleTimelineReceiver.SpawnDestructible prefix: parts that fly off during the wreck animation.</summary>
+        public static bool PartFlies(Vector3 __2)
+        {
+            try
+            {
+                if (_fallen.Length == 0 || FallenAt(__2, null) == null) return true;
+                PartsHidden++;
+                return false;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        /// <summary>SimpleDestructible.SpawnRuntimeCompleteModel prefix: the drawn part of a destructible the battle has just made.</summary>
+        public static bool RemainsDrawn(KingArt.Destruction.SimpleDestructible __instance)
+        {
+            try
+            {
+                var go = __instance.gameObject;
+                if (DeathTest.On) AllRemains.Add(go);
+                return !HideRemains(go);
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("remains: " + e.Message);
+                return true;
             }
         }
 

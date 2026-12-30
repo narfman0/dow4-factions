@@ -120,6 +120,7 @@ namespace DoW4Factions
             Hive.ResetLookups();
             SpawnTest.Reset();
             TwoHeroes.Reset();
+            DeathTest.Reset();
             Voices.Reset();
             Resource.Reset();
             Whitelists.Restore();
@@ -138,7 +139,7 @@ namespace DoW4Factions
             {
                 var slots = __4?.Slots;
                 if (slots == null) return;
-                if (Arena.On && !online)
+                if ((Arena.On || DeathTest.On) && !online)
                     foreach (var p in Packs.All) Hive.Prepare(p);
                 if (!online) Determinism.Prepare();
                 var people = People(__4);
@@ -146,7 +147,7 @@ namespace DoW4Factions
                 {
                     if (s == null) continue;
                     int id = (int)s.BattleSlotId;
-                    if (Arena.On && !online) NoAIFor(__4, s, id);
+                    if ((Arena.On || DeathTest.On) && !online) NoAIFor(__4, s, id);
                     var pack = online ? Online.ForFaction(s.ChosenFaction) : Packs.ForFaction(s.ChosenFaction);
                     bool mission = false;
                     if (pack == null && !online)

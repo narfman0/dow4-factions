@@ -657,7 +657,7 @@ namespace DoW4Factions
             }
         }
 
-        static void Shoot(Scene sc)
+        static void Camera_()
         {
             if (_cam == null)
             {
@@ -676,6 +676,10 @@ namespace DoW4Factions
             }
 
             if (Camera.main != null) _cam.cullingMask = Camera.main.cullingMask;
+        }
+
+        static void Shoot(Scene sc)
+        {
             // the camera stands still and only turns after the unit
             // (a dead unit's model goes back to the pool, far away, or leaves in the game's own effect: no such jumps)
             Instance aim = sc.Kind == "ability" ? null : _inst;
@@ -693,8 +697,16 @@ namespace DoW4Factions
                 if ((want - _look).magnitude < 8f || aim.Downed) _look = Vector3.Lerp(_look, want, sc.Kind == "walk" ? 0.25f : 0.08f);
             }
 
-            _cam.transform.position = _from;
-            _cam.transform.LookAt(_look);
+            Frame(_from, _look, _n, sc.Kind, (int)(_s * 1000f));
+            _frames++;
+        }
+
+        /// <summary>One picture of a film: debug/uf_[n]_[kind]_[ms].rgbz.</summary>
+        internal static void Frame(Vector3 from, Vector3 look, int n, string kind, int ms)
+        {
+            Camera_();
+            _cam.transform.position = from;
+            _cam.transform.LookAt(look);
             OutlineOff.Render(_cam);
             var prev = RenderTexture.active;
             RenderTexture.active = _rt;
@@ -709,8 +721,7 @@ namespace DoW4Factions
                 for (int w = 0; w < 4; w++) new Thread(Write) { IsBackground = true, Name = "unit film" }.Start();
             }
 
-            if (!Frames.TryAdd((Path.Combine(Plugin.DebugDir, $"uf_{_n:00}_{sc.Kind}_{(int)(_s * 1000f):000000}.rgbz"), data))) _dropped++;
-            _frames++;
+            if (!Frames.TryAdd((Path.Combine(Plugin.DebugDir, $"uf_{n:00}_{kind}_{ms:000000}.rgbz"), data))) _dropped++;
         }
     }
 }

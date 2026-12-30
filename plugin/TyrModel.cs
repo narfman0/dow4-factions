@@ -269,16 +269,18 @@ namespace DoW4Factions
         /// Moves a pose up or down so that a fallen body lies on the floor. Demons that die in the air fall through the floor
         /// in their source games, or stop above it; a commander has to lie there until he is revived.
         /// </summary>
-        public void RestOnFloor(float[] pose, Clip c, float t)
+        /// <param name="ground">how high above the floor the model is set (mapping "lift"), in the model's own measure</param>
+        /// <param name="dip">how deep it may lie in the ground before it is lifted</param>
+        public void RestOnFloor(float[] pose, Clip c, float t, float ground = 0f, float dip = 0f)
         {
             if (c.Floor == null) c.Floor = FloorOf(c);
             int last = c.Floor.Length - 1;
             if (last < 0) return;
             float f = Math.Clamp(t * c.Fps, 0f, last);
             int i = (int)f, k = Math.Min(i + 1, last);
-            float low = c.Floor[i] + (c.Floor[k] - c.Floor[i]) * (f - i);
-            float up = Math.Max(0f, -low);
-            if (c.Floor[last] > 0.05f * Height) up -= c.Floor[last] * (last == 0 ? 1f : f / last); // ends in the air: down with it on the way
+            float low = c.Floor[i] + (c.Floor[k] - c.Floor[i]) * (f - i) + ground, end = c.Floor[last] + ground;
+            float up = Math.Max(0f, -low - dip);
+            if (end > 0.05f * Height) up -= end * (last == 0 ? 1f : f / last); // ends in the air: down with it on the way
             for (int j = 0; j < JointCount; j++)
                 if (Parents[j] < 0) pose[j * 10 + 1] += up;
         }

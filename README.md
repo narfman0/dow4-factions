@@ -672,6 +672,8 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
   each value comes from; the per-slot whitelists and what a missing entry means.
 - [docs/game-mechanics.md](docs/game-mechanics.md): combat math, the 31 skirmish override keys, faction mechanics a
   pack can borrow, faction-value checks outside ModKit's list, skirmish AI facts.
+- [docs/vehicle-deaths.md](docs/vehicle-deaths.md): how the game destroys a vehicle, how long each donor vehicle stays after its
+  death, which pack models stand on them.
 - [docs/dow-study.md](docs/dow-study.md): what we took from DoW-study, where it went, what is tested, what was not
   taken and why.
 
