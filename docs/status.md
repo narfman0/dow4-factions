@@ -106,6 +106,7 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 
 **3. Faults**
 
+- Smoke Barrage of the Guard protects, but nothing shows on the men ([ai-ids.md](ai-ids.md#stratagems-the-slots-table), Open).
 - Pack AIs upgrade their production buildings only in some matches (0 to 3 of 3).
 - The copy of the AI's phase data under pack ids fails its own read-back check (`a CompositionItem put into a list
   reads back x0`), so pack AIs run on the fallback (books under both ids). It works; it is not what was meant.
@@ -124,7 +125,8 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 **4. Never tried**
 
 - Beside another faction mod (none runs on this game build).
-- Save and load of a match with a faction resource.
+- Save and load of a match with a faction resource. Seen on 2026-12-30: a loaded match runs and its stratagems work, but the plugin takes every slot for a stock one
+  afterwards ([ai-ids.md](ai-ids.md#stratagems-the-slots-table), Open).
 - The 13 Eldar stand-ins from Dawn of War III (`tools/dow3.json`) were each seen standing in the game; moving, attacking
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
 - `SlotLookups=all`.
