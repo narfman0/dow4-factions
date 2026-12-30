@@ -27,6 +27,9 @@ Reports, each with a count and the list:
      (wargear_<id>.tsv of a Census run, plugin/Wargear.cs): lists that still name the game's model where the pack's
      squad is made of a copy of it (the game finds nobody to replace and greys the upgrade out), and upgrades that put
      the game's own model into such a squad.
+  9. units whose buttons need more than the five places of the WARGEAR row in the unit panel (docs/unit-panel.md): the game's own slots
+     (tools/panel_slots.json) with the ones units.json adds and takes away, bought or not. The plugin draws such a row smaller; more
+     than ten places are a fault, the rest gets no button.
 The dump and the twin list are looked up as out/runs/*/factions/dump_<Donor>.txt and twins_<id>.tsv, newest
 first, under --runs, this repository and a sibling dow4-factions checkout; a check whose file is missing says so
 and is skipped. Always exits 0: this is a report, not a gate.
@@ -40,6 +43,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pack_audio  # noqa: E402
+import panel_places  # noqa: E402
 
 WORD = {"SpaceMarine": "spm", "Ork": "ork", "Necron": "nec", "AdeptusMechanicus": "adm", "ImperialGuard": "imp"}
 
@@ -675,6 +679,16 @@ def main():
     else:
         print("\n8. weapon upgrades that still name the game's models: not checked (no wargear list: run the game once with Census=true and the pack in a slot)")
         summary["upgrades naming stock models"] = "n/a"
+
+    # 9. places in the unit panel
+    try:
+        rows = panel_places.of_pack(repo)
+        wide = panel_places.wide(rows, load_jsonc(npath) if os.path.exists(npath) else {})
+        section("9. units with more than five places in the WARGEAR row (drawn smaller)", wide, f"of {len(rows)} units; docs/unit-panel.md")
+        summary["units over five places"] = len(wide)
+    except ValueError as e:  # said in section 6
+        print(f"\n9. units with more than five places in the WARGEAR row: not checked ({e})")
+        summary["units over five places"] = "n/a"
 
     print(f"\nSUMMARY {pid}: " + ", ".join(f"{k} {v}" for k, v in summary.items()))
 

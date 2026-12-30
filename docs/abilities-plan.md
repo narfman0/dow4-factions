@@ -89,7 +89,7 @@ What was learned from the game:
 
 - **An ability alone has no button.** Given as a plain entry on the unit it works and the computer player uses it, but the
   unit panel only draws abilities that sit in an upgrade slot (seen in run `abi-01`). So `give` adds a slot that comes
-  filled, as the Gorkanaut has for its charge. A unit without upgrade slots gets the plain entry, and the log says "no button".
+  filled, as the Gorkanaut has for its charge (more than five places: [unit-panel.md](unit-panel.md)). A unit without upgrade slots gets the plain entry, and the log says "no button".
 - **The computer player needs a fitting `AutoAbilityInfo`.** It holds the distance at which it looks for a target. `melee_damage`
   on an ability used on oneself (reach 0) is never triggered; `aoe_debuff` looks only at 70 % of the ability's radius, too
   near for a unit that shoots from far away. `gorkanaut_selfDmgBuff` (an enemy within 52 m, in combat) suits both cases.

@@ -749,6 +749,29 @@ def test_check(tmp, repo, root):
           and pack_check.stat_problems("x", {"stealth": [30, 15], "silent": ["wpn_ork_slugga"]}) == []
           and len(pack_check.stat_problems("x", {"stealth": [30], "style": "hand", "silent": ["slugga"]})) == 3
           and len(pack_check.stat_problems("x", {"stealth": True, "concealed": 10})) == 1 and len(pack_check.stat_problems("x", {"style": "ranged", "silent": True})) == 1)
+    import panel_places
+    one = lambda tag, pre=None, *o: [tag, "Single", pre, False, list(o)]  # noqa: E731
+    slots = {"unit_ork_boyz_default": [one("weapon", None, "upg_ork_gun"), ["nob", "Loadout", None, False, ["upg_ork_nob"]], one("more", None, "upg_ork_more"),
+                                       ["attach", "AttachBuff", "upg_ork_attach", False, []], one("more2", None, "upg_ork_more2")],
+             "unit_ork_pair_default": [["gear", "Double", None, False, ["a"]], ["gear", "Double", None, False, ["b"]], one("x")]}
+    spot = os.path.join(tmp, "panel", "dow4-tst")
+    os.makedirs(os.path.join(spot, "pack"))
+    json.dump({"id": "tst", "donor": "Ork"}, open(os.path.join(spot, "pack", "pack.json"), "w"))
+
+    def panel(units):
+        json.dump(units, open(os.path.join(spot, "pack", "units.json"), "w"))
+        return panel_places.of_pack(spot, slots)
+    rows = panel({})
+    check("panel_places: a leader takes two places, a joined commander's gift none, two slots of one tag share a double one", [r[2] for r in rows] == [5, 3], rows)
+    rows = panel({"abilities": {"abi_tst_yell": {"like": "x", "give": ["unit_ork_boyz"]}, "abi_tst_jump": {"like": "x", "give": ["unit_ork_boyz"], "by": "upg_ork_nob"}},
+                  "stats": {"unit_ork_boyz": {"stealth": True}}})
+    check("panel_places: an ability and Stealth add a place each, one that comes by an upgrade does not", [r[2] for r in rows] == [7, 3], rows)
+    check("panel_places: the line names unit and slots", panel_places.wide(rows, {"prefixes": {"unit_tst_boyz": "Boyz"}})
+          == ["unit_tst_boyz_default (Boyz): 7 places: weapon, nob (2), more, more2, upg_spm_phoboscptuniq_stealth, abi_tst_yell"], panel_places.wide(rows))
+    rows = panel({"abilities": {"abi_tst_yell": {"like": "x", "give": ["unit_ork_boyz"]}}, "drop": {"unit_tst_boyz": ["*"]}})
+    check("panel_places: dropped upgrades take their places along, the pack's own ability stays", rows[0][2] == 1, rows)
+    many = panel({"abilities": {f"abi_tst_{i}": {"like": "x", "give": ["unit_ork_boyz"]} for i in range(6)}})
+    check("panel_places: more than ten places are called a fault", "MORE THAN 10" in panel_places.wide(many)[0], panel_places.wide(many))
     table = {"leaders": {"unit_ork_boy": {"figure": "champion", "hp": 1.2}}}
     says = {"names": {"upg_tst_champion_name": "Champion", "upg_tst_champion_description": "Leads."}}
     check("pack_check.leader_problems: a good table has none", pack_check.leader_problems(table, "tst", says, {"tst_champion": "boss"}) == [],

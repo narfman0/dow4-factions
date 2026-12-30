@@ -323,6 +323,7 @@ namespace DoW4Factions
 
             RepairUpgrades(pack, items);
             Wargear.Report(pack, items.Where(x => x.Clone is UnitData).Select(x => (UnitData)x.Clone).ToList(), items.Where(x => x.Clone is UpgradeData).Select(x => x.Twin).ToList());
+            PanelRow.Census(pack, items.Where(x => x.Clone is UnitData).Select(x => (x.Donor, (UnitData)x.Clone)));
 
             // drop the twins that did not make it
             Units.ReadBackPrices();

@@ -37,6 +37,9 @@ research and another faction's upgrades") and [abilities plan](../abilities-plan
 | *Added:* a name and picture of the pack's own for an upgrade the game borrows from another faction, such as Stealth on Ork and Mechanicus donors | `"ownUpgrades"` | whichever Ork or Mechanicus pack has a hidden squad (dke, dae, tau, gua) |
 | *Added:* `damage` of an ability also reaches the hit a charge deals by itself | `"damage"` in `abilities` | dke (*Razor Pass*), every pack that uses the Gorkanaut's charge |
 
+More than five buttons in a unit's panel are fine since 2026-12-30: the row is drawn smaller. An ability or Stealth for a commander always makes six.
+Which units it touches: `tools/pack_check.py`, section 9; [unit-panel.md](../unit-panel.md).
+
 Seen and not seen:
 
 - One match with all of it on trial copies of the Daemons, Tau and Death Guard packs (run `add-02`, `tools/additions_test.sh`, plugin sha256

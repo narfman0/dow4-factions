@@ -42,8 +42,9 @@ namespace DoW4Factions
     ///   wait ticks                           (from the order before it)
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
-    ///   grant requisition power              fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
+    ///   grant requisition power [own]        fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y                 shot name (the screen: debug/order_&lt;name&gt;.png)
+    ///   menu unit-id                         its wargear menu open, within 3 s: debug/select_&lt;id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
     ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad)
@@ -304,6 +305,8 @@ namespace DoW4Factions
                 case "grant":
                     Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Requisition, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[2]), false, -1, default);
                     Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Power, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[3]), false, -1, default);
+                    if (w.Length > 4)   // what a pack on Ork rules has as its own (Biomass)
+                        Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Waaagh, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[4]), false, -1, default);
                     return () => { };
 
                 case "fell":
@@ -350,11 +353,18 @@ namespace DoW4Factions
                     TipTour.Ask();
                     return () => TipTour.Start(w[2], w.Length > 3 ? w[3] : "");
 
+                case "menu":
+                    return () => SelectShots.Wanted.Add(w[2]);
+
                 case "look":
                     return () => SpawnTest.Look(Num(w[2]), Num(w[3]));
 
                 case "shot":
-                    return () => UnityEngine.ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"order_{w[2]}.png"));
+                    return () =>
+                    {
+                        PanelRow.Tell(w[2]);
+                        UnityEngine.ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"order_{w[2]}.png"));
+                    };
 
                 case "veteran":
                 {

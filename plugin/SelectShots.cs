@@ -48,7 +48,7 @@ namespace DoW4Factions
             if (Stratagems.Length > 0)
                 h.Patch(HarmonyLib.AccessTools.Method(typeof(KingArt.BattleLib.Stratagem.StratagemSystem), "RegisterStratagem"),
                     prefix: new HarmonyLib.HarmonyMethod(typeof(SelectShots), nameof(OtherStratagem)));
-            if (Wanted.Count > 0)
+            if (Wanted.Count > 0 || PlayerOrders.Script.Contains(" menu "))
                 h.Patch(HarmonyLib.AccessTools.Method(typeof(KingArt.UI.DataBindingItems.InGameHud.Upgrades.UpgradeModuleViewModel), "RefreshSelection"),
                     postfix: new HarmonyLib.HarmonyMethod(typeof(SelectShots), nameof(Selected)));
             if (!Money) return;

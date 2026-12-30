@@ -120,11 +120,13 @@ menus of the three commanders who have one opened. All panels on one page: `out/
 - The orders of the test and the script for the page: `out/passes/tyr-abilities/panels-run.py` and `panels-page.py`, a start for the next pack.
 - An earlier run, `abicons-01`, was started without the pack's models by mistake. It shows the icons beside Orks and proves nothing more.
 
-Found on the way, both older than the pictures and not changed here:
+Found on the way, both older than the pictures:
 
 - **The Tyranid Warriors have no button for Synaptic Web.** The ability runs (the game lists it as executing), but it sits in their sixth place, and the panel
   shows five. The Tyranid Warrior Brood and the Neurothrope show it.
 - **The Termagants' sixth picture (Restless Brood) lies over a stance button**, the lowest of the three at the right edge, once the squad has
   its leader and the Spore Sac. Seen in `abi-17-player` already.
 
-Not proven: how it looks at other resolutions than 1920 x 1080, and with a release zip.
+Both fixed for all packs on 2026-12-30, with pictures at 1920 x 1080 and 2560 x 1440: [unit-panel.md](../unit-panel.md).
+
+Not proven: with a release zip.

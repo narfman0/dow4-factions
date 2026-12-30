@@ -267,6 +267,7 @@ namespace DoW4Factions
             DeathTest.Install(h);
             TwoHeroes.Install(h);
             SelectShots.Install(h);
+            PanelRow.Install(h);
             Arena.Install(h);
             Units.Install(h);
             Hive.Install(h);
@@ -447,6 +448,7 @@ namespace DoW4Factions
                 Transports.Tick();
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
+                PanelRow.Tick();
                 Units.DrainFired();
                 Ai.Drain();
                 _ms += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;

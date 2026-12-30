@@ -683,7 +683,8 @@ per model and names the ones it did not find.
 `tools/pack_check.py <pack repo>` checks a pack's tables without any art: donor units and buildings that no
 mapping key matches, keys that match nothing, commander pictures, voice sets and name prefixes that point nowhere.
 It reads a donor dump (`DumpFaction=<donor>`) and a twin list (`Census=true`) from an earlier test run when there
-is one. `tools/selftest.py` runs the art tools' own checks on made-up files.
+is one. Section 9 names the units whose buttons need more than the five places of the unit panel's WARGEAR row; the plugin
+draws such a row smaller ([docs/unit-panel.md](docs/unit-panel.md)). `tools/selftest.py` runs the art tools' own checks on made-up files.
 
 The skirmish AI of a pack slot plans in the pack's own ids: at battle start the plugin copies the donor's build
 order (the seven phases, the army compositions they name) with every id swapped for the pack's, rewrites the base
