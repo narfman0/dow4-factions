@@ -8,15 +8,16 @@ pack's tables, its models and the game's data (Patch 2). Shared things have the 
 
 ## Result
 
-**As approved, except where it says so here.** One thing waits for the owner: the five models with bought weapons (decision 3) are built and are not in
-the pack yet. Left what is seen today whatever was bought, beside it the new ones. Files and the change to the pack's tables: `out/passes/csm/guns/`.
+**As approved, except where it says so here.** The five models with bought weapons (decision 3) were approved as pictures on the same day and are in the
+pack. Left what was seen before, whatever was bought, beside it the new ones.
 
-![Chaos Terminators, Dreadnought and Lord: today and with the bought weapon](csm-guns.jpg)
+![Chaos Terminators, Dreadnought and Lord: before and with the bought weapon](csm-guns.jpg)
 
 | | |
 |---|---|
 | Abilities | all 11 new ones and the swapped one are in, with own names and texts; the Noise Marines have lost their Stealth |
 | Computer player | used ten of the twelve by itself or had them always on. Not seen with it: Warp-Knit Flesh, which needs no decision (no squad of Possessed fell below 30 % in those runs) |
+| Bought weapons | seen on the model: Terminators' autocannon and heavy flamer, Dreadnought's plasma cannon, Chaos Lord's maul and autocannon |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 97 pictures, 64 of them sculpted for Chaos, 33 shared signs |
 | Names | the table "Names left over" is in; `tools/text_check.py` finds no Space Marine word |
 | Prices | Possessed 10 % up as approved, nothing else. Simulator, against all four stock factions: +4 % (±1), before +5 %, stock Space Marines +4 % in the same run. It counts no ability on a button, no healing and no called squad |
@@ -44,10 +45,15 @@ the pack yet. Left what is seen today whatever was bought, beside it the new one
 - `csmpass-heal1`, `heal5`: Warp-Knit Flesh read off the health number: 660 to 666 before, 660 to 1161 now. The run on the pushed state is `csmpass-heal6`, plugin `72ab8f30`.
 - `csmpass-ai1`, `ai2`: the computer player. In `ai2` the commanders' equipment was bought for it by order, the use was its own; the Icon Bearers called
   three times, and it won.
-- `csmpass-guns1`, `guns2`: the five models with bought weapons, in a trial copy of the pack.
+- `csmpass-guns1`, `guns2`: the five models with bought weapons, in a trial copy of the pack: bought, firing, Lord and Dreadnought also falling.
+- `csmpass-last1`: the last match, everything together on the merged `main` (plugin of `1a14bc3`, checksum `d6a0c1e6`; pack with the five models). The
+  computer player had all units, the weapons and equipment were bought by order. It won. All five models were loaded and drawn, and by itself it used Dark
+  Bargain, Blood Rage, Wall of Noise, Braced Fire, Warp Step, Fire Frenzy, Claw Rush and the Icon Bearer's call; Run Them Down was on. Not used in this
+  short match: Smoke Launchers (seen in `ai1`). No close picture of the Dreadnought here, it is in `guns1`. `icon_check.py --census`: 0 open.
 
 **Weak spots:** the buffs on oneself (Dark Bargain, Blood Rage, Braced Fire, Fire Frenzy, Smoke Launchers) show no effect on the unit. Wall of Noise is a red
-burst: a stock effect, its colour cannot be changed. That Run Them Down adds its 50 % against retreating enemies is read from the game's tables, not
+burst: a stock effect, its colour cannot be changed. The better Terminator and Dreadnought a player converts from Space Marine 2 have no models for the
+bought guns: there the pack's own figure stands beside them. That Run Them Down adds its 50 % against retreating enemies is read from the game's tables, not
 measured. Dread Presence and Wall of Noise were not tried on the same enemies.
 
 ### For the other packs on Space Marine rules
@@ -65,6 +71,9 @@ Taken from this pass's runs and tables; do it right at once.
 - A debuff on an area copied from `abi_spm_termcptuniq_offense_debuff` with `"stack": false` has no effect on damage taken, armour and speed (found by the Tau
   pass, which repairs it in the plugin). Look at `AbilityLog`, not only at the button.
 - Every pack needs `!pack/icons/*.png` in its `.gitignore`, else its icons never reach the repository.
+- A vehicle that buys another weapon gets another id (`unit_csm_dreadnoughtrdm_onsgatling_default` becomes `unit_csm_dreadnoughtrdm_plasmainci`): orders and
+  pictures after the purchase have to name the new one. Terminators and Chaos Lord keep theirs.
+- `tools/pack_paint.py` writes `pack/schemes.json` anew and drops schemes its colour folder has no file for (here Thousand Sons): do not commit that part.
 - A weapon model that sticks out of the body makes the unit shrink: correct `height` until the scale in the log is that of the ordinary model.
 
 **Computer player**
