@@ -6,6 +6,7 @@
 Writes to <out dir>:
   pages/<pack>-N.png   25 models a page: the head close up from the front, the whole model small in the corner. LOOK at them: a head
                        that is only half there, or a helmet floating over the collar, is not found by any number here.
+                       A hole inside a deep collar looks like shadow from the front: turn figures made from print kits to the side as well.
                        "*" = no joint of the skeleton that holds the head is named so; the upper part of the model is shown instead
   heads.tsv            per model: vertices held by the head's joints; how far the head stands off the body in idle and at most in any
                        clip it plays (share of the head's own size); clips where it comes off or shrinks
