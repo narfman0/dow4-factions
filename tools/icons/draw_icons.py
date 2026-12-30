@@ -9,7 +9,8 @@ Reads pack/icons.json: "palette" (the pack's colours) and "draw": {picture name:
     cut      weapon, squad or point upgrade: the subject alone, no ground; "wide" = 2:1; "steps" = 1-3 marks for its stage
     passive  a commander's lasting bonus: the subject in a hexagon
     strat    stratagem: the subject before a burning sky ("sky": hue pair of its own, "streak": falling)
-    sign     research: a worn flat sign on the pack's skin; drawn once here for all packs, coloured by the palette
+    sign     research: a worn flat sign on the pack's skin; drawn once here for all packs, coloured by the palette. "steps" = 1-3 marks
+             under it; subject "more" (larger squads) takes "figure": the outline of the unit, from signs_<pack>.py ("tau_kroot")
     ability  an ability's button: a dark disc with a glowing rim in the pack's colour, on it a flat sign (subject abi_..., drawn once
              here for all packs) or a sculpt of the pack's own
 
@@ -434,6 +435,63 @@ def sign_repair(s, k=1.0):
     cross(s, 0, 0, 0.38 * k, 0.135 * k)
 
 
+def sign_vision(s):
+    """Sees farther: an eye over the arcs of a sensor."""
+    lid = [(-0.86, 0.34), (-0.46, 0.68), (0.0, 0.80), (0.46, 0.68), (0.86, 0.34)]
+    s.poly(spline(lid, 40) + spline([(x, 0.68 - y) for x, y in lid[::-1]], 40))
+    lid = [(x * 0.80, 0.34 + (y - 0.34) * 0.74) for x, y in lid]
+    s.poly(spline(lid, 40) + spline([(x, 0.68 - y) for x, y in lid[::-1]], 40), False)
+    s.disc(0, 0.34, 0.29)
+    s.disc(0, 0.34, 0.12, False)
+    for r in (0.62, 0.92):
+        s.poly(blade([(r * math.sin(math.radians(a)), 0.16 - r * math.cos(math.radians(a)), 0.07) for a in range(-52, 53, 13)]))
+
+
+def sign_cover(s):
+    """Fights better from cover: a gun over a wall."""
+    for i, y in enumerate((-0.86, -0.52)):
+        for x in (-1.16, -0.52, 0.12, 0.76):
+            a, b = max(-0.90, x + 0.32 * (i % 2)), min(0.90, x + 0.32 * (i % 2) + 0.56)
+            if b - a > 0.1:
+                s.poly([(a, y), (b, y), (b, y + 0.27), (a, y + 0.27)])
+    gun = [(-0.98, 0.30), (-0.98, 0.16), (-0.30, 0.16), (-0.30, 0.02), (0.16, 0.02), (0.10, -0.18), (0.34, -0.18), (0.42, 0.04), (0.60, 0.02), (0.94, -0.12), (0.94, 0.30), (0.62, 0.38), (0.40, 0.44), (-0.30, 0.44), (-0.30, 0.30)]
+    s.poly(turned(gun, -8, 0.0, 0.18))
+    s.poly(turned([(-0.10, 0.50), (0.30, 0.50), (0.30, 0.64), (-0.10, 0.64)], -8, 0.0, 0.18))
+    s.poly(turned([(-0.20, 0.20), (0.24, 0.20), (0.24, 0.29), (-0.20, 0.29)], -8, 0.0, 0.18), False)
+
+
+def sign_attack_all(s):
+    """Hits harder with everything: gun and blade, crossed."""
+    gun = [(-0.98, 0.06), (-0.24, 0.06), (-0.24, 0.16), (0.40, 0.16), (0.52, 0.04), (0.96, 0.02), (0.96, -0.28), (0.54, -0.20), (0.32, -0.12), (0.22, -0.40), (0.04, -0.40), (0.06, -0.12), (-0.24, -0.12), (-0.24, -0.06), (-0.98, -0.06)]
+    s.poly(turned(gun, -44))
+    cut = [(0.0, 1.06), (0.23, 0.76), (0.23, -0.40), (0.44, -0.40), (0.44, -0.70), (0.18, -0.70), (0.18, -1.06), (-0.18, -1.06), (-0.18, -0.70), (-0.44, -0.70), (-0.44, -0.40), (-0.23, -0.40), (-0.23, 0.76)]
+    s.poly(turned(cut, -46), False)
+    s.poly(turned([(0.0, 0.98), (0.14, 0.72), (0.14, -0.48), (-0.14, -0.48), (-0.14, 0.72)], -46))
+    s.poly(turned([(-0.36, -0.48), (0.36, -0.48), (0.36, -0.61), (-0.36, -0.61)], -46))
+    s.poly(turned([(-0.09, -0.61), (0.09, -0.61), (0.09, -0.98), (-0.09, -0.98)], -46))
+
+
+def sign_ranged_heavy(s):
+    """The guns of the big ones: a tank's barrel firing."""
+    at = lambda points: turned(points, 32, -0.30, -0.26)
+    s.poly(at([(-0.62, -0.34), (0.06, -0.34), (0.20, -0.16), (0.20, 0.16), (0.06, 0.34), (-0.62, 0.34)]))
+    s.poly(at([(0.24, -0.13), (0.72, -0.13), (0.72, 0.13), (0.24, 0.13)]))
+    s.poly(at([(0.75, -0.21), (0.98, -0.21), (0.98, 0.21), (0.75, 0.21)]))
+    s.poly(at([(-0.44, -0.13), (-0.08, -0.13), (-0.08, -0.02), (-0.44, -0.02)]), False)
+    for a, l in ((-62, 0.24), (-30, 0.32), (0, 0.46), (30, 0.32), (62, 0.24)):
+        c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+        s.poly(at([(1.05 + 0.06 * c - 0.055 * d, 0.13 * d + 0.055 * c), (1.05 + l * c, 0.13 * d + l * d), (1.05 + 0.06 * c + 0.055 * d, 0.13 * d - 0.055 * c)]))
+    s.poly([(-0.92, -0.92), (0.44, -0.92), (0.30, -0.70), (-0.80, -0.70)])
+
+
+def sign_more(s, figure=bust):
+    """Larger squads: three of them. figure: the outline of the unit, drawn like bust() here."""
+    for x in (-0.50, 0.50):
+        figure(s, x, 0.14, 0.72, 0.62)
+    figure(s, 0, -0.10, 1.10, False)
+    figure(s, 0, -0.10, 0.94)
+
+
 # the signs of abilities: they lie on a disc, so nothing reaches further out than 0.72 from the middle
 
 
@@ -599,6 +657,50 @@ def sign_abi_shock(s):
     s.disc(0, 0, 0.15)
 
 
+def sign_abi_stealth(s):
+    """Not seen: a hooded figure, one half drawn, the other fading."""
+    hood = [(0.0, 0.72), (0.24, 0.62), (0.38, 0.34), (0.36, 0.04), (0.56, -0.16), (0.66, -0.56), (0.0, -0.56)]
+    s.poly([(-x, y) for x, y in hood])
+    s.poly(hood, 0.62)
+    for i in range(7):
+        y = 0.52 - 0.17 * i
+        s.poly([(0.05, y), (0.80, y), (0.80, y - 0.065), (0.05, y - 0.065)], False)
+    s.poly(spline([(0.0, 0.46), (-0.16, 0.38), (-0.22, 0.18), (-0.14, 0.0), (0.0, -0.08)], 30), False)
+    s.poly([(-0.17, 0.24), (-0.05, 0.18), (-0.05, 0.12), (-0.16, 0.15)])
+
+
+def sign_abi_aim(s):
+    """Aims better: a crosshair."""
+    ring(s, 0.56, 0.095)
+    for a in (0, 90, 180, 270):
+        s.poly(turned([(-0.12, 0.36), (0.12, 0.36), (0.12, 0.60), (-0.12, 0.60)], a), False)
+        s.poly(turned([(-0.055, 0.24), (0.055, 0.24), (0.055, 0.76), (-0.055, 0.76)], a))
+    s.disc(0, 0, 0.095)
+
+
+def sign_abi_missile(s):
+    """One heavy shot: a missile, nose up."""
+    at = lambda points: turned(points, -28, 0.02, 0.04)
+    s.poly(at(spline([(-0.17, 0.26), (-0.13, 0.52), (0.0, 0.74), (0.13, 0.52), (0.17, 0.26)], 30)))
+    s.poly(at([(-0.17, 0.20), (0.17, 0.20), (0.17, -0.34), (-0.17, -0.34)]))
+    for m in (1, -1):
+        s.poly(at([(0.21 * m, -0.02), (0.44 * m, -0.26), (0.44 * m, -0.50), (0.21 * m, -0.34)]))
+    s.poly(at([(-0.12, -0.40), (0.12, -0.40), (0.07, -0.62), (0.0, -0.78), (-0.07, -0.62)]))
+
+
+def sign_abi_switch(s):
+    """One state or the other: two arrows in a circle, half of the middle filled."""
+    for a in (28, 208):
+        s.poly(blade([(0.58 * math.cos(math.radians(a + t)), 0.58 * math.sin(math.radians(a + t)), 0.075) for t in range(0, 116, 23)]))
+        w = math.radians(a + 118)
+        n, t = (math.cos(w), math.sin(w)), (-math.sin(w), math.cos(w))
+        x, y = 0.58 * n[0], 0.58 * n[1]
+        s.poly([(x + 0.20 * n[0], y + 0.20 * n[1]), (x + 0.32 * t[0], y + 0.32 * t[1]), (x - 0.20 * n[0], y - 0.20 * n[1])])
+    s.disc(0, 0, 0.29)
+    s.disc(0, 0, 0.20, False)
+    s.poly([(0.29 * math.cos(math.radians(a)), 0.29 * math.sin(math.radians(a))) for a in range(45, 226, 5)])
+
+
 def sign_abi_dash(s):
     """In, out and away: a runner with speed lines."""
     s.disc(0.30, 0.50, 0.15)
@@ -622,12 +724,30 @@ def sign_abi_screen(s):
 
 
 SIGNS = {k[5:]: v for k, v in globals().items() if k.startswith("sign_")}
+# outlines of a pack's units for the sign "more": signs_<pack>.py, functions figure_<pack>_<unit>(s, x, y, k, on) as bust()
+for _f in sorted(f for f in os.listdir(HERE) if f.startswith("signs_") and f.endswith(".py")):
+    exec(compile(open(os.path.join(HERE, _f), encoding="utf-8").read(), _f, "exec"), globals())
+FIGURES = {k[7:]: v for k, v in globals().items() if k.startswith("figure_")}
+
+
+def stepped(im, steps):
+    """A research sign with one to three marks under it: its stage."""
+    w = im.width
+    out = Image.new("L", im.size)
+    small = im.resize((round(w * 0.76),) * 2, Image.LANCZOS)
+    out.paste(small, ((w - small.width) // 2, round(w * 0.005)))
+    d = ImageDraw.Draw(out)
+    for i in range(steps):
+        x, y = w * (0.5 + 0.21 * (i - (steps - 1) / 2)), w * 0.765
+        d.polygon([(x + a * w, y + b * w) for a, b in ((-0.092, 0.085), (0, 0), (0.092, 0.085), (0.092, 0.165), (0, 0.080), (-0.092, 0.165))], fill=255)
+    return out
 
 
 def sign(name, spec, pal):
     s = Sign()
-    SIGNS[name](s)
-    shape = np.asarray(s.im.resize((S, S), Image.LANCZOS), float) / 255
+    SIGNS[name](s, **({"figure": FIGURES[spec["figure"]]} if "figure" in spec else {}))
+    im = stepped(s.im, spec["steps"]) if spec.get("steps") else s.im
+    shape = np.asarray(im.resize((S, S), Image.LANCZOS), float) / 255
     x, y = grid()
     worn = noise(S, S, 14, 21, 4)
     fine = noise(S, S, 60, 8, 2)
