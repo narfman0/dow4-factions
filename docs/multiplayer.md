@@ -247,14 +247,22 @@ step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
 - A player has 10 s to answer. After that he counts as one without the plugin. When the server refuses the line three times, nothing is blocked and a
   popup asks to compare by eye. When it takes the line and tells nobody, that looks like a player without the plugin: set `Check = warn`.
 - Packs left from earlier battles only count when the players do not all have the same ones left.
+- **After a battle** everything that was said and seen in the lobby is forgotten (`Online.BattleOver`), because "return to lobby" opens a new one that is
+  private from its first moment.
+- When the check itself fails on a PC (an exception, the lobby cannot be read), that counts as a difference: with `block` no start, and a guest leaves.
+- With `warn` nobody is made to leave a lobby whose host has no plugin; the popup says it. [owner's decision]
+- **Not seen by the gate:** other plugins and their settings (their hooks can change a battle as well as ours), custom maps (another version of a map or of the
+  map plugin; the game's own checksum covers only its own files), and, in a lobby where nobody picked a pack, packs left from an earlier battle: then no
+  line is sent, there is only the popup "Restart the game first". For the evening all other plugins are set aside.
 - **A part of ours that fails** in the simulation of an online battle ends the match with a message that names it. Every managed exception
-  thrown inside a tick or a command, or while the battle is set up, with our code on the stack counts; `Graph.Index` and `Ai.Canary` try something out on purpose and do not.
+  thrown inside a tick or a command, or while the battle is set up (all of `Game.SetupBattle`), with our code on the stack counts. Not counted: `Graph.Index` and
+  `Ai.Canary`, which try something out on purpose, and what only reads the simulation (the recorders, `Combat` for the animations).
 - **`[Multiplayer] Record`** (off; on in the test version) writes each online battle to `online/<date time>`: checksums, orders, the game's replay,
   our log. `tools/online_compare.py` compares two PCs.
 - The numbers are those of `pack.json`, not handed out per lobby as 4 below proposed: a pack without its number is not offered online at all.
 
-Tests: `tools/gate_check.sh` (the rules), `tools/online_compare.py --selftest`, `tools/online_evening_check.sh`, and in the game
-`MODE=block|warn|guest|start tools/online_lobby.sh`, where made-up players are put among the lobby client's users and their lines go in through the
+Tests: `tools/gate_check.sh` (the rules), `tools/online_compare.py --selftest`, `tools/online_evening_check.sh` (every command of the script for the owner's PC,
+also cut off in front of each line and inside its slow steps), and in the game `MODE=block|warn|guest|start|rematch tools/online_lobby.sh`, where made-up players are put among the lobby client's users and their lines go in through the
 game's own `OnUserPropertyChanged`.
 
 Results (2026-12-30, offline, runs under `out/runs/`; plugin checksum in brackets):
@@ -267,8 +275,17 @@ Results (2026-12-30, offline, runs under `out/runs/`; plugin checksum in bracket
 | `gate-start2` [9a4d7c38] | difference put right, start works; a part made to fail at tick 1200 ended the match, popup names it; recording complete with replay |
 | `gate-warn` [c5c5a85d] | `warn`: the popup comes, the match starts |
 | **`gate-two-here`, `gate-two-away`** [d6f0257c] | the test evening's zip on **two different PCs** (Ryzen 5900X and 9900X, both Linux with Proton), one seed, Dark Eldar, Tau, Death Guard and three stock slots, all computer players: **same**, 11582 ticks (12 min), the four shipped systems |
-| **`gate-two2-here`, `gate-two2-away`** [99cd5a45] | the same with Eldar for Death Guard, **all 51 systems** summed: **same**, 11579 ticks |
+| `gate-two2-here`, `gate-two2-away` [99cd5a45] | the same with Eldar for Death Guard, all 51 systems summed: same, 11579 ticks. **Not two PCs**, as this page said at first: `box_away.sh` had sent both runs to the 9900X, into two sandboxes |
+| **`gatefix-two-here`, `gatefix-two-away`** [83002744] | the new zip on the **two PCs** (CPU line of both `Player.log` checked), all four packs of the evening and two stock slots, computer players, **all 51 systems**: **same**, 11561 ticks (12 min); the fault watch, now over the whole setup, stayed quiet |
+| **`gatefix-rematch-old`** [ceef86fb] | the fault as it was: back to the lobby during a battle, same packs, same players: our line is not sent again, the other's is missing, **start wrongly blocked** |
+| **`gatefix-f-rematch`** [83002744] | the same way with the repair: line sent again, versions compared anew, the second match starts and is recorded |
+| `gatefix-f-block` [83002744] | all differences of `gate-block2` once more, and at last our own check made to fail: popup, start button off, start blocked |
+| `gatefix-guest-fail` [ceef86fb] | the check made to fail on a guest's PC while his host starts: lobby left, nothing loaded |
+| `gatefix-setup` [ceef86fb] | a part made to fail at the very end of `Game.SetupBattle`, after our own hook there is through: the match ends with the message |
 | `gate-L` [99cd5a45] | `STEPS=L tools/determinism.sh`, the online way against the usual way: same, 3841 ticks |
+
+`ceef86fb` and `83002744` are the same source, built before and after its commit (now `651f62a`; the commit's number is part of the DLL), without the two later changes on `main` in `Units.cs` and `Native.cs`. How the rematch test differs
+from a real one: offline the game does not make the next lobby by itself, so the test opens it.
 
 **Not shown by any of this:** that the server passes on our line, a pack's number or its commander; a person's orders between two PCs; a PC with
 Windows; leaving a real online lobby or match (the menu way is the game's own, the server's side was not seen).
@@ -409,6 +426,6 @@ minutes, and the game reports its launch as it always does.
 5. Computer players on stock slots, then on pack slots: they are computed on every client and use most of our hooks.
 
 Only two PCs with two accounts can settle: whether another player gets the property and the faction numbers, whether a PC with
-Windows computes the same, what differs by local slot and view, how the game leaves a blocked start, and what
+Windows computes the same, what differs by local slot and view, how the game leaves a blocked start, what "return to lobby" brings back, and what
 happens when one player drops out. The recorder has a mode for that: `Checksums = watch` writes the same file on both
 PCs without changing a game setting, and `tools/checksum_compare.py` compares the two.
