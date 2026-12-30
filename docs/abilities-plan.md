@@ -172,8 +172,8 @@ Not proven:
 - **The strength of the buffs in a fight.** The numbers were set and read back, only the damage abilities were measured.
 - Balance of the abilities somebody has to use: only play can tell.
 
-**Later packs.** Tested: Dark Eldar, [passes/dke.md](passes/dke.md), Tau (8 new, 2 swapped, [passes/tau.md](passes/tau.md)), and Chaos Daemons (8 new, 6 swapped, 2 changed, [passes/dae.md](passes/dae.md)).
-Built on 2026-12-30 and not tested yet: Imperial Guard (9 new, 7 swapped, [gua](passes/gua.md)). The Daemons are the first to use
+**Later packs.** Tested: Dark Eldar, [passes/dke.md](passes/dke.md), Tau (8 new, 2 swapped, [passes/tau.md](passes/tau.md)), Chaos Daemons (8 new, 6 swapped, 2 changed, [passes/dae.md](passes/dae.md))
+and Imperial Guard (9 new, 7 swapped, [passes/gua.md](passes/gua.md)). The Daemons are the first to use
 Creeping Rot (`abi_nec_skorpekhlduniq_auradot_burst`) and Blind Rage (`..._madness`; `duration` sets only the time without control, the damage keeps
 its 30 s).
 

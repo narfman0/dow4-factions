@@ -1,34 +1,62 @@
-# Imperial Guard: abilities and icons, proposal
+# Imperial Guard: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `gua`, Adeptus Mechanicus rules. The proposal below is as approved;
-what was built is under "Result". Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out
-from the pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
-[Dark Eldar](dke.md), [Daemons](dae.md) and [Tau](tau.md) proposals; the Tau ride the same Mechanicus units.
+Pack `gua`, Adeptus Mechanicus rules. Proposal and approval ("yes" to every recommendation) 2026-12-30. **Built and tested in matches on
+2026-12-30**, not in a release yet; it needs a shared plugin newer than 0.4.7. What came out of it: [Result](#result). Method, limits and icon
+style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). The proposal was worked out from the pack's tables, its models
+and the game's data (Patch 2), without a match. Shared things have the names of the [Dark Eldar](dke.md), [Daemons](dae.md) and [Tau](tau.md)
+proposals; the Tau ride the same Mechanicus units.
 
 ## Result
 
-**Built 2026-12-30, not tested in a match yet.** Everything below is checked offline only (tables, texts, icons, simulator, build).
-
 | | |
 |---|---|
-| Abilities | all 9 new and 7 swapped ones are in the tables, with own names and texts; the renamed ones too |
+| Abilities | all 9 new and 7 swapped ones are in, with own names and texts, and each was used in a match. What was measured and what not stands below |
+| Computer player | uses every one of them. Castellan, Commissar, Chimera and Basilisk were put on the map for it: it does not build them |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts, 0 slips |
-| Icons | `tools/icon_check.py`: 0 open. 76 own pictures (77 planned); the rest are the game's own Guard ones, listed under `keep` |
+| Icons | `tools/icon_check.py`: 0 open. 77 own pictures, 63 of them seen in a match; the rest are the game's own Guard ones, listed under `keep` |
 | Prices | unchanged. Simulator, against all four stock factions: -2 % (+-1) before and after. It counts *Fresh Recruits* (it works unasked), not the abilities on a button |
 | Models | none new or changed |
 
 **Different from the plan:**
 
 - **Terrifying Visions** and **Psychic Storm** keep the place and the equipment of the donor's two abilities; only what they do is swapped.
-- **The nine pictures of the game** needed one addition for all packs: `icons` in `units.json` also takes a picture by its key (`atlas$$name`).
+- **The pictures of the game** needed one addition for all packs: `icons` in `units.json` also takes a picture by its key (`atlas$$name`).
 - **Plugin change for all packs:** a weapon that only an ability fires is no longer copied when a unit's `damage` or `ap` is scaled. The ability
-  looks for its weapon by the game's id and would find none in the copy [code, not seen in a match]. Such a weapon now keeps the game's damage.
-- **Six places in the WARGEAR row** on Shock Troops, Infantry Platoon, Heavy Weapons Team and Armoured Sentinels: the row is drawn at 84 %.
+  looks for its weapon by the game's id and would find none in the copy. Such a weapon now keeps the game's damage. In the test no ability
+  missed its weapon (`failed to find its SharedAimBoneWeapon`: 0).
+- **Six places in the WARGEAR row** on Shock Troops, Infantry Platoon, Heavy Weapons Team and Armoured Sentinels: the row is drawn at 84 %. It
+  fits and can be read, with the menu open too, and also when the Commissar has joined and the squad's row stands under his.
 - **No smoke is to be seen** from the Smoke Launchers, as expected.
 
-**Not proven, the test has to show it:** that Castellan and Commissar join a squad and strengthen it; Target Spotted, Thick Skulls, Smoke
-Launchers and Stand Fast!, whose recipes were in no match of this pack; how hard a full squad's Lance Charge hits; the Basilisk's salvo; the
-Mechanicus panel with six places; and that the computer player uses the abilities.
+**Found in the test and repaired:**
+
+- **Three buttons showed a unit card:** the Basilisk's gun, and the emplacement's flamer and plasma refits. The gun has a picture of its own now, the
+  refits take the game's Guard flamer and plasma gun. `tools/icon_check.py` cannot see such a case: an upgrade under `drop` counts as gone, but a
+  weapon the unit starts with is still shown; and it lists by picture, so two upgrades that share one hide each other.
+- **The test order `attach` could stop a match** (`plugin/PlayerOrders.cs`): given to a commander whose squad had already joined him by his button, it tied
+  the two in a ring and the simulation died without a word. It does nothing now when one of them is joined. Only a test can give that order.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/gua/`):
+
+- `guapass-film1` (plugin `c2c684ff`): 11 scenes by order; all 11 abilities started. Thick Skulls and Smoke Launchers bring the damage taken to x0.65, Stand
+  Fast! to x0.75. The Basilisk's salvo comes down on the squad it is aimed at. A Lance Charge of five riders took 140 of 1400 health from one mob, with
+  the shots around it in that number.
+- `guapass-ai1` (same plugin): the computer player with every unit; won after 122 s of play. Uses: For Cadia! 7, Stand Fast! 7, Overcharged Shot 6, Target
+  Spotted 10, Overwatch 9, Suppressing Fire 6, Storm Assault 4, Thick Skulls 4, Smoke Launchers 6, Lance Charge 6, Frag Grenades 9, Fresh Recruits 29,
+  Earthshaker Salvo 4, Psychic Storm 4, Terrifying Visions 3. Targets of Target Spotted take x1.15.
+- `guapass-final` (plugin `db228afa`): panels, tooltips and menus of every unit and building. Castellan and Commissar join by their own button. Lead by
+  Example takes the Shock Troops from x0.85 to x0.75, Stand Fast! on top to x0.50. The x0.85 is the Lord General's
+  Voice of Command, which does reach the pack's squads. An Infantry Platoon cut from 20 men to 7 had 10 again after 30 s, with nobody giving an order.
+- `guapass-short` (plugin `b413cc33`, pack `2c699c5`): the three repaired pictures; For Cadia! lifts the Ogryns from 4.8 to 6.0 m per second; Frag Grenades, the
+  Rogal Dorn's cannon and Overcharged Shot by order.
+
+No plugin fault in any of the four. `guapass-panels1` and `guapass-last` are the two matches that stood still on the `attach` order.
+
+**Not proven:** how hard a full squad's Lance Charge hits; Iron Discipline's protection from psychic attacks (it starts, but nobody attacked that way);
+the +15 % damage of For Cadia! and Lead by Example, the slowing by Suppressing Fire and Overwatch and Overwatch's faster fire were not
+measured. 14 own pictures were not on screen in these matches, most of them second and third steps.
+
+**Not this pass:** every pack's cards stand on the same purple ground (`tools/make_cards.py`), which looks foreign in the Guard's green build menu.
 
 ## Summary
 
