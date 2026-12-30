@@ -14,7 +14,7 @@ Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are no
 | | |
 |---|---|
 | Abilities | all 10 new, 6 swapped and the changed one are in, with own names and texts, and each was seen in a match; Striking Scorpions are hidden from a distance (40 m, 15 m up close), Dark Reapers no longer |
-| Computer player | used every one that has to be used, except *Hollow Armour* and *Missile Salvo*: they have another rule now, not tried yet (see "Not proven") |
+| Computer player | used every one that has to be used; *Hollow Armour* and *Missile Salvo* only in a fifth match, *Missile Salvo* with another rule (see below) |
 | Phoenix Lord | on sale at the headquarters for 1200 requisition and 150 power, not in the lobby (Inquisition decision 4, price from #49); bought and on the field in two matches |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the four matches showed (`--census`); 91 pictures, 58 of them from 54 sculpts of this pack; 84 of the 91 were shown in the matches |
 | Names | the table "Names left over" is in, without the rows marked "4"; `tools/text_check.py`: 0 names, 0 texts open |
@@ -29,9 +29,10 @@ Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are no
 - **The Phoenix Lord can be bought from the start.** "Only after the third production building is upgraded", his population and his upkeep come for all
   greatest heroes together (#49).
 - **The weapon names marked "4" wait with the models.** The Autarch has no wings yet when he leaps.
-- **Hollow Armour and Missile Salvo have another rule for the computer player** (`"auto": "gorkanaut_selfDmgBuff"`). In the match with the stock rule
-  Wraithguard and Dark Reapers never used them. In the World Eaters' pack the new rule works on the same two Space Marine squads (Blind Rage 6 times, never with the
-  stock rule; Suppressing Fire 5 times). Nothing changes for the player. **This was put in after the last match and has not been seen in this pack.**
+- **Missile Salvo has another rule for the computer player** (`"auto": "allied_target_buff"`): it uses it whenever the Dark Reapers fight, however far the enemy is. The stock
+  rule wants an enemy within 52 m, and Dark Reapers shoot from up to 90 m [read in the game's data and code]; in `eldpass-ai` they never used it. Nothing changes for the player.
+- **Hollow Armour keeps the stock rule.** It works: with more to fight the computer player used it 7 times (`eldpass-ai2`). Why not in `eldpass-ai` is not certain. The Wraithguard are the
+  slowest squad and that fight was short; besides, after each such bonus the computer player makes its other squads within 60 m wait up to 20 s with theirs [read in the code].
 - **Skyleap hits for 15 times the stormboys' damage**, because a commander jumps alone, as with the Daemons' Bloodthirster.
 - **Burning Aura counts once** on an enemy, however many Avatars stand near, and leaves out the Necrons' status effect. So does Living Legend count once.
 - **Path of Command's second half**, the uncovering of hidden enemies, cannot be taken off the upgrade; its radius is 0.1 m now, so it finds nobody.
@@ -48,14 +49,17 @@ Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are no
 - `eldpass-ai` (same plugin): the computer player, won after 91 s of fighting. It was given one or two of each unit and the commanders' equipment by order; the use was its own:
   Destructor 5 times, Burning Aura 4, Hit and Run 3, Holo-fields 3 (Falcon and Fire Prism), Fleet of Foot 2, Crushing Stride 2, Banshee Howl, Guide, Skyleap, Khaine's
   Onslaught, Embolden and Serpent Shield once each. Banshee Howl came 6 times in `merge3-sob`.
-- `eldpass-final` (plugin `3175473c`, `3f514b5` of `main`; pack `7e5a24b`, which is the pushed one but for the two rules above): the numbers.
+- `eldpass-final` (plugin `3175473c`, `3f514b5` of `main`; pack `7e5a24b`, which is the pushed one but for the rule of Missile Salvo): the numbers.
   War Walker 13.1 m/s instead of 9.4 with Hit and Run, and 0.75 times the damage taken; Guardians 8.9 instead of 6.0 with Fleet of Foot; Hollow Armour, Holo-fields and
   Serpent Shield 0.65 times (the first and last in `eldpass-panels`); Burning Aura takes 2 armour from an Ork walker; the Wraithlord walks off by order after his charge. Eight wargear menus.
   Doom and Path of the Warrior by order.
+- `eldpass-ai2` (plugin `67960027`, `e22d317` of `main`; pack as pushed): the computer player with four squads each of Dark Reapers and Wraithguard against waves of Orks brought by order.
+  In about 3 minutes of game time it used Missile Salvo 12 times or more and Hollow Armour 7 times or more (0.65 times the damage taken on all four squads). At the first salvo the nearest Orks
+  were about 80 m away. The script ends this match, so it has no winner.
 
 **Not proven:**
 
-- Whether the computer player uses Hollow Armour and Missile Salvo with the new rule.
+- The last scene of `eldpass-final` was meant to show the computer player with these two abilities and tested nothing: slot 2 got the stock Space Marine squads, which do not have them.
 - The leap or charge of a commander who has joined a squad. The game's data has the step that takes him out of it first, as the stock abilities do. The test gave the
   order to the Autarch, and while he is joined the game takes orders only through the squad, so nothing happened.
 - How much Guide, Living Legend, Embolden, Missile Salvo and Run Them Down add, and the 15 % less damage of Banshee Howl: only that they are on.

@@ -107,6 +107,7 @@ What was learned from the game:
   on an ability used on oneself (reach 0) is never triggered; `aoe_debuff` looks only at 70 % of the ability's radius, too
   near for a unit that shoots from far away. `melee_damage` looks at half the reach and only while held in melee: at 6 m of reach it was
   never used. `ranged_damage_model_count_prio` looks at the whole reach and cured four abilities. `gorkanaut_selfDmgBuff` (an enemy within 52 m, in combat) suits both cases.
+  For a bonus on oneself of a unit that shoots from farther away take `allied_target_buff`: whenever the unit fights, at any distance. [checked, `eldpass-ai2`: Dark Reapers at about 80 m]
 - **The computer player buys by list.** Each phase of its plan has required and optional unit upgrades, by id. Commanders' equipment is
   only on the optional list, which it starts on with a full army and its required upgrades bought. That list never held a pack's ids;
   now it does, for packs with this table (`plugin/Ai.cs`, `OptionalUpgrades`).
