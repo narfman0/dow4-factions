@@ -615,6 +615,19 @@ namespace DoW4Factions
             return m;
         }
 
+        /// <summary>mapping.json "ring": the selection ring of a hull that covers the donor's. Only what the player sees; the simulation knows no ring.</summary>
+        static void Ring(Pack pack, VehicleData v, VehicleData src, List<string> log)
+        {
+            var name = pack.Map.ModelNameFor(v._identifier) ?? pack.Map.ModelNameFor(src._identifier);
+            if (name == null || !pack.Map.Models.TryGetValue(name, out var spec) || Math.Abs(spec.Ring - 1f) < 0.001f) return;
+            // without dimensions of its own the ring takes the footprint
+            float w = v.CustomCircleDimensions ? v.HoveredWidth : v.SimulationData.BodyWidth, h = v.CustomCircleDimensions ? v.HoveredHeight : v.SimulationData.BodyLength;
+            v.CustomCircleDimensions = true;
+            v.HoveredWidth = w * spec.Ring;
+            v.HoveredHeight = h * spec.Ring;
+            Add(log, $"{v._identifier} selection ring {w:0.##} x {h:0.##} -> {v.HoveredWidth:0.##} x {v.HoveredHeight:0.##}");
+        }
+
         /// <summary>Own numbers for a unit clone (Hive made and renamed it; Hive registers it afterwards).</summary>
         internal static void Apply(Pack pack, Spec spec, UnitData src, UnitData u)
         {
@@ -652,6 +665,7 @@ namespace DoW4Factions
                 Combat(c, v.UnitySystemData, srcVeh.UnitySystemData, v._identifier);
                 Fighting.Silence(spec, v.UnitySystemData, srcVeh.UnitySystemData, v._identifier, false, log);
                 CloneWeapons(c, v.UnitySystemData);
+                Ring(pack, v, srcVeh, log);
                 v.Register();
                 u.Vehicles[i].Vehicle = v;
                 before += u.Vehicles[i].Amount;

@@ -14,6 +14,7 @@ namespace DoW4Factions
         public float Fit = 1f;        // multiplier on the donor's height when "height" is not given
         public float Yaw;             // degrees, extra turn so the model faces the puppet's forward
         public float Lift;            // metres above the donor's origin (flyers)
+        public float Ring = 1f;       // vehicles: the selection ring, times the donor's (a hull larger than the donor's footprint hides it)
         public float MoveSpeed = 3f;  // puppet speed (m/s) at which the move clip plays at 1x
         public float RunSpeed = 6f;   // the same for the "run" clips
         public float MaxRate = 2.2f;  // the move clip is never played faster than this
@@ -103,6 +104,7 @@ namespace DoW4Factions
             if (v.TryGetProperty("fit", out var ft)) s.Fit = ft.GetSingle();
             if (v.TryGetProperty("yaw", out var y)) s.Yaw = y.GetSingle();
             if (v.TryGetProperty("lift", out var lf)) s.Lift = lf.GetSingle();
+            if (v.TryGetProperty("ring", out var rg)) s.Ring = rg.GetSingle();
             if (v.TryGetProperty("moveSpeed", out var ms)) s.MoveSpeed = ms.GetSingle();
             if (v.TryGetProperty("runSpeed", out var rs)) s.RunSpeed = rs.GetSingle();
             if (v.TryGetProperty("maxRate", out var mr)) s.MaxRate = Math.Max(0.6f, mr.GetSingle());
