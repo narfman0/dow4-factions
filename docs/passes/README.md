@@ -45,9 +45,16 @@ Seen and not seen:
     The Bloodletters' leader also brings an ability the Horrors' does not.
   - Nurglings called Flesh Hounds, on order and by the computer player; the Herald of the Death Guard's computer player called Poxwalkers four times.
   - Furies are hidden (40 / 15 m), shown in the panel as "Warp Shroud" with its own text; Poxwalkers and the Champion are not hidden any more.
-  - Poxwalkers start in melee, cannot be switched, all their guns are off in the live battle; bikes start as shooters, Tau Rangers in melee.
+  - Poxwalkers start in melee, all their guns are off in the live battle; bikes start as shooters, Tau Rangers in melee.
   - The research *Boost Waaagh* is missing from the Daemons' menu (four tiles, the stock building has five), the Phobos one from the Death Guard's.
-- A recorded battle with these packs, a scripted player and five computer players replays the same: 3841 of 3841 ticks (`add-det`, step H, same plugin).
+- A melee squad without a gun that fires cannot be switched to shooting. In `add-02` it still could (the game's `UnitData.Register` had overwritten
+  the entry); fixed in 0226a15 and seen in run `add-style2` (plugin sha256 `72939c44...`): the live battle says `style Melee (fixed)` for the
+  Poxwalkers and for Nurglings with the same entries, the scripted player's order to switch the Nurglings did nothing, the same order switched the
+  Bloodletters, and a stock Infiltrator squad in that battle, the Poxwalkers' donor, can still be switched. [checked: `factions.log`, `orders.tsv`]
+- `"style"` cannot make a squad do what it has no weapon for: Crisis Battlesuits with `"style": "melee"` stay shooters, they have only guns.
+  A donor that may not be switched but has both kinds of weapon was not tried.
+- A recorded battle with these packs, a scripted player and five computer players replays the same, 3841 of 3841 ticks: `add-det` (step H, first
+  plugin) and again `add-style2` with the fixed one. [checked]
 - A pack without the entries behaves as before: a battle of the Tyranid, Tau and Death Guard packs as they are on `main`, recorded with the plugin
   from before (7c5214d), replays the same with the new one, 3841 of 3841 ticks (`add-same`, steps B and O). [checked]
 - Not seen: a commander who joins a squad after `"stealth": false` (only the log says that the upgrade is gone), a leader's figure with bones
