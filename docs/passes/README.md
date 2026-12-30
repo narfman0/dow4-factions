@@ -1,6 +1,6 @@
 # Faction passes: overview
 
-**Approved by the owner on 2026-12-30, every recommendation.** Not built yet: first the shared plugin additions below, then the packs. New or
+**Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built; the packs are not. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
@@ -22,16 +22,37 @@ changed models are shown to him before they go in. Votann's nine weapon models (
 
 72 decisions in all. [Tyranids](tyr.md): the abilities are built; the icon style is approved for all packs (decision 5 of the Dark Eldar).
 
-## Plugin additions several packs wait for
+## Plugin additions several packs waited for
 
-Build each once, before the packs that need it:
+Built on 2026-12-30, each a table entry in `units.json`; no pack uses one yet. Format: [README](../../README.md) ("Unit numbers", "Squad leaders,
+research and another faction's upgrades") and [abilities plan](../abilities-plan.md), section 2.
 
-| Addition | Asked for by |
-|---|---|
-| Give Stealth to a squad or take it away | csm 1, wea 2, emc 1, eld 1, sob 2, inq 2, cus 2, vot 2 |
-| A squad starts in melee or as a shooter, its other weapons stay silent | dgu 1, sob 1, inq 1 and 2, cus 1, vot 1 |
-| Which unit an ability calls | dke 2, dae 3, csm 2, dgu 2 |
-| Take a research out of the menu | dke 3, wea 2, inq 1, vot 1 |
-| A squad's leader has a figure of his own | dae 2 |
+| Addition | Entry | Asked for by |
+|---|---|---|
+| Give Stealth to a squad or take it away, commanders included | `"stealth"` of a unit or `stats` rule | csm 1, wea 2, emc 1, eld 1, sob 2, inq 2, cus 2, vot 2 |
+| A squad starts in melee or as a shooter; guns its model does not carry stay silent | `"style"`, `"silent"` | dgu 1, sob 1, inq 1 and 2, cus 1, vot 1 |
+| Which unit an ability calls | `"calls"` in `abilities` | dke 2, dae 3, csm 2, dgu 2 |
+| Take a research out of the menu | `"dropResearch"` | dke 3, wea 2, inq 1, vot 1 |
+| A squad's leader has a figure of his own | `"leaders"` | dae 2 |
+| *Added:* a name and picture of the pack's own for an upgrade the game borrows from another faction, such as Stealth on Ork and Mechanicus donors | `"ownUpgrades"` | whichever Ork or Mechanicus pack has a hidden squad (dke, dae, tau, gua) |
+| *Added:* `damage` of an ability also reaches the hit a charge deals by itself | `"damage"` in `abilities` | dke (*Razor Pass*), every pack that uses the Gorkanaut's charge |
+
+Seen and not seen:
+
+- One match with all of it on trial copies of the Daemons, Tau and Death Guard packs (run `add-02`, `tools/additions_test.sh`, plugin sha256
+  `12608bb3...`; Daemons played by a script on slot 1 and by the computer player on slot 4). [checked: log and pictures]
+  - Bloodletters and Horrors each get a leader of their own, larger, from the same Ork upgrade; the script and the computer player bought both.
+    The Bloodletters' leader also brings an ability the Horrors' does not.
+  - Nurglings called Flesh Hounds, on order and by the computer player; the Herald of the Death Guard's computer player called Poxwalkers four times.
+  - Furies are hidden (40 / 15 m), shown in the panel as "Warp Shroud" with its own text; Poxwalkers and the Champion are not hidden any more.
+  - Poxwalkers start in melee, cannot be switched, all their guns are off in the live battle; bikes start as shooters, Tau Rangers in melee.
+  - The research *Boost Waaagh* is missing from the Daemons' menu (four tiles, the stock building has five), the Phobos one from the Death Guard's.
+- A recorded battle with these packs, a scripted player and five computer players replays the same: 3841 of 3841 ticks (`add-det`, step H, same plugin).
+- A pack without the entries behaves as before: a battle of the Tyranid, Tau and Death Guard packs as they are on `main`, recorded with the plugin
+  from before (7c5214d), replays the same with the new one, 3841 of 3841 ticks (`add-same`, steps B and O). [checked]
+- Not seen: a commander who joins a squad after `"stealth": false` (only the log says that the upgrade is gone), a leader's figure with bones
+  of its own (the trial used the squad's models at another size), the additions in an online battle.
+- An ability that calls a squad sets it down 10 m in front of the caster and is free; the computer player uses it as soon as the
+  120 s are over, a free squad every two minutes for as long as the caster lives, so each pass has to weigh that in its prices. The simulator does not count called squads or leaders.
 
 The flamer squad that no building makes (csm 4) is a task of its own for all ten packs on Space Marine rules.
