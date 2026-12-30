@@ -23,14 +23,14 @@ upgrades that share one picture count once. [checked]
 | Tyranids | Ork | 55 own | 18 own | 6 own | 10 own | 24 own |
 | Adeptus Custodes | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 DONOR | 16 ability |
 | Chaos Space Marines | SpaceMarine | 79 own | 19 own | 6 own | 8 own | 26 own |
-| Death Guard | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Death Guard | SpaceMarine | 79 own | 19 own | 6 own | 8 own | 24 own |
 | Eldar | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
-| Emperor's Children | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Emperor's Children | SpaceMarine | 80 own | 19 own | 6 own | 8 own | 27 own |
 | Inquisition | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | Leagues of Votann | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
 | Sisters of Battle | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
-| Thousand Sons | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
-| World Eaters | SpaceMarine | 25 ability, 41 card, 9 DONOR | 2 card, 17 DONOR | 1 card, 5 DONOR | 8 own | 16 ability |
+| Thousand Sons | SpaceMarine | 80 own | 19 own | 6 own | 8 own | 27 own |
+| World Eaters | SpaceMarine | 80 own | 18 own | 6 own | 8 own | 30 own |
 
 The Tyranid row is the state after step 4; before step 3: 30 card, 8 DONOR and 14 ability upgrades, 2 and 16 research, 5 and 1 stratagems.
 
@@ -164,7 +164,11 @@ picture: look at the panels too. The Guard keeps ten of the game's own Guard pic
 sculpts are for all five Chaos legions: they take them in their own colours (`"subject": "csm_..."`). `"bone"` in a palette's `sculpt` is new and may be
 left out: skulls beside a trim of metal.
 
-**Later, tasks of their own:** the other 9 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
+**World Eaters, Death Guard, Thousand Sons, Emperor's Children: drawn** (2026-12-30), 96, 97, 97 and 98 pictures, of them 13, 15, 16 and 20 for that pack alone; the rest are shared
+signs and the Chaos Space Marines' sculpts in the pack's colours. `tools/icon_check.py`: 0 open in each [checked]; not looked at in the game yet.
+Whoever changes a part of `subjects_csm.py` redraws all four: [passes/wea.md](passes/wea.md), [passes/dgu.md](passes/dgu.md), [passes/tso.md](passes/tso.md), [passes/emc.md](passes/emc.md).
+
+**Later, tasks of their own:** the other 5 packs. The 18 research signs and 17 ability signs are done for them too: a pack needs only its
 colours (`"palette"`) and the tables. Tried with the Dark Eldar's trial colours: all 15 ability signs come out right. [checked] The Tau's pass added the signs the Mechanicus
 research needed. The Space Marine packs' signs are drawn too. Weapons, squads, points,
 commanders' bonuses and stratagems are sculpted per faction (Tyranids: 38 upgrade pictures from 33 sculpts, 6 stratagems).

@@ -79,7 +79,7 @@ table behaves as before.
 - Numbers: `cooldown`, `duration`, `radius`, `range`, `amount`, `period`, `charges`, `damage` (a multiplier; also on the
   hit a charge or bite deals by itself), `buff` (the stat
   changes by name, 0 takes one out), `with` (a stat change copied from another stock buff), `stack`, `fallen`, `without` (an action left
-  out, such as an effect), `auto` (when the computer player uses it), `icon`.
+  out, such as an effect; since 2026-12-30 also one in a step of the ability, such as its damage), `auto` (when the computer player uses it), `icon`.
 - `fallen: true` is for healing given to a squad (new 2026-12-30). Many stock healing abilities stop at what the members still standing can hold; "at 30 %
   health" means one of three stands, so the Possessed got 6 health instead of 500. With it the health goes on rising; the fallen do not get up. [checked,
   `csmpass-heal1` and `heal3`] An `amount` counts per simulation tick, 16 a second, when the period is 0.1 s.
@@ -94,6 +94,8 @@ table behaves as before.
 
 What was learned from the game:
 
+- **An area bonus cannot shorten waiting times.** The game applies `AbilityCooldownSpeedMultiplier` to one unit, a whole player or by unit type, never to
+  an area round somebody. [read in the code, `StatsSystemsCenter`; Thousand Sons' pass]
 - **An ability alone has no button.** Given as a plain entry on the unit it works and the computer player uses it, but the
   unit panel only draws abilities that sit in an upgrade slot (seen in run `abi-01`). So `give` adds a slot that comes
   filled, as the Gorkanaut has for its charge (more than five places: [unit-panel.md](unit-panel.md)). A unit without upgrade slots gets the plain entry, and the log says "no button".
@@ -176,6 +178,8 @@ Not proven:
 and Imperial Guard (9 new, 7 swapped, [passes/gua.md](passes/gua.md)). The Daemons are the first to use
 Creeping Rot (`abi_nec_skorpekhlduniq_auradot_burst`) and Blind Rage (`..._madness`; `duration` sets only the time without control, the damage keeps
 its 30 s).
+Built on 2026-12-30 and not tested yet: World Eaters (11 new, 6 swapped, 2 changed, [wea](passes/wea.md)), Death Guard (9 new, 1 swapped, 2 changed, [dgu](passes/dgu.md)),
+Thousand Sons (10 new, 3 swapped, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md)).
 
 ## 4. The next pack
 

@@ -1,7 +1,8 @@
 # Faction passes: overview
 
 **Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons,
-the Tau and the Chaos Space Marines. The Imperial Guard is built and not tested yet (branch `pass/gua` of its repository; what it shares is on `main` here); the other packs are not built. New or
+the Tau, the Imperial Guard and the Chaos Space Marines, all tested. World Eaters, Death Guard, Thousand Sons and Emperor's Children are built and not tested yet
+(branch `pass/<pack>` of their repositories; what they share is on `main` here); the other packs are not built. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
@@ -9,12 +10,12 @@ changed models are shown to him before they go in. Votann's nine weapon models (
 | [Dark Eldar](dke.md) | 6 | Wracks, Beastmaster, a research without effect, Kabalite model, shared ability signs, prices |
 | [Chaos Daemons](dae.md) | 5 | Bloodthirster, squad leaders, Juggernaut, cover wall, prices. Built and tested; three models wait for the owner |
 | [Tau Empire](tau.md) | 4 | bodyguards as drones, Ethereal, Hammerhead guns, prices. Built and tested |
-| [Imperial Guard](gua.md) | 6 | Castellan and Commissar, Commissar shooting his men (no), Psyker, Rough Riders, the game's own Guard icons, prices. Built, not tested |
+| [Imperial Guard](gua.md) | 6 | Castellan and Commissar, Commissar shooting his men (no), Psyker, Rough Riders, the game's own Guard icons, prices. Built and tested |
 | [Chaos Space Marines](csm.md) | 5 | Noise Marines, Icon Bearer, bought weapons shown, the flamer squad nobody can build, prices |
-| [World Eaters](wea.md) | 6 | Daemon Prince, Stealth, Lord, Red Butchers, bought weapons shown, prices |
-| [Death Guard](dgu.md) | 5 | Poxwalkers in melee, Herald, Stealth stays, weapons shown, balance |
-| [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices |
-| [Emperor's Children](emc.md) | 4 | Stealth, Lord Exultant, sonic weapons, prices |
+| [World Eaters](wea.md) | 6 | Daemon Prince, Stealth, Lord, Red Butchers, bought weapons shown, prices. Built, not tested; four models wait for the owner |
+| [Death Guard](dgu.md) | 5 | Poxwalkers in melee, Herald, Stealth stays, weapons shown, balance. Built, not tested; the shown weapons wait for the owner |
+| [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices. Built, not tested; decisions 2 and 3 wait for the owner |
+| [Emperor's Children](emc.md) | 4 | Stealth, Lord Exultant, sonic weapons, prices. Built, not tested; the sonic weapons' models wait for the owner |
 | [Eldar](eld.md) | 6 | Stealth from Reapers to Scorpions, Avatar, Autarch, bought weapons shown, Hawks as shooters (no), prices |
 | [Sisters of Battle](sob.md) | 5 | Legatines in melee, Stealth, Living Saint, bought weapons shown, prices |
 | [Inquisition](inq.md) | 6 | Land Speeders, Assassins, Interceptors, missing greatest heroes (also Eldar, Sisters), weapons shown, prices |
@@ -48,6 +49,12 @@ Added by the Imperial Guard's pass, for every pack:
   also by order, all three used by the computer player).
 - `tools/text_check.py` also reads titles that end in "repair" or "reinforcement". One open name each came up in csm, cus, eld, inq, sob and vot: "Power of the
   Machine Spirit" (`..._vehicle_reinforcement_title`). Their passes have to name it.
+
+Added by the Emperor's Children's pass, for every pack: `"without"` of an ability also takes actions out of its steps (`plugin/Abilities.cs`), not only out of its
+start and end. The Skorpekh aura without its damage (*Stupefying Musk*) needed it. Run `merge2-emc`:
+the log says that the action went out, the Fiends used the aura eight times and nothing broke; that no health is lost to it was not measured.
+
+The simulator (`dow4-balance`) leaves out a pack with `"style"`, `"silent"` or `"abilities"`, says the Death Guard's pass; its page tells how the figure was made all the same.
 
 More than five buttons in a unit's panel are fine since 2026-12-30: the row is drawn smaller. An ability or Stealth for a commander always makes six.
 Which units it touches: `tools/pack_check.py`, section 9; [unit-panel.md](../unit-panel.md).
