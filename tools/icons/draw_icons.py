@@ -738,6 +738,26 @@ def sign_abi_corrode(s):
         s.disc(x, y, r)
 
 
+def sign_abi_shot(s):
+    """One big shot of a gun: a barrel and its muzzle flash."""
+    at = lambda points: turned(points, 38, -0.14, -0.12)
+    s.poly(at([(-0.56, -0.105), (-0.10, -0.105), (-0.10, 0.105), (-0.56, 0.105)]))
+    s.poly(at([(-0.06, -0.175), (0.12, -0.175), (0.12, 0.175), (-0.06, 0.175)]))
+    s.poly(at([(0.00, -0.055), (0.06, -0.055), (0.06, 0.055), (0.00, 0.055)]), False)
+    flash = [(0.18, 0.07), (0.20, 0.44), (0.36, 0.19), (0.58, 0.40), (0.56, 0.13), (0.90, 0.0)]
+    s.poly(at(flash + [(x, -y) for x, y in flash[::-1]]))
+    s.poly(at([(0.26, 0.05), (0.42, 0.075), (0.62, 0.0), (0.42, -0.075), (0.26, -0.05)]), False)
+
+
+def sign_abi_mark(s):
+    """Somebody is marked: a figure in a target ring."""
+    ring(s, 0.66, 0.085)
+    for a in (0, 90, 180, 270):
+        s.poly(turned([(-0.17, 0.46), (0.17, 0.46), (0.17, 0.80), (-0.17, 0.80)], a), False)
+        s.poly(turned([(-0.105, 0.76), (0.105, 0.76), (0.0, 0.47)], a))
+    bust(s, 0, -0.02, 0.56)
+
+
 SIGNS = {k[5:]: v for k, v in globals().items() if k.startswith("sign_")}
 # outlines of a pack's units for the sign "more": signs_<pack>.py, functions figure_<pack>_<unit>(s, x, y, k, on) as bust()
 for _f in sorted(f for f in os.listdir(HERE) if f.startswith("signs_") and f.endswith(".py")):
