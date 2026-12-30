@@ -55,8 +55,8 @@ packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed 
 
 **Not proven:** that a squad walks a whole way by order after Blind Rage; the Daemons' Bloodthirster, who has the same ability, did on open ground. What
 a tank near Angron still takes when his Roar (80 % less) and its own Smoke Launchers (35 % less) are on together: shares add up, so this one, like the Roar with the
-Apostle's Litany of Endurance (40 % less), adds up to the game's minimum of about 10 % of the hit (read from the code, `dow4-decomp/spec/1-damage.md` section 4; the 10 % is
-DoW-study's value). Neither pair came up in a match. The numbers stay as approved. The stratagems Curse of Chaos and Warp Sight were not tried in this pack (the slot takes two at a time). How much Run Them Down and Red Angel's Rage add was
+Apostle's Litany of Endurance (40 % less), adds up to the game's minimum of about 10 % of the hit (measured in the Thousand Sons' run `tsopass-least`, not in this
+pack). Neither pair came up in a match. The numbers stay as approved. The stratagems Curse of Chaos and Warp Sight were not tried in this pack (the slot takes two at a time). How much Run Them Down and Red Angel's Rage add was
 not measured, only that both are on. The matches against an easy opponent say nothing about the balance. Nobody has listened to the Autocannon Havocs' new voice.
 
 **A matter of taste:** Suppressing Fire and Boiling Blood light up the whole place in red for about a second. That is the look of the stock ability they come from.
