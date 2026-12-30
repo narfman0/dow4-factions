@@ -96,9 +96,10 @@ What was learned from the game:
 
 - **An area bonus cannot shorten waiting times.** The game applies `AbilityCooldownSpeedMultiplier` to one unit, a whole player or by unit type, never to
   an area round somebody. [read in the code, `StatsSystemsCenter`; Thousand Sons' pass]
-- **Shares of damage taken add up**, they are not multiplied, and at -100 % nothing hurts any more. The stock Lion's battle cry (-80 % within 30 m) with
-  two area bonuses of -10 % made Magnus' whole army invulnerable for 15 s. Add up everything that can fall on one unit, and look for `x0.00` in the
-  `damage taken` lines of `[Test] AbilityLog`. [checked, runs `tsopass-final` and `tsopass-final2`]
+- **Shares of damage taken add up**, they are not multiplied, but at least 10 % of every blow gets through, whatever armour and bonuses come to together. The
+  stock Lion's battle cry (-80 % within 30 m) with two area bonuses of -10 % gives `x0.00` in the `damage taken` lines of `[Test] AbilityLog`: that is the bonuses'
+  sum, before the minimum. A unit there still lost exactly 20 health to a blow of 200, with armour 3 to 9, pierced or not. So `x0.00` is no fault and no
+  reason to lower a number; it means that a further bonus on that unit is wasted. The order `hit unit damage [ap]` in `PlayerOrders` measures it. [checked, run `tsopass-least`]
 - **An ability alone has no button.** Given as a plain entry on the unit it works and the computer player uses it, but the
   unit panel only draws abilities that sit in an upgrade slot (seen in run `abi-01`). So `give` adds a slot that comes
   filled, as the Gorkanaut has for its charge (more than five places: [unit-panel.md](unit-panel.md)). A unit without upgrade slots gets the plain entry, and the log says "no button".
@@ -185,9 +186,9 @@ time without control, the damage keeps its 30 s).
 Built and tested on 2026-12-30: World Eaters (11 new, 6 swapped, 2 changed, [wea](passes/wea.md)). On a squad Blind Rage needs `"auto": "gorkanaut_selfDmgBuff"`, else
 the computer player leaves it alone (the Bloodthirster uses it as it is).
 
-Tested the same day: Thousand Sons (10 new, 3 swapped, 1 changed, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md))
+Tested the same day: Thousand Sons (10 new, 3 swapped, [tso](passes/tso.md)), Emperor's Children (10 new, 3 swapped, 2 changed, [emc](passes/emc.md))
 and Death Guard (9 new, 1 swapped, 3 changed, [dgu](passes/dgu.md)). **Shares of damage taken add up**: a primarch's Battlecry (-80 %) and bonuses of 20 % together
-come to the game's minimum, about 10 % of every hit (read from the code). `x0.00` in `AbilityLog` is the buffs' share only.
+come to the game's minimum, 10 % of every hit (measured, section 2, "Shares of damage taken add up"). `x0.00` in `AbilityLog` is the buffs' share only.
 
 Built the same day and not tested yet either: Eldar (10 new, 6 swapped, 1 changed, [eld](passes/eld.md)), Sisters of Battle (11 new,
 5 swapped, 3 changed, [sob](passes/sob.md)), Inquisition (11 new, 2 swapped, 3 changed, [inq](passes/inq.md)), Adeptus Custodes (10 new, 8 swapped, 2 changed,

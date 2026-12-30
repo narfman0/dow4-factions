@@ -21,7 +21,8 @@ Each item gives the fact, the class/field names, how sure we are, and where it c
   armour adds nothing. Armour caps at 10 (80 % less damage); damage never drops below 10 % of the hit unless an
   invulnerable save cancels it. `ArmorCalculation.CalculateDamageMultiplierFromArmor`,
   `GameConfiguration.DamageReductionPerArmor` / `MaxArmor` / `MinimumIncomingDamageRatio`,
-  `UnitSimulationData._armor` (int), weapon `ArmorPenetration`. Formula: dump; 0.08 / 10 / 0.1: theirs. HB 1.1, 1.4.
+  `UnitSimulationData._armor` (int), weapon `ArmorPenetration`. Formula: dump; 0.08 and 0.1: game (run `tsopass-least`: single
+  blows at armour 3 to 9; the 10 % holds for armour and `IncomingDamageMultiplier` bonuses together); 10: theirs. HB 1.1, 1.4.
 - **Invulnerable save vs armour.** They never stack: the lower damage of the two applies.
   `DamageModel.ApplyArmorAndInvulnerabilitySave`, `UnitSimulationData._invulnerabilitySave` (0-1),
   `InvulnerabilitySavePenetration` scales the save down. Fields: dump; rule: theirs. HB 1.2.

@@ -19,13 +19,10 @@ the pack; they wait for the owner's eye.
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
 | Tables | `tools/pack_check.py`: no problem |
 | Prices | up as approved: Possessed and Heralds 10 % |
-| Simulator | +3 % (±1) against all four stock factions, before +4 %; the stock Space Marines stand at +4 %. It counts Veil of Fate, but not Warp-Knit Flesh or anything used by hand, so the repair below does not move it |
+| Simulator | +3 % (±1) against all four stock factions, before +4 %; the stock Space Marines stand at +4 %. It counts Veil of Fate, but not Warp-Knit Flesh or anything used by hand, so Crimson King's Command is not in the number |
 
 **Different from the plan:**
 
-- **Crimson King's Command takes 60 % off the damage taken instead of 80 %.** Found in the test: shares of damage taken add up, and with Crimson King's Design
-  (-10 %) and Veil of Fate (-10 %) the whole army near Magnus took no damage at all for 15 s. Now the three together come to -80 %, what the
-  Command did alone before this pass; Magnus without Heralds comes to -70 %.
 - **Crimson King's Design does not shorten the others' waiting times.** The game has code for that bonus on one unit, on a whole player and by unit
   type, but none for an area round somebody. The fallback named below is in: 10 % more damage dealt and 10 % less taken within 25 m, as Abaddon has it.
 - **The leader of the Screamers** is called an Aspiring Sorcerer with khopesh and pistol, as on foot, because he still is one. If the owner takes the
@@ -35,7 +32,15 @@ the pack; they wait for the owner's eye.
 - **Rubric Marines have six places in the panel**, as the main squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
 - **97 pictures instead of 102:** some things share one.
 
-**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/tso/`; plugin `89dabea0`, commit e869832; no plugin fault in any of them):
+**Kept as approved: Crimson King's Command, 80 % less damage taken.** It stood at 60 % on `main` for a quarter of an hour (1cf8c37), because the log showed `x0.00`
+near Magnus and that was taken for "no damage at all". It is not: shares of damage taken add up, here to 100 % with Crimson King's Design and Veil of Fate
+(10 % each), but the game lets at least 10 % of every blow through. Measured in `tsopass-least` with single blows of 200 on five kinds of unit and Magnus
+while the log said x0.00: every one lost exactly 20 health, whatever the armour (3 to 9) and with the armour pierced or not. The setting itself reads 0.1.
+Orks that shot at the Predator in that state took about 60 health off it. The Command alone already brings a unit with 7 or more armour down to that
+minimum against weapons that pierce no armour; what the two auras add during the Command is at most the step from 20 % to 10 %.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/tso/`; plugin `89dabea0`, commit e869832, but for the last run; no plugin fault in any
+of them). The pack on `main` has the same `pack/` folder as ebca3ae, the one `tsopass-film`, `-ai` and `-final` played:
 
 - `tsopass-film`: 16 scenes, each new and swapped ability, Whispered Secrets and Burning Sigil once by a player's order; all 13 active ones started. By the log:
   Warp Discharge took about 450 health from each of three squads, Crimson Storm 1050 from one and wiped out a second, unhurt one
@@ -43,17 +48,20 @@ the pack; they wait for the owner's eye.
 - `tsopass-panels`: every unit and commander with its buttons, wargear, the research of four buildings, the tooltips of the abilities. Played on a
   trial copy with the models that wait for the owner. `panels1.jpg` to `panels3.jpg`, `menus1.jpg`, `buildings.jpg`.
 - `tsopass-ai`: the computer player, won after 67 s of play (it was given one or more of each unit). It used all but Hollow Armour and Warp Discharge.
-- `tsopass-final`: the computer player again: Hollow Armour 6 times, Warp Discharge 4, Crimson Storm 4. Here Crimson King's Command brought damage taken down to
+- `tsopass-final`: the computer player again: Hollow Armour 6 times, Warp Discharge 4, Crimson Storm 4. Under Crimson King's Command the shares came to
   x0.00 on nearly every unit. The commanders' menus, Curse of Chaos and Warp Sight (`menus2.jpg`).
-- `tsopass-final2`: **the final build**, pack 1cf8c37, after the repair: x0.20 near Magnus and the Heralds, x0.30 near Magnus alone. Scarabs from the Warp
-  in the bar. Pushed is the same plugin code; `main` had only tools and documents since.
+- `tsopass-final2`: pack 1cf8c37, with the Command at 60 %, since taken back. Scarabs from the Warp in the bar.
+- `tsopass-least`: the measurement above, on **the final pack**. Plugin `94a8bedd`: c26d933 with the new test order `hit` (one blow through the game's own
+  damage rules, the health before and after in the log); nothing else in the plugin differs. Script: `least.sh`.
 - 90 of the 97 pictures were shown in these runs. Not seen: Havoc Launcher (no unit has it), the first and third stage of the points, and the four for a
   commander's bonus on the squad he joins.
 
 **Weak spots:**
 
-- Khopesh Rubricae under their own Hollow Armour take no damage while the Command and Magnus' own bonus are on them too (seen once, x0.00); by the
-  numbers the tanks' Smoke Launchers do the same. It lasts 8 s at most.
+- During the Command nearly everybody near Magnus and a Herald stands at the game's minimum: 10 % of every blow, for 15 s, every 45 s. Three kinds get there with
+  the Command alone: Khopesh Rubricae in Hollow Armour, tanks in smoke (both 35 % less, 8 s), and **hidden units** as long as they stay hidden: Cultists,
+  Cabal Sorcerers and the Tzeentch Sorcerer (30 % less). The auras, Hollow Armour, smoke or hiding are wasted on them for that time; nobody becomes invulnerable. The
+  Cabal Sorcerers were measured at x0.00 and lost their 10 %; for the others it follows from the numbers.
 - Hollow Armour, Warpfire Bolts, Braced Fire and Smoke Launchers show no effect on the unit.
 - Warp Discharge is a bright green flash and False Visions a red burst: stock effects, their colour cannot be changed.
 - Warp-Knit Flesh started when the Possessed were hurt to 28 %; how much it heals was measured only in the Chaos Space Marines' pass, same numbers
