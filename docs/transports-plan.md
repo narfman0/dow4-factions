@@ -93,7 +93,8 @@ Existing hulls keep their guns, so carrying is a gift: price or toughness has to
 ## Result of step 1: the Guard Chimera
 
 Code: `plugin/Transports.cs`. Tables: `"transport": {"squads": 1}` on the unit, `"boards": false` on units that are never carried (the
-Rough Riders: the game tags them as infantry). Test: `tools/transport_test.sh`, slot 1 is a person's slot and gets scripted orders.
+Rough Riders: the game tags them as infantry). Test: `tools/transport_test.sh`, slot 1 is a person's slot and gets scripted orders;
+`WHAT=tick4` is the short run for letting out on ticks that divide by 4 (below).
 
 ![Boarding, driving, unloading](img/transports-steps.jpg)
 
@@ -122,7 +123,20 @@ Rough Riders: the game tags them as infantry). Test: `tools/transport_test.sh`, 
   boarding in the runs carried that flag. "Ready to deploy" has no listener among the voice triggers [code]. Nobody has listened to a run.
 
 **Online.** All orders are commands of the game. A recorded battle played back from its commands alone (`tools/determinism.sh`, step H; boarding, driving,
-unloading, boarding again, destroyed by Orks) gives the same checksum of all systems in 2401 of 2401 ticks. No online match was played.
+unloading, boarding again, destroyed by Orks) gives the same checksum of all systems in 2401 of 2401 ticks (`tr1-replay3`). No online match was played.
+
+**Fixed after the first version: a squad let out on a tick that divides by 4 was taken for a passenger again.** The plugin reads its passengers
+back from the reserve every 4th tick (that is what a loaded game would need), and the reserve strikes a squad off its list only at the start of the tick after it
+came out. So about one unloading or destruction in four went wrong: a destroyed Chimera wounded the squad twice, 990 -> 594 -> 356, 64 % in place
+of 40 % (seen in `tr1-replay2`, ticks 1324 and 1325). By the code, the button would have left a Chimera that counts as full with nobody inside. Now a record
+that the reserve itself no longer calls ready (`ReadyToDeploy`, saved with the game) is no passenger. Seen in `tr1-06`, all on such ticks:
+
+| Tick | What | Result [game] |
+|---|---|---|
+| 560 | button, squad | out with 990 of 990, button grey, the same squad boards again (tick 624) |
+| 748 | button, the same squad | out; the empty Chimera is destroyed afterwards and the squad keeps its 990 |
+| 1304 | button, squad with commander | both out unhurt and together again, button grey, they board again (tick 1368) |
+| 1540 | destroyed, squad with commander | wounded once: 1080 -> 648 and 525 -> 315, together again |
 
 **For buildings (Avatars 3).** `Transports.Reach` (distance), `PutIn` and `LetOut` know nothing of vehicles, and a `MoveCommand` with a target
 walks to a building just as well. What a building needs of its own: `Follow` accepts only units with `"transport"` as a goal.
@@ -130,5 +144,7 @@ walks to a building just as well. What a building needs of its own: `Follow` acc
 **Not proven:** loading a saved game with passengers aboard (the plugin reads them back from the mark in the reserve, never tried); a computer
 player with the pack (its squads never board, by rule in the code); more than one squad in a transport; a slot with a real reserve.
 
-**Runs** (`out/runs/`, not in the repository): `tr1-05` all steps and pictures, `tr1-04` the same without the last one, `tr1-replay2` the
-replay. All three with the plugin `181bab96...` (sha256 of the DLL).
+**Runs** (`out/runs/`, not in the repository). With the first version, plugin `181bab96...` (sha256 of the DLL): `tr1-05` all steps and
+pictures (none of its unloadings fell on a tick that divides by 4), `tr1-04` the same without the last one, `tr1-replay2` the first replay, which
+has the fault above on both sides and so still compared as the same. With the fix, plugin `e8865047...`: `tr1-06` the table above, `tr1-replay3` the replay again, with the
+seed of `tr1-replay2`: the button at tick 524, destroyed by Orks at tick 1324 as before, now wounded once (990 -> 594), 2401 of 2401 ticks the same.
