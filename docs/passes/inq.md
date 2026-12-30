@@ -1,9 +1,32 @@
-# Inquisition: abilities and icons, proposal
+# Inquisition: abilities and icons
 
-Written 2026-12-30 for the owner's approval. Pack `inq`, Space Marine rules. **Nothing here is in the game yet**; pack and plugin are unchanged.
-Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
-pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
+Proposal of 2026-12-30, approved the same day ("yes" to all). Pack `inq`, Space Marine rules.
+Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared things have the names of the
 [Chaos Space Marines](csm.md) (same donor), [Sisters](sob.md), [Guard](gua.md), [Eldar](eld.md) and [Thousand Sons](tso.md) proposals.
+
+## Result
+
+**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The weapons
+of decision 5 are not in the pack; they wait for the owner's eye, and the names marked "5" with them.
+
+| | |
+|---|---|
+| Abilities | all 11 new, 2 swapped and 3 changed ones are in, with own names and texts; *Strafing Runs* is off the research menu |
+| Supreme Grand Master | on sale at the headquarters for 1200 requisition and 150 power (the owner's later price), not in the lobby, not for the computer player. The condition (third production building upgraded), population and upkeep are task #49 |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 92 pictures, 60 of them sculpted for this pack |
+| Names | the table "Names left over" is in, without the lines marked "5"; `tools/text_check.py`: 0 names, 0 texts open |
+| Tables | `tools/pack_check.py`: only the three drop pod buildings without a model, as before; `tools/selftest.py`: 321 of 321 |
+| Prices | down as approved: Grey Knight Squad 8 %, Dreadknight 9 %, Terminators 8 %, Purgation Squad 8 % |
+| Simulator | +3 % (±1) against all four stock factions, before -1.5 %; stock Space Marines +4 %. Early +5 %, late +1 %, as the proposal expected |
+
+**Different from the plan:**
+
+- **All Sisters' sculpts named below are drawn here** (listening post, generator, larger building, heavy flamers, bolt pistols, plasma pistol): that pass
+  was not far enough to take them from. They are in `tools/icons/subjects_inq.py` and carry no sign of the Inquisition.
+- **92 pictures instead of 102:** some things share one.
+- **The Grey Knight Squad has six places in the panel** with Psybolt Volley, as the Chaos Space Marines' Legionaries, where the sixth was tried with mouse and key.
+- **The Supreme Grand Master's black parts:** looked at. Hammer and shield are dark steel with their detail there, not a failed conversion, so nothing was changed. The Purifiers'
+  iron halo is the same case.
 
 ## Summary
 
