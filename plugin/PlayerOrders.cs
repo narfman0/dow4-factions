@@ -57,7 +57,7 @@ namespace DoW4Factions
     ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
-    ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad)
+    ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad; nothing when one of them is joined already)
     ///   raise structure-id x y               (a finished building for slot 1)
     ///   hurt unit share                      (sets its health to this share, 0-1)
     ///   rightclick units carrier             the click itself: these units selected, the mouse said to rest on the carrier
@@ -542,6 +542,15 @@ namespace DoW4Factions
                 {
                     List<int> he = Owned(w[2]), them = Owned(w[3]);
                     if (he.Count == 0 || them.Count == 0) { why = "no such unit"; return null; }
+                    // By the game's button the squad joins the commander; joining him to it on top of that makes a ring, and the simulation's thread
+                    // dies without a word (runs guapass-panels1, guapass-last).
+                    foreach (int e in new[] { he[0], them[0] })
+                        if (Battle.UnitSystem.IsUnitAttachedToAnotherUnit(e, out _, out _) || Battle.UnitSystem.IsAnotherUnitAttached(e, out _, out _))
+                        {
+                            why = SimRead.Name(e) + " is joined already";
+                            return () => { };
+                        }
+
                     bool done = Battle.UnitSystem.AttachUnit(he[0], them[0], false);
                     Notes.Enqueue($"attach at tick {_tick}: {SimRead.Name(he[0])} to {SimRead.Name(them[0])}: {done}");
                     return () => { };
