@@ -546,9 +546,14 @@ namespace DoW4Factions
             try
             {
                 var pack = PackOf(__instance?._blackboard);
-                if (pack == null || !Phases || pack.AiMode != Twin) return;
-                FixScheduler(__instance, pack);
-                SchedulersDone.Add(__instance.Pointer);
+                if (pack == null) return;
+                if (Phases && pack.AiMode == Twin)
+                {
+                    FixScheduler(__instance, pack);
+                    SchedulersDone.Add(__instance.Pointer);
+                }
+
+                AltarAi.Spots(__instance, pack, (int)__instance._blackboard.BattleSlotId);
             }
             catch (Exception e)
             {
@@ -607,6 +612,7 @@ namespace DoW4Factions
 
                     var ps = __instance._purchaseScheduler;
                     if (Phases && pack.AiMode == Twin && ps != null && SchedulersDone.Add(ps.Pointer)) FixScheduler(ps, pack);
+                    if (ps != null) AltarAi.Spots(ps, pack, slot);
                     if (PlannersDone.Add(__instance.Pointer))
                     {
                         FixStratagems(__instance, pack, slot);
@@ -986,7 +992,9 @@ namespace DoW4Factions
         {
             try
             {
-                if (__1 != null && Hive.Ready && Packs.ToDonor.TryGetValue(__1, out var donor)) __1 = donor;
+                if (__1 == null || !Hive.Ready) return;
+                if (Packs.ToDonor.TryGetValue(__1, out var donor)) __1 = donor;
+                else if (Altars.DonorOf(__1) is string like) __1 = like;
             }
             catch
             {

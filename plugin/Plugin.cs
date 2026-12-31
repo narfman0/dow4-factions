@@ -157,6 +157,7 @@ namespace DoW4Factions
             }
 
             UnitFilm.Spec = Config.Bind("Test", "UnitFilm", "", "Test: unit id=model|... Films these units of the spawn slot (they come from SpawnUnits, or from BuyUpgrade) walking and fighting, in real time: debug/uf_*.jpg.").Value.Trim();
+            AltarAi.On = Config.Bind("Test", "AvatarAI", true, "Computer players from Hard up may build their pack's altar and give squads for its avatar. false = none of them.").Value;
             Primarch.AI = Config.Bind("Test", "PrimarchAI", true, "Computer players from Medium up may buy their pack's primarch. false = none of them has one, as before.").Value;
             TwoHeroes.Spec = Config.Bind("Test", "TwoHeroes", "", "Test: unit id=model|unit id=model. Two commanders of the spawn slot in one match: both are bought from the headquarters, fight side by side (debug/two_*.png), the second falls and is bought again.").Value.Trim();
             TwoHeroes.Listed = Config.Bind("Test", "TwoHeroesListed", true, "Test: the second one is put on the slot's list of chosen heroes too; false = only the first, as the lobby does it.").Value;
@@ -307,6 +308,8 @@ namespace DoW4Factions
             Transports.Install(h);
             Teleporter.Install(h);
             Altars.Install(h);
+            AltarAi.Install(h);
+            Giants.Install(h);
             Saves.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
@@ -488,6 +491,7 @@ namespace DoW4Factions
             Transports.Tick();
             Smoke.Tick();
             Muzzle.Tick();
+            Giants.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run
@@ -514,6 +518,7 @@ namespace DoW4Factions
                 Units.DrainFired();
                 Ai.Drain();
                 Primarch.Drain();
+                AltarAi.Drain();
                 _ms += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 _ticks++;
                 if (UnityEngine.Time.realtimeSinceStartup > _nextStatus)

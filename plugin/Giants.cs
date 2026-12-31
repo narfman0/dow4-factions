@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Text.Json;
+using HarmonyLib;
+using KingArt.BattleLib;
+using KingArt.BattleLib.Combat;
+using KingArt.BattleLib.Data;
+using KingArt.BattleLib.Data.Overrides;
+using KingArt.BattleLib.Entities;
+using KingArt.BattleLib.Factions;
+using KingArt.VFX;
+using KingArt.Data;
+using KingArt.Dow.Pool;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+using Vectrics;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// What an avatar does that no weapon and no ability of the game does (docs/avatars-plan.md, step 6). Keys of a unit in units.json:
+    ///
+    ///   "sweep": { "radius": 9, "damage": 120, "every": 1.5, "ap": 6, "buildings": 4 }
+    ///        while he strikes, every so many seconds each enemy fighter within the radius takes that damage; a building takes it that many times
+    ///   "fall":  { "radius": 20, "seconds": 30, "damage": 12, "ap": 4 }
+    ///        where he dies the ground hurts everybody, his own side too: damage a second to each fighter
+    ///
+    /// Both are the game's own areas of effect (a copy of one of its circles under an id of the pack's), so armour, garrisons, kills and saved
+    /// games are the game's business. A melee weapon cannot carry such an area itself: the game takes the area's look from a gun's projectile.
+    /// Worked out on the simulation thread from its state alone, the same on every client.
+    /// </summary>
+    internal sealed class Giant
+    {
+        public float SweepRadius, SweepDamage, Every = 1.5f, Buildings = 1f, FallRadius, FallSeconds, FallDamage;
+        public int SweepAp, FallAp;
+        public string SweepId, FallId;
+
+        /// <summary>null when the unit has neither key.</summary>
+        internal static Giant Read(JsonElement e, Action<string, string> bad)
+        {
+            Giant g = null;
+            float N(JsonElement o, string k, float or) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetSingle() : or;
+            if (e.TryGetProperty("sweep", out var s))
+            {
+                if (s.ValueKind == JsonValueKind.Object && N(s, "radius", 0) > 0 && N(s, "damage", 0) > 0 && N(s, "every", 1.5f) >= 0.25f && N(s, "buildings", 1) > 0)
+                {
+                    g = new Giant { SweepRadius = N(s, "radius", 0), SweepDamage = N(s, "damage", 0), Every = N(s, "every", 1.5f), SweepAp = (int)N(s, "ap", 0), Buildings = N(s, "buildings", 1) };
+                }
+                else bad("sweep", "must be { \"radius\": metres, \"damage\": a blow, \"every\": seconds (0.25 or more), \"ap\": n, \"buildings\": times }");
+            }
+
+            if (e.TryGetProperty("fall", out var f))
+            {
+                if (f.ValueKind == JsonValueKind.Object && N(f, "radius", 0) > 0 && N(f, "damage", 0) > 0 && N(f, "seconds", 0) > 0)
+                {
+                    g ??= new Giant();
+                    g.FallRadius = N(f, "radius", 0);
+                    g.FallDamage = N(f, "damage", 0);
+                    g.FallSeconds = N(f, "seconds", 0);
+                    g.FallAp = (int)N(f, "ap", 0);
+                }
+                else bad("fall", "must be { \"radius\": metres, \"seconds\": s, \"damage\": a second, \"ap\": n }");
+            }
+
+            return g;
+        }
+    }
+
+    internal static class Giants
+    {
+        const string Circle = "aed_adm_tchnoarchuniq_electricity";   // one of the game's circles: only its shape is kept
+        const string Cloud = "d55bca52b661e7f47960148102ab9343";     // Steam_Pressurised_falling_wide, as in Smoke.cs
+        const int Slots = 8, Every = 4, PerSecond = 16;
+
+        sealed class One
+        {
+            public int Slot, Next;
+            public Giant Rule;
+            public string Unit;
+            public bool Fallen;
+        }
+
+        static readonly Dictionary<string, Giant> Rules = new Dictionary<string, Giant>(StringComparer.Ordinal);
+        static readonly SortedDictionary<int, One> Alive = new SortedDictionary<int, One>();
+        static readonly ConcurrentQueue<(string log, int model, Vector2D at, float radius, float seconds)> Views = new ConcurrentQueue<(string, int, Vector2D, float, float)>();
+        static Il2CppSystem.Collections.Generic.List<WeaponModelId> _ids;
+        static bool _first;
+        static int _errors;
+
+        /// <summary>While the pack is prepared: the unit's areas are made and registered.</summary>
+        internal static void Make(string unit, Giant g, List<string> log)
+        {
+            if (g == null) return;
+            if (!AreaEffectData.TryGetData(Circle, out var like) || like == null)
+            {
+                log.Add($"no area {Circle} in the game: neither sweep nor fall");
+                return;
+            }
+
+            var short_ = unit.StartsWith("unit_", StringComparison.Ordinal) ? unit.Substring(5) : unit;
+            if (g.SweepRadius > 0f)
+            {
+                g.SweepId = Area(like, "aed_" + short_ + "_sweep", g.SweepRadius, g.SweepDamage, g.SweepAp, 0f, CombatAreaOfEffect.AffiliationType.Enemies, g.Buildings);
+                log.Add($"sweeps {g.SweepRadius:0.#} m for {g.SweepDamage:0.#} (AP {g.SweepAp}) every {g.Every:0.##} s, buildings x{g.Buildings:0.#}");
+            }
+
+            if (g.FallRadius > 0f)
+            {
+                // an area that lasts deals its whole damage in every tick
+                g.FallId = Area(like, "aed_" + short_ + "_fall", g.FallRadius, g.FallDamage / PerSecond, g.FallAp, g.FallSeconds, CombatAreaOfEffect.AffiliationType.All, 1f);
+                log.Add($"leaves {g.FallRadius:0.#} m of blight for {g.FallSeconds:0.#} s, {g.FallDamage:0.#} a second (AP {g.FallAp}) to everybody");
+            }
+
+            Rules[unit] = g;
+        }
+
+        static string Area(AreaEffectData like, string id, float radius, float damage, int ap, float seconds, CombatAreaOfEffect.AffiliationType whom, float buildings)
+        {
+            var c = (AreaEffectData)Graph.Runtime(UnityEngine.Object.Instantiate(like));
+            var s = c.SimulationData;
+            if (s == null || s.Pointer == like.SimulationData.Pointer) throw new Exception("shallow area copy");
+            c.name = c._identifier = id;
+            c.ImpactEffect = null;
+            c.AffectedUnitsImpactEffects = null;
+            c.DecalEffect = null;
+            c.DecalVFXAssignments = null;
+            c.ImpactSFX = null;
+            s._skirmishOverrides = new SkirmishOverrideCollection();
+            s._impactRadius = radius;
+            s.DestructionRadius = 0f;
+            s._impactDamage = 0f;
+            s._blastDamage = damage;
+            s._armorPenetration = ap;
+            s.Duration = seconds;
+            s.Delay = 0f;
+            s.DamageTarget = whom;
+            s.DisablesVehicles = false;
+            s.DisableDuration = 0f;
+            var eff = new Il2CppSystem.Collections.Generic.List<DamageEfficiencyEntry>();
+            if (buildings != 1f) eff.Add(new DamageEfficiencyEntry(DamageModel.DamageModelTag.Structure, buildings));
+            s._damageEfficiencies = eff;
+            s._cachedCombinedDamageEfficiencies = null;
+            c.Register();
+            return id;
+        }
+
+        internal static void Install(Harmony h)
+        {
+            if (!Packs.All.Exists(p => p.Native.Extra.Exists(x => x.Giant != null) || p.Specs.Exists(x => x.Giant != null))) return;
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(KingArt.BattleLib.Control.ActionLauncher), "Process"), postfix: new HarmonyMethod(typeof(Giants), nameof(EachTick)));
+                Plugin.Note("hooked ActionLauncher.Process (giants)");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("could not hook ActionLauncher.Process: " + e.Message + " (giants: no sweep, no blight)");
+            }
+        }
+
+        internal static void Reset()
+        {
+            Alive.Clear();
+            Views.Clear();
+            _first = true;
+            Clear();
+        }
+
+        static void Note(string s) => Views.Enqueue(($"giant, tick {Battle.Instance.CurrentTick}: {s}", -1, default, 0f, 0f));
+
+        /// <summary>Simulation thread, once a tick, in front of the tick's actions.</summary>
+        public static void EachTick()
+        {
+            if (Rules.Count == 0) return;
+            try
+            {
+                int now = Battle.Instance.CurrentTick;
+                for (int slot = 1; slot <= Slots && now % Every == 0; slot++)
+                    foreach (int e in SimRead.Units(slot))
+                    {
+                        if (Alive.ContainsKey(e) || !Rules.TryGetValue(SimRead.Id(e), out var rule)) continue;
+                        // in a loaded battle one that has just died has left his blight already: it is in the save
+                        Alive[e] = new One { Slot = slot, Rule = rule, Unit = SimRead.Id(e), Fallen = _first && Dead(e) };
+                    }
+
+                if (now % Every == 0) _first = false;
+                List<int> gone = null;
+                foreach (var kv in Alive)
+                {
+                    int e = kv.Key;
+                    var o = kv.Value;
+                    if (!SimRead.Alive(e))
+                    {
+                        (gone ??= new List<int>()).Add(e);
+                        continue;
+                    }
+
+                    if (o.Fallen) continue;
+                    if (!Battle.SpatialSystem.TryGetPosition(e, out var at)) continue;
+                    if (Dead(e))
+                    {
+                        o.Fallen = true;
+                        if (o.Rule.FallId == null) continue;
+                        Battle.CombatSystem.CreateAreaOfEffect(e, o.Rule.FallId, at, new Vector2D(1f, 0f), (BattleSlotId)o.Slot);
+                        var m = SimRead.Members(e);
+                        Note($"{SimRead.Name(e)} of slot {o.Slot} has fallen at {at.X:0.0},{at.Y:0.0}: {o.Rule.FallRadius:0.#} m of blight for {o.Rule.FallSeconds:0.#} s");
+                        Views.Enqueue((null, m.Count > 0 ? m[0].id : e, at, o.Rule.FallRadius, o.Rule.FallSeconds));
+                        continue;
+                    }
+
+                    if (o.Rule.SweepId == null || now < o.Next || !Strikes(e)) continue;
+                    if (o.Next == 0) Note($"{SimRead.Name(e)} of slot {o.Slot} strikes for the first time");
+                    o.Next = now + (int)Math.Round(o.Rule.Every * PerSecond);
+                    Battle.CombatSystem.CreateAreaOfEffect(e, o.Rule.SweepId, at, new Vector2D(1f, 0f), (BattleSlotId)o.Slot);
+                }
+
+                if (gone != null)
+                    foreach (int e in gone) Alive.Remove(e);
+            }
+            catch (Exception x)
+            {
+                if (_errors++ < 10) Views.Enqueue(("giant FAILED: " + x, -1, default, 0f, 0f));
+            }
+        }
+
+        static bool Dead(int e) => Battle.CombatSystem.TryGetDamageModelId(e, out var dm) && Battle.CombatSystem.IsDead(dm, UnitAttachmentTargeting.Both);
+
+        /// <summary>Has a melee weapon of his somebody in reach? (Its state says nothing: a walker's blows are led by the game's combat director and the weapon
+        /// stays Idle. A melee weapon keeps every squad and building in reach as a target.)</summary>
+        static bool Strikes(int e)
+        {
+            var cs = Battle.CombatSystem;
+            _ids ??= new Il2CppSystem.Collections.Generic.List<WeaponModelId>();
+            _ids.Clear();
+            cs.FillAllWeaponIdsInto(e, WeaponIterationMode.IncludeMembers, _ids);
+            for (int i = 0; i < _ids.Count; i++)
+            {
+                var w = cs.GetWeapon(_ids[i]);
+                if (w == null || (w.WeaponType & CombatInteractionType.Melee) == 0 || (w.WeaponType & CombatInteractionType.Ranged) != 0) continue;
+                if ((w.State & WeaponState.Disabled) == 0 && w.HasTargets()) return true;
+            }
+
+            return false;
+        }
+
+        // ------------------------------------------------------------------------------------------ main thread
+
+        static readonly List<(float until, GameObject at, List<KingArt.VFX.Pooling.AbstractPooledVFX> effects)> Shown = new List<(float, GameObject, List<KingArt.VFX.Pooling.AbstractPooledVFX>)>();
+
+        internal static void Tick()
+        {
+            while (Views.TryDequeue(out var v))
+            {
+                if (v.log != null) Plugin.Note(v.log);
+                if (v.seconds > 0f) Show(v.model, v.at, v.radius, v.seconds);
+            }
+
+            for (int i = Shown.Count - 1; i >= 0; i--)
+                if (Time.time >= Shown[i].until) End(i);
+        }
+
+        /// <summary>The blighted ground is seen as low vapour, as wide as it hurts. Placeholder until the avatar has art of his own.</summary>
+        static void Show(int model, Vector2D at, float radius, float seconds)
+        {
+            try
+            {
+                var all = KingArt.VisualEffects.VisualEffectSystem.ModelInstances;
+                float y = all.TryGetValue(model, out var mi) && mi != null ? mi.transform.position.y : 0f;
+                var root = new GameObject("dow4f_blight");
+                root.transform.position = new Vector3(at.X, y, -at.Y);
+                var l = new List<KingArt.VFX.Pooling.AbstractPooledVFX>();
+                foreach (var (share, n) in new[] { (0f, 1), (0.45f, 6), (0.85f, 12) })
+                    for (int k = 0; k < n; k++)
+                    {
+                        var t = new GameObject("p").transform;
+                        t.SetParent(root.transform, false);
+                        t.localPosition = Quaternion.Euler(0f, 360f * k / n, 0f) * new Vector3(0f, 1.5f, share * radius);
+                        var e = ModelInstanceVfxController.EffectManager.SpawnVisualEffect(new AssetReferenceGameObject(Cloud), t);
+                        if (e != null) l.Add(e);
+                    }
+
+                Shown.Add((Time.time + seconds, root, l));
+                Plugin.Note($"giant: blight shown with {l.Count} clouds at {root.transform.position}");
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10) Plugin.Note("giant: blight not shown: " + e.Message);
+            }
+        }
+
+        static void End(int i)
+        {
+            var (_, root, l) = Shown[i];
+            Shown.RemoveAt(i);
+            foreach (var e in l)
+                try { e?.Stop(); } catch (Exception x) { if (_errors++ < 10) Plugin.Note("giant: " + x.Message); }
+            if (root != null) UnityEngine.Object.Destroy(root, 5f);
+        }
+
+        static void Clear()
+        {
+            while (Shown.Count > 0) End(Shown.Count - 1);
+        }
+    }
+}

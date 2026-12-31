@@ -148,6 +148,8 @@ namespace DoW4Factions
             Transports.Reset();
             StockTransports.Undo();
             Altars.Reset();
+            AltarAi.Reset();
+            Giants.Reset();
             // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
             FaultWatch.Disarm();
             Gate.PretendScenario = __1?.Identifier;
@@ -236,6 +238,7 @@ namespace DoW4Factions
                         }
 
                         Packs.Assign(id, pack);
+                        if (!people.Contains(id) && !mission) AltarAi.Give(pack, id, Level(__4, id));
                         if (people.Contains(id)) Hints.Prepare(pack);
                         Commander[id] = heroes != null && heroes.Count > 0 ? heroes[0] : null;
                         Ai.Prepare(pack);

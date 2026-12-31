@@ -47,6 +47,8 @@ namespace DoW4Factions
             public KingArt.BattleLib.Combat.CombatStyle? Style;
             /// <summary>Weapons that never fire: donor id prefixes, or "*" alone.</summary>
             public string[] Silent;
+            /// <summary>"sweep" and "fall" (Giants.cs).</summary>
+            public Giant Giant;
 
             /// <summary>A stats rule's numbers for one donor unit.</summary>
             public Spec For(string id, string donor)
@@ -171,6 +173,7 @@ namespace DoW4Factions
             }
 
             Fighting.Read(e, s, Bad);
+            s.Giant = Giant.Read(e, Bad);
         }
 
         internal static int BuildingsScaled;
@@ -685,6 +688,7 @@ namespace DoW4Factions
             var md = "md" + pack.Infix + short_;
             var c = new Ctx { Pack = pack, Spec = spec, Short = short_ };
             var log = c.Log;
+            Giants.Make(spec.Id, spec.Giant, log);
             int before = 0, after = 0;
             float speed0 = 0, speed1 = 0;
             for (int i = 0; i < u.Vehicles.Count; i++)

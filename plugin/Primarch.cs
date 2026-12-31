@@ -64,6 +64,9 @@ namespace DoW4Factions
         /// <summary>Game.SetupBattle prefix: this computer player may buy him.</summary>
         internal static void Give(int slot, string id) => BySlot[slot] = new Him { Id = id };
 
+        /// <summary>Does this slot put money aside for him just now?</summary>
+        internal static bool Saves(int slot) => BySlot.TryGetValue(slot, out var him) && him.Saving;
+
         /// <summary>Main thread: write what the simulation's thread queued.</summary>
         internal static void Drain()
         {

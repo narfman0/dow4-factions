@@ -209,7 +209,7 @@ namespace DoW4Factions
             public Pack Pack;
             public Altar Rule;
             public Vector2D At;
-            /// <summary>Open = finished, not full, a person's: squads may go in.</summary>
+            /// <summary>Open = finished, not full: squads may go in.</summary>
             public bool Finished, Tolling, Open;
             public int Given;
             public readonly List<BeaconSpot> Lights = new List<BeaconSpot>();
@@ -223,7 +223,7 @@ namespace DoW4Factions
 
         sealed class Way
         {
-            public int Altar, Since;
+            public int Altar, Since, Begun, Again;
             /// <summary>Its path was nearly at its end when last seen walking.</summary>
             public bool Near;
         }
@@ -240,7 +240,7 @@ namespace DoW4Factions
             foreach (var a in p.Native.Altars) p.Names.TryAdd(a.Id + "_name", "Altar");
         }
 
-        /// <summary>Only a person's own slot of the pack has the altar in its build menu.</summary>
+        /// <summary>Only a slot of the pack has the altar in its build menu: a person's, or a computer player's from Hard up (AltarAi.cs).</summary>
         internal static void Whitelist(BattleSlotConfig cfg, int slot, Pack own, Action<ConstructionWhitelistEntry, ConstructionOptionStatus> set)
         {
             var l = cfg.ConstructionWhitelist;
@@ -250,7 +250,7 @@ namespace DoW4Factions
                 if (!p.Prepared) continue;
                 foreach (var a in p.Native.Altars)
                 {
-                    var status = p == own && Transports.People.Contains(slot) ? ConstructionOptionStatus.Visible : ConstructionOptionStatus.Hidden;
+                    var status = p == own && (Transports.People.Contains(slot) || AltarAi.Plays(slot)) ? ConstructionOptionStatus.Visible : ConstructionOptionStatus.Hidden;
                     ConstructionWhitelistEntry e = null;
                     for (int i = 0; i < l.Count && e == null; i++)
                         if (l[i]?.Identifier == a.Option) e = l[i];
@@ -397,7 +397,9 @@ namespace DoW4Factions
                 bool finished = Battle.StructureSystem.GetCurrentPhase(sid) == KingArt.BattleLib.Systems.StructurePhase.FinishedStructure;
                 if (finished && !t.Finished) Note($"{SimRead.Name(t.Entity)} stands, health {SpawnTest.Health(t.Entity)}");
                 t.Finished = finished;
-                t.Open = finished && !t.Tolling && Transports.People.Contains(t.Slot);
+                bool ai = AltarAi.Plays(t.Slot);
+                t.Open = finished && !t.Tolling && (ai || Transports.People.Contains(t.Slot));
+                if (ai) AltarAi.Busy(t.Slot);
                 var units = SimRead.Units(t.Slot);
                 bool lives = units.Exists(e => SimRead.Id(e) == t.Rule.Unit);
                 if (finished && lives && Progress(t.Entity, t.Rule.Unit) == null)
@@ -413,6 +415,12 @@ namespace DoW4Factions
                 if (finished && !t.Tolling && Progress(t.Entity, t.Rule.Unit, out int running) != null) next.Meters[running] = $"{100 * t.Given / t.Rule.Full}%";
                 next.Known[t.Entity] = (t.Given, t.Rule.Full, t.Finished, Names.Of(t.Pack, t.Rule.Id));
                 if (!t.Open) continue;
+                if (ai)
+                {
+                    if (Battle.Instance.CurrentTick % 32 == 0) Feed(t, units);
+                    continue;
+                }
+
                 next.Open.Add(t.Entity);
                 foreach (int e in units)
                     if (May(t.Pack, e)) next.Givers.Add(e);
@@ -535,10 +543,68 @@ namespace DoW4Factions
 
         static Way Start(Tower t, int e)
         {
-            var way = new Way { Altar = t.Entity, Since = Battle.Instance.CurrentTick };
+            var way = new Way { Altar = t.Entity, Since = Battle.Instance.CurrentTick, Begun = Battle.Instance.CurrentTick };
             Wants[e] = way;
             Note($"{SimRead.Name(e)} is on its way to {SimRead.Name(t.Entity)}, {Transports.Reach(e, t.Entity):0.0} m between them");
             return way;
+        }
+
+        internal static bool Has(int slot)
+        {
+            foreach (var t in Towers.Values)
+                if (t.Slot == slot) return true;
+            return false;
+        }
+
+        /// <summary>A finished building of the slot with this id.</summary>
+        internal static bool Stands(int slot, string id) => SimRead.Structures(slot).Exists(e => SimRead.Id(e) == id && Battle.StructureSystem.IsStructure(e, out var s)
+            && Battle.StructureSystem.GetCurrentPhase(s) == KingArt.BattleLib.Systems.StructurePhase.FinishedStructure);
+
+        /// <summary>The donor's building behind an altar's id, or null.</summary>
+        internal static string DonorOf(string id)
+        {
+            foreach (var p in Packs.All)
+                foreach (var a in p.Native.Altars)
+                    if (a.Id == id) return a.Donor;
+            return null;
+        }
+
+        const int Longest = 90 * 16, AtOnce = 2;   // ticks a computer player keeps sending the same squad; squads on their way together
+
+        /// <summary>
+        /// A computer player gives the squads its army can spare, the nearest first, none that is fighting. The order is the one a person's right
+        /// click ends in; Follow repeats it when the player's own planning sends the squad elsewhere.
+        /// </summary>
+        static void Feed(Tower t, List<int> units)
+        {
+            int left = t.Rule.Full - t.Given, way = 0;
+            foreach (var kv in Wants)
+            {
+                if (kv.Value.Altar != t.Entity || !SimRead.Alive(kv.Key)) continue;
+                way++;
+                left -= (int)PriceOf(t, SimRead.Id(kv.Key));
+            }
+
+            int spare = AltarAi.Spare(t.Slot) - way;
+            while (left > 0 && way < AtOnce && spare > 0)
+            {
+                int best = -1;
+                float near = 1e9f;
+                foreach (int e in units)
+                {
+                    if (Wants.ContainsKey(e) || !May(t.Pack, e) || PriceOf(t, SimRead.Id(e)) <= 0f || Battle.CombatSystem.IsInCombat(e, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers)) continue;
+                    if (Battle.BehaviourSystem.IsActiveOrderRetreat(e, out _)) continue;
+                    float d = SimRead.Far(e, t.At.X, t.At.Y);
+                    if (d < near) { near = d; best = e; }
+                }
+
+                if (best < 0) return;
+                Battle.BehaviourSystem.OrderMoveTo(best, t.Entity, (KingArt.BattleLib.Navigation.PathGroupId)(-1));
+                Start(t, best);
+                left -= (int)PriceOf(t, SimRead.Id(best));
+                way++;
+                spare--;
+            }
         }
 
         /// <summary>Every tick: a short walk can be over between two looks.</summary>
@@ -576,6 +642,16 @@ namespace DoW4Factions
                 arrived = !ordered && idle && b._moveTargetEntityId == t.Entity && (way.Near || tick - way.Since <= 3);
                 if (!arrived)
                 {
+                    if (AltarAi.Plays(t.Slot) && tick - way.Begun < Longest && !Battle.CombatSystem.IsInCombat(e, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers))
+                    {
+                        // the computer player's own planning has sent it elsewhere meanwhile
+                        if (tick % 8 != 0) return;
+                        way.Since = tick;
+                        way.Again++;
+                        Battle.BehaviourSystem.OrderMoveTo(e, t.Entity, (KingArt.BattleLib.Navigation.PathGroupId)(-1));
+                        return;
+                    }
+
                     Wants.Remove(e);
                     Note($"{SimRead.Name(e)} does not go to #{t.Entity} any more: {(ordered ? "ordered to " + Battle.OrderSystem.GetType(order) : "no order")}, {now}, {Transports.Reach(e, t.Entity):0.0} m between them");
                     return;

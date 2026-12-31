@@ -17,7 +17,7 @@ namespace DoW4Factions
     /// (tab-separated; the first army goes to slot A on the west side, the second to slot B on the east side).
     /// Output: debug/arena.jsonl (one line per fight) and debug/unitcards.json (numbers and prices of every unit).
     /// "set abilities 1": both sides use their abilities as a computer player's units do (the game's own automatic use, the switch a player
-    /// has on an ability's button); without it nobody uses one by hand. "set hands 1": a pack's commander or primarch uses his own as a person
+    /// has on an ability's button); without it nobody uses one by hand. "set hands 1": a pack's commander, primarch or avatar uses his own as a person
     /// would, whenever they are ready: on himself while he fights, on an enemy 10 to 45 m away. The game's automatic use casts a
     /// battle cry only with another friendly squad near and never charges without an order.
     /// The simulation's tables are only read and ordered about on its own thread, in front of a tick (see UnitFilm);
@@ -324,7 +324,7 @@ namespace DoW4Factions
                     s.Hands = new List<string>();
                     foreach (var p in Packs.All)
                     {
-                        if (!p.Heroes.Exists(h => h.Id == s.Unit)) continue;
+                        if (!p.Heroes.Exists(h => h.Id == s.Unit) && !p.Native.Extra.Exists(x => x.Id == s.Unit && x.Limited)) continue;
                         foreach (var v in p.ToTwin.Values)
                             if (v.StartsWith("abi_", StringComparison.Ordinal) && !v.Contains("_general_") && SimRead.Ability(s.Id, v, out _, out _, out _)) s.Hands.Add(v);
                         foreach (var a in p.Abilities)

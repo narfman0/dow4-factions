@@ -2,11 +2,17 @@
 """Test fights of the primarchs (docs/avatars-plan.md): is he even with a mixed army of his price? Real game, arena mode (tools/arena.sh).
 
     tools/primarch_fights.py plan <unitcards.json> <arena.tsv> <plan.jsonl> [--seed n]     makes the list of fights
+    tools/primarch_fights.py plan --avatar <unitcards.json> <arena.tsv> <plan.jsonl>       the avatar, the primarch and both (DOW4_PACKS = folder of the
+                                                                                           test copy tools/avatar_pack.py --belfry made)
     tools/primarch_fights.py report <plan.jsonl> <arena.jsonl>                             reads the results
 
 Two kinds of fight, half of them with the sides changed:
   alone   the hero against a random mixed army of a stock faction
   army    the hero with an army of his faction against the same army plus a random mixed one
+With --avatar five others, all against stock factions:
+  avatar, both              he alone, and he with the primarch, against a random mixed army
+  avatar-at, both-at, primarch-at    the same, and the primarch, against squads and vehicles made for killing armour (AT)
+His price is his building's plus the squads that fill it.
 The other side's money is his price (requisition + 5 x power, as in dow4-balance) times 0.5 to 2; stock factions get the exchange rate of
 dow4-balance on top. The report looks for the factor at which the fight is even: 1.0 = worth his price, 1.3 = worth 30 % more.
 Both sides use their abilities by themselves ("set abilities 1"), and the hero his Roar, Charge and the like as a person would ("set hands 1").
@@ -49,13 +55,40 @@ def text(ids):
     return ",".join(f"{u}*{n}" for u, n in collections.Counter(ids).items())
 
 
+# what each stock faction buys against armour: the game's own marks Role_AntiVehicle and NTag_AntiArmor_Strong, without the suicide squig and the C'tan
+AT = {"spm": ("eradic_meltarifle", "repulsorexec"), "ork": ("flashgitz", "meganob", "gunwagon", "beastboy"),
+      "adm": ("katabreach", "dunecrawler"), "nec": ("destroyerskorpekh", "destroyerhvylok", "doomstalker")}
+
+
+def avatars(a, folder, ap, rates, roster, rng):
+    """The fights of the avatar whose altar stands in a pack's table."""
+    prime = heroes(folder); fights = []
+    for d in sorted(os.listdir(folder)):
+        f = os.path.join(folder, d, "pack", "units.json")
+        if not os.path.exists(f): continue
+        for t in json.loads(re.sub(r"^\s*//.*$", "", open(f).read(), flags=re.M)).get("altars", {}).values():
+            him, worth = t["unit"], t["full"] + t["price"][0] + 5 * t["price"][1]
+            hero, cost = prime[him.split("_")[1]]
+            print(f"{him} is worth {worth}, {hero} {cost}")
+            kinds = [("avatar", [him], worth, 24, 1), ("avatar-at", [him], worth, 24, 0), ("both", [him, hero], worth + cost, 20, 1),
+                     ("both-at", [him, hero], worth + cost, 16, 0), ("primarch-at", [hero], cost, 16, 0)]
+            for kind, side, price, many, any_ in kinds:
+                for n in range(max(4, round(many * a.share))):
+                    f, foe = [0.6, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5][n % 7] * rng.uniform(0.95, 1.05), STOCK[n % 4]
+                    r = roster[foe] if any_ else {u: e for u, e in roster[foe].items() if any(k in u for k in AT[foe])}
+                    army, w = mixed(ap, rng, r, price * f * rates[foe])
+                    fights.append(dict(kind=kind, hero=side[0], foe=foe, factor=w / price / rates[foe], x=side, y=army))
+    return fights
+
+
 def plan(a):
     folder = os.environ["DOW4_PACKS"]
     ap, rates = balance()
     _, roster, _ = ap.load(a.cards)
     rng = random.Random(a.seed); fights = []
     factors = [0.5, 0.71, 0.87, 1.0, 1.15, 1.41, 2.0]
-    for pid, (hero, worth) in heroes(folder).items():
+    if a.avatar: fights = avatars(a, folder, ap, rates, roster, rng)
+    for pid, (hero, worth) in heroes(folder).items() if not a.avatar else ():
         for n in range(12):
             f, foe = factors[n % 7] * rng.uniform(0.95, 1.05), STOCK[n % 4]
             army, w = mixed(ap, rng, roster[foe], worth * f * rates[foe])
@@ -108,11 +141,12 @@ def report(a):
         near = [r for r in rs if 0.8 <= r["factor"] <= 1.25]
         print(f"{name:34} {len(rs):4} fights  even at {e:4.2f} x his price ({lo:4.2f}-{hi:4.2f})   near his price: won {sum(r['margin'] > 0 for r in near)} of {len(near)}"
               f"   seconds {sum(r['s'] for r in rs) / len(rs):3.0f}")
-    for kind in ("alone", "army"):
+    for kind in ("alone", "army", "avatar", "avatar-at", "both", "both-at", "primarch-at"):
         rs = [r for r in rows if r["kind"] == kind]
         line(kind, rs)
-        if kind == "alone":
+        if kind != "army":
             for s in STOCK: line("  against " + s, [r for r in rs if r["foe"] == s])
+        if kind not in ("alone", "army"): continue
         for h in sorted({r["hero"] for r in rs}): line("  " + h, [r for r in rs if r["hero"] == h])
 
 
@@ -120,6 +154,7 @@ def main():
     p = argparse.ArgumentParser(); s = p.add_subparsers(dest="what", required=True)
     q = s.add_parser("plan"); q.add_argument("cards"); q.add_argument("tsv"); q.add_argument("plan"); q.add_argument("--seed", type=int, default=1)
     q.add_argument("--real", type=int, default=900, help="no new fight after this many real seconds")
+    q.add_argument("--avatar", action="store_true"); q.add_argument("--share", type=float, default=1, help="this share of the avatar's fights")
     q = s.add_parser("report"); q.add_argument("plan"); q.add_argument("results")
     a = p.parse_args(); globals()[a.what](a)
 

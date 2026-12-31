@@ -18,9 +18,15 @@ import sys
 
 ID = "unit_dgu_avatar"
 BODY = "plague_hulk"
+DONOR = "wpn_spm_dreadnoughtrdm_onsgatling_"
+# step 6: he strikes with his bell's clapper, no guns, no charge; every blow hits all around him and buildings harder; where he falls the ground is blighted
+AVATAR = {"donor": "unit_spm_dreadnoughtrdm_onsgatling_default", "card": BODY, "hp": 2.5, "damage": 1.0, "speed": 0.8,
+          "population": 40, "upkeep": [150, 6], "limit": 1, "style": "melee",
+          "silent": [DONOR + "hvyonslaughtgatling", DONOR + "hvyflamer", DONOR + "fragstormgrenadelauncher", DONOR + "charge"],
+          "sweep": {"radius": 9, "damage": 60, "every": 1.5, "ap": 6, "buildings": 6},
+          "fall": {"radius": 20, "seconds": 30, "damage": 10, "ap": 4}}
 UNITS = {
-    "extra": {ID: {"donor": "unit_spm_dreadnoughtrdm_onsgatling_default", "card": BODY, "hp": 2.5, "damage": 1.5, "speed": 0.8,
-                   "population": 40, "upkeep": [150, 6], "limit": 1}},
+    "extra": {ID: AVATAR},
     "drop": {ID: ["*"]},
     "offers": [{"at": "bdg_spm_hq", "like": "unit_spm_infiltrat_boltcarbine_default", "unit": ID, "price": [1500, 300], "time": 60}],
 }
@@ -29,6 +35,10 @@ ALTARS = {TOWER: {"donor": "bdg_spm_production3_s1", "needs": "bdg_spm_productio
 TOWER_NAMES = {TOWER + "_name": "Rotting Belfry", TOWER + "_role": "Sacrifice", ID + "_name": "The Last Toll", ID + "_description": "Comes out of the Rotting Belfry.",
                TOWER + "_description": "Send infantry squads in with a right click. They are gone for good, and each fills the belfry by its worth. "
                                        "When it is full the bell tolls for 30 seconds, then The Last Toll comes. If the belfry falls before that, everything given is lost."}
+# always on: the game's rot aura, 15 m, every 5 s a little damage and 2 armour less for 5 s; the button: 40 m, 30 % slower and 20 % less damage for 10 s, every 60 s
+KNELL = {"like": "abi_spm_termcptuniq_offense_debuff", "give": [ID], "radius": 40, "duration": 10, "cooldown": 60, "buff": {"AllDamage": -0.2},
+         "with": [["buff_nec_chronomancuniq_timefreeze_bubble_debuff", "MotionSpeed", -0.3]], "auto": "gorkanaut_selfDmgBuff"}
+KNELL_NAMES = {"tooltip_abi_dgu_death_knell_title": "Death Knell", "tooltip_abi_dgu_death_knell_content": "Enemies within 40 m are 30 % slower and deal 20 % less damage for 10 seconds."}
 NAMES = {ID + "_name": "Avatar (placeholder)", ID + "_description": "A test unit: one at a time, bought at the headquarters.", ID + "_role": "Avatar"}
 
 
@@ -53,6 +63,18 @@ def main():
     def units(d):
         kept = d.get("offers", [])   # the primarch's
         d.update(copy.deepcopy(UNITS))
+        rules = d["abilities"]
+        rules["abi_dgu_creeping_rot"]["give"].append(ID)
+        rules["abi_dgu_fire_frenzy"]["take"] = [ID]     # the Plague Hulk's, on the same donor
+        rules["abi_com_retreat"] = {"take": [ID]}
+        rules["abi_dgu_death_knell"] = copy.deepcopy(KNELL)
+        for spot in os.environ.get("AVATAR", "").split():     # AVATAR="hp=3 damage=1.2 sweep.damage=80": other numbers for a trial
+            key, value = spot.split("=")
+            at = d["extra"][ID]
+            *path, last = key.split(".")
+            for p in path:
+                at = at[p]
+            at[last] = float(value)
         if belfry:
             d.update(offers=kept, altars=copy.deepcopy(ALTARS))
             next(v for v in (d.get("stats", d), d) if "unit_spm_outrider" in v)["unit_spm_outrider"]["boards"] = False   # drones are no infantry
@@ -69,7 +91,7 @@ def main():
 
     edit("units.json", units)
     edit("mapping.json", mapping)
-    edit("names.json", lambda d: d["names"].update({**NAMES, **(TOWER_NAMES if belfry else {})}))
+    edit("names.json", lambda d: d["names"].update({**NAMES, **KNELL_NAMES, **(TOWER_NAMES if belfry else {})}))
     edit("voices.json", lambda d: d["ids"].update({ID: ["daemons/nurgle_herald"]}))
 
     built = os.path.realpath(os.path.join(repo, "out"))

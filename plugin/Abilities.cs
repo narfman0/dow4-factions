@@ -22,7 +22,8 @@ namespace DoW4Factions
     ///                                               the donor's ability, a unit or an upgrade, gives this one
     ///   "abi_&lt;id&gt;_z": { "like": "abi_nec_y", "give": ["unit_ork_shootaboy"], ... }   an ability of the pack's own, copied from a stock one
     ///
-    ///   "give" / "take"   donor unit id prefixes that get it / lose it (every state of a squad is a unit id of its own)
+    ///   "give" / "take"   donor unit id prefixes that get it / lose it (every state of a squad is a unit id of its own); an extra unit of
+    ///                     the pack by its own id, "take" also where "give" names its donor
     ///   "by"              a donor upgrade that brings an ability: the "give" units are offered a copy of it that brings this ability
     ///                     instead (two squads can share an upgrade and get different abilities from it)
     ///   cooldown, duration, radius, range, amount, period, charges   plain values, in the game's units
@@ -503,7 +504,26 @@ namespace DoW4Factions
                         Plugin.Note($"abilities {p.Id}: {u._identifier} goes without {id}");
                     }
 
+                // orders with a button of their own (the retreat) hang in the command grid; its place stays, empty
+                if (r.Take.Count > 0 && Hit(r.Take))
+                    foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
+                    {
+                        var grid = ui.GridElementsNew?._list;
+                        for (int i = 0; grid != null && i < grid.Count; i++)
+                        {
+                            var orders = grid[i]?.Orders?._list;
+                            for (int k = (orders?.Count ?? 0) - 1; k >= 0; k--)
+                            {
+                                if (orders[k]?.TryCast<Assets.Code.Data.EntityOrders.ExecuteAbilityOrder>()?.Ability?._identifier != r.Id) continue;
+                                orders.RemoveAt(k);
+                                Plugin.Note($"abilities {p.Id}: {u._identifier} goes without the button {r.Id}");
+                            }
+                        }
+                    }
+
                 if (r.Give.Count == 0 || !Hit(r.Give)) continue;
+                // an extra unit shares its donor's id with the unit the ability is meant for: "take" with its own id keeps it off him
+                if (r.Take.Exists(x => u._identifier.StartsWith(x, StringComparison.Ordinal))) continue;
                 var ability = r.Made;
                 if (ability == null)
                 {

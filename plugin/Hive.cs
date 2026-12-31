@@ -164,7 +164,7 @@ namespace DoW4Factions
                 {
                     if (!r.Own)
                     {
-                        if (!pack.ToTwin.ContainsKey(r.Id)) Plugin.Note($"abilities {pack.Id}: the donor has no ability {r.Id}");
+                        if (!pack.ToTwin.ContainsKey(r.Id) && !r.Id.StartsWith("abi_com_", StringComparison.Ordinal)) Plugin.Note($"abilities {pack.Id}: the donor has no ability {r.Id}");
                         continue;
                     }
 
