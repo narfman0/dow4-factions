@@ -68,6 +68,7 @@ namespace DoW4Factions
                 float a = k.Heading * Mathf.Deg2Rad;
                 UnitFilm.Frame(k.At + new Vector3(Mathf.Sin(a) * k.Dist, k.Up, Mathf.Cos(a) * k.Dist), k.At + Vector3.up * k.Aim, k.N, k.Name, (int)(k.T * 1000f));
                 k.Frames++;
+                EffectWatch.Tick(k.T, k.At);
             }
 
             if (k.T < k.Length) return;
