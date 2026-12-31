@@ -678,6 +678,11 @@ The two extra conversions have to go the way the model itself went. A model with
 through `pack/art.tsv` (`pack_convert.sh`); one without came from the Tyranid repository's older converter
 (`tools/convert_all.sh`), also when a generated `art.tsv` names it. The tool then checks that the shares give the model's
 own picture back and reports the model as `FAILED`, with the reason, when more than 8 % of its painted surface does not fit.
+The shares then take the light and shade the finished model has. `tools/surface_glb.py --keep` writes the factor it put on the colour
+of every point (`times.npy`), and that factor is used, not the change in brightness: the step also lays a little grey over dark places,
+and counted as army colour it made grey armour teal on models converted in a dark red. For a grey or black army colour the factor is
+held at 1.1, or dark armour would come out too bright in every lighter scheme.
+
 `pack_paint.py <pack repo> --compare <folder>` makes every `.paint` afresh into that folder, leaves the pack alone and says
 which of the pack's files differ and by how much. Models built outside `pack_convert.sh` (print kits, sculpts) are listed
 as `FAILED` there: this tool cannot measure them.

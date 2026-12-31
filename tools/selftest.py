@@ -1689,6 +1689,18 @@ def test_paint(tmp):
           and np.allclose(out[0, 1], .4), str(out))
     check("paint: the first scheme changes nothing", np.array_equal(pack_paint.recolour(F, k, table, 0), F))
 
+    # the light and shade step lays a little grey over dark places; it must not count as army colour
+    from surface_glb import lift
+    red, iron = np.array([[170, 0, 10]] * 3, np.float32) / 255, np.array([[141, 141, 141]] * 3, np.float32) / 255
+    k0 = np.zeros((40, 3), np.float32)
+    k0[:, 0] = np.linspace(.12, .6, 40)  # dark red to full red, nothing else in the picture
+    made_red, times = lift(k0 @ red)[:2]
+    grey = made_red + (k0[None] * pack_paint.gains(times[None], red))[0] @ (iron - red)
+    check("paint: dark red armour with the grey lift comes out grey in a grey scheme", float(np.ptp(grey, axis=1).max()) < 1.5 / 255
+          and float(np.ptp(made_red, axis=1).min()) > 30 / 255, str((grey * 255).round(1).tolist()[::13]))
+    g3 = pack_paint.gains(np.full((1, 1), 2., np.float32), np.array([[42, 42, 42], [170, 0, 10], [208, 155, 69]], np.float32) / 255)
+    check("paint: only the shares of a grey or black army colour are held at 1.1", np.allclose(g3, [[[1.1, 2, 2]]]), str(g3))
+
     # a model converted in colours of its own (the Chaos legions' daemons)
     made = [20, 50, 60, 0, 0, 0, 0, 0, 0]
     out = pack_paint.recolour(F, k, table, 1, np.array(made, np.float32).reshape(3, 3) / 255)

@@ -64,6 +64,7 @@ SURVEY = os.environ.get("SURVEY", os.path.join(HERE, "../../dow4-tyranids/out/ua
 KEYS = ("Primary", "Secondary", "Trim")
 OFF_MAX = .08  # see matches(). Measured on all packs 2026-12-31: right conversions up to 5.8 %, wrong ones from 10.3 % up
 AGAIN = "Convert it again (tools/pack_convert.sh, FORCE=1) or bring its line in pack/art.tsv or tools/convert_all.sh up to date"
+STRONG = 40 / 255  # an army colour whose channels lie further apart than this is a strong one, see gains()
 BUILDING_GAIN = .55  # how bright a zone's middle is against its scheme colour (T'au ochre 255,183,94 -> hull 142,101,56)
 
 
@@ -234,6 +235,15 @@ def matches(base, glbs, full, black, now, own):
     return off
 
 
+def gains(times, own):
+    """What the shares of the three army colours are multiplied by, (h, w, 3). times: what the surface step multiplied the model's
+    colour by (its times.npy). Not the change in brightness: that step also lays a little grey over dark places, and taken for army
+    colour it makes a scheme take away more of a dark red than is there (grey armour came out teal). A grey or black army colour
+    cannot leave a tint; its factor stays at 1.1 at most, or the dark armour's strong lift makes every lighter scheme too bright."""
+    strong = own.max(1) - own.min(1) > STRONG
+    return np.where(strong, times[..., None], np.minimum(times[..., None], 1.1))
+
+
 def converted(repo, name, lists, tc, tmp, bres, own):
     """Shares of a converted model."""
     row = recipe(repo, name, lists)
@@ -286,16 +296,12 @@ def converted(repo, name, lists, tc, tmp, bres, own):
     P, O, now = (np.asarray(Image.open(os.path.join(keep, f"also_{i}.png")).convert("RGB"), np.float32) / 255 for i in range(3))
     k = np.clip(P - O, 0, 1)
     k[k < .012] = 0
-    was = np.clip(O + k @ own, 0, 1)  # the picture before the surface step, in the colours it was converted with
     off = matches(base, glbs, P, O, now, own)
-    more, G = 1, F
+    more = 1
     if opts.get("lighten"):  # a part made lighter: every scheme's colours in it are, by as much
-        _, times, plus = opts["lighten"].rsplit(":", 2)
         part = np.asarray(Image.open(os.path.join(keep, "lighten.png")).convert("RGB"), np.float32)[..., :1] / 255
-        more = 1 + (float(times) - 1) * part
-        G = np.clip((F - float(plus) / 255 * part) / more, 0, 1)
-    gain = np.clip((G @ LUM) / np.maximum(was @ LUM, .1), 0, 1.1)
-    return F, k * gain[..., None] * more, glow, off
+        more = 1 + (float(opts["lighten"].rsplit(":", 2)[1]) - 1) * part
+    return F, k * gains(np.load(os.path.join(keep, "times.npy")).astype(np.float32), own) * more, glow, off
 
 
 def shares_in(path):

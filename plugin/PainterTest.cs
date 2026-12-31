@@ -199,7 +199,9 @@ namespace DoW4Factions
 
         // Painter = full: every model of every pack (and the first ones of the stock donors, to compare with), a picture and
         // the part of the screen it takes up: the box of its renderers through the painter's camera, 0-1 across and up.
-        static int _fi, _phase, _k;
+        // Painter = full:tau@viorla+farsightenclave: the units of that pack only, in each of these schemes (ids of schemes.json) in turn.
+        static int _fi, _phase, _k, _si, _turns;
+        static string[] _schemes = Array.Empty<string>();
         static readonly KingArt.BattleLib.Config.Faction[] Stock =
         {
             KingArt.BattleLib.Config.Faction.SpaceMarine, KingArt.BattleLib.Config.Faction.Ork, KingArt.BattleLib.Config.Faction.AdeptusMechanicus
@@ -237,7 +239,9 @@ namespace DoW4Factions
         {
             var vm = Painter.Vm;
             // Painter = full:sob,tau - only those (one run of the test copy lasts 15 minutes at most)
-            var only = PackId.Length > 5 ? "," + PackId.Substring(5) + "," : "";
+            var names = (PackId.Length > 5 ? PackId.Substring(5) : "").Split('@');
+            if (names.Length > 1) _schemes = names[1].Split('+');
+            var only = names[0].Length > 0 ? "," + names[0] + "," : "";
             while (only.Length > 0 && _phase == 0 && _fi < Stock.Length + Packs.All.Count &&
                    (_fi < Stock.Length || !only.Contains("," + Packs.All[_fi - Stock.Length].Id + ","))) _fi++;
             if (_fi >= Stock.Length + Packs.All.Count)
@@ -250,7 +254,7 @@ namespace DoW4Factions
 
             bool stock = _fi < Stock.Length;
             var f = stock ? Stock[_fi] : Packs.All[_fi - Stock.Length].Enum;
-            var id = stock ? f.ToString() : Packs.All[_fi - Stock.Length].Id;
+            var id = stock ? f.ToString() : Packs.All[_fi - Stock.Length].Id + (_phase is 1 or 2 && _si > 0 ? "_" + _schemes[_si - 1] : "");
             switch (_phase)
             {
                 case 0:
@@ -267,8 +271,39 @@ namespace DoW4Factions
 
                     vm.SelectedFaction = vm.AvailableFactions[at];
                     _k = 0;
-                    _phase = 1;
+                    _phase = !stock && _schemes.Length > 0 ? 5 : 1;
+                    _si = _turns = 0;
                     Next(9);
+                    break;
+                case 5:   // on to the next scheme asked for
+                    if (_si >= _schemes.Length)
+                    {
+                        _fi++;
+                        _phase = 0;
+                        Next(1);
+                        break;
+                    }
+
+                    if ((vm.SelectedPreset?.SchemeData?.Identifier ?? "").EndsWith("-" + _schemes[_si], StringComparison.Ordinal))
+                    {
+                        Plugin.Note($"painter test: {id} in {_schemes[_si]}: {vm.SelectedPreset.SchemeData.Identifier}");
+                        _si++;
+                        _k = _turns = 0;
+                        _phase = 1;
+                        Next(3);
+                    }
+                    else if (++_turns > 40)
+                    {
+                        Plugin.Note($"painter test: {id} has no scheme {_schemes[_si]}");
+                        _si++;
+                        _turns = 0;
+                    }
+                    else
+                    {
+                        vm.NextScheme();
+                        Next(1);
+                    }
+
                     break;
                 case 1:
                 case 3:
@@ -277,9 +312,9 @@ namespace DoW4Factions
                     Plugin.Note($"painter test: view {id} {(_phase == 1 ? "unit" : "structure")} {_k} \"{vm.SelectedModel}\" [{Preview.Now}] {Box()}");
                     Shot($"{id}_{(_phase == 1 ? "u" : "s")}{_k:00}");
                     _k++;
-                    if (_k >= (stock ? Math.Min(8, all) : all)) _phase++;
+                    if (_k >= (stock ? Math.Min(8, all) : all)) _phase = _si > 0 ? 5 : _phase + 1;
                     Next(0.4f);
-                    if (_phase == 1 || _phase == 3) _turn = true;
+                    if (_phase == 1 || _phase == 3 || _phase == 5) _turn = true;
                     break;
                 case 2:
                 case 4:

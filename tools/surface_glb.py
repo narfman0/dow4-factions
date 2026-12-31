@@ -389,6 +389,31 @@ def png(a):
     return f.getvalue()
 
 
+def lift(rgb, amount=1.0):
+    """The middle to about 60 of 255, the floor to about 25 (black armour stays black armour). -> the new colour, `times`, the old
+    colour's saturation, its middle brightness and the exponent used. new colour = times x old colour + a little grey: the floor."""
+    lum = rgb @ LUM
+    med = float(np.percentile(lum, 55))
+    gamma = float(np.clip(np.log(60 / 255) / np.log(np.clip(med, 0.02, 0.9)), 0.74, 1.0))
+    gamma = 1 - (1 - gamma) * amount
+    floor = 0.09 * amount
+    new_l = np.power(np.clip(lum, 1e-4, 1), gamma)
+    new_l = floor + new_l * (0.96 - floor)
+    tint = rgb / np.maximum(lum, 0.03)[:, None]
+    tint = np.where(lum[:, None] < 0.03, 1 + (tint - 1) * (lum[:, None] / 0.03), tint)
+    # strong colours are left nearly where they were: lifting a dark red makes it a signal lamp
+    hi, lo_ = rgb.max(1), rgb.min(1)
+    sat = (hi - lo_) / np.maximum(hi, 1e-3)
+    strong = ramp(sat, 0.35, 0.8) * ramp(hi, 0.15, 0.35)
+    new_l = new_l * (1 - 0.8 * strong) + np.maximum(lum, floor) * 0.8 * strong
+    # and the light end down: white armour and bone at 230 burn out under the game's lamps, whose own units keep
+    # 95 of 100 points below 140 or so
+    new_l = np.where(new_l > 0.45, 0.45 + 0.33 * (1 - np.exp(-(new_l - 0.45) / 0.33)), new_l)
+    out = np.clip(tint * (new_l - floor * 0.5)[:, None] + floor * 0.5, 0, 0.96)
+    times = (new_l - floor * 0.5) * np.minimum(lum / 0.03, 1) / np.maximum(lum, 0.03)
+    return out, times, sat, med, gamma
+
+
 # ---- the source's own shine and glow maps -----------------------------------------------------------------------------
 
 def source_maps(lib, mat, colour):
@@ -466,7 +491,8 @@ def main():
                     "make out: every point held by a joint whose name the pattern finds, times TIMES, plus PLUS of 255. "
                     "\"head:1.9:18\" is the Tyranid Warrior's head under its dark hood")
     ap.add_argument("--upscale", action="store_true", help="use tools/upscale.py's versions of the old pictures (made when missing)")
-    ap.add_argument("--keep", default=None, help="folder for the pictures as loose files (to look at)")
+    ap.add_argument("--keep", default=None, help="folder for the pictures as loose files (to look at), and times.npy: the factor "
+                    "this step put on the colour of every point (tools/pack_paint.py)")
     ap.add_argument("--also", action="append", default=[], help="the same model converted with other colours (repeatable): its colour "
                     "picture is moved into this layout as it is and written to --keep as also_<n>.png (tools/pack_paint.py)")
     a = ap.parse_args()
@@ -629,24 +655,7 @@ def main():
     lum = rgb @ LUM
     weight = np.ones(len(lum), np.float32)
 
-    # ---- lift: the middle to about 60 of 255, the floor to about 25 (black armour stays black armour) ----
-    med = float(np.percentile(lum, 55))
-    gamma = float(np.clip(np.log(60 / 255) / np.log(np.clip(med, 0.02, 0.9)), 0.74, 1.0))
-    gamma = 1 - (1 - gamma) * a.lift
-    floor = 0.09 * a.lift
-    new_l = np.power(np.clip(lum, 1e-4, 1), gamma)
-    new_l = floor + new_l * (0.96 - floor)
-    tint = rgb / np.maximum(lum, 0.03)[:, None]
-    tint = np.where(lum[:, None] < 0.03, 1 + (tint - 1) * (lum[:, None] / 0.03), tint)
-    # strong colours are left nearly where they were: lifting a dark red makes it a signal lamp
-    hi, lo_ = rgb.max(1), rgb.min(1)
-    sat = (hi - lo_) / np.maximum(hi, 1e-3)
-    strong = ramp(sat, 0.35, 0.8) * ramp(hi, 0.15, 0.35)
-    new_l = new_l * (1 - 0.8 * strong) + np.maximum(lum, floor) * 0.8 * strong
-    # and the light end down: white armour and bone at 230 burn out under the game's lamps, whose own units keep
-    # 95 of 100 points below 140 or so
-    new_l = np.where(new_l > 0.45, 0.45 + 0.33 * (1 - np.exp(-(new_l - 0.45) / 0.33)), new_l)
-    out = np.clip(tint * (new_l - floor * 0.5)[:, None] + floor * 0.5, 0, 0.96)
+    out, times, sat, med, gamma = lift(rgb, a.lift)
 
     # ---- metal and smoothness ----
     r_, g_, b_ = rgb[:, 0], rgb[:, 1], rgb[:, 2]
@@ -667,6 +676,7 @@ def main():
     smooth = np.clip(smooth + np.clip(local[have], -0.15, 0.15) * 0.6, 0.08, 0.8)
     # bare metal needs a light base colour: a black one reflects nothing
     out = np.where((metal > 0)[:, None], out * (1 + 0.35 * metal[:, None]), out)
+    times = times * (1 + 0.35 * np.maximum(metal, 0))
 
     # ---- glow ----
     e = np.clip(glow.max(1), 0, 1) * a.glow
@@ -675,6 +685,7 @@ def main():
         tone = np.maximum(glow * 0.35, rgb) + 1e-3
         tone = tone / tone.max(1, keepdims=True)
         out = out * (1 - e[:, None]) + tone * e[:, None]
+        times = times * (1 - e)
         metal, smooth = metal * (1 - e), smooth * (1 - e) + 0.5 * e
 
     # ---- normals: rounded edges ----
@@ -766,6 +777,7 @@ def main():
 
     # what the eye reads as form from the camera's distance: creases darker, worn outward edges lighter
     out = out * (1 - e[:, None]) * (0.62 + 0.38 * ao[:, None]) * (1 + 0.30 * ridge[:, None]) + out * e[:, None]
+    times = times * ((1 - e) * (0.62 + 0.38 * ao) * (1 + 0.30 * ridge) + e)
     out = np.clip(out, 0, 0.96)
     smooth = np.clip(smooth + 0.08 * np.maximum(ridge, 0), 0, 0.85)
     part = None
@@ -807,6 +819,8 @@ def main():
             open(os.path.join(a.keep, n + ".png"), "wb").write(b)
         for n, c in enumerate(moved):
             open(os.path.join(a.keep, f"also_{n}.png"), "wb").write(png(full(c)))
+        # by how much this step multiplied the old colour in every point, without the grey it added and without --lighten
+        np.save(os.path.join(a.keep, "times.npy"), full(times[:, None].astype(np.float32))[::-1, :, 0].astype(np.float16))
         if light:
             open(os.path.join(a.keep, "lighten.png"), "wb").write(png(np.repeat(full(part), 3, -1)))
     j["images"], j["textures"] = [], []
