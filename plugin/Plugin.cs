@@ -180,6 +180,7 @@ namespace DoW4Factions
             }
 
             CodiMoves.On = Config.Bind("Models", "MeleeStrikes", true, "Units in close combat play their own strike animation whenever the game has them strike. false: as before 0.4 (big units mostly stood there).").Value;
+            CodiMoves.MoveEffects = Config.Bind("Test", "StrikeEffects", true, "Test: the effects of a blow start at the end of the model's own weapon. false = at the donor's hidden arm, as up to 0.6.0.").Value;
             CodiMoves.ManyBlows = Config.Bind("Test", "Blows", true, "Test: a long close combat action is shown as several blows at their own speed, timed to the donor's. false = one stretched clip, as up to 0.6.0.").Value;
             SpawnTest.Showcase = Config.Bind("Test", "Showcase", "", "Test: pack id. For the slot playing that pack: its commanders, one unit per pack model and every building twin are spawned near slot 1's start SpawnAt seconds after the battle's first unit models appear and photographed one by one (debug/photo_NN_<pack>_<model>_<state>.png). Positions: StructPositions / UnitPositions, else rings around slot 1's headquarters.").Value.Trim();
             SpawnTest.ShowcaseOnly = Config.Bind("Test", "ShowcaseOnly", "", "Test: 'units' or 'buildings' to showcase only those.").Value.Trim().ToLowerInvariant();
@@ -213,6 +214,7 @@ namespace DoW4Factions
             PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list, heroes; see plugin/PlayerOrders.cs, also for the verbs that stage a test). Wants HumanPlayer.").Value.Trim();
             Muzzle.On = !Config.Bind("Test", "StockMuzzles", false, "Test: shots of a pack's models start at the donor's guns, as before 2026-12-31.").Value;
             Muzzle.Check = Config.Bind("Test", "MuzzleCheck", false, "Test: log how far from the end of the model's own barrel every flash, shell and beam starts (mapping.json \"muzzle\").").Value;
+            Teleporter.Off = Config.Bind("Test", "StockRelay", false, "Test: squads come out of a pack's Teleportarium by Thunderhawk, as up to 0.6.0.").Value;
             Cover.Off = Config.Bind("Test", "StockCover", false, "Test: a pack's larger squads keep the donor's places behind walls and in garrisons, too few for them, as before 2026-12-30 (docs/garrisons.md).").Value;
             Cover.Watch = Config.Bind("Test", "CoverWatch", false, "Test: log every squad behind a wall or in a garrison: its models, the places, how many got one, and walls still held by a squad that is gone.").Value;
             Escort.Off = Config.Bind("Test", "StockEscort", false, "Test: a squad closes up without a look at its big commander, so a model can stand inside him, as in the first version of 2026-12-30.").Value;
@@ -290,6 +292,7 @@ namespace DoW4Factions
             Muzzle.Install(h);
             Wargear.Install(h);
             Transports.Install(h);
+            Teleporter.Install(h);
             Saves.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
@@ -395,7 +398,7 @@ namespace DoW4Factions
             }
         }
 
-        static bool Hook(Harmony h, Type t, string method, Type cls, string prefix = null, string postfix = null)
+        internal static bool Hook(Harmony h, Type t, string method, Type cls, string prefix = null, string postfix = null)
         {
             try
             {

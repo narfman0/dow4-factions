@@ -291,6 +291,7 @@ namespace DoW4Factions
                             Units_++;
                             break;
                         case StructureData s:
+                            Teleporter.Fit(pack, s);
                             s.Register();
                             Structures++;
                             break;

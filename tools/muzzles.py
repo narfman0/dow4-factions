@@ -12,7 +12,8 @@ The table is tools/muzzles.json. "donors": the effect bones of the game's vehicl
 (x right, y up, z ahead). "models": "<pack>[,<pack>]/<model>": {"<donor's bone, * = any end>": "<place>"}. A name with a * behind the model is a local
 stand-in (out/override/models). A place is a joint of our model: the front end of what is drawn on it. "joint:l" / "joint:r": of its left or right
 half (twin barrels on one joint), "joint:u" / "joint:d" of the upper or lower one, "joint@x,y,z" the front end of what lies within half a metre
-of that point (a gun that is part of a body), "joint!x,y,z" that very point. "-" = leave it at the donor's gun. "_" is a remark. The first name that fits counts.
+of that point (a gun that is part of a body), "joint!x,y,z" that very point (metres, in the pose of the first firing clip). "-" = leave it at the donor's gun. "_" is a remark. The first name that fits counts.
+Men on foot have one gun: their donor is "infantry" with the one bone "eff_*" (all of them), nothing measured.
 Packs are looked for beside this checkout; MUZZLE_ROOT=<dir> looks for dow4-<pack> there first (a worktree: dow4-<pack>-muzzle).
 """
 import collections, fnmatch, gzip, json, os, re, struct, sys

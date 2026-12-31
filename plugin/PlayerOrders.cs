@@ -30,6 +30,8 @@ namespace DoW4Factions
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
     ///   board units carrier                  (the order of a right click on a transport)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6) | unit-id (an own unit)
+    ///   enter units structure-id             (the order of a right click on an own building that takes squads)
+    ///   redeploy unit-id x y                 (the squad that waits in it, set down there: waits until it is ready)
     ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
     ///   style units melee | ranged           (the button that switches a squad)
     ///   upgrade unit-id upgrade-id            (in the place of what is there, when the place is taken)
@@ -69,6 +71,7 @@ namespace DoW4Factions
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
     ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad; nothing when one of them is joined already)
+    ///   store units                          (into the reserve, a place each, ready at once)
     ///   raise structure-id x y               (a finished building for slot 1)
     ///   hurt unit share                      (sets its health to this share, 0-1)
     ///   hit units damage [ap]                (one blow through the game's own damage rules, armour and bonuses included, only the save left out: the log has the health before and after)
@@ -791,6 +794,34 @@ namespace DoW4Factions
                     return null;
                 }
 
+                case "enter":
+                {
+                    var who = Owned(w[2]);
+                    int into = SimRead.Structures(1).Find(s => SimRead.Id(s) == w[3]);
+                    if (who.Count == 0 || into <= 0) { why = who.Count == 0 ? "no such unit" : "no such building"; return null; }
+                    why = $"{string.Join(", ", who.ConvertAll(SimRead.Name))} into {SimRead.Name(into)}; {Waiting()}";
+                    return () => { Select(game, who.ToArray()); game.EnterStructure(into); };
+                }
+
+                case "redeploy":
+                {
+                    int e = SimRead.Units(1).Find(u => SimRead.Id(u) == w[2] && Battle.ReserveSystem.IsUnitInReserve(u));
+                    if (e <= 0) { why = "nobody of that name waits"; return null; }
+                    var id = Battle.ReserveSystem.GetDeployableForUnitEntityId(e);
+                    if (!Battle.ReserveSystem.TryGetDeployableReservistModel(id, out var m) || !m.ReadyToDeploy) { why = "not ready"; return null; }
+                    why = $"{SimRead.Name(e)}, takes a reserve place: {m.IsUsingSlot}; {Waiting()}";
+                    return () => game.DeployReservist(id, new Vector2D(Num(w[3]), Num(w[4])), 0f);
+                }
+
+                case "store":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    foreach (int e in who) Battle.ReserveSystem.AddUnit(e, KingArt.BattleLib.Production.DeploymentType.Droppod, null, true, true, true, null, -1f, 0f, -1);
+                    why = $"{who.Count} units; {Waiting()}";
+                    return () => { };
+                }
+
                 case "cover":
                 {
                     var who = Owned(w[2]);
@@ -911,6 +942,9 @@ namespace DoW4Factions
                 game.UseAbility(type, ability, target, to, face, false, false);
             };
         }
+
+        /// <summary>The slot's reserve in one line.</summary>
+        static string Waiting() => $"reserve full: {Battle.ReserveSystem.IsReserveFull(Me)}, places taken {Battle.ReserveSystem.GetUsedReserveSlotsCount(Me)}";
 
         static void Select(KingArt.GameLib.Game game, params int[] ids)
         {

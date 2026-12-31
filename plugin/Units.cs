@@ -220,6 +220,9 @@ namespace DoW4Factions
                     p.StatRules.Sort((a, b) => b.prefix.Length.CompareTo(a.prefix.Length));
                 }
 
+                if (doc.RootElement.TryGetProperty("teleporters", out var gates) && gates.ValueKind == JsonValueKind.Array)
+                    foreach (var e in gates.EnumerateArray()) p.Teleporters.Add(e.GetString());
+
                 if (doc.RootElement.TryGetProperty("upgrades", out var upgrades))
                 {
                     foreach (var e in upgrades.EnumerateObject())

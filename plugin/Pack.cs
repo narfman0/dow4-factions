@@ -102,6 +102,9 @@ namespace DoW4Factions
 
         /// <summary>units.json "stats": donor id prefix -> multipliers for every donor unit starting with it (longest first).</summary>
         public readonly List<(string prefix, Units.Spec rule)> StatRules = new List<(string, Units.Spec)>();
+        /// <summary>units.json "teleporters": buildings whose squads come back by teleport (Teleporter.cs).</summary>
+        public readonly HashSet<string> Teleporters = new HashSet<string>(StringComparer.Ordinal);
+
         /// <summary>units.json "upgrades": donor upgrade id prefix -> `cost` / `time` multipliers (longest first).</summary>
         public readonly List<(string prefix, Units.Spec rule)> UpgradeRules = new List<(string, Units.Spec)>();
 

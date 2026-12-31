@@ -21,6 +21,8 @@ namespace DoW4Factions
         public float[] Hits = Array.Empty<float>();
         /// <summary>The model's own blows for this action, made when the first one is asked for.</summary>
         public Blow[] Blows;
+        /// <summary>Where the blow's effects start, and the donor's bone they would start at.</summary>
+        public Transform Point, Bone;
         public bool Fresh => Time.frameCount - Frame <= 2;
     }
 
@@ -56,6 +58,15 @@ namespace DoW4Factions
             public IntPtr Model;
             public GameObject Go;
         }
+
+        /// <summary>[Test] StrikeEffects=false: the effects of a blow stay on the donor's (hidden) arm.</summary>
+        internal static bool MoveEffects = true;
+        /// <summary>Words in the names of the donor's bones that strike. Effects on the trunk, the feet or the ground stay where they are.</summary>
+        static readonly string[] Arms = { "arm", "hand", "fist", "claw", "weapon", "wrist", "elbow", "finger", "blade", "sword", "hammer" };
+        const string Striker = "fac_striker";
+        static readonly Dictionary<Clip, int> Fastest = new Dictionary<Clip, int>();
+        static readonly Dictionary<(TyrModel, int), Vector3> Tips = new Dictionary<(TyrModel, int), Vector3>();
+        internal static int EffectsMoved;
 
         static readonly Dictionary<IntPtr, Puppet> Puppets = new Dictionary<IntPtr, Puppet>();
         static readonly Dictionary<IntPtr, CodiPlay> Plays = new Dictionary<IntPtr, CodiPlay>(); // by donor GameObject
@@ -109,6 +120,7 @@ namespace DoW4Factions
             if (inst == null) return;
             if (!Plays.TryGetValue(key, out var play) || !ReferenceEquals(play.Inst, inst)) Plays[key] = play = new CodiPlay { Inst = inst };
             play.Frame = Time.frameCount;
+            Follow(play);
             int uid = *(int*)(o + OAction + 16);
             if (uid == play.UId) return;
             play.UId = uid;
@@ -131,10 +143,70 @@ namespace DoW4Factions
             {
                 Strikes++;
                 play.Hits = HitsOf(bucket, id, play.Duration);
+                if (MoveEffects && ManyBlows) Take(p, u.Go, play);
             }
 
             if (Plugin.CensusOn && Told.Count < 120 && Told.Add(inst.Spec.Name + "/" + play.Action))
                 Plugin.Note($"close combat {inst.Spec.Name} e{inst.Entity}: {play.Action} ({play.Type}, {play.Duration:0.00} s){(play.Strike ? " STRIKE, hits at " + (play.Hits.Length == 0 ? "?" : string.Join(" ", Array.ConvertAll(play.Hits, h => h.ToString("0.00")))) : "")}");
+        }
+
+        /// <summary>
+        /// The effects of a blow (the flash of the Redemptor's fist, the trail of a claw) start at bones of the donor, which nobody sees: beside
+        /// a spear that strikes with the other arm they looked like a blow without a hand. The puppet looks those bones up by name each
+        /// time; the arms and weapons among them are answered with a point that goes with the end of what strikes on our model.
+        /// </summary>
+        static void Take(SyncPuppet p, GameObject donor, CodiPlay play)
+        {
+            var bones = p._vfxBones;
+            if (bones == null || bones.Count == 0) return;
+            var t = donor.transform.Find(Striker);
+            if (t == null)
+            {
+                t = new GameObject(Striker).transform;
+                t.SetParent(donor.transform, false);
+            }
+
+            var names = new List<string>();
+            foreach (var kv in bones)
+                if (kv.Value != null && kv.Value.Pointer != t.Pointer && Array.Exists(Arms, w => kv.Key.Contains(w, StringComparison.OrdinalIgnoreCase))) names.Add(kv.Key);
+            foreach (var n in names)
+            {
+                play.Bone = bones[n];
+                bones[n] = t;
+                EffectsMoved++;
+            }
+
+            play.Point = t;
+            if (names.Count > 0 && Plugin.CensusOn && Told.Add(play.Inst.Spec.Name + "/effects")) Plugin.Note($"strike effects {play.Inst.Spec.Name}: {string.Join(", ", names)} go with the model's own weapon");
+        }
+
+        static void Follow(CodiPlay play)
+        {
+            if (play.Point == null || play.Blows == null || play.Blows.Length == 0 || play.Inst.Joints == null) return;
+            float at = Time.time - play.Since;
+            int i = Array.FindIndex(play.Blows, b => at < b.End);
+            var clip = play.Blows[i < 0 ? play.Blows.Length - 1 : i].Clip;
+            Lands(play.Inst.M, clip);
+            int j = Fastest[clip];
+            if (play.Inst.Joints[j] == null) return;
+            play.Point.position = play.Inst.Joints[j].TransformPoint(Tip(play.Inst.M, j));
+            if (play.Bone != null) play.Point.rotation = play.Bone.rotation;
+        }
+
+        /// <summary>The far end of what is drawn on a joint, in the joint's own space.</summary>
+        static Vector3 Tip(TyrModel m, int j)
+        {
+            if (Tips.TryGetValue((m, j), out var tip)) return tip;
+            tip = Vector3.zero;
+            for (int v = 0; m.Pos != null && v < m.Pos.Length; v++)
+                for (int k = 0; k < 4; k++)
+                {
+                    if (m.BoneIdx[v * 4 + k] != j || m.BoneW[v * 4 + k] < 0.6f) continue;
+                    var q = m.Bindposes[j].MultiplyPoint3x4(m.Pos[v]);
+                    if (q.sqrMagnitude > tip.sqrMagnitude) tip = q;
+                }
+
+            return Tips[(m, j)] = tip;
         }
 
         /// <summary>
@@ -224,6 +296,7 @@ namespace DoW4Factions
             if (Landing.TryGetValue(c, out float at)) return at;
             int nj = m.JointCount, best = c.Frames / 2;
             var speed = new float[c.Frames];
+            var who = new int[c.Frames];
             var was = new System.Numerics.Vector3[nj];
             var pos = new System.Numerics.Vector3[nj];
             var rot = new System.Numerics.Quaternion[nj];
@@ -236,7 +309,11 @@ namespace DoW4Factions
                     var v = new System.Numerics.Vector3(c.Data[o], c.Data[o + 1], c.Data[o + 2]);
                     rot[j] = p < 0 ? q : System.Numerics.Quaternion.Normalize(rot[p] * q);
                     pos[j] = p < 0 ? v : pos[p] + System.Numerics.Vector3.Transform(v, rot[p]);
-                    if (f > 0) speed[f] = Math.Max(speed[f], (pos[j] - was[j]).Length());
+                    if (f == 0) continue;
+                    float way = (pos[j] - was[j]).Length();
+                    if (way <= speed[f]) continue;
+                    speed[f] = way;
+                    who[f] = j;
                 }
 
                 Array.Copy(pos, was, nj);
@@ -251,6 +328,7 @@ namespace DoW4Factions
                 best = f;
             }
 
+            Fastest[c] = who[best];
             return Landing[c] = Math.Min(c.Length, (best + 1) / Math.Max(1f, c.Fps));
         }
 
