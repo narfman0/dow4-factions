@@ -29,6 +29,8 @@ namespace DoW4Factions
         /// <summary>Which scenes each unit gets. With "retreat" (back over the way it walked) all fights come last, so that no enemy is left near a walk.</summary>
         internal static string[] Kinds = { "walk", "fight" };
         internal static float Step = 1f / 24f, Walk = 26f;
+        /// <summary>How far away the enemies of a fight start; 0 = 13 m, 24 m with "retreat".</summary>
+        internal static float FoesAt;
         internal static bool On => Spec.Length > 0;
         /// <summary>For Pace: a scene is being filmed or about to be; all are through and written.</summary>
         internal static bool Filming => On && _wanted && !_hold && (_scenes == null || _i < _scenes.Count);
@@ -367,7 +369,7 @@ namespace DoW4Factions
                     int k = 0;
                     foreach (var f in Foes)
                     {
-                        Lobby.CurrentGame.SpawnUnit(f, (BattleSlotId)SpawnTest.EnemySlot, 0, new Vectrics.Vector2D(at.X + (Kinds.Contains("retreat") ? 24f : 13f), at.Y + (k++ - (Foes.Length - 1) * 0.5f) * 8f), 180f, 1f,
+                        Lobby.CurrentGame.SpawnUnit(f, (BattleSlotId)SpawnTest.EnemySlot, 0, new Vectrics.Vector2D(at.X + (FoesAt > 0f ? FoesAt : Kinds.Contains("retreat") ? 24f : 13f), at.Y + (k++ - (Foes.Length - 1) * 0.5f) * 8f), 180f, 1f,
                             KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
                     }
                 }
