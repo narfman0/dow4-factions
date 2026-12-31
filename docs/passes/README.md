@@ -1,8 +1,8 @@
 # Faction passes: overview
 
 **Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons,
-the Tau, the Imperial Guard, the Chaos Space Marines, the Emperor's Children, the World Eaters, the Thousand Sons, the Death Guard, the Eldar and the Inquisition, all tested. The other three are built and not tested yet (branch `pass/<pack>` of their repositories; what they
-share is on `main` here): Sisters of Battle, Adeptus Custodes, Leagues of Votann. New or
+the Tau, the Imperial Guard, the Chaos Space Marines, the Emperor's Children, the World Eaters, the Thousand Sons, the Death Guard, the Eldar, the Inquisition and the Sisters of Battle, all tested. The other two are built and not tested yet (branch `pass/<pack>` of their repositories; what they
+share is on `main` here): Adeptus Custodes, Leagues of Votann. New or
 changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
@@ -17,7 +17,7 @@ changed models are shown to him before they go in. Votann's nine weapon models (
 | [Thousand Sons](tso.md) | 4 | Magnus and Lord of Change, Screamers' leader, bought weapons shown, prices. Built and tested; decisions 2 and 3 wait for the owner |
 | [Emperor's Children](emc.md) | 4 | Stealth, Lord Exultant, sonic weapons, prices. Built and tested; the sonic weapons' models wait for the owner |
 | [Eldar](eld.md) | 6 | Stealth from Reapers to Scorpions, Avatar, Autarch, bought weapons shown, Hawks as shooters (no), prices. Built and tested; nine models wait for the owner |
-| [Sisters of Battle](sob.md) | 5 | Legatines in melee, Stealth, Living Saint, bought weapons shown, prices. Built, not tested; models wait for the owner |
+| [Sisters of Battle](sob.md) | 5 | Legatines in melee, Stealth, Living Saint, bought weapons shown, prices. Built and tested; four models wait for the owner |
 | [Inquisition](inq.md) | 6 | Land Speeders, Assassins, Interceptors, missing greatest heroes (also Eldar, Sisters), weapons shown, prices. Built and tested; nine models wait for the owner |
 | [Adeptus Custodes](cus.md) | 6 | Knight-Centura, Stealth, grenades, Trajann, weapons shown, price of the Venatari. Built, not tested; models wait for the owner |
 | [Leagues of Votann](vot.md) | 4 | Pioneers, Iron-master, bought weapons shown, prices. Built, not tested; its weapon models are a task of their own |

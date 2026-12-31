@@ -1,25 +1,27 @@
 # Sisters of Battle: abilities and icons
 
-Proposal of 2026-12-30, approved the same day with every recommendation; built the same day, **not tested in a match yet** (branch `pass/sob`). Pack `sob`,
-Space Marine rules. The proposal below is unchanged; what came out is in "Result".
-Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
-pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
+**Approved 2026-12-30 ("Yes" to every recommendation), built and tested in matches the same day**, not in a release. It needs a shared plugin newer than
+0.4.7. Pack `sob`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands the proposal as approved.
+Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared things have the names of the
 [Chaos Space Marines](csm.md) (same donor), [Guard](gua.md), [Tau](tau.md), [World Eaters](wea.md) and [Eldar](eld.md) proposals.
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The bought
-weapons (decision 4) are not in the pack; they wait for the owner's eye.
+**As approved, except where it says so here. The matches showed no fault, so the pack's tables are the ones that were built.** One thing waits for the owner:
+the four models with bought weapons (decision 4) are built, were seen in a match on a trial copy, and are not in the pack.
 
 | | |
 |---|---|
-| Abilities | all 11 new ones, the 5 swapped ones and the 3 changes are in, with own names and texts |
-| Archangel | on sale at the headquarters for 1200 requisition and 150 power, off the lobby's list, not for computer players |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 96 pictures, 63 of them sculpted for this pack |
+| Abilities | all 11 new, 5 swapped and 3 changed ones are in, with own names and texts, and each was seen in a match; Heavy Bolter Retributors and Canoness have lost their Stealth |
+| Computer player | used every one that has to be used; the commanders' equipment was bought for it by order |
+| Archangel | on sale at the headquarters for 1200 requisition and 150 power, not in the lobby, not for the computer player; bought and on the field in a match |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 96 pictures, 63 of them sculpted for this pack; 91 of the 96 were shown in the matches |
 | Names | the table "Names left over" is in; `tools/text_check.py`: 0 names, 0 texts open |
 | Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
 | Prices | Battle Sisters 8 % up, Celestians and Vanguard Penitent Engine 10 % up, as approved |
 | Simulator | +5 % (±1) against all four stock factions, before +8 %; early +3 % (before +9 %), late +8 % (before +8 %) |
+
+![Wargear of Canoness, Confessor and Penitent Engine; research; Living Saint, Canoness, Battle Sisters, Legatines](https://raw.githubusercontent.com/narfman0/dow4-sisters/main/docs/panels.jpg)
 
 **Different from the plan, or worth knowing:**
 
@@ -29,12 +31,43 @@ weapons (decision 4) are not in the pack; they wait for the owner's eye.
   bought weapon or commander is in it.
 - **The Legatines' two swords** needed a small addition to the plugin: in `units.json` `use`, `silent` now works too. One Legatine then strikes with 2 times
   the damage (burning), or 1.5 times and 2 more armour penetration. She looks like the others.
+- **The Living Saint does not turn into a hologram** when *Miraculous Intervention* saves her: she looks as always and folds her wings.
 - **The Archangel's condition is missing:** he can be bought from the start, not only after the third production building is upgraded. That condition is
   to come for all primarchs together.
 - **Names of decision 4 are in already** (Chainsword and Inferno Pistol, Blessed Chainsword, Relic Plasma Pistol), the figures are not. If he turns the models down,
   these names go back.
 - **Battle Sisters have six places in the panel**, as the Chaos Space Marines, where the sixth was tried with mouse and key.
 - **96 pictures instead of 101:** some things share one.
+
+**Seen in the game** (five runs in `out/runs/`, scripts, film and pictures in `out/passes/sob/` on `ai`; no plugin fault and no `SimulationException` in any of them; plugin `efe22631`,
+built from `3f514b5` of `main`; pack `92fb7c7`, the film on the trial copy with the four models, whose abilities, names, prices and icons are the same):
+
+| Run | What |
+|---|---|
+| `sobpass-film` | 18 scenes on open ground: each of the 14 active ones started once by a player's order, the three passive ones ran, and the Legatines walked up and fought by hand. After it the four bought weapons on their models and both Legatine swords. Film: `film/film.mp4` |
+| `sobpass-panels` | Every unit and commander with buttons and tooltips, wargear menus, research, *Lightning Strike* and *Divine Wrath* in the bar |
+| `sobpass-ai` | Computer player, won. Of the new, swapped and changed ones it used all but Purging Heat, Angel's Fury and Whirling Saws |
+| `sobpass-final` | Silent guns, both swords bought, the Archangel bought, the Living Saint struck down twice, *Holy Edict* and *Divine Guidance* in the bar |
+| `sobpass-last` | Computer player against a stronger enemy, won: Purging Heat, Angel's Fury, Whirling Saws, Final Penance and Penitent Rush. *Acts of Faith* and *Descent of the Legatines* in the bar |
+
+Measured in these runs:
+
+- **Damage taken:** Steadfast Faith x0.70, Smoke Launchers x0.65, Sacred Guardians and Angelic Presence x0.90 on the Sisters near, Final Penance and Agony Unleashed x1.20.
+- **Way:** Penitent Rush 29 m, Zealous Charge 31 m. **Whirling Saws:** the engine walks up to the enemy first; a squad of Orks lost 426 health in that second.
+- **Miraculous Intervention:** at a deadly blow the Saint stayed alive with her weapons off for 20 s, then had her full 2200 health and could fight again. A second blow
+  30 s after the first killed her.
+- **Guns that are off:** Legatines (the bought ones too), Repentia, Arco-flagellants, Living Saint. **Not hidden:** Heavy Bolter Retributors, Canoness.
+
+**Not proven:** Miraculous Intervention while the Saint leads a squad (the stock ability should take her out of it first; the test order addressed the wrong
+Saint); how much Suppressing Fire, Captive's Scream, Purging Heat, Missile Salvo, Angel's Fury, Storm of Retribution, Fiery Sermon and Hunt the Heretic change (the log
+says that they run, nobody measured the effect); the balance: both opponents were weaker, and the pack stood there with a ready army. Not shown on screen: the pictures of
+Canoness's Retinue, Confessor's Flock, Saint's Protection, the listening post's third stage, and the Rocket Pod, which no unit has. Palatine's and Living Saint's wargear menus were
+not photographed. Nobody clicked a button with a mouse.
+
+**A matter of taste:** Suppressing Fire and Captive's Scream light up the whole place in red for about a second, Storm of Retribution and Fiery Sermon in gold. That is the
+look of the stock abilities they come from. The buffs on oneself show nothing on the unit.
+
+**The matches again:** `film.sh`, `panels.py`, `ai.sh`, `final2.sh`, `last.sh` in `out/passes/sob/`.
 
 ## Summary
 

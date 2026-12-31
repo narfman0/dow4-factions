@@ -203,8 +203,11 @@ to the squad, its list holds his abilities.
 Also tested: Inquisition (11 new, 2 swapped, 3 changed, [inq](passes/inq.md)). A match with two slots of the same pack (`tools/box_away.sh`, `LobbySlots=1:inq,3:inq` on
 the six-player Labyrinth) shows orders and the computer player at once: `foes <unit> x y 3` puts squads into the computer player's hands.
 
-Built the same day and not tested yet either: Sisters of Battle (11 new,
-5 swapped, 3 changed, [sob](passes/sob.md)), Adeptus Custodes (10 new, 8 swapped, 2 changed,
+Also tested: Sisters of Battle (11 new, 5 swapped, 3 changed, [sob](passes/sob.md)). `abi_nec_chronomancuniq_emergencyholo` works on a commander of another faction
+and shows no hologram there: at a deadly blow she stays alive, disarmed, and is back at full health after 20 s. The order `hit unit 100000 100` sets it off; `fell` would strike
+again and again.
+
+Built the same day and not tested yet either: Adeptus Custodes (10 new, 8 swapped, 2 changed,
 [cus](passes/cus.md)) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).
 
 ## 4. The next pack
