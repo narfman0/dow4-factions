@@ -171,7 +171,7 @@ Runs (2026-12-31, films of every blow of the named models in a match, no plugin 
 | `lh-old3-eld`, `lh-new6-eld` | Striking Scorpions with the chainsword; Banshees and their Exarch unchanged |
 | `lh-old4-gua`, `lh-new6-gua` | the Commissar, the one left-handed figure on Mechanicus rules: unchanged, his donor is a rifleman |
 | `lh-new7-inq`, `lh-new7-vot`, `lh-new7-tso` | Purifiers' sword and High Kahl's axe strike. Magnus, the Sorcerer and the Lord of the Thousand Sons are mirrored and whole, but their blade cannot be followed in the crowd |
-| `lh-det4` (build `6fe97747`) | `tools/determinism.sh` step H with Celestians and a Palatine sent into a fight before the camera: recorded with `LeftHanded=false` (none of 16 paired moves mirrored), replayed with `true` (all 16 mirrored), **3841 ticks the same** |
+| `lh-det5` (build `e6314227`, the one on `main`) | `tools/determinism.sh` step H with Celestians and a Palatine sent into a fight before the camera: recorded with `LeftHanded=false` (none of 17 paired moves mirrored), replayed with `true` (all 17 mirrored), **3841 ticks the same**. `lh-det4`: the same before the merge, 16 moves |
 | `lh-det3` | step B, three packs with computer players: 5201 ticks the same, but no paired move was on camera, so it says nothing about the mirror |
 | `lh-fin9-sob` | the build that went to `main` (`e6314227`, commit 07e79a8, merged with the small faults of task #64): sword of the Celestians and the Palatine strikes, all 508 Celestian poses as before the merge |
 
