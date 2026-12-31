@@ -128,8 +128,7 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 **4. Never tried**
 
 - Beside another faction mod (none runs on this game build).
-- Save and load of a match with a faction resource. Seen on 2026-12-30: a loaded match runs and its stratagems work, but the plugin takes every slot for a stock one
-  afterwards ([ai-ids.md](ai-ids.md#stratagems-the-slots-table), Open).
+- Loading a save whose pack is not installed, or whose commander the pack no longer has ([saved-games.md](saved-games.md)).
 - The 13 Eldar stand-ins from Dawn of War III (`tools/dow3.json`) were each seen standing in the game; moving, attacking
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
 - `SlotLookups=all`.
