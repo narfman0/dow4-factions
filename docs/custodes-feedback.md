@@ -110,7 +110,6 @@ Looked at in `cus65-fit` and `cus65-fit2`, usual camera:
 | `cus65-melee` | Achillus and Sentinels against Bladeguard and Skorpekh Destroyers: about 45 actions with blows, the sword cuts and the shield stays on the left arm; actions of 4.9 s are three blows; no plugin fault |
 | `cus65-push-csm`, `cus65-push-eld`, `cus65-look-csm`, `cus65-look-eld` | walkers of two other packs, Chaos Dreadnought and Wraithlord, in melee, on the plugin that went to `main` (code of `0e7d623`): separate swings at 1.0 to 1.6 times natural speed, once 2.2 in an action of 0.58 s; no plugin fault. The film is in the `look` runs |
 | `cus65-walk-eld`, `cus65-walk-dae` | Wraithlord and Soul Grinder: no plugin fault, but neither came to blows |
-
 | `cus65-beside3` | Guard, Sagittarum, Telemon, Sentinels and Vigilators walking beside stock Intercessors and a Redemptor (a copy of the pack in which those two keep the game's look) |
 | `cus65-achold` | the old way (`Blows=false StrikeEffects=false`): the fist's flash without a blow |
 | `cus65-ach2`, `cus65-ach3` | Achillus in short and long actions (up to 4.9 s), camera free; the flash where the spear lands. Sentinels in melee, sword cutting, in `cus65-ach2` |
