@@ -16,6 +16,7 @@ class Tyranids(unittest.TestCase):
         report = (folder/'match.md').read_text()
         log = (folder/'factions/factions.log').read_text()
         self.assertIn('match decided: **yes**', report)
+        self.check_ai(log)
         for unit in ('unit_tyr_stormboy_choppa_default','unit_tyr_deffkopta_rokkit_default'):
             self.assertIn('no longer offers '+unit, log)
         self.assertNotRegex((folder/'spawns.tsv').read_text(), r'unit_tyr_(stormboy|deffkopta|gargoyle)')
@@ -27,8 +28,11 @@ class Tyranids(unittest.TestCase):
     def test_film(self):
         log = (Path(os.environ['TYR_FILM'])/'factions/factions.log').read_text()
         self.assertIn('unit film: all scenes done', log)
+        self.check_ai(log)
+
+    def check_ai(self, log):
         tyr = [s for s in log.splitlines() if 'ai tyr: phase ' in s]
-        self.assertTrue(tyr)
+        self.assertTrue(any('unit upgrades [' in line for line in tyr), 'need Census=true for AI checks')
         self.assertFalse([s[:135] for s in tyr if 'stormboy' in s.lower() or 'deffkopta' in s.lower()])
 
     def test_roster(self):

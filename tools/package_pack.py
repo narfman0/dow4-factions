@@ -27,6 +27,7 @@ import glob
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import zipfile
@@ -37,13 +38,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP = "BepInEx/plugins/DoW4Factions/"
 STORED = (".png", ".ogg", ".tyrm", ".paint")  # packed already
 ART = {"models": (".tyrm", ".paint"), "cards": (".png",), "audio": (".ogg", ".json"), "hud": (".png",)}
-VERSION = re.search(r"<Version>(.*?)</Version>", open(os.path.join(ROOT, "plugin", "DoW4Factions.csproj")).read()).group(1)
+VERSION = re.search(r"<Version>(.*?)</Version>", Path(ROOT, "plugin", "DoW4Factions.csproj").read_text(encoding="utf-8")).group(1)
 GITHUB = 2 ** 31  # a release file has to be smaller
 
 
 def pack_files(repo, tables):
     """-> pack id, zip name part, {name in the zip: file}"""
-    pack = json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(repo, "pack", "pack.json")).read(), flags=re.M))
+    pack = json.loads(re.sub(r"^\s*//.*$", "", Path(repo, "pack", "pack.json").read_text(encoding="utf-8"), flags=re.M))
     name = "DoW4Tyranids" if pack.get("localArt") == "retribution" else "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
     inside = f"{TOP}packs/{pack['id']}/"
     files = {inside + "README.md": os.path.join(repo, "README.md"), inside + "needs-plugin.txt": VERSION.encode()}
@@ -106,7 +107,7 @@ def check_texts(repos, dump):
 def split_files(repo, files):
     """a pack's files for a zip without the plugin: its own README text and always a CREDITS.md"""
     inside = next(n for n in files if n.endswith("/pack.json"))[:-len("pack.json")]
-    pack = json.loads(re.sub(r"^\s*//.*$", "", open(files[inside + "pack.json"]).read(), flags=re.M))
+    pack = json.loads(re.sub(r"^\s*//.*$", "", Path(files[inside + "pack.json"]).read_text(encoding="utf-8"), flags=re.M))
     if pack.get("localArt") == "retribution":
         return files  # retain instructions for local conversion and upgrades
     files.setdefault(inside + "CREDITS.md", os.path.join(ROOT, "CREDITS.md"))
@@ -138,7 +139,7 @@ def main():
     ap.add_argument("--dll", default=os.path.join(ROOT, "build", "DoW4Factions", "DoW4Factions.dll"))
     a = ap.parse_args()
     version = VERSION
-    if f'Version = "{version}"' not in open(os.path.join(ROOT, "plugin", "Plugin.cs")).read():
+    if f'Version = "{version}"' not in Path(ROOT, "plugin", "Plugin.cs").read_text(encoding="utf-8"):
         sys.exit("DoW4Factions.csproj and Plugin.Version in Plugin.cs name different versions: bump both")
     repos = a.repos or sorted(os.path.dirname(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "..", "dow4-*", "pack", "pack.json"))
                               if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(p)), ".git")))  # not a git worktree
@@ -157,7 +158,7 @@ def main():
         write(os.path.join(dist, f"DoW4Factions-{version}-all.zip"), every)
     if not a.repos:
         write(os.path.join(dist, f"DoW4Factions-{version}.zip"), dict(shared, **{TOP + "README.md": os.path.join(ROOT, "README.md")}))
-    print("DLL sha256", hashlib.sha256(open(a.dll, "rb").read()).hexdigest()[:16])
+    print("DLL sha256", hashlib.sha256(Path(a.dll).read_bytes()).hexdigest()[:16])
 
 
 if __name__ == "__main__":
