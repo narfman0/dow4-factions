@@ -650,10 +650,15 @@ flesh, a few buildings) looks the same in every scheme.
 The two extra conversions have to go the way the model itself went. A model with an `out/glb/<model>.job` beside it came
 through `pack/art.tsv` (`pack_convert.sh`); one without came from the Tyranid repository's older converter
 (`tools/convert_all.sh`), also when a generated `art.tsv` names it. The tool then checks that the shares give the model's
-own picture back and reports the model as `FAILED`, with the reason, when more than 6 % of its painted surface does not fit.
+own picture back and reports the model as `FAILED`, with the reason, when more than 8 % of its painted surface does not fit.
 `pack_paint.py <pack repo> --compare <folder>` makes every `.paint` afresh into that folder, leaves the pack alone and says
 which of the pack's files differ and by how much. Models built outside `pack_convert.sh` (print kits, sculpts) are listed
 as `FAILED` there: this tool cannot measure them.
+
+A known limit: the daemons of the four Chaos legion packs were converted in their god's colours (`sources.json`), but the plugin counts
+every scheme from the pack's FIRST scheme. In the other schemes they are therefore off by the difference of the two, 15 to 45 of 255 on their
+painted parts; better shares do not cure that, the plugin has to know the colours a model was converted in. Their shipped files are from
+before 2026-12-30, when the light was measured against the pack's colours, so `--compare` lists 16 of them as `DIFFERS`.
 
 ### Surface maps
 

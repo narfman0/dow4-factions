@@ -60,7 +60,7 @@ TC_ROOT = os.environ.get("TC_ROOT", os.path.join(SCR, "survey/sga_art/art/team_c
 UA_SRC = os.environ.get("UA_SRC", os.path.join(HERE, "../../dow4-tyranids/src/ua/extracted"))
 SURVEY = os.environ.get("SURVEY", os.path.join(HERE, "../../dow4-tyranids/out/ua-survey"))
 KEYS = ("Primary", "Secondary", "Trim")
-OFF_MAX = .06  # see matches()
+OFF_MAX = .08  # see matches(). Measured on all packs 2026-12-31: right conversions up to 5.8 %, wrong ones from 10.3 % up
 AGAIN = "Convert it again (tools/pack_convert.sh, FORCE=1) or bring its line in pack/art.tsv or tools/convert_all.sh up to date"
 BUILDING_GAIN = .55  # how bright a zone's middle is against its scheme colour (T'au ochre 255,183,94 -> hull 142,101,56)
 
