@@ -83,6 +83,8 @@ table behaves as before.
 - `fallen: true` is for healing given to a squad (new 2026-12-30). Many stock healing abilities stop at what the members still standing can hold; "at 30 %
   health" means one of three stands, so the Possessed got 6 health instead of 500. With it the health goes on rising; the fallen do not get up. [checked,
   `csmpass-heal1` and `heal3`] An `amount` counts per simulation tick, 16 a second, when the period is 0.1 s.
+- `smoke: true` shows smoke round the unit for the ability's `duration` (new 2026-12-30, `plugin/Smoke.cs`): section 3, "Smoke". Only for a tank or walker; an
+  older plugin leaves out an ability with a key it does not know, so pack and plugin have to be put in together.
 - `calls` names the unit an ability brings to the field instead of its own: a donor unit's id or one of the pack's. The game's ability for it
   is `abi_nec_skorpekhlduniq_spawn_skorpekh` (free, cooldown 120 s, the squad appears 10 m in front, the computer player uses it).
 - An ability that fires a weapon (`TriggerWeapon` in section 5) finds it by the game's id among the unit's weapons. Since 2026-12-30 such a weapon is
@@ -212,6 +214,23 @@ again and again.
 
 Built the same day and not tested yet either: Adeptus Custodes (10 new, 8 swapped, 2 changed,
 [cus](passes/cus.md)) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).
+
+### Smoke (30 December)
+
+![Smoke Barrage and Smoke Launchers](img/smoke.jpg)
+
+*Smoke Barrage* (Guard) and *Smoke Launchers* (tanks of the Guard, the five Chaos Marine packs, Inquisition and Sisters) stand in smoke as long as they protect.
+
+- **How:** the game shows a status by an entry in the effect list of the unit's model. *Smoke Barrage* is the Mechanicus' Shroudpsalm, and only Mechanicus models have an
+  entry for that status, a blue mist. Now every man, rider and tank of the Guard has one, with two steam effects the game ships (`Steam_Pressurised_falling_wide`, on tanks
+  also `Steam_Pressurised_Base`); the blue mist on Ogryns and others is out. *Smoke Launchers* give the tank the same status for their 8 s. Nothing new is shipped, no number changed.
+- **The mist's length:** the game shows its own for 20 s and protects for 15. The Guard's smoke lasts 15. The stock Mechanicus and the Tau keep their mist and its 20 s.
+- **Looked at and left:** ten other smokes of the game. The dark ones cannot be seen on dark ground, the white columns of `Smoke_Exhaust_adm_prod3` hide the squad.
+- **Seen** at the usual camera height, protection measured beside it (`damage taken` lines): Guard, `out/runs/smoke-gua3` (Cadians, Ogryns, Leman Russ, Chimera, one squad and
+  one tank moving: the smoke goes with them); Chaos Predator and Vindicator, `out/runs/smoke-csm4`. The pictures 1 to 2 s after the end show none.
+- **Cost:** 14.4 ms a frame with six units in smoke, 9.8 before and 12.7 after it (`smoke-gua2`, one match, 1080p medium, game speed 5).
+- **Not seen:** the other six packs (same tanks, same code, table checked by `tools/pack_check.py`); an ability broken off by a retreat (its smoke is told to stop too); low
+  settings; a saved game loaded while smoke stands (there the plugin does not know the slot's pack, an older gap); buildings inside a Smoke Barrage, which show nothing.
 
 ## 4. The next pack
 

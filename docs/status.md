@@ -109,7 +109,6 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 
 **3. Faults**
 
-- Smoke Barrage of the Guard protects, but nothing shows on the men ([ai-ids.md](ai-ids.md#stratagems-the-slots-table), Open).
 - Pack AIs upgrade their production buildings only in some matches (0 to 3 of 3).
 - The copy of the AI's phase data under pack ids fails its own read-back check (`a CompositionItem put into a list
   reads back x0`), so pack AIs run on the fallback (books under both ids). It works; it is not what was meant.

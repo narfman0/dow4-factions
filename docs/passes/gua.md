@@ -26,7 +26,7 @@ proposals; the Tau ride the same Mechanicus units.
   missed its weapon (`failed to find its SharedAimBoneWeapon`: 0).
 - **Six places in the WARGEAR row** on Shock Troops, Infantry Platoon, Heavy Weapons Team and Armoured Sentinels: the row is drawn at 84 %. It
   fits and can be read, with the menu open too, and also when the Commissar has joined and the squad's row stands under his.
-- **No smoke is to be seen** from the Smoke Launchers, as expected.
+- **No smoke was to be seen** from the Smoke Launchers. It is there since the evening of 30 December: [abilities-plan.md](../abilities-plan.md#smoke-30-december).
 
 **Found in the test and repaired:**
 

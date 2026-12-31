@@ -37,6 +37,9 @@ namespace DoW4Factions
         public SkinnedMeshRenderer Smr;
         public IntPtr SmrPtr;
         public readonly List<Renderer> Hidden = new List<Renderer>();
+        /// <summary>Set when Smoke.cs put its entries into the donor's effect list for this overlay: whose list, and what stood there.</summary>
+        public KingArt.Dow.Pool.ModelInstanceVfxController Smoke;
+        public List<KingArt.VFX.VisualEffectConfiguration> SmokeWas;
         public readonly List<UnityEngine.VFX.VisualEffect> HiddenVfx = new List<UnityEngine.VFX.VisualEffect>();
         public float NextScan;
         public Anim State = (Anim)(-1);
@@ -813,6 +816,18 @@ namespace DoW4Factions
                 }
             }
 
+            try
+            {
+                // (a ModelInstance is no component of the object, GetComponent never finds one)
+                var of = Packs.ForSlot(slot);
+                if (DoW4Factions.Smoke.Has(of) && KingArt.VisualEffects.VisualEffectSystem.ModelInstances.TryGetValue(entity, out var mi) && mi != null &&
+                    DoW4Factions.Smoke.Laid(mi.Vfx, of, out inst.SmokeWas)) inst.Smoke = mi.Vfx;
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("overlay: smoke: " + e.Message);
+            }
+
             Skin(inst, go, () => Paint.For(m, Packs.ForSlot(slot), slot));
             var gn = go.name;
             // (an upgraded tier's "_buildup" object is the building itself: nothing to grow)
@@ -1055,6 +1070,12 @@ namespace DoW4Factions
 
         static void RestoreDonor(Instance inst)
         {
+            if (inst.Smoke != null)
+            {
+                try { DoW4Factions.Smoke.Take(inst.Smoke, inst.SmokeWas); } catch { }
+                inst.Smoke = null;
+            }
+
             foreach (var r in inst.Hidden)
             {
                 try

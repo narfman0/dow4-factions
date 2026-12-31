@@ -32,6 +32,7 @@ namespace DoW4Factions
         const int MostEntries = 64;   // ModelInstanceVfxController.MAX_CONFIG_ENTRIES
         internal static bool On = true;
         static int _given, _errors;
+        static readonly HashSet<string> Noted = new HashSet<string>();
 
         internal static bool Has(Pack p)
         {
@@ -86,22 +87,57 @@ namespace DoW4Factions
             if (ours) __0 = -1f;
         }
 
-        public static void Model(ModelInstanceVfxController __instance) => Give(__instance, false);
-        public static void Tank(ModelInstanceVfxController __instance) => Give(__instance, true);
+        public static void Model(ModelInstanceVfxController __instance) => Built(__instance, false);
+        public static void Tank(ModelInstanceVfxController __instance) => Built(__instance, true);
 
-        static void Give(ModelInstanceVfxController c, bool vehicle)
+        /// <summary>A model with an id of the pack's own is known when its effect list is made. It may be drawn by the game (the Guard's Cadians).</summary>
+        static void Built(ModelInstanceVfxController c, bool vehicle)
         {
+            var id = c?._identifier ?? "";
+            if (Units.ModelAlias.ContainsKey(id)) Give(c, vehicle, id, Packs.OfKey(id), out _);
+        }
+
+        /// <summary>
+        /// Some units of a pack keep the donor's model id (the Chaos Predator): known only when the pack's model is laid over the donor. Such an object
+        /// may serve a stock player next, so what is put in here comes out again (Take). True = it was put in now, "was" = the entries it replaced.
+        /// </summary>
+        internal static bool Laid(ModelInstanceVfxController c, Pack pack, out List<VisualEffectConfiguration> was)
+        {
+            was = null;
+            if (!On || c == null || !Has(pack) || (c._entityType != EntityType.Model && c._entityType != EntityType.Vehicle) || !Give(c, c._entityType == EntityType.Vehicle, c._identifier ?? "", pack, out was)) return false;
+            c.UpdateEffectsVisibility();   // it may stand in smoke already
+            return true;
+        }
+
+        internal static void Take(ModelInstanceVfxController c, List<VisualEffectConfiguration> was)
+        {
+            var l = c?._effectConfigs;
+            if (l == null) return;
+            if (c._spawnedEffects != null && c._spawnedEffects.Count > 0) c.StopAllEffects();   // they remember their place in the list
+            for (int i = l.Count - 1; i >= 0; i--) if (l[i]?.Name == Name) l.RemoveAt(i);
+            foreach (var e in was) l.Add(e);
+        }
+
+        static bool Give(ModelInstanceVfxController c, bool vehicle, string id, Pack pack, out List<VisualEffectConfiguration> was)
+        {
+            was = null;
             try
             {
-                var id = c?._identifier ?? "";
-                if (!Units.ModelAlias.ContainsKey(id)) return;
-                var pack = Packs.OfKey(id);
                 var l = c._effectConfigs;
                 var root = c._model?.transform;
-                if (!Has(pack) || l == null || root == null) return;
-                if (!vehicle && pack.Donor != KingArt.BattleLib.Config.Faction.AdeptusMechanicus) return;   // only their stratagem puts men in smoke
+                if (!Has(pack) || l == null || root == null) return false;
+                if (!vehicle && pack.Donor != KingArt.BattleLib.Config.Faction.AdeptusMechanicus) return false;   // only their stratagem puts men in smoke
+                for (int i = 0; i < l.Count; i++) if (l[i]?.Name == Name) return false;
+                was = new List<VisualEffectConfiguration>();
                 for (int i = l.Count - 1; i >= 0; i--)
-                    if (l[i] != null && l[i].EffectType == EffectType.Status && l[i].StatusEffectType == Status) l.RemoveAt(i);
+                {
+                    var e = l[i];
+                    if (e == null || e.EffectType != EffectType.Status || e.StatusEffectType != Status) continue;
+                    if (was.Count == 0 && c._spawnedEffects != null && c._spawnedEffects.Count > 0) c.StopAllEffects();
+                    was.Add(e);
+                    l.RemoveAt(i);
+                }
+
                 // a man stands in a cloud of his own, and a squad's run together; a tank throws it out on all sides
                 if (!vehicle && pack.Map.ModelNameFor(id) == null) Put(l, root, 0, Cloud, 1f, 0f, _given * 137.5f % 360f, 0f);
                 else if (!vehicle)   // the pack's own figures are the big ones: Ogryns, riders
@@ -112,11 +148,14 @@ namespace DoW4Factions
                     for (int i = 0; i < 4; i++) Put(l, root, 6 + i, Jet, 1.5f, -30f, 45f + 90f * i, 1f);
                 }
 
-                if (_given++ == 0) Plugin.Note($"smoke: {id} can show it, place {l.Count} of its effects");
+                _given++;
+                if (Noted.Add(id)) Plugin.Note($"smoke: {id} can show it, {l.Count} effects now{(was.Count > 0 ? ", the blue mist is out" : "")}{(l.Count >= MostEntries ? ", no more fit" : "")}");
+                return true;
             }
             catch (Exception e)
             {
                 if (_errors++ < 5) Plugin.Note("smoke: " + e);
+                return false;
             }
         }
 

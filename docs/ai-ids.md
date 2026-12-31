@@ -323,8 +323,7 @@ Sisters 7390 -> 5392.
 
 **Open.**
 
-- Smoke Barrage shows nothing on Guardsmen: the mist is an effect of the Mechanicus' models (`Shroudpsalm`), the game's own Cadian models have no such entry.
-  The protection works. A player may still think that nothing happened.
+- Smoke Barrage showed nothing on Guardsmen. Done the same day: [abilities-plan.md](abilities-plan.md#smoke-30-december).
 - After loading a saved game the plugin no longer knows which slots play a pack (`battle slot 1: AdeptusMechanicus`, all slots `stock`). Stratagems work, but
   whatever asks for the slot's pack (computer player, resource, build menu) does not. Older than this fix, not looked into.
 
