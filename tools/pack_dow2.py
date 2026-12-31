@@ -24,6 +24,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from lighten_glb import lighten  # noqa: E402
 import dow2_files as d2  # noqa: E402
 import dow2_glb as dg2  # noqa: E402
 
@@ -106,6 +107,8 @@ def main():
         glb = os.path.join(repo, "out", "dow2", name + ".glb")
         info = dg2.convert(unit, glb, clips, set(t.get("hide", [])), {**table.get("tint", {}), **t.get("tint", {})},
                            t.get("gain", dg2.GAIN), a.maxtex, a.maxmap, t.get("swap", []))
+        if "lighten" in t:
+            lighten(glb, t["lighten"])
         cmd = [sys.executable, os.path.join(HERE, "pack_override.py"), repo, name, glb, "--maxtex", str(a.maxtex),
                "--maxmap", str(a.maxmap), "--height", f"{info['height'] * t['scale']:.3f}"]
         if a.out:

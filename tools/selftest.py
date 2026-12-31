@@ -1714,6 +1714,33 @@ def test_surface(tmp):
     info = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else {}
     check("surface: the runtime file has the maps and the clips", info.get("maps") == 1 and len(info.get("clips", [])) == 3, r.stderr[-300:])
 
+    # a part made lighter: the corner held by "tip", not the two held by "root"
+    lit = os.path.join(tmp, "skin.lit.glb")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "surface_glb.py"), src, lit, "--size", "256", "--lighten", "^tip$:1.4:10"], capture_output=True, text=True,
+                       env=dict(os.environ, BLENDER=blender))
+    if not os.path.exists(lit):
+        check("surface: --lighten", False, (r.stdout + r.stderr)[-500:])
+        return
+    t = surface_glb.Glb(lit)
+
+    def corner(g, k):
+        q_ = g.j["meshes"][0]["primitives"][0]
+        i = g.acc(q_["indices"]).reshape(-1)
+        uv = g.acc(q_["attributes"]["TEXCOORD_0"])[i]
+        x, y = np.clip((uv[k] * .9 + uv.mean(0) * .1) * 256, 0, 255).astype(int)
+        return float(np.asarray(g.picture(0).convert("RGB"), np.float32)[y, x].mean())
+    was, now = [corner(n, k) for k in range(3)], [corner(t, k) for k in range(3)]
+    check("surface: --lighten makes the named joint's part lighter and leaves the rest", now[2] > was[2] * 1.35 and all(abs(now[k] - was[k]) < was[k] * .2 + 4 for k in (0, 1)), f"{was} {now}")
+    import lighten_glb
+    try:
+        lighten_glb.lighten(dst, "^tip$:1.4:10")
+        none = False
+    except ValueError:
+        none = True
+    lighten_glb.lighten(dst, "^tip$|^root$:1.4:10")
+    now = [corner(surface_glb.Glb(dst), k) for k in range(3)]
+    check("lighten_glb: whole triangles only, and a stand-in's picture gets lighter", none and all(abs(now[k] - (was[k] * 1.4 + 10)) < 4 for k in range(3)), f"{none} {was} {now}")
+
 
 def test_icons(tmp):
     """tools/icon_check.py: every state, and the faults of an icons.json."""

@@ -24,6 +24,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from lighten_glb import lighten  # noqa: E402
 import battlesector2glb as bs  # noqa: E402
 
 FIELDS = ("lift", "yaw", "moveSpeed")
@@ -82,6 +83,8 @@ def main():
             continue
         glb = os.path.join(repo, "out", "battlesector", name + ".glb")
         info = bs.convert(prefab, glb, clips, set(t.get("hide", [])), a.maxtex, a.maxmap)
+        if "lighten" in t:
+            lighten(glb, t["lighten"])
         cmd = [sys.executable, os.path.join(HERE, "pack_override.py"), repo, name, glb, "--maxtex", str(a.maxtex),
                "--maxmap", str(a.maxmap), "--height", f"{info['height'] * t['scale']:.3f}"]
         if a.out:

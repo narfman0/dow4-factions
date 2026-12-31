@@ -1,5 +1,5 @@
 {
- "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out; weapons = weapon slot number -> hand weapon prefab. dlc = what the player must own besides the game.",
+ "_comment": "Which Battlesector unit stands in for which model of a pack (tools/pack_battlesector.py). Names only, nothing of that game. First key: pack id (pack/pack.json). scale = size against that game's own metres, chosen so that the unit stands as tall as the pack's model does; the other fields are mapping.json's (lift, yaw, moveSpeed, clip lists; moveSpeed is measured from the feet in the move clip). hide = meshes to leave out; lighten = a part made lighter (tools/lighten_glb.py); weapons = weapon slot number -> hand weapon prefab. dlc = what the player must own besides the game.",
  "tyr": {
   "faction": "tyranid",
   "_none": "No unit of that game fits zoanthrope, lictor, ravener, ripper_swarm or any building: those keep the pack's model.",
@@ -8,7 +8,7 @@
    "hormagaunt": {"prefab": "TyranidHormagauntModel00", "scale": 0.8, "moveSpeed": 3.6, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["move_01"], "melee": ["Melee_01", "Melee_02"], "die": ["die", "Die_01"]},
    "genestealer": {"prefab": "TyranidGenestealerModel00", "scale": 1.05, "moveSpeed": 4.5, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["move_01"], "melee": ["melee_01", "fend"], "die": ["die"]},
    "broodlord": {"prefab": "TyranidBroodlordModel00", "scale": 0.62, "moveSpeed": 4.5, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01", "Fend"], "die": ["Die_01"]},
-   "tyranid_warrior": {"prefab": "TyranidWarriorDevourerModel00", "scale": 1.03, "moveSpeed": 6.0, "idle": ["idle"], "move": ["run_devourer"], "melee": ["weapon2_melee", "fend"], "fire": ["weapon1_devourer_1"], "die": ["die"]},
+   "tyranid_warrior": {"prefab": "TyranidWarriorDevourerModel00", "lighten": "head:1.5:12", "scale": 1.03, "moveSpeed": 6.0, "idle": ["idle"], "move": ["run_devourer"], "melee": ["weapon2_melee", "fend"], "fire": ["weapon1_devourer_1"], "die": ["die"]},
    "gargoyle_tm05": {"prefab": "TyranidGargoyleModel00", "scale": 0.75, "lift": 1.2, "idle": ["idle", "Idle_01"], "move": ["move"], "fire": ["weapon1_fleshborer_01"], "die": ["die_fall"]},
    "spore_mines": {"prefab": "TyranidSporeMineModel00", "scale": 0.5, "lift": 2.3, "idle": ["idle"], "move": ["move"], "die": ["TYR_SporeMine@die"]},
    "biovore": {"prefab": "TyranidBiovoreModel00", "scale": 0.92, "moveSpeed": 1.5, "idle": ["Idle_1", "Idle_2", "Idle_3"], "move": ["Move_Forward"], "melee": ["Fend"], "fire": ["SporeMineLauncher_Fire"], "die": ["Die"]},

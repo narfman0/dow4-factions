@@ -1,5 +1,5 @@
 {
- "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. moveSpeed is measured on the planted foot unless it is given.",
+ "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. lighten = a part made lighter (tools/lighten_glb.py). moveSpeed is measured on the planted foot unless it is given.",
  "tyr": {
   "_none": "No unit of that game fits gargoyle_tm05: nothing Tyranid flies there. broodlord, trygon, norn and biovore are the nearest relatives (Genestealer, Ravener, Tyrant Guard, a small Carnifex with a barbed strangler), not units of their own there.",
   "tint": {
@@ -127,6 +127,7 @@
      "race_tyranid/troops_wargear/weapons_ranged/warrior_venom_cannon_common"
     ],
     "scale": 0.7,
+    "lighten": "head:1.5:12",
     "idle": [
      "melee_talons_ranged_burst/fb_idle_stand_01",
      "melee_talons_ranged_burst/fb_idle_stand_02",

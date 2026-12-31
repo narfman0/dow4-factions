@@ -24,6 +24,7 @@ import argparse
 import io
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -421,6 +422,16 @@ def source_maps(lib, mat, colour):
 
 # ---- the work ---------------------------------------------------------------------------------------------------------
 
+def named(g, j, node, prim, want):
+    """per vertex: 1 where the joint that holds it most has a name the pattern `want` finds, else 0"""
+    at = prim["attributes"]
+    if "skin" not in node or "JOINTS_0" not in at:
+        return np.zeros(g.j["accessors"][at["POSITION"]]["count"], np.float32)
+    hit = np.array([bool(re.search(want, j["nodes"][k].get("name", ""), re.I)) for k in j["skins"][node["skin"]]["joints"]])
+    ji, wt = g.acc(at["JOINTS_0"]).astype(np.int64), g.acc(at["WEIGHTS_0"])
+    return hit[ji[np.arange(len(ji)), wt.argmax(1)]].astype(np.float32)
+
+
 def shown(g, j, prim, uv):
     """per triangle the share of it where its colour picture is not see-through (uv as in the GLB, v down)"""
     t = j["materials"][prim["material"]].get("pbrMetallicRoughness", {}).get("baseColorTexture") if "material" in prim else None
@@ -451,11 +462,17 @@ def main():
                     "(0.5 = half) of something: a see-through skirt round a small part is no hole worth cutting and is drawn black "
                     "otherwise (default 0 = keep all)")
     ap.add_argument("--solid", action="store_true", help="no holes, whatever the old picture's transparency says")
+    ap.add_argument("--lighten", default=None, metavar="JOINTS:TIMES:PLUS", help="make a part lighter that the game camera does not "
+                    "make out: every point held by a joint whose name the pattern finds, times TIMES, plus PLUS of 255. "
+                    "\"head:1.9:18\" is the Tyranid Warrior's head under its dark hood")
     ap.add_argument("--upscale", action="store_true", help="use tools/upscale.py's versions of the old pictures (made when missing)")
     ap.add_argument("--keep", default=None, help="folder for the pictures as loose files (to look at)")
     ap.add_argument("--also", action="append", default=[], help="the same model converted with other colours (repeatable): its colour "
                     "picture is moved into this layout as it is and written to --keep as also_<n>.png (tools/pack_paint.py)")
     a = ap.parse_args()
+    light = a.lighten.rsplit(":", 2) if a.lighten else None
+    if light:
+        light = (light[0], float(light[1]), float(light[2]) / 255)
     if a.also and not a.keep:
         ap.error("--also needs --keep")
     g = Glb(a.inp)
@@ -465,7 +482,7 @@ def main():
     world = node_worlds(j["nodes"])
 
     # ---- every triangle of the model, in one space ----
-    prims, P, N, UV, M, V = [], [], [], [], [], []
+    prims, P, N, UV, M, V, H = [], [], [], [], [], [], []
     for ni, n in enumerate(j["nodes"]):
         if "mesh" not in n:
             continue
@@ -489,6 +506,8 @@ def main():
             P.append(pos[idx]); N.append(nrm[idx]); V.append(idx)
             UV.append(np.stack([uv[..., 0], 1 - uv[..., 1]], -1)[idx])  # v up, as the pictures' rows below
             M.append(np.full(len(idx), p.get("material", -1)))
+            if light:
+                H.append(named(g, j, n, p, light[0])[idx])
     P, N, UV, M = (np.concatenate(x) for x in (P, N, UV, M))
     T = len(P)
     fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
@@ -749,6 +768,12 @@ def main():
     out = out * (1 - e[:, None]) * (0.62 + 0.38 * ao[:, None]) * (1 + 0.30 * ridge[:, None]) + out * e[:, None]
     out = np.clip(out, 0, 0.96)
     smooth = np.clip(smooth + 0.08 * np.maximum(ridge, 0), 0, 0.85)
+    part = None
+    if light:
+        part = (np.concatenate(H)[ti] * wc).sum(1, keepdims=True).astype(np.float32)  # fades out over the triangles at its border
+        if not part.any():
+            sys.exit(f"--lighten: nothing is held by a joint named like '{light[0]}'")
+        out = np.clip(out * (1 + (light[1] - 1) * part) + light[2] * part, 0, 0.96)
 
     def full(v):
         f = np.zeros((size, size, v.shape[1]), np.float32)
@@ -782,6 +807,8 @@ def main():
             open(os.path.join(a.keep, n + ".png"), "wb").write(b)
         for n, c in enumerate(moved):
             open(os.path.join(a.keep, f"also_{n}.png"), "wb").write(png(full(c)))
+        if light:
+            open(os.path.join(a.keep, "lighten.png"), "wb").write(png(np.repeat(full(part), 3, -1)))
     j["images"], j["textures"] = [], []
     where = {}
     j["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
@@ -831,6 +858,8 @@ def main():
             "shine_maps": [names[m] for m in shines if shines[m] is not None],
             "glow_maps": [names[m] for m in glows if glows[m] is not None and names[m] not in trims], "grey_glow_maps": trims,
             "no_rsh": [names[m] for m in notes if notes[m] != "ok" and m >= 0], "materials": len(names)}
+    if light:
+        info["lightened"] = round(float((part > 0.5).mean()), 4)
     j.setdefault("asset", {"version": "2.0"}).setdefault("extras", {})["surface"] = info
     g.save(a.out)
     print(json.dumps(info))

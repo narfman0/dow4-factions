@@ -211,8 +211,14 @@ def converted(repo, name, jobs, tc, tmp, bres, first):
     k = np.clip(P - O, 0, 1)
     k[k < .012] = 0
     was = np.clip(O + k @ first, 0, 1)  # the picture before the surface step, first scheme
-    gain = np.clip((F @ LUM) / np.maximum(was @ LUM, .1), 0, 1.1)
-    return F, k * gain[..., None], glow
+    more, G = 1, F
+    if opts.get("lighten"):  # a part made lighter: every scheme's colours in it are, by as much
+        _, times, plus = opts["lighten"].rsplit(":", 2)
+        part = np.asarray(Image.open(os.path.join(keep, "lighten.png")).convert("RGB"), np.float32)[..., :1] / 255
+        more = 1 + (float(times) - 1) * part
+        G = np.clip((F - float(plus) / 255 * part) / more, 0, 1)
+    gain = np.clip((G @ LUM) / np.maximum(was @ LUM, .1), 0, 1.1)
+    return F, k * gain[..., None] * more, glow
 
 
 def building(repo, name, glb, cfg, tmp, first):
