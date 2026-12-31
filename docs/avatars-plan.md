@@ -533,6 +533,7 @@ One match with the pack as it is (`av7-both2`, `WHAT=both tools/altar_test.sh`),
 Found on the way and repaired (`Stages.cs`): the half-built tower stood in the donor's fire balls for five seconds before it sank (`av7-both1`).
 Staged: money for both, the upgraded Daemon Pit of both set down by the test, squads set down beside the belfry, orders by script, the site's fall by a destroy command; the 15 m passage was walked by a second avatar set down there.
 No plugin fault, no simulation fault.
+In that match the Death Guard's Chaos Temple was drawn turned by 180 degrees: a `yaw` meant for the belfry only had landed on it too. Found in review and taken out in dow4-death-guard `418967c`; no match since, the entry is again what it was before.
 
 **Art that is not in git and has to be in the 0.7.0 zip** (`dow4-death-guard/out/`, made by `tools/avatar_art.py ../dow4-death-guard last_toll rotting_belfry`; the zip takes the whole folders):
 `models/avatar.tyrm`, `models/belfry.tyrm`, `cards/avatar.png`, `cards/belfry.png`, `cards/cut/avatar.png`, `cards/cut/belfry.png`, `audio/speech/last_toll/` (32 files) with their entries in `audio/index.json`. There are no `.paint` files: he and the belfry keep their own colours in every scheme.
