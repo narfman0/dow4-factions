@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Avatars 3 (docs/avatars-plan.md, step 4): the Rotting Belfry on the player's own slot, in a test copy of the Death Guard (avatar_pack.py --belfry).
+# Avatars 3 (docs/avatars-plan.md, step 4): the Rotting Belfry on the player's own slot, in a copy of the Death Guard pack (avatar_pack.py --belfry).
 # One unattended run through box_away.sh each.
 #   tools/altar_test.sh <death guard repo with built out/> <out dir> [key=value...]
 #   WHAT=all    (default) the build menu's conditions; two orders in one tick; what a refused order costs (nothing); the site; squads go in (order, right click, with a commander, wounded, drones
@@ -9,11 +9,13 @@
 #   WHAT=bell   the belfry is destroyed while the bell tolls
 #   WHAT=save   saved and loaded with the meter half full, then filled
 #   WHAT=load   SAVE=<out dir of WHAT=save>/factions/altar.bytes: a fresh start of the game, loaded from the main menu, then filled
+#   WHAT=both   the pack as players get it, a person (slot 1) and a Very Hard computer player (slot 3, money and the upgraded Daemon Pit as a gift) in one match:
+#               a belfry destroyed half built, one built and filled, his panel, his way through the two narrowest passages of the map; the computer player's own belfry
 #   WHAT=enemy  a computer player's slot (2, also Death Guard) has one: what the player sees of it
 # Read: grep -aE "altar|player order|slots at .*: 1 |PAID|site at|unit at" <out>/factions/factions.log; <out>/factions/orders.tsv; pictures <out>/factions/order_*.png
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,15p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,17p' "$0"; exit 2; }
 REPO=$(realpath "$1") OUT=$2; shift 2
 COPY=${ALTAR_COPY:-$HOME/.cache/dow4-build/altar-pack-$(basename "$OUT")/dow4-death-guard}
 /usr/bin/python3 tools/avatar_pack.py --belfry "$REPO" "$COPY"
@@ -28,7 +30,7 @@ pit() { o grant 9000 1500; o raise ${P3}_s1 -31.8 227.2; o wait 60; o site $C; o
 tower() { o build $C $X $Y 0; o wait 20; o unit $A; long 1040; o site $C; }
 refused() { o slots x; o build $C $X $Y 0; o wait 20; o slots x; }      # the money before and after
 give() { o spawn "$1" 40 200; o wait 30; o board "$1" $T; o wait "${2:-160}"; }
-LOBBY=1:dgu
+LOBBY=1:dgu MAP=HiveCity_HighStratum_mp_2p_01 LEVELS='"1": 0, "2": 0'
 case "${WHAT:-all}" in
 all)
   o look 40 210; o site con_dgu_production3_s1; o site $C; o grant 9000 1500; refused; o wait 40; o shot 00_build_menu_grey; o tips 00_grey; pit; o look 55 215
@@ -57,6 +59,18 @@ bell)
 save)
   pit; o look 55 215; tower; give $BL; give $POX; o unit $A; o select $T; o wait 30; o shot 1_before; o save x; o wait 80; o keep altar; o load x; o wait 60; o unit $A; o site $C; o select $T; o wait 30; o shot 2_after
   give $PM; o unit $A; give $BL; o unit $A; o wait 480; o select $A; o wait 30; o unit $A; o shot 3_avatar; o site $C ;;
+both)
+  LOBBY=1:dgu,3:dgu MAP=HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01 LEVELS='"1": 0, "2": 0, "3": 4, "4": 0, "5": 0, "6": 0'
+  X=-132.8 Y=184.2 AT="-160 170"
+  pay() { o gift 3 1200 200; }
+  put() { o spawn "$1" $AT; o wait 30; o "$2" "$1" $T; o wait 200; }
+  o raise ${P3}_s2 80.8 168.2 3; pay; o grant 9000 1500; o look -140 172; o raise ${P3}_s2 -184 133.8; o wait 40; o select unit_dgu_infiltrat_boltcarbine_default; o wait 20; o shot 01_build_menu; o tips 01_menu
+  o build $C $X $Y 0; o wait 480; o film site-falls 14 $X,$Y 40 20 200 6; o wait 40; o raze $T; o wait 60; o shot 02_site_falls; o wait 160; o shot 03_site_gone; o unit $A; o site $C; pay
+  o build $C $X $Y 0; o wait 20; o unit $A; long 1040; o select $T; o wait 30; o shot 04_stands; pay; put $BL board; put $POX rightclick; o select $T; o wait 30; o shot 05_part_full; pay; put $PM board; put $BL board; o unit $A; o wait 480; pay
+  o lookat $A; o select $A; o wait 30; o shot 06_avatar; o tips 06_avatar ActiveAbility; o unit $A; o site $C
+  o move $A -128 -108; o track $A 170; long 1400; o arrive $A -128 -108 8; pay; o film passage 26 $A 40 30 180 5; o move $A -40 -108; o wait 160; o lookat $A; o wait 10; o shot 07_passage; o wait 60; o lookat $A; o wait 10; o shot 08_passage; o arrive $A -40 -108 8; pay
+  o spawn $A 215 -64; o wait 30; o track $A#2 60; o film passage-2 26 $A#2 40 30 180 5; o move $A#2 295 -64; o wait 180; o lookat $A#2; o wait 10; o shot 09_passage; o arrive $A#2 295 -64 8; o slots x
+  o look 40 150; o wait 40; o shot 10_computer ;;
 enemy)
   LOBBY=1:dgu,2:dgu
   o look 0 0; o raise ${P3}_s2 14 20 2; o wait 20; o raise $T 14 60 2; o wait 40; o shot 1_enemy; o look 14 60; o wait 40; o shot 2_there; o select 2:$T; o wait 30; o shot 3_panel; o wait 100; o raze 2:$T; o wait 40; o shot 4_gone ;;
@@ -64,10 +78,10 @@ load)
   cp "$SAVE" "$COPY/pack/save.bytes"; LOBBY=
   o wait 300; o slots x; o look 55 215; o unit $A; o site $C; o select $T; o wait 30; o wait 700; o shot 1_loaded   # black for some seconds after a load
   give $PM; give $BL; o unit $A; o wait 480; o unit $A; o select $A; o wait 30; o shot 2_avatar; o site $C ;;
-*) echo "all, near, bell, save, load or enemy, not '$WHAT'" >&2; exit 2 ;;
+*) echo "all, near, bell, save, load, both or enemy, not '$WHAT'" >&2; exit 2 ;;
 esac
 export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1000} SHOT=60 SLOT=1
 if [ "${WHAT:-all}" = load ]; then EXTRA='{"scenario": "", "untilFinished": false}'; set -- LoadSave=true "$@"
-else EXTRA='{"scenario": "HiveCity_HighStratum_mp_2p_01", "untilFinished": false, "difficulty": {"1": 0, "2": 0}}'; fi
+else EXTRA="{\"scenario\": \"$MAP\", \"untilFinished\": false, \"difficulty\": {$LEVELS}}"; fi
 export EXTRA
 exec tools/box_away.sh dgu "$OUT" "LobbySlots=$LOBBY" HumanPlayer=true OrderLog=true "PlayerOrders=$ORDERS" "$@"
