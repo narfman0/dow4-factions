@@ -26,6 +26,7 @@ STYLE = (". Full body from head to feet, one single figure, front view, standing
 STYLE_OBJECT = (". The whole object, one single object, three-quarter front view from slightly above, isolated on a pure white "
                 "background like a product render, neutral even studio lighting, detailed science fiction game concept art, "
                 "crisp hard-surface detail, no people, no text, no logo, no ground, no shadow")
+DETAIL = ", intricate, highly detailed, sharp focus, fine surface detail, weathered metal, rivets, scratches"
 NEGATIVE = ("text, watermark, logo, signature, several figures, crowd, cropped, cut off feet, cut off head, action pose, "
             "scenery, landscape, dark background, grey background, picture frame, border, vignette, blurry, lowres")
 
@@ -105,42 +106,59 @@ class Comfy:
         raise ComfyError("no image in the result")
 
 
-def dummy(build: str = "stocky", size: int = 1024) -> Image.Image:
-    """Our own neutral A-pose figure made of grey capsules: gives pose, proportions and framing, no design."""
-    k = {"stocky": dict(head=80, torso_w=170, torso_top=290, torso_bot=610, sh=185, arm=52, leg=66, hip=90, knee=760, foot=880, top=120),
-         "human": dict(head=62, torso_w=120, torso_top=215, torso_bot=520, sh=135, arm=36, leg=46, hip=62, knee=720, foot=900, top=80),
-         "heavy": dict(head=70, torso_w=215, torso_top=230, torso_bot=600, sh=235, arm=66, leg=80, hip=110, knee=750, foot=890, top=80)}[build]
-    s = size / 1024
+BUILDS = {  # heads tall; half widths of shoulders, waist, hips and limb radii in head heights; crotch as a share of the height
+    "human": dict(hh=7.5, sh=0.80, waist=0.52, hip=0.62, arm=0.19, leg=0.27, crotch=0.50),
+    "marine": dict(hh=7.0, sh=1.12, waist=0.70, hip=0.78, arm=0.29, leg=0.38, crotch=0.50),
+    "stocky": dict(hh=5.2, sh=0.98, waist=0.74, hip=0.80, arm=0.27, leg=0.35, crotch=0.57),
+    "heavy": dict(hh=6.2, sh=1.38, waist=0.88, hip=0.92, arm=0.37, leg=0.46, crotch=0.52),
+}
+
+
+def dummy(build: str = "human", size: int = 1024) -> Image.Image:
+    """Our own neutral A-pose figure in plain grey: gives build, pose and framing, no design."""
+    import math
+    k = BUILDS.get(build, BUILDS["human"])
     im = Image.new("RGB", (size, size), "white")
     d = ImageDraw.Draw(im)
     g = (150, 150, 155)
-    cx = size // 2
-
-    def P(x, y):
-        return (cx + x * s, y * s)
+    s = size / 1024
+    top, total, cx = 62 * s, 900 * s, size / 2
+    h = total / k["hh"]                        # one head height
 
     def cap(a, b, r):
-        r *= s
         d.line([a, b], fill=g, width=int(2 * r))
-        for p in (a, b):
-            d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=g)
+        for q in (a, b):
+            d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=g)
 
-    h = k["head"]
-    d.ellipse([*P(-h, k["top"]), *P(h, k["top"] + 2 * h)], fill=g)
-    d.rounded_rectangle([*P(-k["torso_w"], k["torso_top"]), *P(k["torso_w"], k["torso_bot"])], 70 * s, fill=g)
+    d.ellipse([cx - 0.39 * h, top, cx + 0.39 * h, top + h], fill=g)                       # head
+    y_sh, y_cr = top + 1.42 * h, top + k["crotch"] * total
+    y_waist = y_sh + 0.62 * (y_cr - y_sh)
+    d.rectangle([cx - 0.2 * h, top + 0.85 * h, cx + 0.2 * h, y_sh], fill=g)                # neck
+    d.polygon([(cx - k["sh"] * h, y_sh - 0.12 * h), (cx + k["sh"] * h, y_sh - 0.12 * h), (cx + k["sh"] * h, y_sh + 0.3 * h),
+               (cx + k["waist"] * h, y_waist), (cx + k["hip"] * h, y_cr), (cx - k["hip"] * h, y_cr), (cx - k["waist"] * h, y_waist),
+               (cx - k["sh"] * h, y_sh + 0.3 * h)], fill=g)                                 # chest, waist, hips
+    arm_len, ang = 0.36 * total, math.radians(21)
     for sd in (-1, 1):
-        sh, a = k["sh"], k["arm"]
-        cap(P(sd * sh, k["torso_top"] + 40), P(sd * (sh + 80), k["torso_top"] + 190), a)
-        cap(P(sd * (sh + 80), k["torso_top"] + 190), P(sd * (sh + 115), k["torso_top"] + 330), a - 6)
-        d.ellipse([*P(sd * (sh + 115) - 50, k["torso_top"] + 320), *P(sd * (sh + 115) + 50, k["torso_top"] + 420)], fill=g)
-        cap(P(sd * k["hip"], k["torso_bot"]), P(sd * (k["hip"] + 15), k["knee"]), k["leg"])
-        cap(P(sd * (k["hip"] + 15), k["knee"]), P(sd * (k["hip"] + 20), k["foot"]), k["leg"] - 8)
-        d.rounded_rectangle([*P(sd * (k["hip"] + 20) - 75, k["foot"] - 10), *P(sd * (k["hip"] + 20) + 75, k["foot"] + 60)], 25 * s, fill=g)
+        ra = k["arm"] * h
+        sx, sy = cx + sd * (k["sh"] * h + 0.35 * ra), y_sh + 0.25 * h
+        ex, ey = sx + sd * math.sin(ang) * arm_len * 0.48, sy + math.cos(ang) * arm_len * 0.48
+        wx, wy = ex + sd * math.sin(ang * 0.7) * arm_len * 0.46, ey + math.cos(ang * 0.7) * arm_len * 0.46
+        cap((sx, sy), (ex, ey), ra)
+        cap((ex, ey), (wx, wy), ra * 0.85)
+        d.ellipse([wx - ra * 0.95, wy, wx + ra * 0.95, wy + ra * 2.3], fill=g)             # hand
+        rl = k["leg"] * h
+        hx = cx + sd * (k["hip"] * h - rl * 0.95)
+        y_ft = top + total - rl * 0.55
+        kx, ky = hx + sd * 0.06 * h, y_cr + 0.5 * (y_ft - y_cr)
+        cap((hx, y_cr - 0.1 * h), (kx, ky), rl)
+        cap((kx, ky), (kx + sd * 0.03 * h, y_ft - rl * 0.5), rl * 0.82)
+        fx = kx + sd * 0.03 * h
+        d.rounded_rectangle([fx - rl * 1.05, y_ft - rl * 0.45, fx + rl * 1.05, top + total], rl * 0.35, fill=g)   # foot
     return im
 
 
 def sdxl_graph(prompt: str, seed: int, w: int = 896, h: int = 1152, steps: int = 28, cfg: float = 5.5,
-               init: str | None = None, denoise: float = 1.0) -> dict:
+               init: str | None = None, denoise: float = 1.0, hires: float = 0.0) -> dict:
     g = {
         "ck": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": MODELS["sdxl"]}},
         "pos": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["ck", 1], "text": prompt}},
@@ -156,7 +174,25 @@ def sdxl_graph(prompt: str, seed: int, w: int = 896, h: int = 1152, steps: int =
         g["lat"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["img", 0], "vae": ["ck", 2]}}
     else:
         g["lat"] = {"class_type": "EmptyLatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}}
+    if hires:   # second pass: enlarge the picture and sample it again lightly, which is where the fine detail comes from
+        g["up"] = {"class_type": "ImageScaleBy", "inputs": {"image": ["dec", 0], "upscale_method": "lanczos", "scale_by": hires}}
+        g["lat2"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["up", 0], "vae": ["ck", 2]}}
+        g["ks2"] = {"class_type": "KSampler", "inputs": {**g["ks"]["inputs"], "latent_image": ["lat2", 0], "denoise": 0.4, "steps": 18}}
+        g["dec2"] = {"class_type": "VAEDecode", "inputs": {"samples": ["ks2", 0], "vae": ["ck", 2]}}
+        g["save"]["inputs"]["images"] = ["dec2", 0]
     return g
+
+
+def cutout(im: Image.Image, size: int = 1024, margin: float = 0.08) -> Image.Image:
+    """A picture with transparency, cut to its subject and set on a white square: the subject fills the frame."""
+    im = im.convert("RGBA")
+    box = im.getbbox()
+    if box:
+        im = im.crop(box)
+    side = max(8, int(max(im.size) * (1 + 2 * margin)))
+    bg = Image.new("RGBA", (side, side), "white")
+    bg.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
+    return bg.convert("RGB").resize((size, size), Image.LANCZOS)
 
 
 def qwen_graph(prompt: str, seed: int, image: str, steps: int = 20, cfg: float = 4.0) -> dict:

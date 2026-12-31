@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Concept review: a small web app that keeps drawing concept pictures for a pack's units and lets the owner say yes or no to each.
 
-    /usr/bin/python3 tools/concepts/server.py --pack ~/workspace/dow4-votann [--comfy http://127.0.0.1:18188] [--port 8790]
+    /usr/bin/python3 tools/concepts/server.py --pack ~/workspace/dow4-chaos [--pack <another>] [--comfy http://127.0.0.1:18188]
 
 Units and their briefs are seeded from <pack>/art/concepts.json; everything made (pictures, votes, edited briefs) lives in
---data (default ~/.cache/dow4-build/concepts/<pack id>) and never in a repository. See README.md beside this file.
+--data (default ~/.cache/dow4-build/concepts)/<pack id> and never in a repository. See README.md beside this file.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from PIL import Image
 import engines
 
 HERE = Path(__file__).resolve().parent
-SOURCES = ("brief", "dummy", "reference")   # what a picture is drawn from
+SOURCES = ("brief", "dummy", "reference", "both")   # what a picture is drawn from; both = own and redrawn in turn
 VIEW_ORDER = ("front", "back", "left", "right")
 
 
@@ -46,6 +46,7 @@ class Store:
             self.s = json.loads(self.path.read_text())
         else:
             self.s = {"pack": seed.get("pack", pack_dir.name), "paused": False, "target_pending": 3, "units": {}, "cands": []}
+        self.s["title"] = seed.get("title", self.s["pack"])
         self.s["palette"] = self.s.get("palette") or seed.get("palette", "")
         self.s["reference_credit"] = seed.get("reference_credit", "")
         for u in seed.get("units", []):          # new units in the seed file appear; edited ones keep their edits
@@ -77,15 +78,44 @@ class Store:
         return p if p.exists() else None
 
 
+class Hub:
+    """The packs under review; one of them is the current one, and only that one is drawn for."""
+
+    def __init__(self, root: Path, packs: list[Path]):
+        self.root = root
+        self.stores: dict[str, Store] = {}
+        for pack in packs:
+            seed = json.loads((pack / "art" / "concepts.json").read_text())
+            pid = seed.get("pack", pack.name)
+            self.stores[pid] = Store(root / pid, seed, pack)
+        self.file = root / "current.txt"
+        saved = self.file.read_text().strip() if self.file.exists() else ""
+        self.cur_id = saved if saved in self.stores else next(iter(self.stores))
+
+    @property
+    def cur(self) -> Store:
+        return self.stores[self.cur_id]
+
+    def switch(self, pid: str) -> bool:
+        if pid not in self.stores:
+            return False
+        self.cur_id = pid
+        self.file.write_text(pid)
+        return True
+
+
 class Worker(threading.Thread):
-    def __init__(self, store: Store, comfy: engines.Comfy, start_cmd: str | None):
+    def __init__(self, hub: Hub, comfy: engines.Comfy, start_cmd: str | None, busy_cmd: str | None):
         super().__init__(daemon=True)
-        self.store, self.comfy, self.start_cmd = store, comfy, start_cmd
+        self.hub, self.comfy, self.start_cmd, self.busy_cmd = hub, comfy, start_cmd, busy_cmd
+        self.store: Store = hub.cur            # the pack of the step that is running
+        self.busy: bool | None = None          # a game runs on the GPU box (None = not known)
+        self.busy_at = 0.0
+        self.use_hires = True
         self.job: dict | None = None
         self.gpu: dict | None = None
         self.errors: list[dict] = []
         self.last_unit: dict[str, float] = {}
-        self.last_start = 0.0
         self.idle_since: float | None = None
         self.freed = True
         self.times: list[float] = []
@@ -116,8 +146,30 @@ class Worker(threading.Thread):
                             return {"type": "view", "cand": c["id"], "view": v, "unit": c["unit"]}
             return None
 
+    def check_busy(self, fresh: bool = False) -> bool | None:
+        """Ask the GPU box whether a game is running there (exit 0 of --busy-cmd = yes). At most every 20 s."""
+        if not self.busy_cmd:
+            return False
+        if fresh or time.time() - self.busy_at > 20:
+            self.busy_at = time.time()
+            try:
+                rc = subprocess.run(self.busy_cmd, shell=True, timeout=12, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+                self.busy = True if rc == 0 else False if rc == 1 else None
+            except subprocess.TimeoutExpired:
+                self.busy = None
+        return self.busy
+
+    def start_gpu(self) -> str:
+        """Start the image server on the GPU box. Only ever on the owner's click, and never beside a running game."""
+        if not self.start_cmd:
+            return "no start command is configured"
+        if self.check_busy(fresh=True):
+            return "a game is running on the GPU box"
+        subprocess.Popen(self.start_cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return ""
+
     def stop_now(self) -> bool:
-        return bool(self.store.s.get("paused"))
+        return bool(self.store.s.get("paused")) or self.hub.cur is not self.store or self.check_busy() is True
 
     # -- drawing ---------------------------------------------------------------------------------------------------------
     def prompt_for(self, unit: dict) -> str:
@@ -130,17 +182,21 @@ class Worker(threading.Thread):
         with st.lock:
             unit = dict(st.s["units"][uid])
         src = unit.get("source", "brief")
+        figure = unit.get("kind", "figure") == "figure"
+        if src == "both":                       # take turns, so that both kinds lie side by side for the choice
+            with st.lock:
+                mine = [c for c in st.s["cands"] if c["unit"] == uid and not c.get("parent")]
+            redrawn = sum(1 for c in mine if c.get("derived_from"))
+            src = "reference" if st.reference(uid) is not None and redrawn < len(mine) - redrawn else ("dummy" if figure else "brief")
         seed = random.randrange(1, 2**31)
         prompt = self.prompt_for(unit)
         rec = {"unit": uid, "seed": seed, "source": src, "derived_from": ""}
+        graph = plain = None
         if src == "reference":
             ref = st.reference(uid)
             if ref is None:
                 raise engines.ComfyError(f"{uid}: no picture of the current model in out/portraits; choose another source")
-            im = Image.open(ref).convert("RGBA")
-            bg = Image.new("RGBA", im.size, "white")
-            bg.alpha_composite(im)
-            name = self.comfy.upload(bg.resize((1024, 1024), Image.LANCZOS), f"dow4c_ref_{st.s['pack']}_{uid}.png")
+            name = self.comfy.upload(engines.cutout(Image.open(ref)), f"dow4c_ref_{st.s['pack']}_{uid}.png")
             noun = "figure" if unit.get("kind", "figure") == "figure" else "object"
             prompt = (f"Redraw this {noun} as a much more detailed, sharper concept design of the same thing: keep its overall shape, "
                       f"proportions, gear and colours, add fine mechanical and material detail. It is {prompt}")
@@ -149,13 +205,26 @@ class Worker(threading.Thread):
         elif src == "dummy" and unit.get("kind", "figure") == "figure":
             name = self.comfy.upload(engines.dummy(unit.get("build", "human")), f"dow4c_dummy_{unit.get('build', 'human')}.png")
             # the fast model drawing over the dummy keeps its build, pose and white ground and still invents the design
-            graph, rec["engine"] = engines.sdxl_graph(prompt, seed, init=name, denoise=random.choice((0.84, 0.88, 0.92))), "sdxl"
+            prompt += engines.DETAIL
+            kw = dict(init=name, denoise=random.choice((0.84, 0.88, 0.92)))
+            plain, graph, rec["engine"] = engines.sdxl_graph(prompt, seed, **kw), engines.sdxl_graph(prompt, seed, hires=1.5, **kw), "sdxl"
         else:
             rec["source"] = "brief"
-            w, h = (896, 1152) if unit.get("kind", "figure") == "figure" else (1152, 896)
-            graph, rec["engine"] = engines.sdxl_graph(prompt, seed, w, h), "sdxl"
+            prompt += engines.DETAIL
+            w, h = (896, 1152) if figure else (1152, 896)
+            plain, graph, rec["engine"] = engines.sdxl_graph(prompt, seed, w, h), engines.sdxl_graph(prompt, seed, w, h, hires=1.5), "sdxl"
         rec["prompt"] = prompt
-        rec["png"] = self.comfy.run(graph, should_stop=self.stop_now)
+        if plain is not None and not self.use_hires:
+            graph = plain
+        try:
+            rec["png"] = self.comfy.run(graph, should_stop=self.stop_now)
+        except engines.ComfyError as e:
+            if plain is None or graph is plain or str(e) in ("stopped", "timed out"):
+                raise
+            self.use_hires = False              # the detail pass does not run on this server: go on without it and say so
+            self.err("detail pass failed, drawing without it: " + str(e))
+            rec["png"] = self.comfy.run(plain, should_stop=self.stop_now)
+        rec["detail_pass"] = graph is not plain and plain is not None and self.use_hires
         return rec
 
     def draw_vary(self, cid: str) -> dict:
@@ -218,9 +287,9 @@ class Worker(threading.Thread):
         self.errors = (self.errors + [{"ts": time.time(), "msg": msg[:600]}])[-8:]
 
     def step(self):
-        st = self.store
+        st = self.store = self.hub.cur
         self.gpu = self.comfy.stats()
-        if st.s.get("paused"):
+        if self.check_busy() is True or st.s.get("paused"):   # a game on the GPU box counts as a pause, for as long as it runs
             if self.gpu and not self.freed:
                 try:
                     self.comfy.free()
@@ -241,11 +310,8 @@ class Worker(threading.Thread):
             time.sleep(2)
             return
         self.idle_since = None
-        if self.gpu is None:
-            if self.start_cmd and time.time() - self.last_start > 120:
-                self.last_start = time.time()
-                subprocess.Popen(self.start_cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            time.sleep(5)
+        if self.gpu is None:                    # the image server is off: only the owner's click starts it (start_gpu)
+            time.sleep(3)
             return
         t0 = time.time()
         self.job = {**job, "since": t0}
@@ -289,7 +355,7 @@ def thumb(data: Path, rel: str, png: bytes | None = None) -> None:
     im.save(out, "JPEG", quality=86)
 
 
-def make_handler(store: Store, worker: Worker):
+def make_handler(hub: Hub, worker: Worker):
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -308,6 +374,7 @@ def make_handler(store: Store, worker: Worker):
             self.send(code, json.dumps(obj).encode())
 
         def do_GET(self):
+            store = hub.cur
             u = urlparse(self.path)
             q = parse_qs(u.query)
             if u.path in ("/", "/index.html"):
@@ -316,7 +383,9 @@ def make_handler(store: Store, worker: Worker):
                 with store.lock:
                     s = store.s
                     units = [{"id": k, **v, "counts": store.counts(k), "has_reference": store.reference(k) is not None} for k, v in s["units"].items()]
-                    body = {"pack": s["pack"], "paused": s["paused"], "target_pending": s["target_pending"], "palette": s.get("palette", ""),
+                    body = {"packs": [{"id": k, "title": v.s.get("title", k)} for k, v in hub.stores.items()], "busy": worker.busy,
+                            "can_start": bool(worker.start_cmd), "detail_pass": worker.use_hires,
+                            "pack": s["pack"], "paused": s["paused"], "target_pending": s["target_pending"], "palette": s.get("palette", ""),
                             "reference_credit": s.get("reference_credit", ""), "units": units, "gpu": worker.gpu, "job": worker.job,
                             "errors": worker.errors, "avg_secs": round(sum(worker.times) / len(worker.times), 1) if worker.times else None,
                             "now": time.time()}
@@ -344,6 +413,12 @@ def make_handler(store: Store, worker: Worker):
             except ValueError:
                 return self.js({"error": "bad json"}, 400)
             p = urlparse(self.path).path
+            if p == "/api/control" and isinstance(b.get("pack"), str):
+                return self.js({"ok": True} if hub.switch(b["pack"]) else {"error": "no such pack"})
+            if p == "/api/control" and b.get("start") is True:
+                msg = worker.start_gpu()
+                return self.js({"error": msg} if msg else {"ok": True})
+            store = hub.cur
             with store.lock:
                 s = store.s
                 if p == "/api/vote":
@@ -419,21 +494,21 @@ def make_handler(store: Store, worker: Worker):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pack", required=True, type=Path, help="pack repository (reads art/concepts.json and out/portraits)")
-    ap.add_argument("--data", type=Path, help="where pictures and votes are kept")
+    ap.add_argument("--pack", required=True, type=Path, action="append", help="pack repository (art/concepts.json, out/portraits); repeatable")
+    ap.add_argument("--data", type=Path, default=Path.home() / ".cache/dow4-build/concepts", help="where pictures and votes are kept, one folder per pack")
     ap.add_argument("--comfy", default="http://127.0.0.1:18188")
-    ap.add_argument("--start-cmd", help="shell command that starts ComfyUI when it does not answer")
+    ap.add_argument("--start-cmd", help="shell command that starts ComfyUI on the GPU box; run only when the owner clicks Start")
+    ap.add_argument("--busy-cmd", help="shell command that exits 0 while a game runs on the GPU box (1 = free): drawing waits meanwhile")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8790)
     a = ap.parse_args()
-    pack = a.pack.expanduser().resolve()
-    seed = json.loads((pack / "art" / "concepts.json").read_text())
-    data = (a.data or Path.home() / ".cache/dow4-build/concepts" / seed.get("pack", pack.name)).expanduser()
-    store = Store(data, seed, pack)
-    worker = Worker(store, engines.Comfy(a.comfy), a.start_cmd)
+    data = a.data.expanduser()
+    data.mkdir(parents=True, exist_ok=True)
+    hub = Hub(data, [p.expanduser().resolve() for p in a.pack])
+    worker = Worker(hub, engines.Comfy(a.comfy), a.start_cmd, a.busy_cmd)
     worker.start()
-    print(f"concept review for {store.s['pack']}: http://{a.host}:{a.port}  data {data}", flush=True)
-    ThreadingHTTPServer((a.host, a.port), make_handler(store, worker)).serve_forever()
+    print(f"concept review for {', '.join(hub.stores)} (current {hub.cur_id}): http://{a.host}:{a.port}  data {data}", flush=True)
+    ThreadingHTTPServer((a.host, a.port), make_handler(hub, worker)).serve_forever()
 
 
 if __name__ == "__main__":

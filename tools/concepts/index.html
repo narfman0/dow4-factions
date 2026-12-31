@@ -16,6 +16,7 @@ button.ok { background:#1f3a2b; border-color:#2f6a48; } button.no { background:#
 button.on { background:var(--acc); color:#1a1408; border-color:var(--acc); }
 header { display:flex; gap:14px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
 header h1 { font-size:16px; margin:0 8px 0 0; }
+header select { background:#12141a; border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
 .pill { padding:2px 8px; border-radius:10px; background:#2a2f38; color:var(--dim); font-size:12px; white-space:nowrap; }
 .pill.good { color:var(--ok); } .pill.bad { color:var(--no); } .pill.warn { color:var(--warn); }
 .wrap { display:grid; grid-template-columns:270px 1fr; flex:1; min-height:0; }
@@ -56,8 +57,10 @@ kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; paddi
 <body>
 <header>
   <h1 id="title">Concept review</h1>
+  <select id="pack" title="which faction to draw and review"></select>
   <span class="pill" id="gpu">GPU ?</span>
   <span class="pill" id="job">idle</span>
+  <button id="start" class="on" style="display:none">Start the GPU box</button>
   <button id="pause">Pause and free the GPU</button>
   <label class="note">waiting per unit <select id="target"></select></label>
   <span id="err"></span>
@@ -76,11 +79,12 @@ kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; paddi
       <textarea id="brief" spellcheck="false"></textarea>
       <div class="row">
         <label>Drawn from <select id="source">
+          <option value="both">both in turn: our brief, and the current model redrawn</option>
           <option value="dummy">brief over our dummy figure (fast, keeps build and pose)</option>
           <option value="brief">brief only (fast, free pose)</option>
           <option value="reference">the current model, redrawn in detail (slow; its credit stays)</option>
         </select></label>
-        <label>Build <select id="build"><option>stocky</option><option>human</option><option>heavy</option></select></label>
+        <label>Build <select id="build"><option>human</option><option>marine</option><option>stocky</option><option>heavy</option></select></label>
         <label><input type="checkbox" id="active"> keep drawing</label>
         <button id="save" class="on">Save brief</button>
         <span class="note" id="saved"></span>
@@ -99,7 +103,7 @@ kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; paddi
 <div id="box"><img alt=""></div>
 <script>
 const $ = s => document.querySelector(s);
-let S = null, cands = [], tab = 'pending', unit = '', focus = 0, editing = false, editingPal = false, sig = '';
+let S = null, cands = [], tab = 'pending', unit = '', focus = 0, editing = false, editingPal = false, sig = '', startMsg = 0;
 const api = (p, body) => fetch(p, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {}).then(r => r.json());
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const thumb = f => '/thumb/' + f.slice(4, -4) + '.jpg';
@@ -117,18 +121,22 @@ async function poll() {
 }
 
 function draw() {
-  $('#title').textContent = 'Concept review: ' + S.pack;
+  const ps = $('#pack');
+  if (ps.options.length !== S.packs.length) ps.innerHTML = S.packs.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('');
+  if (document.activeElement !== ps) ps.value = S.pack;
   const g = $('#gpu');
-  if (S.paused) { g.textContent = 'paused'; g.className = 'pill warn'; }
-  else if (!S.gpu) { g.textContent = 'GPU box not answering'; g.className = 'pill bad'; }
+  $('#start').style.display = !S.gpu && S.can_start && !S.busy ? '' : 'none';
+  if (S.busy) { g.textContent = 'a game is running on the GPU box: drawing waits'; g.className = 'pill warn'; }
+  else if (!S.gpu) { g.textContent = 'the image server on the GPU box is off'; g.className = 'pill bad'; }
+  else if (S.paused) { g.textContent = 'paused'; g.className = 'pill warn'; }
   else { g.textContent = `GPU up, ${S.gpu.vram_free_gb} of ${S.gpu.vram_total_gb} GB free`; g.className = 'pill good'; }
   const j = S.job, name = id => (S.units.find(u => u.id === id) || {}).title || id;
-  $('#job').textContent = S.paused ? 'not drawing' : j ? `${j.type === 'view' ? 'drawing the ' + j.view + ' view of' : j.type === 'vary' ? 'drawing a variant of' : 'drawing'} ${name(j.unit)}, ${Math.round(S.now - j.since)} s` : 'nothing to draw' + (S.avg_secs ? ` (last ones ${S.avg_secs} s each)` : '');
+  $('#job').textContent = S.paused || S.busy || !S.gpu ? 'not drawing' : j ? `${j.type === 'view' ? 'drawing the ' + j.view + ' view of' : j.type === 'vary' ? 'drawing a variant of' : 'drawing'} ${name(j.unit)}, ${Math.round(S.now - j.since)} s` : 'nothing to draw' + (S.avg_secs ? ` (last ones ${S.avg_secs} s each)` : '');
   $('#pause').textContent = S.paused ? 'Resume drawing' : 'Pause and free the GPU';
   $('#pause').className = S.paused ? 'on' : '';
   if (document.activeElement !== $('#target')) $('#target').value = S.target_pending;
   const e = S.errors[S.errors.length - 1];
-  $('#err').textContent = e && S.now - e.ts < 120 ? e.msg : ''; $('#err').title = e ? e.msg : '';
+  if (Date.now() - startMsg > 8000) { $('#err').textContent = e && S.now - e.ts < 120 ? e.msg : ''; $('#err').title = e ? e.msg : ''; }
 
   const tot = S.units.reduce((a, u) => (a.p += u.counts.pending, a.a += u.counts.approved, a), {p:0, a:0});
   let h = `<div class="unit ${unit === '' ? 'sel' : ''}" data-u=""><span class="t"><b>All units</b></span><span class="n">${tot.p} waiting · <b>${tot.a}</b> yes</span></div>`;
@@ -146,8 +154,9 @@ function draw() {
     $('#brief').value = cur.brief; $('#source').value = cur.source; $('#build').value = cur.build; $('#active').checked = cur.active;
     $('#build').parentElement.style.display = cur.kind === 'figure' ? '' : 'none';
     $('#source').querySelector('[value=reference]').disabled = !cur.has_reference;
+    $('#source').querySelector('[value=both]').disabled = !cur.has_reference;
     $('#source').querySelector('[value=dummy]').disabled = cur.kind !== 'figure';
-    $('#refnote').textContent = cur.source === 'reference' ? `Pictures redrawn from the current model stay marked "after ${S.reference_credit || 'the current model'}"; that credit stays with the unit.` : '';
+    $('#refnote').textContent = cur.source === 'reference' || cur.source === 'both' ? `Pictures redrawn from the current model stay marked "after ${S.reference_credit || 'the current model'}"; that credit stays with the unit.` : '';
   }
   $('#scope').textContent = cur ? cur.title : 'all units';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -157,7 +166,7 @@ function draw() {
   if (now !== sig) { sig = now; drawGrid(); }
   focus = Math.max(0, Math.min(focus, cands.length - 1));
   document.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('focus', i === focus && tab === 'pending'));
-  $('#empty').textContent = cands.length ? '' : tab === 'pending' ? (S.units.some(u => u.active) ? 'Nothing waiting yet. New pictures appear here as they are drawn.' : 'No unit is set to draw. Tick a unit on the left.') : 'None yet.';
+  $('#empty').textContent = cands.length ? '' : tab === 'pending' ? (S.busy ? 'Drawing waits while a game runs on the GPU box. It goes on by itself afterwards if the image server is still up.' : !S.gpu ? 'The image server on the GPU box is off. Press "Start the GPU box" when the machine is free.' : S.units.some(u => u.active) ? 'Nothing waiting yet. New pictures appear here as they are drawn.' : 'No unit is set to draw. Tick a unit on the left.') : 'None yet.';
 }
 
 function drawGrid() {
@@ -180,7 +189,7 @@ function drawGrid() {
       <img class="main" loading="lazy" src="${thumb(c.file)}" data-full="${src}" alt="">
       <div class="meta"><span class="u" title="${esc(c.prompt)}">${esc(u.title)}</span>
         <span class="pill ${own ? 'good' : 'warn'}" title="${own ? 'drawn from our own words' + (c.source === 'dummy' ? ' over our own dummy figure' : '') : 'credit stays: after ' + esc(c.derived_from)}">${own ? SRC[c.source] || c.source : 'after ' + esc(c.derived_from)}</span>
-        <span class="pill">${c.secs || '?'} s</span></div>
+        <span class="pill">${c.secs || '?'} s</span>${c.detail_pass ? '<span class="pill" title="drawn with the second, enlarging detail pass">detail</span>' : ''}</div>
       ${views}<div class="acts">${acts}</div></div>`;
   }).join('');
 }
@@ -209,6 +218,8 @@ $('#save').onclick = async () => {
 };
 $('#palette').addEventListener('input', () => { editingPal = true; $('#savedpal').textContent = 'not saved'; });
 $('#savepal').onclick = async () => { await api('/api/control', {palette:$('#palette').value}); editingPal = false; $('#savedpal').textContent = 'saved; the next pictures use it'; poll(); };
+$('#pack').onchange = e => api('/api/control', {pack:e.target.value}).then(() => { unit = ''; editing = editingPal = false; focus = 0; sig = ''; poll(); });
+$('#start').onclick = async () => { const r = await api('/api/control', {start:true}); $('#err').textContent = r.error ? 'Not started: ' + r.error : ''; startMsg = Date.now(); poll(); };
 $('#pause').onclick = () => api('/api/control', {paused:!S.paused}).then(poll);
 $('#target').onchange = e => api('/api/control', {target_pending:+e.target.value}).then(poll);
 document.addEventListener('keydown', e => {

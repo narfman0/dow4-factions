@@ -4,11 +4,20 @@ A small web app that keeps drawing concept pictures for a pack's units on a GPU 
 Approved pictures get four turnaround views (front, back, left, right), which are the input for a 3D generator.
 
 ```
-/usr/bin/python3 tools/concepts/server.py --pack ~/workspace/dow4-votann
+/usr/bin/python3 tools/concepts/server.py --pack ~/workspace/dow4-chaos --pack ~/workspace/dow4-votann \
+    --start-cmd <script that starts ComfyUI on the GPU box> --busy-cmd <script that exits 0 while a game runs there>
 ```
 
 Then open `http://<this machine>:8790`. Needs Python 3 with Pillow and a ComfyUI that answers at `--comfy`
 (default `http://127.0.0.1:18188`, a tunnel to the GPU box). No login: keep it on the home network.
+
+Several packs can be given; the list in the header chooses the one that is drawn and reviewed. Only that one uses the GPU.
+
+The GPU box is somebody's desk machine, so the app never takes it by itself:
+
+- It never starts the image server. When that is off, the header shows **Start the GPU box**; the click is refused while a game runs.
+- While `--busy-cmd` reports a game, the running job is interrupted, the models are unloaded and drawing waits. It goes on afterwards.
+- **Pause and free the GPU** does the same by hand.
 
 ## What it does
 
@@ -20,8 +29,7 @@ Then open `http://<this machine>:8790`. Needs Python 3 with Pillow and a ComfyUI
   **More** orders two variants of that picture.
 - Under **Approved**, look at the four views and press **Views good**, or **Redraw views**. `GET /api/export` lists the
   approved pictures with accepted views: that list is what goes on to the 3D step.
-- **Pause and free the GPU** stops the running job at once and unloads the models, so the box is free for a game.
-  With nothing to draw for five minutes it unloads them by itself.
+- With nothing to draw for five minutes the models are unloaded.
 
 ## Where a picture comes from
 
@@ -29,10 +37,11 @@ Every picture records what it was drawn from, and the card shows it:
 
 | Drawn from | How | Speed | Credit |
 |---|---|---|---|
-| brief over our dummy figure | the fast model draws over a grey figure of capsules that only gives build, pose and framing | about 6 s | ours |
+| brief over our dummy figure | the fast model draws over a plain grey figure (builds: human, marine, stocky, heavy) that only gives build, pose and framing | about 6 s | ours |
 | brief only | the fast model from the text alone (vehicles, or figures in a free pose) | about 6 s | ours |
 | the current model, redrawn | the edit model redraws the pack's present model (`out/portraits/<model>.png`) with more detail | about 90 s | stays with the maker of that model (`reference_credit` in the brief file) |
 
+"Both in turn" draws one of ours, then one redrawn, so the two lie side by side for the choice.
 A variant, and the views of a picture, inherit its origin. The point of the record: a unit whose concept was redrawn from somebody
 else's model is still "after" that model, and its credit line has to stay. Only units drawn from our own words can drop it.
 
@@ -41,10 +50,12 @@ else's model is still "after" that model, and its credit line has to stay. Only 
 - `<pack>/art/concepts.json`: pack id, colour line, `reference_credit`, and the units (`id`, `title`, `kind` figure or object,
   `build` stocky, human or heavy, `model` = model key for the current picture, `brief`, `source`, `active`). New units in this file
   appear on the next start; a unit already known keeps the brief edited in the app.
-- `--data` (default `~/.cache/dow4-build/concepts/<pack>`): `state.json` (votes, briefs as edited), `img/`, `thumb/`. Art: never commit it.
+- `--data` (default `~/.cache/dow4-build/concepts`), one folder per pack: `state.json` (votes, briefs as edited), `img/`, `thumb/`.
+  Art: never commit it.
 - `engines.py`: the ComfyUI graphs and model file names (`MODELS`), the dummy figure, the view prompts.
 
 ## Models
 
-Fast model: an SDXL checkpoint (image-to-image over the dummy at 0.84 to 0.92 strength, or text only). Slow model:
+Fast model: an SDXL checkpoint (image-to-image over the dummy at 0.84 to 0.92 strength, or text only), followed by a detail pass
+(the picture enlarged 1.5 times and sampled again at 0.4). If the server refuses the detail pass the app goes on without it and says so. Slow model:
 Qwen-Image-Edit 2509, for variants, views and redraws. Both must already be in the ComfyUI on the GPU box.
