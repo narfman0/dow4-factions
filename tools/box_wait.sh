@@ -9,9 +9,12 @@
 # respected: there may be no game between two runs of a batch. Ours is marked while the packs are installed (BOX_MARK looks like
 # a running boxrun.sh to everybody); the mark goes when the caller ends, however it ends.
 #
+# A test game that no boxrun.sh and no reservation stands behind for three minutes is a leftover (2026-12-31: Steam started the game a
+# second time after a run had ended; it sat in the menu and held up the line for an hour). The first in line closes it.
+#
 # Order: every waiter has a ticket, a file named <time>.<pid>.<here|any> that it keeps locked. The kernel drops the lock with
 # the process, so a dead waiter loses its place. Copies of this file from before 2026-12-29 know no tickets and still take any gap.
-_BOX_RUN=${XDG_RUNTIME_DIR:-$HOME/.cache}; _BOX_Q=$_BOX_RUN/dow4-box-queue; _BOX_FREE=0; BOX_TICKET=
+_BOX_RUN=${XDG_RUNTIME_DIR:-$HOME/.cache}; _BOX_Q=$_BOX_RUN/dow4-box-queue; _BOX_FREE=0; BOX_TICKET=; _BOX_LEFT=; _BOX_HERE=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 _box_running() { pgrep -f '^bash [^ ]*tools/boxrun\.sh' >/dev/null || pgrep -f '^[A-Z]:.*DoW4Test\.exe' >/dev/null || pgrep -f '^rsync .*dow4-test/(box1|game)/' >/dev/null; }
 _box_reserved() {
   local p age
@@ -20,6 +23,13 @@ _box_reserved() {
     [ "${age:-0}" -ge 12 ] && return 0
   done
   return 1
+}
+_box_leftover() {   # called while we are first and the sandbox is busy
+  if pgrep -f '^bash [^ ]*tools/boxrun\.sh' >/dev/null || _box_reserved || ! pgrep -f '^[A-Z]:.*DoW4Test\.exe' >/dev/null; then _BOX_LEFT=; return; fi
+  : "${_BOX_LEFT:=$SECONDS}"
+  [ $((SECONDS - _BOX_LEFT)) -ge "${BOX_LEFTOVER:-180}" ] || return 0
+  echo "$(date +%T) a test game without a run held the sandbox: closed"; _BOX_LEFT=
+  "${DOW4_MODS:-$_BOX_HERE/../../dow4-mods}/tools/sandbox.sh" stop "${DOW4_BOX:-$HOME/dow4-test/box1}" 2>/dev/null || true
 }
 # Look once more and put up the mark, one caller at a time (two waiting runs once took the sandbox in the same second).
 # The lock is only held for that moment and not handed on: a Steam or game started later must not keep it.
@@ -58,7 +68,8 @@ box_first_small() {   # as box_first any, but runs that want a big PICTURE do no
   return 1
 }
 box_try() {   # one look, to be called once a second; 0 = the sandbox is ours. 3 looks in a row: nobody is between installing and starting
-  if ! box_first || _box_running || _box_reserved; then _BOX_FREE=0; return 1; fi
+  box_first || { _BOX_FREE=0; _BOX_LEFT=; return 1; }
+  if _box_running || _box_reserved; then _BOX_FREE=0; _box_leftover; return 1; fi
   _BOX_FREE=$((_BOX_FREE + 1)); [ $_BOX_FREE -ge 3 ] || return 1
   _BOX_FREE=0; _box_take
 }
