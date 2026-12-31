@@ -303,7 +303,7 @@ namespace DoW4Factions
                         }
                         if (!complete)
                         {
-                            Plugin.Note($"pack {p.Id}: incomplete Retribution conversion or old art present; run better_models.py before playing");
+                            Plugin.Note($"pack {p.Id}: its art is incomplete or an older version's files are in the folder: delete packs/{p.Id} and unpack the faction's zip again");
                             NeedsPlugin.NoArt(p);
                             continue;
                         }

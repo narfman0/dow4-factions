@@ -116,7 +116,7 @@ def split_files(repo, files):
     inside = next(n for n in files if n.endswith("/pack.json"))[:-len("pack.json")]
     pack = json.loads(re.sub(r"^\s*//.*$", "", Path(files[inside + "pack.json"]).read_text(encoding="utf-8"), flags=re.M))
     if pack["id"] in retribution.PACKS:
-        return files  # retain instructions for local conversion and upgrades
+        return files  # the repository's README says what to delete before an upgrade
     files[inside + "README.md"] = SPLIT_README.format(name=pack["name"], id=pack["id"], repo=os.path.basename(repo), version=VERSION).encode()
     return files
 

@@ -42,7 +42,7 @@ PAGES = {
         "known": ["There is no advisor voice.", "The Iron-master's Field Repair does nothing while he has joined a squad."]},
     "tyranids": {
         "intro": "The swarm as a faction of its own: big, frail broods that live on what they kill.",
-        "summary": "Adds the Tyranids to skirmish, for you or the AI: Hive Tyrant, Broodlord, Swarmlord and Neurothrope, broods from Rippers to Tyrant Guard, own abilities and icons, a Biomass meter, living buildings, voices and a purple interface. Requires Retribution and the DoW4 Factions plugin.",
+        "summary": "Adds the Tyranids to skirmish, for you or the AI: Hive Tyrant, Broodlord, Swarmlord and Neurothrope, broods from Rippers to Tyrant Guard, own abilities and icons, a Biomass meter, living buildings, voices and a purple interface. Needs the DoW4 Factions plugin.",
         "units": ["Termagants", "Hormagaunts", "Rippers", "Genestealers", "Tyranid Warriors", "Raveners", "Zoanthropes", "Lictor", "Barbed Strangler Carnifex", "Spore Mines", "Ravener Alpha", "Carnifex", "Old One Eye", "Tyrant Guard"],
         "buildings": ["Hive Node", "Spawning Pool", "Brood Nest", "Hive Cyst", "Evolution Chamber", "Ripper Burrow", "Synapse Spire", "Capillary Tower", "Bio-Artillery Node", "Regeneration Sac", "Ravener Tunnel"],
         "extra": ["Among the abilities: Synaptic Web, Leaping Assault, Burrow, Mind Lance, Battering Charge, Birth Spore Mines.",
@@ -50,7 +50,7 @@ PAGES = {
         "resource": "fills from enemies killed (soldiers, vehicles, buildings, heroes) and from nothing else.",
         "credits": ["[url=https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md]CREDITS.md[/url]"],
         "known": ["Weapon and impact sounds and effects are still Ork.", "Synaptic Surge works, but shows no effect on your units.",
-                  "Do you still have the old standalone plugin (BepInEx/plugins/DoW4Tyranids)? Delete it first, the two clash."]},
+                  "Do you have any older Tyranids? Delete BepInEx/plugins/DoW4Factions/packs/tyr before you unpack this, and the old standalone plugin (BepInEx/plugins/DoW4Tyranids) too."]},
     "eldar": {
         "intro": "The craftworlds as a faction of their own: guided by seers, supplied through the webway.",
         "summary": "Adds the Eldar to skirmish, for you or the AI: Farseer, Autarch, Warlock and the Avatar of Khaine, Guardians and six Aspects, Wraithguard and Wraithlord, jetbikes and grav-tanks, with own models, buildings, voices and eight craftworld colours. Needs the DoW4 Factions plugin.",
@@ -111,7 +111,7 @@ PAGES = {
         "units": ["Cadian Shock Troops", "Cadian Infantry Platoon", "Cadian Castellan", "Commissar", "Kasrkin", "Heavy Weapons Teams", "Ogryns", "Rough Riders", "Scout Sentinel", "Armoured Sentinels", "Chimera", "Leman Russ, Vanquisher and Hydra", "Basilisk", "Rogal Dorn Battle Tank", "Baneblade", "Techpriest Enginseer"],
         "credits": ["[b]KING Art Games[/b]: Cadians, Sentinels, Rogal Dorn and Castellan are Dawn of War IV's own, shown from your own game files; the download holds no copy of them", UA.format("the other models and unit pictures"),
                     RELIC.format("some models, and the voices of those units")],
-        "known": ["The Chimera carries nobody yet.", "The Rogal Dorn's big cannon fires only as an ability; that is how the game made it.", "Computer players do not field the Castellan, the Commissar, the Chimera or the Basilisk.", "Two commanders only."]},
+        "known": ["The Rogal Dorn's big cannon fires only as an ability; that is how the game made it.", "Computer players do not field the Castellan, the Commissar, the Chimera or the Basilisk.", "Two commanders only."]},
 }
 ORDER = list(PAGES)
 
@@ -182,8 +182,9 @@ def faction(key):
           "Linux/Proton: the BepInEx pack needs the launch option WINEDLLOVERRIDES=\"winhttp=n,b\" %command%", f"To uninstall, delete BepInEx/plugins/DoW4Factions/packs/{pid}/.", "",
           "[size=4][b]Good to know[/b][/size]", TESTED]
     known = list(d["known"])
-    known += ["No vehicle carries squads yet.",
-              "Muzzle flashes of infantry sit where the stock unit's gun would be; vehicles fire from their own barrels.",
+    if key not in ("daemons", "tyranids"):
+        known.append("Transports carry squads for players; computer players do not use them yet.")
+    known += ["Muzzle flashes of infantry sit where the stock unit's gun would be; vehicles fire from their own barrels.",
               "Balance is a first pass. Running it beside factions made with the DoW4 ModKit has not been tested.",
               "Private multiplayer lobbies are experimental and nobody has played a match in one yet. Read the plugin's page first."]
     t += [lst(x.strip() for x in known if x.strip()), "Reports are very welcome.", "", "[size=4][b]Credits[/b][/size]", lst(d["credits"])]
@@ -195,7 +196,6 @@ def faction(key):
     first = [(f"{name} in the game", "docs/base.jpg"), (f"{name} fighting in a test match", "docs/match.jpg")]
     if key == "tyranids":
         first = [(c, p) for c, p in shots if p in ("docs/swarm.jpg", "docs/battle.jpg")]
-        t = [s.replace("[*]Pick Tyranids", "[*]Read the pack README and run better_models.py to convert Retribution locally.\n[*]Pick Tyranids") for s in t]
     pics = first + [s for s in shots if "/units/" in s[1]][:10] + [s for s in shots if "/buildings/" in s[1]][:4]
     return name, "\n".join(t), d["summary"], [(c, os.path.join(repo, p)) for c, p in pics]
 

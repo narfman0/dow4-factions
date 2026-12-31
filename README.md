@@ -8,6 +8,8 @@ A shared BepInEx plugin for loading faction packs in Dawn of War IV skirmish. In
 2. Close the game. Download [DoW4 Factions](https://github.com/narfman0/dow4-factions/releases) and extract it next to `DawnOfWar4.exe`.
 3. Follow the instructions on each pack’s page. If a pack download also contains the shared plugin, install or reapply the version you intend to use last.
 
+Update the plugin and all your factions together: factions of 0.7.0 need the plugin 0.7.0. Before you unpack Tyranids 0.7.0, delete the folder of any older ones, `BepInEx/plugins/DoW4Factions/packs/tyr`.
+
 On Linux/Proton, set `WINEDLLOVERRIDES="winhttp=n,b" %command%` in Steam’s launch options.
 
 ## The factions

@@ -433,7 +433,7 @@ handles single units, `tools/dow3_files.py` reads that game's files. The same ru
 [licence](https://store.steampowered.com/eula/285190_eula_1) (6(e)) does not allow copying, modifying or derivative works,
 so using it is your decision, and the results are for your machine only.
 
-[Tyranids: setup and conversion instructions](https://github.com/narfman0/dow4-tyranids#install-or-upgrade).
+[Tyranids: how their art is made](https://github.com/narfman0/dow4-tyranids#making-the-art-again).
 
 ## Build
 
@@ -645,7 +645,7 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
 
 ## Transports in skirmish
 
-Not in 0.6.0. Select infantry and right-click on one of your transports: they walk over and board. The transport's button "Unload" lets everybody out.
+*Since 0.7.0.* Select infantry and right-click on one of your transports: they walk over and board. The transport's button "Unload" lets everybody out.
 Squads and commanders on foot only. A squad inside keeps its card in the unit bar, grey; nobody shoots from inside, and when the transport is
 destroyed its passengers are thrown out with 40 % less health. The computer player does not load its transports.
 

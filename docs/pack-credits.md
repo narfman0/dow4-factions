@@ -1,6 +1,6 @@
 # Faction pack credits
 
-For Tyranids, see the pack’s [CREDITS.md](https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md).
+- **Tyranids** (since 0.7.0): creatures, buildings, pictures and voices from Warhammer 40,000: Dawn of War II: Retribution by Relic Entertainment; see the pack’s [CREDITS.md](https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md).
 
 These attributions apply to the faction packs named below, not to the shared plugin. The pack assets retain their respective licences.
 
