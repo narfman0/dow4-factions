@@ -11,14 +11,23 @@ Space Marine rules. The table it plays by is [`pack/ai.json`](https://github.com
 | opening | 2 to 4 | 2 Inquisitorial Storm Troopers; 1 Grey Knight Squad; 1 Incinerator Squad |
 | early | 3 to 5 | 1 Grey Knight Squad; 1 Incinerator Squad; 2 Inquisitorial Storm Troopers; 1 Death Cult Assassins |
 | early mid game | 4 to 7 | 1 Grey Knight Squad; 1 Incinerator Squad; 1 Death Cult Assassins; 1 Purgation Squad |
-| mid game | 6 to 8 | 1 Purifier Squad, 1 Grey Knight Squad; 2 Grey Knight Terminators; 1 Dreadknight; 1 Purgation Squad; 1 Grey Knight Squad; 1 Acolyte Marksmen, 1 Inquisitorial Storm Troopers; 1 Land Speeder Tempests; 1 Incinerator Squad; 1 Death Cult Assassins; 2 Inquisitorial Storm Troopers |
+| mid game | 6 to 8 | 1 Purifier Squad, 1 Grey Knight Squad; 1 Dreadknight; 2 Grey Knight Terminators; 1 Grey Knight Squad; 1 Purgation Squad; 1 Land Speeder Tempests; 1 Acolyte Marksmen, 1 Inquisitorial Storm Troopers; 1 Incinerator Squad; 2 Inquisitorial Storm Troopers; 1 Death Cult Assassins |
 | from the late mid game | 7 to 9 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
 - **terminators**: 2 Grey Knight Terminators; 1 Land Raider; 1 Purifier Squad, 1 Grey Knight Squad
+  - squad upgrades first: Psycannon, Incinerator
+  - research first: Warded Plate, Rites of Veterancy, Consecrated Armaments, Swift Capture
+  - stratagems, the first ones first: Rites of Purity, Orbital Bombardment
 - **dreadknights**: 1 Grey Knight Dreadnought; 1 Dreadknight; 2 Inquisitorial Storm Troopers
+  - squad upgrades first: Psycannon, Incinerator
+  - research first: Warded Plate, Walker Fortitude, Consecrated Armaments, Rites of Veterancy
+  - stratagems, the first ones first: Rites of Purity, Orbital Bombardment
 - **ordo**: 1 Razorback; 1 Purifier Squad, 1 Grey Knight Squad; 2 Inquisitorial Storm Troopers; 1 Purgation Squad; 1 Acolyte Marksmen, 1 Inquisitorial Storm Troopers
+  - squad upgrades first: Heavy Psycannon, Psycannon, Incinerator
+  - research first: Warded Plate, Warding Fields, Rites of Veterancy, Swift Capture
+  - stratagems, the first ones first: Orbital Bombardment, Rites of Purity
 
 It upgrades its first production building, then the third production building, then the second production building.
 
@@ -36,13 +45,13 @@ Abilities of its own it used: Aegis of Titan 2, Braced Fire 2, Hot-shot Volley 2
 
 ## In matches with its own build order
 
-4 computer players, 90 minutes of play.
+5 computer players, 107 minutes of play, most of them with earlier versions of the table.
 
-Made: Inquisitorial Storm Troopers 35, Grey Knight Squad 18, Grey Knight Dreadnought 16, Dreadknight 13, Land Raider 12, Death Cult Assassins 10, Grey Knight Terminators 8, Incinerator Squad 7, Grand Master 7, Purifier Squad 7, Purgation Squad 6, Supreme Grand Master 5, Acolyte Marksmen 3, Razorback 3, Land Speeder Tempests 2.
+Made: Inquisitorial Storm Troopers 41, Grey Knight Squad 28, Grey Knight Dreadnought 17, Land Raider 17, Grey Knight Terminators 14, Dreadknight 13, Death Cult Assassins 11, Purifier Squad 11, Grand Master 9, Incinerator Squad 7, Purgation Squad 7, Supreme Grand Master 6, Razorback 4, Acolyte Marksmen 3, Land Speeder Tempests 2.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Aegis of Titan 4, Braced Fire 25, Hot-shot Volley 169, Perfect Stroke 20, Psybolt Volley 58, Psychic Shockwave 44, Purging Heat 22, Purifying Fire 111, Smoke Launchers 5, Steady Aim 4, Teleport Strike 21. That is all of them.
+Abilities of its own it used: Aegis of Titan 5, Braced Fire 27, Hot-shot Volley 197, Perfect Stroke 22, Psybolt Volley 102, Psychic Shockwave 45, Purging Heat 22, Purifying Fire 168, Smoke Launchers 6, Steady Aim 4, Teleport Strike 29. That is all of them.
 
 ## Strength, in the simulator
 
@@ -50,9 +59,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **55 %** ±1 | 78 | 70 | 50 | 44 | 35 | 62 | 61 | 70 | 28 |
-| medium | before | **49 %** ±1 | 59 | 80 | 35 | 34 | 37 | 56 | 48 | 67 | 25 |
-| hard | its own | **43 %** ±1 | 60 | 43 | 50 | 37 | 26 | 50 | 54 | 63 | 6 |
+| medium | its own | **53 %** ±1 | 75 | 68 | 51 | 40 | 30 | 59 | 59 | 68 | 26 |
+| medium | before | **49 %** ±1 | 58 | 80 | 36 | 34 | 37 | 57 | 48 | 67 | 24 |
+| hard | its own | **43 %** ±1 | 59 | 44 | 51 | 36 | 24 | 48 | 54 | 63 | 5 |
 | hard | before | **36 %** ±1 | 31 | 65 | 33 | 27 | 27 | 41 | 41 | 55 | 8 |
-| insane | its own | **47 %** ±1 | 77 | 63 | 46 | 28 | 23 | 50 | 62 | 55 | 23 |
-| insane | before | **44 %** ±1 | 53 | 50 | 43 | 35 | 41 | 45 | 57 | 53 | 22 |
+| insane | its own | **50 %** ±1 | 76 | 62 | 50 | 33 | 27 | 52 | 64 | 57 | 25 |
+| insane | before | **45 %** ±1 | 53 | 50 | 43 | 36 | 42 | 46 | 57 | 53 | 23 |

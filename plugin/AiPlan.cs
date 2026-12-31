@@ -37,9 +37,12 @@ namespace DoW4Factions
         readonly List<Dictionary<string, float>> _phases = new List<Dictionary<string, float>>();
         readonly List<(string name, Dictionary<string, float> lists)> _late = new List<(string, Dictionary<string, float>)>();
         int[][] _army, _strength, _income;
+        int[] _noosphere;   // Mechanicus rules: the noosphere level a phase asks for before it can begin
         List<string>[] _build, _upgrades;
         readonly Dictionary<string, int[]> _forts = new Dictionary<string, int[]>(StringComparer.Ordinal);
-        readonly List<(string id, int priority)> _wargear = new List<(string, int)>();
+        // per late army, the most important first: squad upgrades, research, stratagems (the last two in AiLate)
+        readonly Dictionary<string, List<string>> _wargear = new Dictionary<string, List<string>>(StringComparer.Ordinal),
+            _research = new Dictionary<string, List<string>>(StringComparer.Ordinal), _stratagems = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         int _hero = -1, _attack = -1, _lateFrom = 4;
         float[] _defend;
 
@@ -52,7 +55,7 @@ namespace DoW4Factions
         internal int Lates => Math.Max(1, _late.Count);
         internal string LateName(int i) => i < 0 ? "none, the donor's build order" : i < _late.Count ? _late[i].name : "-";
 
-        static readonly string[] Keys = { "army", "strength", "income", "lists", "phases", "late", "lateFrom", "build", "buildingUpgrades", "forts", "wargear", "commander", "attack", "defend" };
+        static readonly string[] Keys = { "army", "strength", "income", "noosphere", "lists", "phases", "late", "lateFrom", "build", "buildingUpgrades", "forts", "wargear", "research", "stratagems", "commander", "attack", "defend" };
 
         // ---- the file ----
 
@@ -114,6 +117,12 @@ namespace DoW4Factions
             p._army = Pairs("army");
             p._strength = Pairs("strength");
             p._income = Pairs("income");
+            if (r.TryGetProperty("noosphere", out var noo))
+            {
+                p._noosphere = noo.EnumerateArray().Select(x => x.GetInt32()).ToArray();
+                if (p._noosphere.Length != Phases) throw new Exception($"\"noosphere\" needs {Phases} entries");
+            }
+
             p._build = Ids("build");
             p._upgrades = Ids("buildingUpgrades");
             if (r.TryGetProperty("forts", out var forts))
@@ -123,8 +132,16 @@ namespace DoW4Factions
                     p._forts[f.Name] = f.Value.EnumerateArray().Select(x => x.GetInt32()).ToArray();
                 }
 
-            if (r.TryGetProperty("wargear", out var wargear))
-                foreach (var w in wargear.EnumerateObject()) p._wargear.Add((w.Name, w.Value.GetInt32()));
+            foreach (var (key, into) in new[] { ("wargear", p._wargear), ("research", p._research), ("stratagems", p._stratagems) })
+                if (r.TryGetProperty(key, out var e))
+                    foreach (var w in e.EnumerateObject())
+                    {
+                        if (!p._late.Exists(x => x.name == w.Name)) throw new Exception($"\"{key}\" names the late army {w.Name}, which does not exist");
+                        into[w.Name] = w.Value.EnumerateArray().Select(x => x.GetString()).ToList();
+                    }
+
+            foreach (var id in p._stratagems.Values.SelectMany(x => x))
+                if (!AiLate.Known(id)) throw new Exception($"\"stratagems\": {id} is not one the computer player can use (AiLate.Kinds; donor's ids)");
             if (r.TryGetProperty("commander", out var hero)) p._hero = hero.GetInt32();
             if (r.TryGetProperty("attack", out var attack)) p._attack = attack.GetInt32();
             if (r.TryGetProperty("lateFrom", out var from)) p._lateFrom = from.GetInt32();
@@ -153,6 +170,14 @@ namespace DoW4Factions
 
             return (int)(h % (uint)n);
         }
+
+        List<string> Of(Dictionary<string, List<string>> d, int late) => late >= 0 && late < _late.Count && d.TryGetValue(_late[late].name, out var l) ? l : null;
+
+        /// <summary>The order of research for this late army, in the pack's ids; null = the game's.</summary>
+        internal List<string> Research(Pack pack, int late) => Of(_research, late)?.Select(x => pack.ToTwin.TryGetValue(x, out var t) ? t : x).ToList();
+
+        /// <summary>The stratagems for this late army, in the donor's ids; null = only what the game uses by itself.</summary>
+        internal List<string> Stratagems(int late) => Of(_stratagems, late);
 
         // ---- a phase ----
 
@@ -230,6 +255,7 @@ namespace DoW4Factions
             }
 
             if (_income != null) c.RequiredIncome = Costs((ResourceType.Requisition, _income[type][0]), (ResourceType.Power, _income[type][1]));
+            if (_noosphere != null) c.RequiredNoosphereLevel = _noosphere[type];
             if (_build?[type] != null) c.DesiredProductionStructures = Strings(_build[type].Select(Id).Where(x => x != null));
             if (_upgrades?[type] != null) c.DesiredBuildingUpgrades = Strings(_upgrades[type].Select(Id).Where(x => x != null));
             if (_forts.Count > 0)
@@ -242,11 +268,17 @@ namespace DoW4Factions
                 c.FortificationToDesiredCount = d;
             }
 
-            if (_wargear.Count > 0 && c.OptionalUnitUpgrades != null)
+            // the drawn army's upgrades: the ones a phase buys first are these, and of the others it may buy these come first
+            // (UnitUpgradeAgent: any of the required ones up to a number, then the optional ones by priority, the highest first)
+            var gear = type >= _lateFrom ? Of(_wargear, late) : null;
+            int wanted = 0;
+            if (gear != null)
             {
-                var l = Read(c.OptionalUnitUpgrades);
-                foreach (var (id, priority) in _wargear)
-                    if (Id(id) is string own && !l.Exists(x => x.id == own)) l.Add((own, priority, 0));
+                var ids = gear.Select(Id).Where(x => x != null).ToList();
+                wanted = ids.Count;
+                c.RequiredUnitUpgrades = Strings(ids);
+                var l = Read(c.OptionalUnitUpgrades).Where(x => !ids.Contains(x.id)).ToList();
+                for (int i = 0; i < ids.Count; i++) l.Add((ids[i], 10 + ids.Count - i, 0));
                 c.OptionalUnitUpgrades = Make<KingArt.BattleLib.AI.Skirmish.Purchase.PrioritizedOption<string>>(l);
             }
 
@@ -261,7 +293,7 @@ namespace DoW4Factions
 
             var back = Read(c.ArmyCompositions);
             Plugin.Note($"ai {pack.Id}: own build order, phase {type}, late army {LateName(late)}: army {c.MinimumArmyCount}-{c.DesiredArmyCount} strength {c.MinimumArmyStrength}-{c.DesiredArmyStrength}, " +
-                        $"lists [{string.Join(", ", said)}] ({back.Count} read back), {whitelist.Count} kinds of unit" +
+                        $"lists [{string.Join(", ", said)}] ({back.Count} read back), {whitelist.Count} kinds of unit{(gear == null ? "" : $", {wanted} squad upgrades of this army first")}" +
                         (missing.Count > 0 ? "; the pack has NO " + string.Join(", ", missing) : ""));
         }
 

@@ -51,7 +51,7 @@ namespace DoW4Factions
         static readonly Dictionary<int, int> ControlSlot = new Dictionary<int, int>();
         static int _errors;
 
-        static void Say(string line) => Lines.Enqueue(line);
+        internal static void Say(string line) => Lines.Enqueue(line);
 
         static void Fail(string where, Exception e)
         {
@@ -77,6 +77,8 @@ namespace DoW4Factions
             Bought.Clear();
             BoughtCount.Clear();
             NextState.Clear();
+            AiPatience.Reset();
+            AiLate.Reset();
             ControlSlot.Clear();
             Drain();
         }
@@ -89,6 +91,8 @@ namespace DoW4Factions
             Pre(h, AccessTools.Method(typeof(NoosphereNetworkAgent), "WantToBuild"), nameof(WantRelay));
             Pre(h, AccessTools.Method(typeof(SteeleAgent), "WantToBuild"), nameof(WantStele));
             Pre(h, AccessTools.Method(typeof(TemplateStructureSolver), "QueryLegalStatus"), nameof(LegalStatus));
+            Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "TryChooseBestAgent"), nameof(AiPatience.Choosing), typeof(AiPatience));
+            if (Plugin.CensusOn) Post(h, AccessTools.Method(typeof(KingArt.BattleLib.Research.ResearchSystem), "StartResearch"), nameof(AiLate.Started), typeof(AiLate));
             if (Optional) Pre(h, AccessTools.Method(typeof(UnitUpgradeAgent), "SetOptionalUpgrade"), nameof(OptionalUpgrades));
             if (Plugin.CensusOn) Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "RegisterSpentResources"), nameof(Purchase));
             if (Plugin.CensusOn) Post(h, AccessTools.Method(typeof(HeroAgent), "TrySetBestOption"), nameof(HeroAsked));
@@ -169,15 +173,15 @@ namespace DoW4Factions
 
         internal static bool DonorMode(Pack pack) => !Phases || pack.AiMode != Twin;
 
-        static void Pre(Harmony h, MethodBase m, string name) => Patch(h, m, name, true);
-        static void Post(Harmony h, MethodBase m, string name) => Patch(h, m, name, false);
+        static void Pre(Harmony h, MethodBase m, string name, Type of = null) => Patch(h, m, name, true, of ?? typeof(Ai));
+        static void Post(Harmony h, MethodBase m, string name, Type of = null) => Patch(h, m, name, false, of ?? typeof(Ai));
 
-        static void Patch(Harmony h, MethodBase m, string name, bool prefix)
+        static void Patch(Harmony h, MethodBase m, string name, bool prefix, Type of)
         {
             try
             {
                 if (m == null) throw new Exception("method not found");
-                var hm = new HarmonyMethod(typeof(Ai), name);
+                var hm = new HarmonyMethod(of, name);
                 if (prefix) h.Patch(m, prefix: hm);
                 else h.Patch(m, postfix: hm);
                 Plugin.Note($"hooked {m.DeclaringType?.Name}.{m.Name} (ai)");
@@ -621,6 +625,8 @@ namespace DoW4Factions
                         if (Plugin.CensusOn) UpgradesRegistered(pack, slot);
                     }
 
+                    AiPatience.Seen(slot, __instance);
+                    AiLate.Plan(bb, slot, pack);
                     var us = bb._unitSettings;
                     if (us != null && SettingsDone.Add((us.Pointer, Packs.All.IndexOf(pack)))) UnitSettings(pack, us);
                 }
@@ -749,6 +755,7 @@ namespace DoW4Factions
                 var id = __0.Identifier;
                 if (id == null) return;
                 int entity = __0.EntityId;
+                AiPatience.Placed(slot, id);
                 int pending = 0;
                 foreach (var q in Requests(__instance))
                     if (q.state == 1 || q.state == 0) pending++;

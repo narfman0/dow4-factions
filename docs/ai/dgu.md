@@ -11,14 +11,23 @@ Space Marine rules. The table it plays by is [`pack/ai.json`](https://github.com
 | opening | 2 to 4 | 2 Poxwalkers; 1 Plague Marines, 1 Poxwalkers |
 | early | 3 to 5 | 1 Plague Marines, 1 Poxwalkers; 2 Poxwalkers; 1 Plague Spewers |
 | early mid game | 4 to 7 | 1 Plague Marines, 1 Poxwalkers; 1 Plague Spewers; 1 Melta Plague Marines, 1 Plague Marines; 1 Plague Cleavers |
-| mid game | 6 to 8 | 2 Blightlord Terminators; 1 Plague Hulk; 2 Plaguebearers; 1 Blight Drones; 1 Melta Plague Marines, 1 Plague Marines; 1 Plague Marines, 1 Poxwalkers; 1 Blight Launchers; 1 Plague Spewers; 2 Poxwalkers; 1 Plague Cleavers |
+| mid game | 6 to 8 | 2 Blightlord Terminators; 2 Plaguebearers; 1 Blight Drones; 1 Plague Hulk; 1 Melta Plague Marines, 1 Plague Marines; 1 Plague Cleavers; 1 Plague Marines, 1 Poxwalkers; 1 Plague Spewers; 2 Poxwalkers; 1 Blight Launchers |
 | from the late mid game | 7 to 9 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
-- **blightlords**: 2 Plaguebearers; 2 Blightlord Terminators; 1 Plague Dreadnought; 1 Chaos Land Raider
-- **hulks**: 1 Plague Dreadnought; 1 Plague Hulk; 1 Plague Spewers
-- **rot**: 1 Chaos Predator; 2 Plaguebearers; 1 Plague Marines, 1 Poxwalkers; 1 Plague Spewers; 1 Plague Dreadnought; 1 Blight Drones
+- **blightlords**: 2 Plaguebearers; 1 Plague Dreadnought; 2 Blightlord Terminators; 1 Chaos Land Raider
+  - squad upgrades first: Reaper Autocannon, Heavy Flamer
+  - research first: Warp-Hardened Armour, Daemonforged Weapons I, Blooded Warband, Swift Conquest I
+  - stratagems, the first ones first: Dark Favour, Warp Storm
+- **hulks**: 1 Plague Dreadnought; 1 Plague Spewers; 1 Plague Hulk
+  - squad upgrades first: Reaper Autocannon, Heavy Flamer
+  - research first: Warp-Hardened Armour, Daemonforged Weapons I, Daemonic Wards, Dreadnought Hide
+  - stratagems, the first ones first: Dark Favour, Warp Storm
+- **rot**: 1 Plague Spewers; 1 Chaos Predator; 2 Plaguebearers; 1 Plague Dreadnought; 1 Blight Drones; 1 Plague Marines, 1 Poxwalkers
+  - squad upgrades first: Reaper Autocannon, Heavy Flamer
+  - research first: Warp-Hardened Armour, Daemonic Wards, Blooded Engines, Swift Conquest I
+  - stratagems, the first ones first: Dark Favour, Warp Storm
 
 It upgrades its third production building, then the first production building, then the second production building.
 
@@ -36,7 +45,7 @@ Abilities of its own it used: Blight Shell 1, Corroding Fog 4, Creeping Rot 77, 
 
 ## In matches with its own build order
 
-5 computer players, 117 minutes of play.
+5 computer players, 117 minutes of play, most of them with earlier versions of the table.
 
 Made: Poxwalkers 36, Plague Marines 22, Plague Dreadnought 22, Plaguebearers 21, Plague Spewers 11, Chaos Predator 10, Lord of Contagion 8, Plague Cleavers 7, Melta Plague Marines 6, Plague Hulk 6, Blight Launchers 5, Blight Drones 5, Mortarion 4, Chaos Land Raider 3, Blightlord Terminators 1.
 
@@ -50,9 +59,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **51 %** ±1 | 57 | 61 | 48 | 47 | 45 | 63 | 63 | 58 | 22 |
-| medium | before | **42 %** ±1 | 38 | 41 | 46 | 46 | 39 | 55 | 50 | 45 | 18 |
-| hard | its own | **55 %** ±1 | 72 | 65 | 51 | 47 | 40 | 68 | 69 | 67 | 16 |
+| medium | its own | **57 %** ±1 | 56 | 58 | 59 | 56 | 54 | 69 | 68 | 65 | 25 |
+| medium | before | **42 %** ±1 | 38 | 41 | 46 | 46 | 40 | 55 | 50 | 46 | 18 |
+| hard | its own | **58 %** ±1 | 73 | 56 | 53 | 56 | 49 | 68 | 76 | 71 | 16 |
 | hard | before | **47 %** ±1 | 58 | 53 | 47 | 37 | 38 | 57 | 60 | 59 | 11 |
-| insane | its own | **54 %** ±1 | 63 | 66 | 55 | 43 | 44 | 61 | 72 | 55 | 30 |
-| insane | before | **53 %** ±1 | 48 | 54 | 58 | 55 | 48 | 56 | 70 | 55 | 29 |
+| insane | its own | **57 %** ±1 | 66 | 68 | 58 | 50 | 42 | 60 | 74 | 59 | 34 |
+| insane | before | **53 %** ±1 | 47 | 54 | 59 | 56 | 47 | 56 | 70 | 55 | 29 |

@@ -625,7 +625,7 @@ def summary(run, pid, repo):
         add(f"- `<Error>` lines naming a `{infix}` id: **{len(ours)}**")
         for l in list(collections.OrderedDict.fromkeys(re.sub(r"#\d+", "#N", o.strip()[:200]) for o in ours))[:12]:
             add(f"  - `{l}`")
-    pl = [l for l in flines if re.search(r"tick failed|overlay error|scan failed|photo failed|could not hook|not loaded:|hook failed", l)]
+    pl = [l for l in flines if re.search(r"tick failed|overlay error|scan failed|photo failed|could not hook|not loaded:|hook failed|\bai: .*(Exception|failed)", l)]
     add(f"- plugin faults in factions.log (tick failed, overlay error, could not hook, ...): **{len(pl)}**")
     for l in pl[:8]:
         add(f"  - `{l.strip()[:220]}`")

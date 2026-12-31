@@ -11,14 +11,23 @@ Space Marine rules. The table it plays by is [`pack/ai.json`](https://github.com
 | opening | 2 to 4 | 2 Cultists; 1 Chaos Space Marines, 1 Cultists |
 | early | 3 to 5 | 1 Chaos Space Marines, 1 Cultists; 2 Cultists; 1 Khorne Berzerkers; 1 Plague Marines |
 | early mid game | 4 to 7 | 1 Chaos Space Marines, 1 Cultists; 1 Khorne Berzerkers; 1 Plague Marines; 2 Havocs |
-| mid game | 6 to 8 | 2 Havocs; 1 Possessed Marines, 1 Khorne Berzerkers; 1 Defiler; 1 Noise Marines, 1 Chaos Space Marines; 2 Chaos Terminators; 2 Chaos Bikers; 1 Chaos Space Marines, 1 Cultists; 1 Plague Marines; 2 Cultists |
+| mid game | 6 to 8 | 2 Havocs; 1 Possessed Marines, 1 Khorne Berzerkers; 1 Defiler; 2 Chaos Terminators; 2 Chaos Bikers; 1 Noise Marines, 1 Chaos Space Marines; 1 Chaos Space Marines, 1 Cultists; 1 Plague Marines; 2 Cultists |
 | from the late mid game | 7 to 9 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
 - **iron**: 1 Chaos Dreadnought; 1 Chaos Predator, 1 Chaos Space Marines; 1 Defiler; 2 Havocs
+  - squad upgrades first: Hexfire Guns
+  - research first: Warp-Hardened Armour, Daemonic Wards, Swift Conquest I, Blooded Warband
+  - stratagems, the first ones first: Dark Favour, Warp Storm
 - **elite**: 1 Possessed Marines, 1 Khorne Berzerkers; 1 Chaos Land Raider; 2 Chaos Terminators; 1 Chaos Dreadnought
-- **horde**: 1 Defiler; 1 Chaos Space Marines, 1 Cultists; 1 Chaos Dreadnought; 1 Khorne Berzerkers; 1 Plague Marines
+  - squad upgrades first: Reaper Autocannon, Heavy Flamer, Skull Champion: Power Maul and Plasma Pistol, Skull Champion: Power Sword and Hand Flamer
+  - research first: Warp-Hardened Armour, Blooded Warband, Swift Conquest I, Daemonforged Weapons I
+  - stratagems, the first ones first: Dark Favour, Warp Storm
+- **horde**: 1 Defiler; 1 Chaos Dreadnought; 1 Chaos Space Marines, 1 Cultists; 1 Khorne Berzerkers; 1 Plague Marines
+  - squad upgrades first: Reaper Autocannon, Heavy Flamer, Skull Champion: Power Maul and Plasma Pistol, Skull Champion: Power Sword and Hand Flamer
+  - research first: Warp-Hardened Armour, Blooded Warband, Swift Conquest I, Daemonforged Weapons I
+  - stratagems, the first ones first: Dark Favour, Warp Storm
 
 It upgrades its first production building, then the third production building, then the second production building.
 
@@ -36,7 +45,7 @@ Abilities of its own it used: Blood Rage 7, Braced Fire 3, Claw Rush 5, Dark Bar
 
 ## In matches with its own build order
 
-12 computer players, 196 minutes of play.
+12 computer players, 196 minutes of play, most of them with earlier versions of the table.
 
 Made: Cultists 81, Havocs 27, Chaos Space Marines 23, Plague Marines 13, Chaos Dreadnought 12, Chaos Lord 9, Khorne Berzerkers 6, Chaos Land Raider 5, Defiler 5, Abaddon the Despoiler 4, Chaos Predator 4, Chaos Terminators 4, Noise Marines 4, Chaos Bikers 2, Possessed Marines 2.
 
@@ -50,9 +59,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **49 %** ±1 | 52 | 57 | 52 | 45 | 40 | 58 | 48 | 69 | 22 |
+| medium | its own | **53 %** ±1 | 41 | 63 | 58 | 56 | 45 | 62 | 52 | 74 | 24 |
 | medium | before | **36 %** ±1 | 10 | 46 | 44 | 42 | 36 | 37 | 37 | 52 | 16 |
-| hard | its own | **47 %** ±1 | 61 | 40 | 60 | 39 | 34 | 56 | 54 | 69 | 8 |
+| hard | its own | **47 %** ±1 | 52 | 45 | 59 | 43 | 36 | 55 | 54 | 69 | 10 |
 | hard | before | **41 %** ±1 | 32 | 56 | 44 | 37 | 37 | 44 | 48 | 62 | 11 |
-| insane | its own | **54 %** ±1 | 65 | 69 | 58 | 43 | 35 | 58 | 67 | 62 | 28 |
-| insane | before | **48 %** ±1 | 50 | 56 | 51 | 44 | 40 | 51 | 59 | 60 | 24 |
+| insane | its own | **54 %** ±1 | 62 | 70 | 61 | 41 | 36 | 58 | 67 | 62 | 28 |
+| insane | before | **48 %** ±1 | 50 | 56 | 51 | 44 | 40 | 51 | 58 | 59 | 24 |

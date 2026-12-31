@@ -12,53 +12,81 @@ against the armies of the game's own four factions at the same level and minute,
 
 | Faction | Units of its lists it makes: before / now | Own abilities used | Wins, medium: before / now | Wins, hard: before / now | Wins, insane: before / now |
 |---|---|---|---|---|---|
-| [Chaos Space Marines](csm.md) | 12 / 13 of 13 | 12 of 12 | 36 / **49 %** | 41 / **47 %** | 48 / **54 %** |
-| [Adeptus Custodes](cus.md) | 12 / 13 of 13 | 10 of 11 | 37 / **48 %** | 33 / **47 %** | 42 / **55 %** |
-| [Chaos Daemons](dae.md) | 13 / 13 of 13 | 8 of 9 | 59 / **58 %** | 52 / **51 %** | 47 / **49 %** |
+| [Chaos Space Marines](csm.md) | 12 / 13 of 13 | 12 of 12 | 36 / **53 %** | 41 / **47 %** | 48 / **54 %** |
+| [Adeptus Custodes](cus.md) | 12 / 13 of 13 | 10 of 11 | 37 / **49 %** | 33 / **51 %** | 42 / **58 %** |
+| [Chaos Daemons](dae.md) | 13 / 13 of 13 | 8 of 9 | 59 / **58 %** | 52 / **52 %** | 47 / **49 %** |
 | [Dark Eldar](dke.md) | 12 / 13 of 13 | 7 of 8 | 49 / **49 %** | 40 / **47 %** | 38 / **52 %** |
-| [Death Guard](dgu.md) | 12 / 13 of 13 | 8 of 9 | 42 / **51 %** | 47 / **55 %** | 53 / **54 %** |
-| [Eldar](eld.md) | 12 / 13 of 13 | 9 of 9 | 37 / **57 %** | 38 / **54 %** | 47 / **55 %** |
-| [Emperor's Children](emc.md) | 12 / 13 of 13 | 10 of 10 | 37 / **56 %** | 40 / **53 %** | 46 / **59 %** |
-| [Imperial Guard](gua.md) | 14 / 13 of 14 | 14 of 15 | 30 / **50 %** | 39 / **46 %** | 44 / **48 %** |
-| [Inquisition](inq.md) | 12 / 13 of 13 | 11 of 11 | 49 / **55 %** | 36 / **43 %** | 44 / **47 %** |
-| [Sisters of Battle](sob.md) | 12 / 13 of 13 | 10 of 11 | 48 / **53 %** | 45 / **47 %** | 47 / **52 %** |
-| [Tau Empire](tau.md) | 10 / 10 of 10 | 8 of 8 | 31 / **51 %** | 35 / **40 %** | 39 / **41 %** |
-| [Thousand Sons](tso.md) | 12 / 13 of 13 | 12 of 12 | 40 / **53 %** | 39 / **44 %** | 49 / **56 %** |
+| [Death Guard](dgu.md) | 12 / 13 of 13 | 8 of 9 | 42 / **57 %** | 47 / **58 %** | 53 / **57 %** |
+| [Eldar](eld.md) | 12 / 13 of 13 | 9 of 9 | 37 / **60 %** | 38 / **59 %** | 47 / **59 %** |
+| [Emperor's Children](emc.md) | 12 / 13 of 13 | 10 of 10 | 37 / **55 %** | 40 / **51 %** | 46 / **61 %** |
+| [Imperial Guard](gua.md) | 14 / 14 of 14 | 15 of 15 | 30 / **52 %** | 39 / **48 %** | 44 / **48 %** |
+| [Inquisition](inq.md) | 12 / 13 of 13 | 11 of 11 | 49 / **53 %** | 36 / **43 %** | 45 / **50 %** |
+| [Sisters of Battle](sob.md) | 12 / 13 of 13 | 10 of 11 | 48 / **56 %** | 45 / **51 %** | 47 / **55 %** |
+| [Tau Empire](tau.md) | 10 / 10 of 10 | 8 of 8 | 31 / **50 %** | 35 / **44 %** | 39 / **41 %** |
+| [Thousand Sons](tso.md) | 12 / 13 of 13 | 12 of 12 | 40 / **56 %** | 39 / **42 %** | 49 / **58 %** |
 | [Tyranids](tyr.md) (pre-0.7.0 roster) | 13 / 13 of 13 | 7 of 7 | 48 / **52 %** | 44 / **46 %** | 48 / **52 %** |
-| [Leagues of Votann](vot.md) | 12 / 13 of 13 | 12 of 13 | 41 / **57 %** | 39 / **56 %** | 49 / **54 %** |
-| [World Eaters](wea.md) | 12 / 13 of 13 | 11 of 11 | 30 / **52 %** | 37 / **42 %** | 44 / **53 %** |
+| [Leagues of Votann](vot.md) | 12 / 13 of 13 | 12 of 13 | 41 / **58 %** | 39 / **56 %** | 49 / **54 %** |
+| [World Eaters](wea.md) | 12 / 13 of 13 | 11 of 11 | 30 / **59 %** | 37 / **46 %** | 44 / **57 %** |
 
-The goal was 40 to 60 % at the same level, and no worse than before. All fifteen are inside, 40 to 59 %, with an error of about 3 from which armies were drawn;
-Tau are at the lower edge. Daemons lose one point on medium and hard, which is chance.
-For comparison, the game's own factions against each other on hard: Space Marines 39 %, Orks 40 %, Mechanicus 29 %, Necrons 92 %.
-Single minutes are further apart (20 to 80 %): the ten on Space Marine rules are strong early and fall behind after minute 15.
+The goal was 40 to 60 % at the same level, and no worse than before. On average over the five minutes measured (3, 6, 10, 15, 20) the fifteen win 41 to 61 %,
+with an error of about 3 from which armies were drawn; Emperor's Children are one point above on insane, Tau at the lower edge there, Daemons one point below
+their old order on medium. For comparison, the game's own factions against each other on hard: Space Marines 39 %, Orks 40 %, Mechanicus 29 %, Necrons 92 %.
+
+What the average hides:
+
+- **Single minutes are further apart**: 92 of the 225 figures (faction, level, minute) lie outside 40 to 60 %, the lowest is 15, the highest 84. The strong time is minutes 3 to 10.
+- **Late on insane ten factions do worse than with the old order**, minutes 15 and 20 together: Thousand Sons 40 (before 51), Sisters 36 (46), Inquisition 30 (39),
+  Guard 57 (64), World Eaters 35 (41), Death Guard 46 (52), Tau 44 (49), Chaos Space Marines 38 (42), Eldar 40 (44), Votann 42 (46). Tuning the late armies brought most of
+  them 1 to 4 points, more squads late brought nothing that stands out from chance. On medium and hard no faction is more than 3 points behind.
+- **Mechanicus rules (Guard, Tau) are flattered**: in a match without gifts on hard their armies were worth 81 and 80 at minute 10 where the simulator has 110 and 101 (two
+  slots each). By minute 20 Tau have caught up (178 against 172), Guard not (131 against 181). Their real share is lower than the table says, by how much is not measured.
 
 ## What is proven, and how
 
-- **Built and used in matches** (18 matches of 31 December without a window, six computer players of packs in twelve of them, 0 plugin faults): every faction buys
-  every squad of its lists, except the Guard's Scout Sentinel, which only the old build order was seen buying. In most of these matches everybody was given money
-  (500 to 900 requisition every half minute), because a match without gifts ends before a faction has bought 13 kinds of squad. The primarchs, Supreme Grand
-  Master, Phoenix Lord and Archangel were bought too, the Archangel and the Supreme Grand Master also without gifts.
-  The tables were still tuned between these matches; every faction has run at least once with its final one.
-- **Abilities**: the numbers above. Seven are missing there (*Flare Shield*, *Veil of Fate*, *Warp Step* of the Death Guard, *Dulled Nerves*, *Target Spotted*, *Missile Salvo* of the
+- **Built and used in matches** (28 matches of 31 December without a window, `out/runs/ai46-*`; 0 plugin faults, except in the first match with the new stratagem code, where it failed and was repaired): every faction buys every squad of its lists. The unit counts on the
+  faction pages add up all of them, and most were played with earlier versions of the tables. With the tables as they are now Chaos Space Marines, Thousand Sons, Inquisition and
+  Custodes have had at most one or two matches, in which about a third of their kinds of squad was not bought. In 20 matches everybody was given money (500 to 900
+  requisition every half minute), because a match without gifts ends before a faction has bought 13 kinds of squad. The primarchs, Supreme Grand Master, Phoenix Lord
+  and Archangel were bought too, the Archangel and the Supreme Grand Master also without gifts.
+- **Guard and Tau lost their headquarters in most of the matches with gifts** (Guard 8 of 8, Tau 7 of 9 slots). Two causes:
+  - *A building held up everything else.* Mechanicus rules build with a builder, so a building is only a request until he stands at the site. The game's buying code
+    lets the most urgent wish act, and that was the building, every round, for minutes, with thousands in the bank: a builder who has no safe way, or none
+    left alive, is enough. The Guard once bought nothing for 3 minutes and never left the second phase. Now, after 15 seconds of waiting for a building that could be paid, every second
+    round goes to the others (`plugin/AiPatience.cs`). The game's own Mechanicus have the same flaw and keep it. Same match, old and new: Tau had 1 squad at minute 11 before, 39 now; the Guard fell in both.
+  - *Gifts help Mechanicus rules least.* A computer player buys one thing a round, five to ten a minute, however rich it is. Their squads are cheap and take
+    several purchases each, and the phases also ask for noosphere, which builders have to put up. At minute 7 the game's own Mechanicus have an army worth 62 to 75 in
+    such matches, Guard and Tau 60 to 95, everybody else 95 to 210. The phases of the two now ask for less noosphere (`noosphere` in their tables).
+  - *Now*: they stand longer, and they still fall. In eight matches with gifts after the repair (the tables changed between them) six of ten Guard slots and five of ten Tau
+    slots lost their headquarters, at minute 11 to 20 (before: minute 8 to 24); of the other packs in the same matches none of fourteen. In the last three matches, with the tables as
+    they are, two of four and one of four. Without gifts, on hard: of six Guard slots one lost it within 20 minutes (at 18), of two Tau slots none; from minute 7 on all
+    had a bigger army than the Space Marine computer player in the same match.
+- **What the drawn army decides**: its squad upgrades, the order of its research and the order of its stratagems (`wargear`, `research`, `stratagems` below), worked out
+  from its lists by `tools/ai_late.py`. Seen in the log: research starts in the new order, and the stratagems are used and carried out: smoke over squads that fight
+  side by side, a veterancy bonus for the toughest squad, a bomb squig on squads that stand close, the Orks' banner in a big fight. Before, a computer player used
+  one bombardment or drop and nothing else. Whether these choices win more matches is not measured, the simulator knows neither research nor stratagems.
+  On the two easy levels stratagems stay as in the game. *The choice is small*: Space Marine rules bring two stratagems, Mechanicus and Ork rules three. The others belong to
+  commanders of the game's own factions, and no commander of a pack brings one. Not used: the Mechanicus' third (Guard: Baneblade Deployment), it places a building.
+- **Abilities**: the numbers above. Six are missing there (*Flare Shield*, *Veil of Fate*, *Warp Step* of the Death Guard, *Dulled Nerves*, *Missile Salvo* of the
   Sisters, *Field Repair*); the same computer players used each of them in earlier matches, some only once. They sit on units that are rarely bought or come from
-  an upgrade. The computer player uses abilities by itself from medium up, as in the stock game.
+  an upgrade. The computer player uses abilities by itself from medium up, as in the stock game. The Guard's Scout Sentinel and its *Target Spotted* are both seen with the new order.
 - Seven firing abilities of long range squads (*Steady Aim* and its like) waited for an enemy within 52 m. They now have the setting that cured this for the Dark Reapers
   (`"auto": "allied_target_buff"`). Seen in the logs, earlier matches against these: *Braced Fire* of the Tau 5 and 81 uses, *Storm Assault* of the Guard 7 and 102,
   *Adrastus Salvo* 5 and 17, *Steady Aim* 12 and 4 (three such squads bought each time). More squads and longer matches are part of that.
-- **A recorded battle plays back the same**: Dark Eldar, Tau and Chaos with their build orders, 9,601 ticks (10 minutes), all checksums equal.
-- **Easier levels stay easier**: against the hard level's stock armies every faction wins less the easier its level is, 3 to 17 % on very easy, 37 to 56 % on hard, 48 to 64 % on insane.
+- **A recorded battle plays back the same**: two battles with the new choices in them. Dark Eldar, Tau and Chaos, 9,601 ticks (10 minutes) with 6 stratagems, 10 sorted research lists and 2 waits for
+  a building in both launches (`ai46-det4`), and 5,761 ticks with 1, 7 and 1 on build f0b9b111 (`ai46-det5`).
+- **Easier levels stay easier**: against the hard level's stock armies every faction wins less the easier its level is, 2 to 16 % on very easy, 40 to 56 % on hard, 48 to 67 % on insane.
+- **Opening sizes** are the owner's: up to 4, 5, then 7 squads for the nine others on Space Marine rules, Custodes 3, 4, 5. (Eldar, Sisters and World Eaters had fewer at first.)
 - **Strength is from the simulator only**, not from matches. How well its economy fits the logs is in the
   [dow4-balance README](https://github.com/narfman0/dow4-balance#computer-players-build-orders).
 
 **What the simulator cannot judge:** the map, points gained or lost because a build order is braver, retreats, turrets, commanders, abilities on order, squad
-upgrades. Votann, Tau and Death Guard build more turrets than others; that costs them army here and brings them nothing.
+upgrades, research, stratagems, builders who wait or die. Votann, Tau and Death Guard build more turrets than others; that costs them army here and brings them nothing.
 
 **Not solved:**
 
-- Research and stratagems are still chosen by the game's own rules (it takes what its buildings offer), not by the army that was drawn.
 - On "insane" some computer players end up with hardly any income on Scarred Land while they hold the most points: one Chaos slot and one stock Mechanicus slot
   in two matches. It happens to a stock faction too, so it is not the build order. The cause is not known.
+- A computer player that has lost its headquarters and its builders asks for an upgrade of a requisition point it cannot have, round after round. Harmless, it is beaten by then.
 - Loading squads into transports is a task of its own.
 
 
@@ -104,7 +132,8 @@ Two things that cost time to find:
 | `income` | seven pairs: requisition and power a minute it needs before the phase fits |
 | `build`, `buildingUpgrades` | seven lists of production buildings and of building upgrades; `null` = the donor's |
 | `forts` | turrets: the donor's building id, and how many in each of the seven phases |
-| `wargear` | more squad upgrades it may buy, with their order |
+| `noosphere` | Mechanicus rules only: seven numbers, the noosphere level it needs before the phase fits |
+| `wargear`, `research`, `stratagems` | per late army a list of ids (the donor's), the most important first: squad upgrades it buys before others (from `lateFrom` on), the order of research in every building (from the start), and stratagems: one further down is used only when enough is left for those above it that are ready. Written by `tools/ai_late.py <pack repository>`, to be run again after changing the lists; it needs dow4-balance beside this repository |
 | `commander` | the phase from which it buys its commander |
 | `attack` | the phase from which it attacks bases |
 | `defend` | how much it cares for its base, its points and its front line: three numbers |
@@ -116,4 +145,6 @@ pack does not have is named there too and left out.
 
 - `[Test] AiWatchStock=true` with `Census` writes `ai buy:` for every purchase and `ai state:` twice a minute (money, income, upkeep, army) for every computer player.
 - `tools/ai_log.py <run>` sums a match up, `--never` tells what a faction never bought or used, `--json` is for the simulator and for `tools/ai_pages.py`.
-- `[Test] AiPlans=false` = the donor's build order for all, `AiDonorSlots=2,5` = for these slots only (old and new in one match), `AiLate=1` = this late army.
+- `[Test] AiPlans=false` = the donor's build order for all, `AiDonorSlots=2,5` = for these slots only (old and new in one match), `AiLate=1` = this late army,
+  `AiPatience=0` = wait for a building for ever, as the game does, `AiLateChoices=false` = research and stratagems as the game chooses them.
+- `ai waits:` in the log = a building that could be paid is being waited for, with where the builders are; `ai research:` (with `Census`) and `ai stratagem:` = what was chosen and why.

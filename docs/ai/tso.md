@@ -11,14 +11,23 @@ Space Marine rules. The table it plays by is [`pack/ai.json`](https://github.com
 | opening | 2 to 4 | 1 Cultists; 1 Rubric Marines; 1 Pink Horrors |
 | early | 3 to 5 | 1 Rubric Marines; 1 Khopesh Rubricae; 1 Pink Horrors |
 | early mid game | 4 to 7 | 1 Khopesh Rubricae; 1 Rubric Marines; 1 Possessed; 1 Pink Horrors; 1 Havocs |
-| mid game | 6 to 8 | 1 Possessed; 2 Scarab Occult Terminators; 1 Deceiver; 1 Cabal Sorcerers, 1 Rubric Marines; 1 Khopesh Rubricae; 1 Rubric Marines; 1 Heralds of Tzeentch; 1 Pink Horrors; 1 Havocs |
+| mid game | 6 to 8 | 1 Possessed; 2 Scarab Occult Terminators; 1 Khopesh Rubricae; 1 Deceiver; 1 Cabal Sorcerers, 1 Rubric Marines; 1 Heralds of Tzeentch; 1 Havocs; 1 Rubric Marines; 1 Pink Horrors |
 | from the late mid game | 7 to 9 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
-- **occult**: 1 Chaos Predator; 2 Scarab Occult Terminators; 1 Possessed; 1 Chaos Land Raider; 1 Cabal Sorcerers, 1 Rubric Marines
-- **cabal**: 1 Sorcerous Dreadnought; 1 Chaos Predator; 1 Cabal Sorcerers, 1 Rubric Marines; 1 Rubric Marines
-- **daemons**: 1 Possessed; 1 Chaos Predator; 1 Deceiver; 1 Heralds of Tzeentch; 1 Pink Horrors
+- **occult**: 2 Scarab Occult Terminators; 1 Chaos Predator; 1 Chaos Land Raider; 1 Possessed; 1 Cabal Sorcerers, 1 Rubric Marines
+  - squad upgrades first: Reaper Autocannon, Heavy Flamer
+  - research first: Warp-Hardened Armour, Blooded Warband, Swift Conquest I, Daemonforged Weapons I
+  - stratagems, the first ones first: Dark Favour, Warp Storm
+- **cabal**: 1 Sorcerous Dreadnought; 1 Cabal Sorcerers, 1 Rubric Marines; 1 Chaos Predator; 1 Rubric Marines
+  - squad upgrades first: Warp Lances, Cabal Leader: Witchfire, Reaper Autocannon, Heavy Flamer
+  - research first: Warp-Hardened Armour, Daemonic Wards, Daemonforged Weapons I, Swift Conquest I
+  - stratagems, the first ones first: Dark Favour, Warp Storm
+- **daemons**: 1 Possessed; 1 Deceiver; 1 Heralds of Tzeentch; 1 Pink Horrors; 1 Chaos Predator
+  - squad upgrades first: Reaper Autocannon, Heavy Flamer
+  - research first: Warp-Hardened Armour, Blooded Warband, Swift Conquest I, `vehicle_listeningpost_toughness_1`
+  - stratagems, the first ones first: Warp Storm, Dark Favour
 
 It upgrades its first production building, then the third production building, then the second production building.
 
@@ -36,7 +45,7 @@ Abilities of its own it used: Braced Fire 5, Cabal Doombolt 1, Crimson King's De
 
 ## In matches with its own build order
 
-3 computer players, 75 minutes of play.
+3 computer players, 75 minutes of play, most of them with earlier versions of the table.
 
 Made: Pink Horrors 13, Possessed 10, Cultists 9, Rubric Marines 8, Chaos Predator 8, Chaos Land Raider 6, Scarab Occult Terminators 6, Sorcerous Dreadnought 5, Khopesh Rubricae 5, Scarab Occult Lord 3, Magnus the Red 3, Heralds of Tzeentch 3, Havocs 2, Cabal Sorcerers 2, Deceiver 1.
 
@@ -50,9 +59,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **53 %** ±1 | 58 | 57 | 60 | 52 | 36 | 57 | 59 | 67 | 28 |
-| medium | before | **40 %** ±1 | 8 | 66 | 48 | 43 | 36 | 44 | 42 | 55 | 20 |
-| hard | its own | **44 %** ±1 | 40 | 52 | 58 | 39 | 32 | 48 | 56 | 59 | 13 |
+| medium | its own | **56 %** ±1 | 48 | 62 | 65 | 62 | 44 | 63 | 64 | 69 | 30 |
+| medium | before | **40 %** ±1 | 8 | 66 | 49 | 43 | 36 | 45 | 42 | 55 | 20 |
+| hard | its own | **42 %** ±1 | 34 | 47 | 59 | 43 | 30 | 46 | 56 | 57 | 11 |
 | hard | before | **39 %** ±1 | 30 | 58 | 40 | 31 | 34 | 43 | 44 | 59 | 10 |
-| insane | its own | **56 %** ±1 | 67 | 80 | 57 | 43 | 35 | 60 | 70 | 61 | 34 |
-| insane | before | **49 %** ±1 | 42 | 55 | 47 | 52 | 50 | 51 | 60 | 59 | 27 |
+| insane | its own | **58 %** ±1 | 67 | 82 | 59 | 42 | 39 | 63 | 71 | 59 | 37 |
+| insane | before | **49 %** ±1 | 41 | 55 | 48 | 52 | 50 | 51 | 59 | 60 | 27 |

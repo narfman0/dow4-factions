@@ -8,17 +8,26 @@ Space Marine rules. The table it plays by is [`pack/ai.json`](https://github.com
 
 | Phase | Squads it wants | Army lists, the likelier first |
 |---|---|---|
-| opening | 2 to 3 | 1 Guardian Defenders; 1 Rangers; 1 Howling Banshees |
-| early | 2 to 3 | 1 Howling Banshees; 1 Guardian Defenders; 1 Storm Guardians |
-| early mid game | 3 to 5 | 1 Howling Banshees; 1 Guardian Defenders; 2 Fire Dragons; 1 Storm Guardians; 2 Striking Scorpions |
-| mid game | 5 to 8 | 1 Dark Reapers, 1 Guardian Defenders; 2 Fire Dragons; 2 Striking Scorpions; 1 War Walker; 2 Jetbike Squadron; 1 Howling Banshees; 1 Wraithguard; 1 Guardian Defenders; 1 Storm Guardians |
-| from the late mid game | 7 to 9 | one of the late armies below, every other list now and then |
+| opening | 2 to 4 | 1 Guardian Defenders; 1 Rangers; 1 Howling Banshees |
+| early | 3 to 5 | 1 Howling Banshees; 1 Guardian Defenders; 1 Storm Guardians |
+| early mid game | 4 to 7 | 1 Howling Banshees; 1 Guardian Defenders; 2 Fire Dragons; 1 Storm Guardians; 2 Striking Scorpions |
+| mid game | 5 to 7 | 1 Dark Reapers, 1 Guardian Defenders; 2 Fire Dragons; 2 Striking Scorpions; 2 Jetbike Squadron; 1 Wraithguard; 1 War Walker; 1 Storm Guardians; 1 Howling Banshees; 1 Guardian Defenders |
+| from the late mid game | 9 to 11 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
-- **shrines**: 2 Striking Scorpions; 2 Fire Dragons; 1 Dark Reapers, 1 Guardian Defenders; 1 Howling Banshees
+- **shrines**: 2 Striking Scorpions; 1 Dark Reapers, 1 Guardian Defenders; 1 Howling Banshees; 2 Fire Dragons
+  - squad upgrades first: Firepikes, Starshot Missiles, Exarch: Shuriken Cannon, Exarch: Executioner and Fusion Pistol
+  - research first: Aspect Armour, Paths of War, Swift Claim, Aspect Mastery
+  - stratagems, the first ones first: Path of the Warrior, Eldritch Storm
 - **spirits**: 1 Wraithlord; 1 Wraithguard
-- **windriders**: 1 Falcon; 2 Jetbike Squadron; 1 Wave Serpent, 1 Guardian Defenders; 2 Fire Dragons
+  - squad upgrades first: Heavy Wraithcannon, D-Scythes
+  - research first: Aspect Armour, Aspect Mastery, Spirit Stones, Swift Claim
+  - stratagems, the first ones first: Path of the Warrior, Eldritch Storm
+- **windriders**: 1 Falcon; 2 Jetbike Squadron; 2 Fire Dragons; 1 Wave Serpent, 1 Guardian Defenders
+  - squad upgrades first: Firepikes
+  - research first: Aspect Armour, Veteran Pilots, Swift Claim, `vehicle_listeningpost_toughness_1`
+  - stratagems, the first ones first: Eldritch Storm, Path of the Warrior
 
 It upgrades its first production building, then the third production building, then the second production building.
 
@@ -36,13 +45,13 @@ Abilities of its own it used: Banshee Howl 8, Crushing Stride 3, Fleet of Foot 4
 
 ## In matches with its own build order
 
-4 computer players, 73 minutes of play.
+5 computer players, 90 minutes of play, most of them with earlier versions of the table.
 
-Made: Fire Dragons 28, Guardian Defenders 25, Wraithlord 21, Rangers 15, Howling Banshees 15, Storm Guardians 14, Striking Scorpions 14, Falcon 9, Jetbike Squadron 9, Farseer 8, Wave Serpent 8, Wraithguard 8, Dark Reapers 7, Phoenix Lord 4, War Walker 4.
+Made: Guardian Defenders 30, Fire Dragons 28, Wraithlord 23, Striking Scorpions 22, Howling Banshees 19, Rangers 17, Storm Guardians 15, Wave Serpent 11, Falcon 11, Farseer 10, Wraithguard 9, Jetbike Squadron 9, Dark Reapers 7, Phoenix Lord 5, War Walker 4.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Banshee Howl 49, Crushing Stride 48, Fleet of Foot 130, Hit and Run 6, Hollow Armour 10, Holo-fields 14, Living Legend 4, Missile Salvo 20, Run Them Down 9. That is all of them.
+Abilities of its own it used: Banshee Howl 67, Crushing Stride 59, Fleet of Foot 143, Hit and Run 6, Hollow Armour 12, Holo-fields 15, Living Legend 5, Missile Salvo 20, Run Them Down 9. That is all of them.
 
 ## Strength, in the simulator
 
@@ -50,9 +59,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **57 %** ±1 | 52 | 64 | 58 | 65 | 46 | 62 | 62 | 72 | 31 |
-| medium | before | **37 %** ±1 | 15 | 55 | 43 | 39 | 35 | 38 | 36 | 59 | 17 |
-| hard | its own | **54 %** ±1 | 67 | 48 | 62 | 52 | 40 | 65 | 63 | 69 | 18 |
+| medium | its own | **60 %** ±1 | 52 | 65 | 65 | 66 | 54 | 65 | 66 | 74 | 36 |
+| medium | before | **37 %** ±1 | 15 | 55 | 43 | 39 | 34 | 38 | 35 | 58 | 17 |
+| hard | its own | **59 %** ±1 | 67 | 56 | 64 | 56 | 49 | 69 | 69 | 73 | 24 |
 | hard | before | **38 %** ±1 | 33 | 58 | 45 | 28 | 26 | 42 | 44 | 60 | 7 |
-| insane | its own | **55 %** ±1 | 66 | 77 | 60 | 40 | 33 | 58 | 71 | 58 | 35 |
-| insane | before | **47 %** ±1 | 49 | 52 | 44 | 45 | 42 | 48 | 57 | 56 | 25 |
+| insane | its own | **59 %** ±1 | 74 | 76 | 64 | 46 | 34 | 61 | 75 | 61 | 38 |
+| insane | before | **47 %** ±1 | 50 | 52 | 44 | 45 | 42 | 47 | 57 | 56 | 26 |

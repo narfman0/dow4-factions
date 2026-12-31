@@ -11,18 +11,23 @@ Ork rules. The table it plays by is [`pack/ai.json`](https://github.com/narfman0
 | opening | as the Ork computer player | 2 Hormagaunts, 1 Termagants; 3 Hormagaunts |
 | early | as the Ork computer player | 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 2 Termagants |
 | early mid game | as the Ork computer player | 3 Genestealers; 2 Hormagaunts, 1 Termagants; 2 Termagants; 2 Tyranid Warrior Brood, 1 Termagants |
-| mid game | as the Ork computer player | 3 Genestealers; 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 2 Raveners; 2 Hormagaunts, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Termagants; 2 Spore Mines |
+| mid game | as the Ork computer player | 3 Genestealers; 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 2 Harpy; 2 Raveners; 2 Gargoyles; 2 Hormagaunts, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Termagants; 2 Spore Mines |
 | from the late mid game | as the Ork computer player | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
-- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Tyranid Warriors, 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants
-- **swarm**: 3 Genestealers; 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 1 Carnifex, 1 Hormagaunts
-- **synapse**: 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants; 1 Zoanthropes, 1 Termagants
-
-## Historical results
-
-The measurements below used the pre-Retribution roster, including flying broods. They are not balance results for the current build.
+- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Tyranid Warriors, 1 Hormagaunts; 1 Biovore, 1 Termagants
+  - squad upgrades first: Bio-plasma, Grow into a Norn, Strangler Cannon, Flamespurt
+  - research first: Sharpened Talons, Layered Carapace, Hardened Chitin, Frugal Warriors
+  - stratagems, the first ones first: Unleash the Hive Mind, Mycetic Spore Drop, Spore Mine Drift
+- **swarm**: 3 Genestealers; 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 2 Gargoyles; 1 Carnifex, 1 Hormagaunts; 2 Harpy
+  - squad upgrades first: Larger Brood, Teeming Brood, Acid Maw, Brood Leader
+  - research first: Sharpened Talons, Hardened Chitin, Frugal Broods, Piercing Claws
+  - stratagems, the first ones first: Unleash the Hive Mind, Mycetic Spore Drop, Spore Mine Drift
+- **synapse**: 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 1 Biovore, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Harpy
+  - squad upgrades first: Larger Brood, Teeming Brood, Spore Launcher, Impaler Cannon
+  - research first: Potent Bio-acid, Frugal Warriors, Sharpened Talons, Hardened Chitin
+  - stratagems, the first ones first: Spore Mine Drift, Mycetic Spore Drop, Unleash the Hive Mind
 
 ## Before: with the donor's build order
 
@@ -36,13 +41,13 @@ Abilities of its own it used: Battering Charge 25, Birth Spore Mines 9, Leaping 
 
 ## In matches with its own build order
 
-8 computer players, 160 minutes of play.
+10 computer players, 197 minutes of play, most of them with earlier versions of the table.
 
-Made: Hormagaunts 112, Termagants 89, Genestealers 50, Spore Mines 35, Rippers 30, Tyranid Warrior Brood 20, Hive Tyrant 14, Carnifex 13, Biovore 10, Tyranid Warriors 9, Lictor 5, Raveners 5, Gargoyles 5, Zoanthropes 2, Harpy 2.
+Made: Hormagaunts 158, Termagants 134, Spore Mines 63, Spore Mines 60, Genestealers 58, Rippers 33, Tyranid Warrior Brood 32, Biovore 23, Hive Tyrant 18, Carnifex 15, Tyranid Warriors 12, Raveners 10, Harpy 10, Lictor 6, Gargoyles 5, Zoanthropes 4.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Battering Charge 45, Birth Spore Mines 27, Leaping Assault 64, Restless Brood 1572, Shrill Cry 30, Synaptic Web 29, Tearing Frenzy 232. That is all of them.
+Abilities of its own it used: Battering Charge 48, Birth Spore Mines 51, Leaping Assault 65, Restless Brood 1996, Shrill Cry 60, Synaptic Web 44, Tearing Frenzy 258. That is all of them.
 
 ## Strength, in the simulator
 
@@ -50,9 +55,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **52 %** ±1 | 44 | 52 | 55 | 48 | 62 | 63 | 57 | 67 | 22 |
-| medium | before | **48 %** ±1 | 45 | 44 | 48 | 47 | 59 | 60 | 53 | 64 | 18 |
+| medium | its own | **52 %** ±1 | 44 | 51 | 55 | 48 | 61 | 62 | 57 | 66 | 22 |
+| medium | before | **48 %** ±1 | 45 | 43 | 48 | 48 | 59 | 59 | 53 | 64 | 18 |
 | hard | its own | **46 %** ±1 | 40 | 46 | 42 | 44 | 60 | 53 | 60 | 62 | 12 |
 | hard | before | **44 %** ±1 | 42 | 36 | 35 | 47 | 57 | 50 | 52 | 61 | 11 |
-| insane | its own | **52 %** ±1 | 54 | 42 | 49 | 59 | 60 | 54 | 68 | 62 | 25 |
-| insane | before | **48 %** ±1 | 54 | 39 | 43 | 41 | 65 | 50 | 64 | 58 | 22 |
+| insane | its own | **52 %** ±1 | 54 | 43 | 46 | 57 | 59 | 53 | 68 | 62 | 25 |
+| insane | before | **48 %** ±1 | 53 | 39 | 43 | 40 | 66 | 49 | 64 | 58 | 22 |

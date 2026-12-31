@@ -11,14 +11,23 @@ Space Marine rules. The table it plays by is [`pack/ai.json`](https://github.com
 | opening | 2 to 4 | 1 Hearthkyn Warriors; 1 Hearthkyn Salvagers; 1 Hearthkyn Warriors (Blasters) |
 | early | 3 to 5 | 1 Hearthkyn Warriors; 1 Hearthkyn Warriors (Blasters); 1 Cthonian Beserks (Axes) |
 | early mid game | 4 to 7 | 1 Hearthkyn Warriors; 1 Hearthkyn Warriors (Blasters); 2 Brôkhyr Thunderkyn; 1 Cthonian Beserks (Axes) |
-| mid game | 6 to 8 | 1 Hearthkyn Rail Rifles, 1 Hearthkyn Warriors; 2 Brôkhyr Thunderkyn; 2 Einhyr Hearthguard; 1 Ironkin Steeljack (Gauntlets); 1 Hearthkyn Warriors; 1 Cthonian Beserks (Gauntlets); 1 Hearthkyn Warriors (Blasters); 1 Hernkyn Pioneers; 1 Cthonian Beserks (Axes) |
+| mid game | 6 to 8 | 1 Hearthkyn Rail Rifles, 1 Hearthkyn Warriors; 2 Brôkhyr Thunderkyn; 1 Hearthkyn Warriors; 2 Einhyr Hearthguard; 1 Hearthkyn Warriors (Blasters); 1 Ironkin Steeljack (Gauntlets); 1 Cthonian Beserks (Axes); 1 Cthonian Beserks (Gauntlets); 1 Hernkyn Pioneers |
 | from the late mid game | 7 to 9 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
-- **hearthguard**: 2 Einhyr Hearthguard; 1 Cthonian Beserks (Gauntlets); 1 Ironkin Steeljack (Gauntlets)
+- **hearthguard**: 2 Einhyr Hearthguard; 1 Ironkin Steeljack (Gauntlets); 1 Cthonian Beserks (Gauntlets)
+  - squad upgrades first: Exo-armour Grenade Launcher, Volkanite Disintegrator
+  - research first: Names in the Ledger, Braced Stance, Brôkhyr-tuned Arms, Swift Claim
+  - stratagems, the first ones first: Ancestors' Reckoning, Mining Laser from Orbit
 - **hekaton**: 1 Hekaton Land Fortress; 1 Sagitaur (Autocannon); 1 Hearthkyn Warriors
-- **firebase**: 1 Ironkin Steeljack (Guns); 2 Brôkhyr Thunderkyn; 1 Hearthkyn Rail Rifles, 1 Hearthkyn Warriors
+  - squad upgrades first: Exo-armour Grenade Launcher, Volkanite Disintegrator
+  - research first: Braced Stance, Void Shields, Swift Claim, Veteran Crews
+  - stratagems, the first ones first: Mining Laser from Orbit, Ancestors' Reckoning
+- **firebase**: 2 Brôkhyr Thunderkyn; 1 Ironkin Steeljack (Guns); 1 Hearthkyn Rail Rifles, 1 Hearthkyn Warriors
+  - squad upgrades first: Heavy Graviton Blast Cannons, Exo-armour Grenade Launcher, Volkanite Disintegrator
+  - research first: Brôkhyr-tuned Arms, Braced Stance, Names in the Ledger, Swift Claim
+  - stratagems, the first ones first: Ancestors' Reckoning, Mining Laser from Orbit
 
 It upgrades its first production building, then the third production building, then the second production building.
 
@@ -36,13 +45,13 @@ Abilities of its own it used: Braced Fire 3, Breaching Charge 5, Field Repair 1,
 
 ## In matches with its own build order
 
-4 computer players, 89 minutes of play.
+5 computer players, 106 minutes of play, most of them with earlier versions of the table.
 
-Made: Einhyr Hearthguard 26, Brôkhyr Thunderkyn 18, Hearthkyn Warriors 18, Hearthkyn Warriors (Blasters) 14, Hekaton Land Fortress 14, Ironkin Steeljack (Guns) 13, Hearthkyn Salvagers 12, Sagitaur (Autocannon) 9, Cthonian Beserks (Axes) 8, Ironkin Steeljack (Gauntlets) 6, Cthonian Beserks (Gauntlets) 5, High Kâhl 4, Hearthkyn Rail Rifles 3, Hernkyn Pioneers 2.
+Made: Brôkhyr Thunderkyn 30, Einhyr Hearthguard 26, Hearthkyn Warriors 22, Ironkin Steeljack (Guns) 18, Hearthkyn Warriors (Blasters) 17, Hearthkyn Salvagers 15, Hekaton Land Fortress 15, Cthonian Beserks (Axes) 11, Sagitaur (Autocannon) 11, Ironkin Steeljack (Gauntlets) 7, Cthonian Beserks (Gauntlets) 6, High Kâhl 5, Hearthkyn Rail Rifles 4, Hernkyn Pioneers 2.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Braced Fire 84, Breaching Charge 15, High Kâhl's Example 4, Hit and Run 29, Judged Wanting 68, Pan-spectral Scanner 2, Redline 26, Rolling Bastion 14, Shattering Blows 126, Steady Aim 14, Stimm Surge 27, Teleport Strike 73. Not seen: Field Repair.
+Abilities of its own it used: Braced Fire 111, Breaching Charge 17, High Kâhl's Example 5, Hit and Run 33, Judged Wanting 90, Pan-spectral Scanner 2, Redline 33, Rolling Bastion 15, Shattering Blows 139, Steady Aim 14, Stimm Surge 29, Teleport Strike 73. Not seen: Field Repair.
 
 ## Strength, in the simulator
 
@@ -50,9 +59,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **57 %** ±1 | 60 | 58 | 65 | 56 | 46 | 68 | 58 | 77 | 24 |
-| medium | before | **41 %** ±1 | 47 | 33 | 45 | 43 | 36 | 53 | 29 | 68 | 13 |
-| hard | its own | **56 %** ±1 | 66 | 51 | 65 | 54 | 41 | 67 | 69 | 76 | 11 |
+| medium | its own | **58 %** ±1 | 60 | 56 | 70 | 56 | 46 | 70 | 56 | 79 | 25 |
+| medium | before | **41 %** ±1 | 47 | 35 | 45 | 43 | 36 | 53 | 29 | 68 | 14 |
+| hard | its own | **56 %** ±1 | 66 | 52 | 64 | 52 | 45 | 67 | 68 | 76 | 12 |
 | hard | before | **39 %** ±1 | 21 | 52 | 48 | 39 | 35 | 45 | 42 | 58 | 11 |
-| insane | its own | **54 %** ±1 | 64 | 68 | 58 | 44 | 35 | 56 | 68 | 61 | 30 |
+| insane | its own | **54 %** ±1 | 65 | 69 | 53 | 45 | 40 | 60 | 67 | 62 | 28 |
 | insane | before | **49 %** ±1 | 45 | 51 | 55 | 45 | 48 | 52 | 59 | 57 | 27 |

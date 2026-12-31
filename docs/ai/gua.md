@@ -11,14 +11,23 @@ Mechanicus rules. The table it plays by is [`pack/ai.json`](https://github.com/n
 | opening | 6 to 8 | 2 Cadian Infantry Platoon; 2 Cadian Shock Troops |
 | early | 7 to 9 | 2 Cadian Infantry Platoon; 1 Cadian Infantry Platoon, 1 Cadian Shock Troops, 1 Cadian Castellan; 2 Cadian Infantry Platoon, 1 Commissar; 2 Cadian Shock Troops; 1 Rough Riders |
 | early mid game | 8 to 10 | 2 Heavy Weapons Team; 1 Cadian Infantry Platoon, 1 Cadian Shock Troops, 1 Cadian Castellan; 2 Cadian Infantry Platoon, 1 Commissar; 2 Cadian Infantry Platoon; 2 Kasrkin |
-| mid game | 9 to 11 | 2 Heavy Weapons Team; 2 Kasrkin; 1 Armoured Sentinels; 1 Scout Sentinel; 2 Ogryns; 1 Cadian Infantry Platoon, 1 Cadian Shock Troops, 1 Cadian Castellan; 2 Cadian Infantry Platoon, 1 Commissar; 2 Cadian Infantry Platoon; 1 Rough Riders |
+| mid game | 9 to 11 | 2 Heavy Weapons Team; 1 Armoured Sentinels; 2 Kasrkin; 1 Scout Sentinel; 1 Cadian Infantry Platoon, 1 Cadian Shock Troops, 1 Cadian Castellan; 2 Ogryns; 2 Cadian Infantry Platoon, 1 Commissar; 2 Cadian Infantry Platoon; 1 Rough Riders |
 | from the late mid game | 10 to 12 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
 - **tanks**: 1 Leman Russ; 1 Rogal Dorn Battle Tank; 1 Chimera, 1 Cadian Shock Troops
+  - squad upgrades first: Expanded Sentinel Squadron, Full Sentinel Squadron, Reinforced Squad, Full Squad
+  - research first: Enginseer Detachment I, Efficient Logistics, Vehicle Weapon Calibration, Cadian Marksmanship
+  - stratagems, the first ones first: Earthshaker Barrage, Smoke Barrage
 - **artillery**: 1 Basilisk; 2 Heavy Weapons Team; 1 Cadian Infantry Platoon, 1 Cadian Shock Troops, 1 Cadian Castellan; 1 Leman Russ
+  - squad upgrades first: Second Gun Crew, Full Gun Battery, Lascannon, Grenade Launcher
+  - research first: Enginseer Detachment I, Efficient Logistics, Reinforced Heavy Teams, Full Heavy Teams
+  - stratagems, the first ones first: Earthshaker Barrage, Smoke Barrage
 - **regiment**: 2 Kasrkin; 2 Ogryns; 1 Chimera, 1 Cadian Shock Troops; 1 Leman Russ; 2 Cadian Infantry Platoon, 1 Commissar; 1 Cadian Infantry Platoon, 1 Cadian Shock Troops, 1 Cadian Castellan; 1 Scout Sentinel
+  - squad upgrades first: Kasrkin Flamers, Reinforced Kasrkin Squad, Full Kasrkin Squad, Kasrkin Plasma Guns
+  - research first: Enginseer Detachment I, Efficient Logistics, Reinforced Heavy Teams, Full Heavy Teams
+  - stratagems, the first ones first: Smoke Barrage, Earthshaker Barrage
 
 Turrets it wants, phase by phase: small ones 2, 3, 5, 6, 7, 8, 9.
 
@@ -34,13 +43,17 @@ Abilities of its own it used: Earthshaker Salvo 15, For Cadia! 9, Frag Grenades 
 
 ## In matches with its own build order
 
-13 computer players, 248 minutes of play.
+26 computer players, 476 minutes of play, most of them with earlier versions of the table.
 
-Made: Cadian Infantry Platoon 84, Cadian Shock Troops 59, Kasrkin 28, Heavy Weapons Team 22, Ogryns 21, Cadian Castellan 18, Lord General 17, Leman Russ 16, Commissar 14, Armoured Sentinels 7, Rough Riders 6, Baneblade 6, Chimera 6, Basilisk 1, Rogal Dorn Battle Tank 1.
+Made: Cadian Infantry Platoon 248, Cadian Shock Troops 141, Heavy Weapons Team 92, Kasrkin 92, Ogryns 57, Cadian Castellan 45, Commissar 45, Lord General 42, Leman Russ 42, Rough Riders 23, Chimera 20, Baneblade 19, Basilisk 16, Armoured Sentinels 15, Scout Sentinel 9, Rogal Dorn Battle Tank 7.
 
-Never: Scout Sentinel.
+Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Earthshaker Salvo 3, For Cadia! 41, Frag Grenades 211, Fresh Recruits 1088, Iron Discipline 14, Lance Charge 9, Lead by Example 18, Overcharged Shot 27, Overwatch 17, Smoke Launchers 44, Stand Fast! 19, Storm Assault 78, Suppressing Fire 53, Thick Skulls 46. Not seen: Target Spotted.
+Abilities of its own it used: Earthshaker Salvo 70, For Cadia! 94, Frag Grenades 398, Fresh Recruits 2740, Iron Discipline 45, Lance Charge 32, Lead by Example 44, Overcharged Shot 95, Overwatch 36, Smoke Launchers 112, Stand Fast! 74, Storm Assault 201, Suppressing Fire 192, Target Spotted 14, Thick Skulls 105. That is all of them.
+
+## In matches it falls more often
+
+In matches in which everybody is given money, on hard, this faction still loses its headquarters more often than the others: six of ten slots between minute 11 and 20 after the repair of 31 December, eight of eight before it. Without gifts one of six slots lost it, at minute 18. Two reasons that are not repaired: a computer player buys one thing a round however rich it is, and this faction's squads are cheap and take several purchases each; and its buildings need a builder on the spot. The simulator knows neither: at minute 10 it gives this faction about a third more army than a match does (110 against 81). Its share of wins below is therefore too high; by how much is not measured.
 
 ## Strength, in the simulator
 
@@ -48,9 +61,9 @@ Share of fights won against the armies the game's own factions have by their bui
 
 | Level | Build order | all | 3 min | 6 min | 10 min | 15 min | 20 min | Space Marines | Orks | Mechanicus | Necrons |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| medium | its own | **50 %** ±1 | 66 | 40 | 39 | 52 | 56 | 59 | 50 | 72 | 21 |
-| medium | before | **30 %** ±1 | 16 | 10 | 17 | 49 | 56 | 38 | 24 | 43 | 12 |
-| hard | its own | **46 %** ±1 | 39 | 41 | 44 | 47 | 56 | 50 | 54 | 68 | 10 |
+| medium | its own | **52 %** ±1 | 70 | 43 | 37 | 55 | 53 | 59 | 54 | 71 | 22 |
+| medium | before | **30 %** ±1 | 16 | 11 | 17 | 49 | 55 | 39 | 24 | 43 | 12 |
+| hard | its own | **48 %** ±1 | 40 | 45 | 47 | 54 | 57 | 52 | 59 | 72 | 11 |
 | hard | before | **39 %** ±1 | 26 | 23 | 43 | 48 | 56 | 48 | 42 | 56 | 11 |
-| insane | its own | **48 %** ±1 | 41 | 35 | 52 | 56 | 57 | 49 | 57 | 60 | 26 |
-| insane | before | **44 %** ±1 | 22 | 20 | 48 | 62 | 66 | 49 | 49 | 50 | 26 |
+| insane | its own | **48 %** ±1 | 36 | 33 | 54 | 55 | 59 | 50 | 58 | 57 | 24 |
+| insane | before | **44 %** ±1 | 22 | 20 | 48 | 62 | 65 | 49 | 49 | 50 | 26 |

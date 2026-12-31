@@ -57,7 +57,13 @@ def read(run):
         if int(s) in out["slots"]: out["slots"][int(s)]["state"].append([round(int(tk) / 16, 1), int(ph), int(n), int(rating), float(req), float(pw)])
     for m in re.findall(r"ai state: slot (\d+) .*? tick (\d+) phase (-?\d+) units (\d+) rating (\d+) income (\S+) bank (\S+) upkeep (\S+) points (\S+)", log):
         if int(m[0]) in out["slots"]: out["slots"][int(m[0])].setdefault("money", []).append([round(int(m[1]) / 16, 1), int(m[2]), int(m[3]), int(m[4])] + [[float(x) for x in y.split("/")] for y in m[5:]])
-    m = re.findall(r"late army (\w+)", log); out["late"] = {int(s): l for s, l in re.findall(r"slot (\d+): \d+ phases read the pack's copy of the build order, late army ([\w-]+)", log)}
+    for s, tk, i in re.findall(r"ai research: slot (\d+) \S+ tick (\d+) (\S+) in ", log):
+        if int(s) in out["slots"]: out["slots"][int(s)].setdefault("research", []).append([round(int(tk) / 16, 1), i])
+    for s, tk, i in re.findall(r"stratagem log: tick (\d+) slot (\d+) [^:]*: CARRIED OUT (\S+)", log):      # [Test] StratagemLog: the game carried it out
+        if int(tk) in out["slots"]: out["slots"][int(tk)].setdefault("stratagems", []).append([round(int(s) / 16, 1), i])
+    for s, tk, i in re.findall(r"ai waits: slot (\d+) \S+ tick (\d+) has the money for (\S+)", log):
+        if int(s) in out["slots"]: out["slots"][int(s)].setdefault("waits", []).append([round(int(tk) / 16, 1), i])
+    out["late"] = {int(s): l for s, l in re.findall(r"slot (\d+): \d+ phases read the pack's copy of the build order, late army ([\w-]+)", log)}
     return out
 
 
@@ -92,6 +98,10 @@ def main():
             for t, i in e["units"]: u.setdefault(short(norm(i, e), f), []).append(f"{t / 60:.1f}")
             lv = e["level"]; print(f" slot {s} {f}{' (' + LEVEL[int(lv)] + ')' if lv is not None else ''} late army {r['late'].get(s, '-')}")
             print("   units: " + "; ".join(f"{k} {' '.join(v)}" for k, v in u.items())); print("   buildings: " + ", ".join(f"{k} {v}" for k, v in b.items()))
+            for k in ("research", "stratagems", "waits"):
+                if e.get(k): print(f"   {k}: " + ", ".join(f"{short(re.sub('^(res|strat)_', '', i), f)} {t / 60:.1f}" for t, i in e[k]))
+            gear = collections.Counter(w.split(": ")[1] for _, _, w in e["bought"] if w.startswith("UnitUpgrade: "))
+            if gear: print("   squad upgrades: " + ", ".join(f"{short(re.sub('^upg_', '', k), f)} {v}" for k, v in gear.most_common()))
             if e["state"]: print("   minute/phase/units/rating/req/power: " + " | ".join(f"{x[0] / 60:.1f}/{x[1]}/{x[2]}/{x[3]}/{x[4]:.0f}/{x[5]:.0f}" for x in e["state"][::max(1, len(e['state']) // 10)]))
 
 
