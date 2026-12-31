@@ -408,15 +408,19 @@ when the tower falls. The last 30 s run by themselves: that is the bell.
 
 | Run (`out/runs/`) | Plugin (DLL sha256) | Shows |
 |---|---|---|
-| `alt4-all` | `92534c23` | everything in the table above but the next four lines |
+| `alt6-all` | `3419b8fd`, the merged build | everything in the table above but the next lines |
 | `alt3-bell` | `7517767e` | the tower falls while the bell tolls |
 | `alt3-enemy` | `7517767e` | what the enemy sees |
 | `alt3-save`, `alt4-load4` | `7517767e`, `92534c23` | saved and loaded in one session; the same save after a fresh start |
-| `alt-det2` | `92534c23` | recorded battle and its replay |
+| `alt-det4`, `alt-det3` | `3419b8fd`, `40f2c985` | recorded battles and their replays |
 
-Between the two builds only what a squad is worth (now the highest price) and the text on his card changed. No run had a plugin fault.
+After `7517767e` only what a squad is worth (now the highest price) and the text on the avatar's card changed here; the rest came from other
+work on `main`. The pictures are from `alt4-all` (`92534c23`), `alt3-enemy` and `alt4-load4`. No run had a plugin fault.
 
-@@DET@@
+**A recorded battle with a sacrifice replays the same** (`tools/determinism.sh`, step H, a person's slot and five computer players, all
+systems compared every tick): `alt-det4`, 3201 of 3201 ticks, two squads, a cancel order, bell, avatar, a refused second tower; `alt-det3`,
+4401 of 4401 ticks, a tower that falls part full and the next one. An earlier recording (`alt-det2`) parted at tick 2704: there the test
+order `fell` had written the avatar's health directly, which is no command and so not in the recording. His death is therefore not covered.
 
 To repeat: `tools/altar_test.sh <death guard repo> <out dir>`, with `WHAT=all`, `bell`, `save`, `load` or `enemy`. Staged: money as a
 gift, squads set down beside the tower, orders by script through the calls the buttons make, the fall by a destroy command.
