@@ -6,6 +6,9 @@ Also <out>.jpg, eight pictures a scene."""
 import glob, os, re, subprocess, sys, zlib
 from PIL import Image, ImageDraw, ImageFont
 
+BRIGHT = float(os.environ.get("BRIGHT", 1))       # 1.4 = darker tones lifted (gamma), for a map at night; say so where the film is shown
+LIFT = [round(255 * (i / 255) ** (1 / BRIGHT)) for i in range(256)] * 3
+
 run, out = sys.argv[1].rstrip("/") + "/factions/", sys.argv[2]
 W, H, FPS = 1280, 720, 24
 F = lambda s: ImageFont.truetype("/usr/share/fonts/open-sans/OpenSans-Bold.ttf", s)
@@ -18,7 +21,7 @@ want = [re.fullmatch(r"([\w-]+)=([^*@]*)(?:\*(\d+))?(?:@([\d.]+)-([\d.]+))?", a)
 scenes = [(m[1], m[2], int(m[3] or 1), float(m[4] or 0), float(m[5] or 1e9)) for m in want] if want else [(n, n, 1, 0, 1e9) for n in by]
 ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "23",
                        "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
-load = lambda p: Image.frombytes("RGB", (W, H), zlib.decompress(open(p, "rb").read())).transpose(Image.FLIP_TOP_BOTTOM)
+load = lambda p: Image.frombytes("RGB", (W, H), zlib.decompress(open(p, "rb").read())).transpose(Image.FLIP_TOP_BOTTOM).point(LIFT)
 sheet = Image.new("RGB", (4 * 480, len(scenes) * 540)); d2 = ImageDraw.Draw(sheet); total = 0
 for row, (name, text, speed, a, b) in enumerate(scenes):
     fr = [(ms, p) for ms, p in by[name] if a * 1000 <= ms <= b * 1000]; t0, end = fr[0][0], fr[-1][0]; k = 0

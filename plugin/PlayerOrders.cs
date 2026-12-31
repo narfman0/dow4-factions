@@ -76,7 +76,7 @@ namespace DoW4Factions
     ///   selectfoe unit-id                    (the first one of slots 4-6)
     ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad; nothing when one of them is joined already)
     ///   store units                          (into the reserve, a place each, ready at once)
-    ///   raise structure-id x y [slot]        (a finished building for slot 1, or for that slot)
+    ///   raise structure-id x y [slot [turn]] (a finished building for slot 1, or for that slot; turn in degrees)
     ///   raze structure-id                    (it is destroyed; "4:id" = one of slot 4)
     ///   colours scheme-id                    (what slot 1 gets from now on is drawn in this scheme of its pack; what stands there keeps its colours)
     ///   hurt unit share                      (sets its health to this share, 0-1)
@@ -624,7 +624,7 @@ namespace DoW4Factions
                     return () => game.SpawnUnit(w[2], Me, 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
 
                 case "raise":
-                    return () => game.SpawnStructure(w[2], (BattleSlotId)(w.Length > 5 ? (int)Num(w[5]) : 1), KingArt.BattleLib.Systems.StructurePhaseSpawnOption.FinishedStructure, new Vector2D(Num(w[3]), Num(w[4])), 0f);
+                    return () => game.SpawnStructure(w[2], (BattleSlotId)(w.Length > 5 ? (int)Num(w[5]) : 1), KingArt.BattleLib.Systems.StructurePhaseSpawnOption.FinishedStructure, new Vector2D(Num(w[3]), Num(w[4])), w.Length > 6 ? Num(w[6]) * (float)Math.PI / 180f : 0f);
 
                 case "raze":
                 {
