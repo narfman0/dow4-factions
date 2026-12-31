@@ -29,6 +29,7 @@ STYLE_OBJECT = (". The whole object, one single object, three-quarter front view
 # The fast model reads the start of a prompt hardest, so what frames the picture goes first, then the brief, then colours.
 HEAD = "science fiction game character concept art, full body, front view, A-pose, plain white background, "
 HEAD_OBJECT = "science fiction game vehicle concept art, the whole object in frame, three-quarter front view, plain white background, "
+HEAD_REDRAW = "science fiction game concept art, plain white background, "
 TAIL = ", even studio lighting, no text, no ground, no shadow"
 DETAIL = ", intricate, highly detailed, sharp focus, fine surface detail, weathered metal, rivets, scratches"
 NEGATIVE = ("text, watermark, logo, signature, several figures, crowd, cropped, cut off feet, cut off head, action pose, "

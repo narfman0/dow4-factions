@@ -28,7 +28,7 @@ from PIL import Image
 import engines
 
 HERE = Path(__file__).resolve().parent
-SOURCES = ("brief", "dummy", "reference", "both")   # what a picture is drawn from; both = own and redrawn in turn
+SOURCES = ("brief", "dummy", "redraw", "reference", "both")   # what a picture is drawn from; both = own and redrawn in turn
 VIEW_ORDER = ("front", "back", "left", "right")
 
 
@@ -47,6 +47,7 @@ class Store:
         else:
             self.s = {"pack": seed.get("pack", pack_dir.name), "paused": False, "target_pending": 3, "units": {}, "cands": []}
         self.s["title"] = seed.get("title", self.s["pack"])
+        self.s["setting"] = seed.get("setting", "")
         self.s["palette"] = self.s.get("palette") or seed.get("palette", "")
         self.s["reference_credit"] = seed.get("reference_credit", "")
         for u in seed.get("units", []):          # new units in the seed file appear; edited ones keep their edits
@@ -193,14 +194,17 @@ class Worker(threading.Thread):
         pal = self.store.s.get("palette", "")
         return unit["brief"].strip().rstrip(".") + (". " + pal.strip().rstrip(".") if pal else "") + style
 
-    def fast_prompt(self, unit: dict) -> str:
-        """Prompt for the fast model: what frames the picture first (it weighs the start hardest), then the brief, then colours.
-        Colours before the brief turned armour into gold plate; a colour can be pressed with (words:1.3)."""
+    def fast_prompt(self, unit: dict, redraw: bool = False) -> str:
+        """Prompt for the fast model: what frames the picture first (it weighs the start hardest), then the subject by name,
+        the brief, then colours. Colours before the brief turned armour into gold plate; a colour can be pressed with (words:1.3).
+        A redraw keeps the pose and camera of the picture it starts from, so it gets no pose words."""
         figure = unit.get("kind", "figure") == "figure"
         pal = self.store.s.get("palette", "").strip().rstrip(".")
         pal = pal[len("Colours:"):].strip() if pal.lower().startswith("colours:") else pal
-        return ((engines.HEAD if figure else engines.HEAD_OBJECT) + unit["brief"].strip().rstrip(".") + (", " + pal if pal else "")
-                + engines.TAIL + engines.DETAIL)
+        setting = self.store.s.get("setting", "").strip()
+        named = f"{setting} {unit.get('title', '')}, " if setting else ""
+        head = engines.HEAD_REDRAW if redraw else engines.HEAD if figure else engines.HEAD_OBJECT
+        return head + named + unit["brief"].strip().rstrip(".") + (", " + pal if pal else "") + engines.TAIL + engines.DETAIL
 
     def draw_new(self, uid: str) -> dict:
         st = self.store
@@ -212,13 +216,23 @@ class Worker(threading.Thread):
             with st.lock:
                 mine = [c for c in st.s["cands"] if c["unit"] == uid and not c.get("parent")]
             redrawn = sum(1 for c in mine if c.get("derived_from"))
-            own = "dummy" if figure else "brief"
-            src = own if self.lite() else "reference" if st.reference(uid) is not None and redrawn < len(mine) - redrawn else own
+            src = "redraw" if st.reference(uid) is not None and redrawn < len(mine) - redrawn else ("dummy" if figure else "brief")
         seed = random.randrange(1, 2**31)
         prompt = self.prompt_for(unit)
         rec = {"unit": uid, "seed": seed, "source": src, "derived_from": ""}
         graph = plain = None
-        if src == "reference":
+        if src == "redraw":
+            # the fast model over the pack's current model: its shape, pose and colours stay, the surface is drawn anew
+            ref = st.reference(uid)
+            if ref is None:
+                raise engines.ComfyError(f"{uid}: no picture of the current model in out/portraits; choose another source")
+            prompt = self.fast_prompt(unit, redraw=True)
+            kw = dict(init=self.comfy.upload(engines.cutout(Image.open(ref)), f"dow4c_ref_{st.s['pack']}_{uid}.png"),
+                      denoise=random.choice((0.55, 0.62, 0.68)))   # above 0.7 turrets and guns get lost
+            plain, graph, rec["engine"] = engines.sdxl_graph(prompt, seed, **kw), engines.sdxl_graph(prompt, seed, hires=1.5, **kw), "sdxl"
+            rec["derived_from"] = st.s.get("reference_credit") or "the pack's current model"
+            rec["strength"] = kw["denoise"]
+        elif src == "reference":
             ref = st.reference(uid)
             if ref is None:
                 raise engines.ComfyError(f"{uid}: no picture of the current model in out/portraits; choose another source")

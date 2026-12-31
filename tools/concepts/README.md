@@ -39,9 +39,12 @@ Every picture records what it was drawn from, and the card shows it:
 |---|---|---|---|
 | brief over our dummy figure | the fast model draws over a plain grey figure (builds: human, marine, stocky, heavy) that only gives build, pose and framing | about 6 s | ours |
 | brief only | the fast model from the text alone (vehicles, or figures in a free pose) | about 6 s | ours |
-| the current model, redrawn | the edit model redraws the pack's present model (`out/portraits/<model>.png`) with more detail | about 90 s | stays with the maker of that model (`reference_credit` in the brief file) |
+| the current model, redrawn fast | the fast model draws over the pack's present model at 0.55 to 0.68 strength: shape, pose and colours stay | about 9 s | stays with the maker of that model |
+| the current model, redrawn by the slow model | the edit model redraws the pack's present model (`out/portraits/<model>.png`) with more detail | about 90 s | stays with the maker of that model (`reference_credit` in the brief file) |
 
-"Both in turn" draws one of ours, then one redrawn, so the two lie side by side for the choice.
+"Both in turn" draws one of ours, then one redrawn fast, so the two lie side by side for the choice.
+`setting` in the brief file (for example the game world's name) is put with the unit's title before the brief: the fast model knows
+many settings by name, which helps figures more than vehicles.
 A variant, and the views of a picture, inherit its origin. The point of the record: a unit whose concept was redrawn from somebody
 else's model is still "after" that model, and its credit line has to stay. Only units drawn from our own words can drop it.
 

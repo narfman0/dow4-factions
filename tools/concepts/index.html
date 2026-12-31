@@ -80,10 +80,11 @@ kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; paddi
       <textarea id="brief" spellcheck="false"></textarea>
       <div class="row">
         <label>Drawn from <select id="source">
-          <option value="both">both in turn: our brief, and the current model redrawn</option>
+          <option value="both">both in turn: our brief, and the current model redrawn fast</option>
+          <option value="redraw">the current model, redrawn fast (keeps its shape; its credit stays)</option>
           <option value="dummy">brief over our dummy figure (fast, keeps build and pose)</option>
           <option value="brief">brief only (fast, free pose)</option>
-          <option value="reference">the current model, redrawn in detail (slow; its credit stays)</option>
+          <option value="reference">the current model, redrawn by the slow model (free box only; its credit stays)</option>
         </select></label>
         <label>Build <select id="build"><option>human</option><option>marine</option><option>stocky</option><option>heavy</option></select></label>
         <label><input type="checkbox" id="active"> keep drawing</label>
@@ -159,8 +160,9 @@ function draw() {
     $('#build').parentElement.style.display = cur.kind === 'figure' ? '' : 'none';
     $('#source').querySelector('[value=reference]').disabled = !cur.has_reference;
     $('#source').querySelector('[value=both]').disabled = !cur.has_reference;
+    $('#source').querySelector('[value=redraw]').disabled = !cur.has_reference;
     $('#source').querySelector('[value=dummy]').disabled = cur.kind !== 'figure';
-    $('#refnote').textContent = cur.source === 'reference' || cur.source === 'both' ? `Pictures redrawn from the current model stay marked "after ${S.reference_credit || 'the current model'}"; that credit stays with the unit.` : '';
+    $('#refnote').textContent = ['reference', 'redraw', 'both'].includes(cur.source) ? `Pictures redrawn from the current model stay marked "after ${S.reference_credit || 'the current model'}"; that credit stays with the unit.` : '';
   }
   $('#scope').textContent = cur ? cur.title : 'all units';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
