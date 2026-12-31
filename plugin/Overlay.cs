@@ -1409,6 +1409,7 @@ namespace DoW4Factions
                         continue;
                     }
 
+                    if (g.Wreck && Wrecks.ContainsKey(g.Entity)) Stages.NoWreckFire(g);
                     // a vehicle lies there until the donor's wreck has blown up
                     // and as long as its remains, a real obstacle, are on the field: they are not drawn, our body stands for them
                     if (g.Wreck && g.GhostT > g.SinkAt - 2f && g.GhostT <= g.SinkAt && ((g.GhostT < 60f && Wrecks.ContainsKey(g.Entity)) || g.Fallen?.Lies() == true)) g.SinkAt = g.GhostT + 2f;

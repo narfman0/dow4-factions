@@ -17,6 +17,7 @@ namespace DoW4Factions
     ///        full an altar's meter is (Altars.cs), over whatever else plays; full = the idle clip while its bell tolls; fall = played where it is
     ///        destroyed, then the rubble sinks
     ///   "cast": { ability id: clip }
+    ///   "quiet": true        a creature on a vehicle donor: the donor's wreck does not blow up in a ball of fire where its body lies
     ///
     /// Only looks: the simulation is read on its own thread, once every few ticks, and never changed.
     /// </summary>
@@ -24,13 +25,15 @@ namespace DoW4Factions
     {
         public string Build, Fill, Full, Fall;
         public Dictionary<string, string> Cast;
+        public bool Quiet;
 
         internal static StageSpec Read(JsonElement v)
         {
             bool st = v.TryGetProperty("stages", out var s), ca = v.TryGetProperty("cast", out var c);
-            if (!st && !ca) return null;
+            bool quiet = v.TryGetProperty("quiet", out var q) && q.ValueKind == JsonValueKind.True;
+            if (!st && !ca && !quiet) return null;
             string S(string k) => st && s.TryGetProperty(k, out var x) ? x.GetString() : null;
-            var r = new StageSpec { Build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall") };
+            var r = new StageSpec { Build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall"), Quiet = quiet };
             if (!ca) return r;
             r.Cast = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var e in c.EnumerateObject()) r.Cast[e.Name] = e.Value.GetString();
@@ -270,8 +273,17 @@ namespace DoW4Factions
         /// </summary>
         static void NoFire(Instance inst, float age)
         {
-            var at = inst.Root.position;
-            if (age > 3f || (age > 0.6f && Overlay.Now < _nextQuiet)) return;
+            if (age <= 3f && (age <= 0.6f || Overlay.Now >= _nextQuiet)) NoFire(inst.Root.position, inst.Root);
+        }
+
+        /// <summary>The body of a "quiet" model, while the donor's wreck has not blown up yet.</summary>
+        internal static void NoWreckFire(Instance g)
+        {
+            if (g.Spec.Stages?.Quiet == true && Overlay.Now >= _nextQuiet) NoFire(g.Holder.transform.position, null);
+        }
+
+        static void NoFire(Vector3 at, Transform root)
+        {
             _nextQuiet = Overlay.Now + 0.1f;
             bool Fire(Transform t)
             {
@@ -290,20 +302,23 @@ namespace DoW4Factions
 
             // what the collapse's own timeline starts hangs under it, and no search of the scene finds it
             var all = new List<(ParticleSystemRenderer r, bool own)>();
-            foreach (var r in inst.Root.GetComponentsInChildren<ParticleSystemRenderer>(true)) all.Add((r, true));
+            if (root != null)
+                foreach (var r in root.GetComponentsInChildren<ParticleSystemRenderer>(true)) all.Add((r, true));
             foreach (var r in UnityEngine.Object.FindObjectsOfType<ParticleSystemRenderer>()) all.Add((r, false));
             foreach (var (r, own) in all)
             {
                 if (r == null) continue;
-                if (own && Plugin.CensusOn && Told.Add("fall " + r.transform.parent?.name + "/" + r.name)) Plugin.Note($"stages: in the fall {age:0.0} s: {r.transform.parent?.parent?.name}/{r.transform.parent?.name}/{r.name}");
+                if (own && Plugin.CensusOn && Told.Add("fall " + r.transform.parent?.name + "/" + r.name)) Plugin.Note($"stages: in the fall: {r.transform.parent?.parent?.name}/{r.transform.parent?.name}/{r.name}");
                 if (r.forceRenderingOff || r.name.StartsWith("Debris", StringComparison.Ordinal) || r.name.StartsWith("Smoke_Explosion", StringComparison.Ordinal) || r.name.StartsWith("Dust", StringComparison.Ordinal)) continue;
-                if (own ? !Burns(r.transform, inst.Root) : !Fire(r.transform)) continue;
+                if (own ? !Burns(r.transform, root) : !Fire(r.transform)) continue;
                 r.forceRenderingOff = true;
                 Quiet[r.Pointer] = (r, null, Overlay.Now + 8f);
+                if (Plugin.CensusOn && Told.Add("off " + r.name)) Plugin.Note($"stages: not drawn: {r.transform.root.name} ... {r.name}");
                 _quieted++;
             }
 
-            var lights = new List<Light>(inst.Root.GetComponentsInChildren<Light>(true));
+            var lights = new List<Light>();
+            if (root != null) lights.AddRange(root.GetComponentsInChildren<Light>(true));
             foreach (var l in UnityEngine.Object.FindObjectsOfType<Light>())
                 if (l != null && Fire(l.transform)) lights.Add(l);
             foreach (var l in lights)
@@ -332,7 +347,7 @@ namespace DoW4Factions
                 }
             }
 
-            if (Quiet.Count == 0 && Plugin.CensusOn) Plugin.Note($"stages: {_quieted} fires and flashes of falling buildings were not drawn, all given back");
+            if (Quiet.Count == 0 && Plugin.CensusOn) Plugin.Note($"stages: {_quieted} fires and flashes of falling donors were not drawn, all given back");
         }
 
         static float Sinking(Instance inst) => Math.Min(SinkSeconds, inst.CollapseLeft * 0.35f);

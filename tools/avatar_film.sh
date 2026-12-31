@@ -22,14 +22,15 @@ case "${WHAT:-all}" in
 all)
   o grant 9000 1500; o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 20
   o build $C $X $Y 180; o wait 10; o film built 64 $X,$Y 34 17 $HEAD 6; long 1060      # turned: its front to the film camera, which has walls behind it on this side
-  o spawn $BL 44 216; o wait 16; o film goes-in 9 $X,$Y 36 18 $HEAD 4; o wait 10; o board $BL $T; o wait 170
-  o spawn $PM 44 216; o wait 16; o film goes-in-2 8 $X,$Y 36 18 $HEAD 4; o wait 10; o board $PM $T; o wait 160; o spawn $POX 44 216; o wait 16; o board $POX $T; o wait 160; o select $T; o wait 30; o shot 1_belfry_panel
-  o spawn $POX 44 216; o wait 16; o film bell 46 $X,$Y 36 18 $HEAD 6; o wait 10; o board $POX $T; o wait 770
-  o select $A; o wait 20; o shot 2_avatar_panel; o film walk 12 $A 32 12 $((HEAD + 20)) 5; o move $A 20 180; o wait 210; o wait 200
-  for p in "0 178" "-3 170" "4 168" "-6 184"; do o foes $FOE $p; done; o wait 6; o film fight 16 $A 32 14 $HEAD 5; o attackmove $A 0 175; o wait 90; o foes $FOE -6 172; o foes $FOE 6 186; o wait 60; o shot 3_game_camera; o wait 110
-  for p in "-8 190" "8 172" "-10 176"; do o foes $FOE $p; done; o wait 8; o film knell 8 $A 32 14 $HEAD 5; o wait 16; o ability $A abi_dgu_death_knell self; o wait 130
-  o film falls 10 $A 32 14 $HEAD 4; o wait 16; o fell $A; o wait 180
-  o raise $T $X $Y 1 180; o wait 40; o look 55 215; o wait 30; o shot 5_belfry; o film destroyed 14 $X,$Y 36 18 $HEAD 6; o wait 24; o raze $T; o wait 40; o shot 4_destroyed; o wait 230 ;;
+  o spawn $BL 48 227; o wait 16; o film goes-in 12 $X,$Y 36 18 $HEAD 4; o wait 110; o board $BL $T; o wait 200
+  o spawn $PM 48 227; o wait 16; o film goes-in-2 12 $X,$Y 36 18 $HEAD 4; o wait 110; o board $PM $T; o wait 200; o spawn $POX 44 216; o wait 16; o board $POX $T; o wait 160; o select $T; o wait 30; o shot 1_belfry_panel
+  o spawn $POX 44 216; o wait 16; o film bell 50 $X,$Y 36 18 $HEAD 6; o wait 110; o board $POX $T; o wait 770
+  o select $A; o wait 20; o shot 2_avatar_panel; o film walk 13 $A 32 12 $((HEAD + 20)) 5; o wait 70; o move $A 20 180; o wait 210; o wait 200
+  for p in "0 178" "-3 170" "4 168" "-6 184"; do o foes $FOE $p; done; o wait 6; o film fight 16 $A 32 14 $HEAD 5; o wait 60; o attackmove $A 0 175; o wait 80; o foes $FOE -6 172; o foes $FOE 6 180; o lookat $A; o wait 10; o attackmove $A -6 174; o wait 50; o shot 3_game_camera; o wait 90
+  for p in "-8 190" "8 172" "-10 176"; do o foes $FOE $p; done; o wait 8; o film knell 10 $A 32 14 $HEAD 5; o wait 70; o ability $A abi_dgu_death_knell self; o wait 130
+  o film falls 14 $A 32 14 $HEAD 4; o wait 50; o fell $A; o wait 220
+  o look 55 215; o raise $T $X $Y; o wait 160; o shot 5_belfry; o raze $T; o wait 200
+  o raise $T $X $Y 1 180; o wait 40; o film destroyed 14 $X,$Y 36 18 $HEAD 6; o wait 60; o raze $T; o wait 40; o shot 4_destroyed; o wait 230 ;;
 look)      # he comes last: a living avatar uses the belfry up
   o grant 9000 1500; o look 55 210; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o spawn $MO 26 200; o spawn $PM 30 190; o wait 300; o shot 1_game
   for h in 0 90 180 270; do o film tower-$h 2 $X,$Y 40 18 $h 6; o wait 40; done
