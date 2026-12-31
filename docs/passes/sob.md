@@ -46,7 +46,7 @@ built from `3f514b5` of `main`; pack `92fb7c7`, the film on the trial copy with 
 |---|---|
 | `sobpass-film` | 18 scenes on open ground: each of the 14 active ones started once by a player's order, the three passive ones ran, and the Legatines walked up and fought by hand. After it the four bought weapons on their models and both Legatine swords. Film: `film/film.mp4` |
 | `sobpass-panels` | Every unit and commander with buttons and tooltips, wargear menus, research, *Lightning Strike* and *Divine Wrath* in the bar |
-| `sobpass-ai` | Computer player, won. Of the new, swapped and changed ones it used all but Purging Heat, Angel's Fury and Whirling Saws |
+| `sobpass-ai` | Computer player, won. Of the new, swapped and changed ones it used all but Purging Heat, Angel's Fury and Whirling Saws; the Living Saint's miracle, which works by itself, was not needed |
 | `sobpass-final` | Silent guns, both swords bought, the Archangel bought, the Living Saint struck down twice, *Holy Edict* and *Divine Guidance* in the bar |
 | `sobpass-last` | Computer player against a stronger enemy, won: Purging Heat, Angel's Fury, Whirling Saws, Final Penance and Penitent Rush. *Acts of Faith* and *Descent of the Legatines* in the bar |
 
