@@ -48,6 +48,22 @@ many settings by name, which helps figures more than vehicles.
 A variant, and the views of a picture, inherit its origin. The point of the record: a unit whose concept was redrawn from somebody
 else's model is still "after" that model, and its credit line has to stay. Only units drawn from our own words can drop it.
 
+## Antigravity as the source
+
+A pack with `"engine": "antigravity"` in its brief file gets its first pictures from the Antigravity CLI (`--agy-cmd`), which draws far
+better than the local models and needs no GPU box. Pictures have a quota of their own, which `agy usage` does
+not show; on the free plan it was used up after 6 pictures and comes back after a week. So:
+
+- every ticked unit gets **one** waiting picture at a time, and the header shows what is left of the week;
+- **No** asks what is wrong, and the next try is told; **Change** asks what to change and draws an edited version of that picture;
+- when the pictures are used up the header says when they are back, and nothing is tried until then;
+- drawing stops at `--agy-reserve` of the general allowance (10% by default), and waits ten minutes after any other failure.
+
+**Copy prompt** gives a unit's full text for another picture generator; **Add a picture** (or paste, or drop) brings the result in, marked "added by hand".
+
+`look` in the brief file is the style text every unit shares; it can be edited in the app under "All units".
+The four views of an approved picture still come from the slow local model. Run the CLI unmodified; its sign-in is not for other software.
+
 ## Files
 
 - `<pack>/art/concepts.json`: pack id, colour line, `reference_credit`, and the units (`id`, `title`, `kind` figure or object,
@@ -55,6 +71,7 @@ else's model is still "after" that model, and its credit line has to stay. Only 
   appear on the next start; a unit already known keeps the brief edited in the app.
 - `--data` (default `~/.cache/dow4-build/concepts`), one folder per pack: `state.json` (votes, briefs as edited), `img/`, `thumb/`.
   Art: never commit it.
+- `antigravity.py`: the calls to the Antigravity CLI and its allowance.
 - `engines.py`: the ComfyUI graphs and model file names (`MODELS`), the dummy figure, the view prompts.
 
 ## Models

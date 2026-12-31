@@ -58,6 +58,7 @@ kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; paddi
 <header>
   <h1 id="title">Concept review</h1>
   <select id="pack" title="which faction to draw and review"></select>
+  <span class="pill" id="quota" style="display:none"></span>
   <span class="pill" id="gpu">GPU ?</span>
   <span class="pill" id="job">idle</span>
   <button id="start" class="on" style="display:none">Start the GPU box</button>
@@ -65,7 +66,7 @@ kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; paddi
   <label class="note" title="while a game runs on the GPU box: draw anyway, with the fast model only and without the detail pass"><input type="checkbox" id="share"> draw beside a game</label>
   <label class="note">waiting per unit <select id="target"></select></label>
   <span id="err"></span>
-  <span class="note" style="margin-left:auto"><kbd>←</kbd><kbd>→</kbd> move <kbd>A</kbd> yes <kbd>X</kbd> no <kbd>V</kbd> more like it <kbd>Z</kbd> zoom</span>
+  <span class="note" style="margin-left:auto"><kbd>←</kbd><kbd>→</kbd> move <kbd>A</kbd> yes <kbd>X</kbd> no <kbd>V</kbd> change / more <kbd>Z</kbd> zoom</span>
 </header>
 <div class="wrap">
   <aside id="units"></aside>
@@ -89,6 +90,9 @@ kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; paddi
         <label>Build <select id="build"><option>human</option><option>marine</option><option>stocky</option><option>heavy</option></select></label>
         <label><input type="checkbox" id="active"> keep drawing</label>
         <button id="save" class="on">Save brief</button>
+        <button id="copy" title="the full text for this unit, to paste into another picture generator">Copy prompt</button>
+        <button id="addpic" title="a picture you made elsewhere: choose a file, or paste it (Ctrl+V) or drop it on this page">Add a picture</button>
+        <input type="file" id="file" accept="image/*" multiple style="display:none">
         <span class="note" id="saved"></span>
       </div>
       <div class="note" id="refnote" style="margin-top:6px"></div>
@@ -109,7 +113,7 @@ let S = null, cands = [], tab = 'pending', unit = '', focus = 0, editing = false
 const api = (p, body) => fetch(p, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {}).then(r => r.json());
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const thumb = f => '/thumb/' + f.slice(4, -4) + '.jpg';
-const SRC = {brief:'own brief', dummy:'own brief + dummy', reference:'redrawn from current model'};
+const SRC = {hand:'added by hand', brief:'own brief', dummy:'own brief + dummy', reference:'redrawn from current model'};
 
 for (let i = 1; i <= 8; i++) $('#target').insertAdjacentHTML('beforeend', `<option>${i}</option>`);
 
@@ -126,7 +130,15 @@ function draw() {
   const ps = $('#pack');
   if (ps.options.length !== S.packs.length) ps.innerHTML = S.packs.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('');
   if (document.activeElement !== ps) ps.value = S.pack;
-  const g = $('#gpu');
+  const g = $('#gpu'), qp = $('#quota'), Q = S.quota;
+  qp.style.display = S.cloud ? '' : 'none';
+  if (S.cloud) {
+    const low = Q.left === null || Q.left <= Q.reserve, day = t => new Date(t).toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+    qp.textContent = Q.left === null ? 'Antigravity: allowance unknown, not drawing' : `Antigravity: ${Math.round(Q.left * 100)}% of the week left` + (low ? ', stopped at the reserve' : Q.hold ? `, waiting ${Math.ceil(Q.hold / 60)} min after a failure` : '');
+    if (Q.empty_until) qp.textContent = 'Antigravity: pictures used up, back ' + day(Q.empty_until * 1000);
+    qp.className = 'pill ' + (low || Q.hold || Q.empty_until ? 'warn' : 'good');
+    qp.title = 'Pictures have a quota of their own that Antigravity does not show; the percentage is the general one.';
+  }
   $('#start').style.display = !S.gpu && S.can_start && !S.busy ? '' : 'none';
   if (document.activeElement !== $('#share')) $('#share').checked = S.share;
   if (S.busy && !S.gpu) { g.textContent = 'a game is running on the GPU box; image server off'; g.className = 'pill bad'; }
@@ -136,7 +148,7 @@ function draw() {
   else if (S.paused) { g.textContent = 'paused'; g.className = 'pill warn'; }
   else { g.textContent = `GPU up, ${S.gpu.vram_free_gb} of ${S.gpu.vram_total_gb} GB free`; g.className = 'pill good'; }
   const j = S.job, name = id => (S.units.find(u => u.id === id) || {}).title || id;
-  $('#job').textContent = S.paused || (S.busy && !S.share) || !S.gpu ? 'not drawing' : j ? `${j.type === 'view' ? 'drawing the ' + j.view + ' view of' : j.type === 'vary' ? 'drawing a variant of' : 'drawing'} ${name(j.unit)}, ${Math.round(S.now - j.since)} s` : 'nothing to draw' + (S.avg_secs ? ` (last ones ${S.avg_secs} s each)` : '');
+  $('#job').textContent = S.paused || (!j && !S.cloud && ((S.busy && !S.share) || !S.gpu)) ? 'not drawing' : j ? `${j.type === 'view' ? 'drawing the ' + j.view + ' view of' : j.type === 'vary' ? 'drawing a variant of' : 'drawing'} ${name(j.unit)}, ${Math.round(S.now - j.since)} s` : 'nothing to draw' + (S.avg_secs ? ` (last ones ${S.avg_secs} s each)` : '');
   $('#pause').textContent = S.paused ? 'Resume drawing' : 'Pause and free the GPU';
   $('#pause').className = S.paused ? 'on' : '';
   if (document.activeElement !== $('#target')) $('#target').value = S.target_pending;
@@ -154,10 +166,13 @@ function draw() {
   const cur = S.units.find(u => u.id === unit);
   $('#edit').classList.toggle('show', !!cur);
   $('#pal').classList.toggle('show', !cur && tab === 'pending');
-  if (!editingPal) $('#palette').value = S.palette;
+  $('#pal .note').textContent = S.cloud ? "Shared look, added to every unit's brief" : "Colour line, added to every unit's brief";
+  if (!editingPal) $('#palette').value = S.cloud ? S.look : S.palette;
+  $('#source').parentElement.style.display = S.cloud ? 'none' : '';
+  $('#target').parentElement.style.display = S.cloud ? 'none' : '';
   if (cur && !editing) {
     $('#brief').value = cur.brief; $('#source').value = cur.source; $('#build').value = cur.build; $('#active').checked = cur.active;
-    $('#build').parentElement.style.display = cur.kind === 'figure' ? '' : 'none';
+    $('#build').parentElement.style.display = cur.kind === 'figure' && !S.cloud ? '' : 'none';
     $('#source').querySelector('[value=reference]').disabled = !cur.has_reference;
     $('#source').querySelector('[value=both]').disabled = !cur.has_reference;
     $('#source').querySelector('[value=redraw]').disabled = !cur.has_reference;
@@ -172,7 +187,7 @@ function draw() {
   if (now !== sig) { sig = now; drawGrid(); }
   focus = Math.max(0, Math.min(focus, cands.length - 1));
   document.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('focus', i === focus && tab === 'pending'));
-  $('#empty').textContent = cands.length ? '' : tab === 'pending' ? (S.busy && !S.share ? 'Drawing waits while a game runs on the GPU box. It goes on by itself afterwards if the image server is still up.' : !S.gpu ? 'The image server on the GPU box is off. Press "Start the GPU box" when the machine is free.' : S.units.some(u => u.active) ? 'Nothing waiting yet. New pictures appear here as they are drawn.' : 'No unit is set to draw. Tick a unit on the left.') : 'None yet.';
+  $('#empty').textContent = cands.length ? '' : tab === 'pending' ? (S.cloud ? 'Nothing waiting. Each ticked unit gets one new picture at a time.' : S.busy && !S.share ? 'Drawing waits while a game runs on the GPU box. It goes on by itself afterwards if the image server is still up.' : !S.gpu ? 'The image server on the GPU box is off. Press "Start the GPU box" when the machine is free.' : S.units.some(u => u.active) ? 'Nothing waiting yet. New pictures appear here as they are drawn.' : 'No unit is set to draw. Tick a unit on the left.') : 'None yet.';
 }
 
 function drawGrid() {
@@ -188,7 +203,7 @@ function drawGrid() {
               <button data-do="viewsredo" data-id="${c.id}">Redraw views</button><button class="no" data-do="rejected" data-id="${c.id}">Drop</button>`;
       views += `<div class="meta"><span class="pill ${c.views_state === 'ok' ? 'good' : c.views_state === 'failed' ? 'bad' : 'warn'}">${st}</span></div>`;
     } else if (tab === 'pending') {
-      acts = `<button class="ok" data-do="approved" data-id="${c.id}">Yes</button><button data-do="vary" data-id="${c.id}" title="draw two variants of this one (slow model, about 90 s each)">More${c.vary_queued ? ' (' + c.vary_queued + ')' : ''}</button><button class="no" data-do="rejected" data-id="${c.id}">No</button>`;
+      acts = `<button class="ok" data-do="approved" data-id="${c.id}">Yes</button><button data-do="vary" data-id="${c.id}" title="${S.cloud ? 'say what to change; draws an edited version of this one' : 'draw two variants of this one (slow model, about 90 s each)'}">${S.cloud ? 'Change' : 'More'}${c.vary_queued ? ' (' + c.vary_queued + ')' : ''}</button><button class="no" data-do="rejected" data-id="${c.id}">No</button>`;
     } else acts = `<span class="note">only the small picture is kept</span>`;
     const src = tab === 'rejected' ? thumb(c.file) : '/' + c.file;
     return `<div class="card" data-i="${i}">
@@ -201,7 +216,15 @@ function drawGrid() {
 }
 
 async function act(what, id) {
-  if (what === 'vary') await api('/api/vary', {id, n:2});
+  if (S.cloud && what === 'vary') {
+    const change = prompt('What should change? (empty = a free variant)');
+    if (change === null) return;
+    await api('/api/vary', {id, n:1, change});
+  } else if (S.cloud && what === 'rejected' && tab === 'pending') {
+    const note = prompt('What is wrong with it? The next try is told. (empty = just no)');
+    if (note === null) return;
+    await api('/api/vote', {id, status:what, note});
+  } else if (what === 'vary') await api('/api/vary', {id, n:2});
   else if (what === 'viewsok') await api('/api/views', {id, action:'ok'});
   else if (what === 'viewsredo') await api('/api/views', {id, action:'redo'});
   else await api('/api/vote', {id, status:what});
@@ -223,10 +246,31 @@ $('#save').onclick = async () => {
   editing = false; $('#saved').textContent = 'saved; the next pictures use it'; poll();
 };
 $('#palette').addEventListener('input', () => { editingPal = true; $('#savedpal').textContent = 'not saved'; });
-$('#savepal').onclick = async () => { await api('/api/control', {palette:$('#palette').value}); editingPal = false; $('#savedpal').textContent = 'saved; the next pictures use it'; poll(); };
+$('#savepal').onclick = async () => { await api('/api/control', S.cloud ? {look:$('#palette').value} : {palette:$('#palette').value}); editingPal = false; $('#savedpal').textContent = 'saved; the next pictures use it'; poll(); };
 $('#pack').onchange = e => api('/api/control', {pack:e.target.value}).then(() => { unit = ''; editing = editingPal = false; focus = 0; sig = ''; poll(); });
 $('#start').onclick = async () => { const r = await api('/api/control', {start:true}); $('#err').textContent = r.error ? 'Not started: ' + r.error : ''; startMsg = Date.now(); poll(); };
 $('#share').onchange = e => api('/api/control', {share:e.target.checked}).then(poll);
+async function addFiles(files) {
+  if (!unit) { alert('Choose a unit on the left first.'); return; }
+  const to = unit;
+  for (const f of files) if (f.type.startsWith('image/')) {
+    const data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(f); });
+    const r = await api('/api/add', {unit:to, data});
+    if (r.error) alert(r.error);
+  }
+  tab = 'pending'; poll();
+}
+$('#addpic').onclick = () => $('#file').click();
+$('#file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+document.addEventListener('paste', e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
+$('#copy').onclick = () => {
+  const cur = S.units.find(u => u.id === unit), box = document.createElement('textarea');
+  box.value = (S.forms[cur.kind] || '') + $('#brief').value.trim() + ' ' + (S.look || S.palette);
+  document.body.append(box); box.select();            // the clipboard interface needs https, this does not
+  $('#saved').textContent = document.execCommand('copy') ? 'prompt copied' : 'copying failed'; box.remove();
+};
 $('#pause').onclick = () => api('/api/control', {paused:!S.paused}).then(poll);
 $('#target').onchange = e => api('/api/control', {target_pending:+e.target.value}).then(poll);
 document.addEventListener('keydown', e => {

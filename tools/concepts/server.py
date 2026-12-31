@@ -9,6 +9,7 @@ Units and their briefs are seeded from <pack>/art/concepts.json; everything made
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import mimetypes
@@ -26,9 +27,12 @@ from urllib.parse import parse_qs, urlparse
 from PIL import Image
 
 import engines
+from antigravity import AgyError, Antigravity
 
 HERE = Path(__file__).resolve().parent
 SOURCES = ("brief", "dummy", "redraw", "reference", "both")   # what a picture is drawn from; both = own and redrawn in turn
+FORMS = {"figure": "Portrait format. Seen exactly from the front, relaxed A-pose. ",
+         "object": "Landscape format. Three-quarter front view from slightly above. "}
 VIEW_ORDER = ("front", "back", "left", "right")
 
 
@@ -48,6 +52,8 @@ class Store:
             self.s = {"pack": seed.get("pack", pack_dir.name), "paused": False, "target_pending": 3, "units": {}, "cands": []}
         self.s["title"] = seed.get("title", self.s["pack"])
         self.s["setting"] = seed.get("setting", "")
+        self.s["engine"] = seed.get("engine", "local")                 # "antigravity" = first pictures and changes come from there
+        self.s["look"] = self.s.get("look") or seed.get("look", "")    # the shared style text for that engine
         self.s["palette"] = self.s.get("palette") or seed.get("palette", "")
         self.s["reference_credit"] = seed.get("reference_credit", "")
         for u in seed.get("units", []):          # new units in the seed file appear; edited ones keep their edits
@@ -115,8 +121,9 @@ class Hub:
 
 
 class Worker(threading.Thread):
-    def __init__(self, hub: Hub, comfy: engines.Comfy, start_cmd: str | None, busy_cmd: str | None):
+    def __init__(self, hub: Hub, comfy: engines.Comfy, start_cmd: str | None, busy_cmd: str | None, agy: Antigravity | None):
         super().__init__(daemon=True)
+        self.agy = agy
         self.hub, self.comfy, self.start_cmd, self.busy_cmd = hub, comfy, start_cmd, busy_cmd
         self.store: Store = hub.cur            # the pack of the step that is running
         self.busy: bool | None = None          # a game runs on the GPU box (None = not known)
@@ -135,13 +142,76 @@ class Worker(threading.Thread):
         """A game runs and the owner allowed drawing beside it: fast model only, no detail pass."""
         return self.busy is True and self.hub.share
 
+    def cloud(self) -> bool:
+        return self.agy is not None and self.store.s.get("engine") == "antigravity"
+
+    def next_cloud_job(self) -> dict | None:
+        """The allowance is small: asked-for changes first, then one waiting picture a unit, never a stream."""
+        st = self.store
+        with st.lock:
+            for c in st.s["cands"]:
+                if c.get("vary_queued") and c["status"] != "rejected":
+                    return {"type": "vary", "cand": c["id"], "unit": c["unit"]}
+            free = [uid for uid, u in st.s["units"].items() if u.get("active") and st.counts(uid)["pending"] == 0]
+            return {"type": "new", "unit": min(free, key=lambda x: self.last_unit.get(x, 0))} if free else None
+
+    def draw_cloud(self, job: dict) -> dict:
+        st = self.store
+        uid = job["unit"]
+        with st.lock:
+            unit = dict(st.s["units"][uid])
+            look = st.s.get("look", "")
+            parent = dict(st.cand(job["cand"])) if job["type"] == "vary" else None
+            said = [c["note"] for c in st.s["cands"] if c["unit"] == uid and c["status"] == "rejected" and c.get("note")][-4:]
+        form = FORMS["figure" if unit.get("kind", "figure") == "figure" else "object"]
+        folder = st.dir / "agy" / uid
+        rec = {"unit": uid, "seed": random.randrange(1, 2**31), "engine": "antigravity", "source": "brief", "derived_from": ""}
+        if parent is not None:
+            change = parent.get("change") or "a new variant: same kind of thing, colours, pose and framing, different plates, trim and gear"
+            rec.update(parent=parent["id"], derived_from=parent.get("derived_from", ""), source=parent["source"], change=change)
+            rec["prompt"] = f"Change this: {change}. Keep everything else as it is, with the same view, framing and plain white background. {look}"
+            rec["png"] = self.agy.draw(folder, rec["prompt"], (st.dir / parent["file"]).read_bytes())
+        else:
+            wish = (" Earlier tries were turned down, take this to heart: " + "; ".join(said) + ".") if said else ""
+            rec["prompt"] = f"Picture description: {form}{unit['brief'].strip()}{wish} {look}"
+            rec["png"] = self.agy.draw(folder, rec["prompt"])
+        return rec
+
+    def cloud_step(self) -> bool:
+        """Draw one picture with Antigravity if there is something to draw; needs no GPU box. True = a picture was tried."""
+        st = self.store
+        self.agy.quota(st.dir)
+        if st.s.get("paused") or not self.agy.ready():
+            return False
+        job = self.next_cloud_job()
+        if job is None:
+            return False
+        t0 = time.time()
+        self.job = {**job, "since": t0}
+        self.last_unit[job["unit"]] = t0
+        try:
+            rec = self.draw_cloud(job)
+            if job["type"] == "vary":
+                with st.lock:
+                    c = st.cand(job["cand"])
+                    if c is not None:
+                        c["vary_queued"] = max(0, int(c.get("vary_queued", 0)) - 1)
+            self.add({**rec, "secs": round(time.time() - t0, 1)})
+        except AgyError as e:
+            self.err(str(e))
+        finally:
+            self.job = None
+            self.agy.quota(st.dir, fresh=True)
+        return True
+
     def next_job(self) -> dict | None:
         st = self.store
         lite = self.lite()
+        cloud = self.cloud()
         with st.lock:
             best = None                                  # fresh pictures first: they take seconds and keep the review going
             for uid, u in st.s["units"].items():
-                if not u.get("active") or (lite and u.get("source") == "reference"):
+                if cloud or not u.get("active") or (lite and u.get("source") == "reference"):
                     continue
                 n = st.counts(uid)
                 if n["pending"] >= st.s.get("target_pending", 3):
@@ -154,7 +224,7 @@ class Worker(threading.Thread):
             if lite:                                     # the slow model waits until the box is free
                 return None
             for c in st.s["cands"]:                      # then the slow model: "more like this" ...
-                if c.get("vary_queued") and c["status"] != "rejected":
+                if c.get("vary_queued") and c["status"] != "rejected" and not cloud:
                     return {"type": "vary", "cand": c["id"], "unit": c["unit"]}
             for c in st.s["cands"]:                      # ... and the four views of every approved picture
                 if c["status"] == "approved" and c.get("views_state") == "queued":
@@ -307,8 +377,8 @@ class Worker(threading.Thread):
                     live["views_state"] = "review"
             st.save()
 
-    def add(self, rec: dict) -> None:
-        st = self.store
+    def add(self, rec: dict, store: Store | None = None) -> None:
+        st = store or self.store
         cid = time.strftime("%m%d%H%M%S") + uuid.uuid4().hex[:4]
         rel = f"img/{rec['unit']}/{cid}.png"
         (st.dir / "img" / rec["unit"]).mkdir(parents=True, exist_ok=True)
@@ -334,6 +404,8 @@ class Worker(threading.Thread):
     def step(self):
         st = self.store = self.hub.cur
         self.gpu = self.comfy.stats()
+        if self.cloud() and self.cloud_step():
+            return
         if (self.check_busy() is True and not self.hub.share) or st.s.get("paused"):   # a game on the GPU box counts as a pause
             if self.gpu and not self.freed:
                 try:
@@ -430,6 +502,10 @@ def make_handler(hub: Hub, worker: Worker):
                     units = [{"id": k, **v, "counts": store.counts(k), "has_reference": store.reference(k) is not None} for k, v in s["units"].items()]
                     body = {"packs": [{"id": k, "title": v.s.get("title", k)} for k, v in hub.stores.items()], "busy": worker.busy,
                             "can_start": bool(worker.start_cmd), "detail_pass": worker.use_hires, "share": hub.share,
+                            "forms": FORMS, "cloud": worker.agy is not None and s.get("engine") == "antigravity", "look": s.get("look", ""),
+                            "quota": {"left": worker.agy.left, "reserve": worker.agy.reserve, "resets": worker.agy.resets,
+                                      "empty_until": worker.agy.empty_until if worker.agy.empty_until > time.time() else 0,
+                                      "hold": max(0, round(worker.agy.hold_until - time.time()))} if worker.agy else None,
                             "pack": s["pack"], "paused": s["paused"], "target_pending": s["target_pending"], "palette": s.get("palette", ""),
                             "reference_credit": s.get("reference_credit", ""), "units": units, "gpu": worker.gpu, "job": worker.job,
                             "errors": worker.errors, "avg_secs": round(sum(worker.times) / len(worker.times), 1) if worker.times else None,
@@ -467,6 +543,19 @@ def make_handler(hub: Hub, worker: Worker):
                 msg = worker.start_gpu()
                 return self.js({"error": msg} if msg else {"ok": True})
             store = hub.cur
+            if p == "/api/add":                 # a picture made elsewhere, put in by hand
+                if b.get("unit") not in store.s["units"]:
+                    return self.js({"error": "no such unit"}, 400)
+                try:
+                    im = Image.open(io.BytesIO(base64.b64decode(b.get("data", "")))).convert("RGB")
+                except Exception:  # anything that is not a picture
+                    return self.js({"error": "that is not a picture"}, 400)
+                im.thumbnail((2048, 2048), Image.LANCZOS)
+                buf = io.BytesIO()
+                im.save(buf, "PNG")
+                worker.add({"unit": b["unit"], "seed": random.randrange(1, 2**31), "engine": "by hand", "source": "hand", "derived_from": "",
+                            "prompt": "added by hand", "secs": 0, "png": buf.getvalue()}, store)
+                return self.js({"ok": True})
             with store.lock:
                 s = store.s
                 if p == "/api/vote":
@@ -498,7 +587,7 @@ def make_handler(hub: Hub, worker: Worker):
                             unit[k] = b[k][:3000]
                     if b.get("source") in SOURCES:
                         unit["source"] = b["source"]
-                    if b.get("build") in ("stocky", "human", "heavy"):
+                    if b.get("build") in engines.BUILDS:
                         unit["build"] = b["build"]
                     if isinstance(b.get("active"), bool):
                         unit["active"] = b["active"]
@@ -511,11 +600,15 @@ def make_handler(hub: Hub, worker: Worker):
                         s["target_pending"] = max(1, min(12, b["target_pending"]))
                     if isinstance(b.get("palette"), str):
                         s["palette"] = b["palette"][:1000]
+                    if isinstance(b.get("look"), str):
+                        s["look"] = b["look"][:3000]
                 elif p == "/api/vary":
                     c = store.cand(b.get("id", ""))
                     if c is None or not (store.dir / c["file"]).exists():
                         return self.js({"error": "no such picture"}, 400)
                     c["vary_queued"] = int(c.get("vary_queued", 0)) + max(1, min(6, int(b.get("n", 2))))
+                    if isinstance(b.get("change"), str):
+                        c["change"] = b["change"].strip()[:600]
                 elif p == "/api/views":
                     c = store.cand(b.get("id", ""))
                     if c is None or c["status"] != "approved":
@@ -547,13 +640,15 @@ def main():
     ap.add_argument("--comfy", default="http://127.0.0.1:18188")
     ap.add_argument("--start-cmd", help="shell command that starts ComfyUI on the GPU box; run only when the owner clicks Start")
     ap.add_argument("--busy-cmd", help="shell command that exits 0 while a game runs on the GPU box (1 = free): drawing waits meanwhile")
+    ap.add_argument("--agy-cmd", help="command that runs the Antigravity CLI: called as <command> <folder> <agy arguments ...>")
+    ap.add_argument("--agy-reserve", type=float, default=0.1, help="stop drawing when less than this share of the allowance is left")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8790)
     a = ap.parse_args()
     data = a.data.expanduser()
     data.mkdir(parents=True, exist_ok=True)
     hub = Hub(data, [p.expanduser().resolve() for p in a.pack])
-    worker = Worker(hub, engines.Comfy(a.comfy), a.start_cmd, a.busy_cmd)
+    worker = Worker(hub, engines.Comfy(a.comfy), a.start_cmd, a.busy_cmd, Antigravity(a.agy_cmd, a.agy_reserve, data / "agy-empty-until.txt") if a.agy_cmd else None)
     worker.start()
     print(f"concept review for {', '.join(hub.stores)} (current {hub.cur_id}): http://{a.host}:{a.port}  data {data}", flush=True)
     ThreadingHTTPServer((a.host, a.port), make_handler(hub, worker)).serve_forever()
