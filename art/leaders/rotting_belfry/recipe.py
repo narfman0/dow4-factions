@@ -14,7 +14,7 @@ KEEP = ("moss", "leaf")
 def build(fast):
     R = Leader("rotting_belfry"); m = B.mats(); B.RNG.bit_generator.state = B.START; rng = B.RNG; P = {}; g = np.random.default_rng(2)
     m["timber"] = B.timber("timber2", (.175, .125, .080)); m["wet"] = B.timber("wet2", (.105, .085, .058), 1.0); m["root"] = B.root("root2", (.16, .125, .08)); m["stone"].name = "stone2"
-    m["water"] = slime("water", (.10, .32, .035), (.30, .75, .11), .9, 9.0); m["dark"] = slime("dark", (.006, .030, .005), (.060, .22, .020), .16, 3.2); m["glow"] = slime("glow2", (.045, .22, .012), (.40, .92, .10), 1.5, 3.4)
+    m["water"] = slime("water", (.10, .32, .035), (.30, .75, .11), .9, 9.0); m["dark"] = slime("dark", (.006, .030, .005), (.060, .22, .020), .16, 3.2, .55); m["glow"] = slime("glow2", (.045, .22, .012), (.40, .92, .10), 1.5, 3.4, .5)
     def add(part, VF, mat, bone, **kw): P.setdefault(part, K.Part(part)).add(VF, m[mat], bone=bone, **kw)
     def moss(VF, bone, n=26, length=.042, seed=0): add("moss", VF, "moss", bone); add("leaf", spikes(VF, n, length, .008, seed, up=.6), "moss", bone)
     beam = lambda bone, a, b, w, **kw: add("beam", B.beam(a, b, w, **kw), "timber", bone); plank = lambda bone, a, b, w, t, n, wet=False: add("plank" + ("_wet" if wet else ""), B.plank(a, b, w, t, n), "wet" if wet else "timber", bone)

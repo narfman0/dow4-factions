@@ -31,7 +31,7 @@ def spikes(VF, n, length, w, seed=0, droop=.5, up=None):
 
 def build(fast):
     R = Leader("last_toll"); m = B.mats(); m["hide"] = B.root("hide2", (.175, .145, .088)); m["root"] = B.root("root2", (.16, .125, .08)); B.RNG.bit_generator.state = B.START; P = {}
-    m["ember"] = slime("ember", (.10, .42, .02), (.60, 1.0, .16), 6.0, 7.0); m["pool"] = slime("pool", (.006, .030, .005), (.075, .30, .022), .30, 5.0); m["water"] = slime("water", (.10, .32, .035), (.30, .75, .11), .9, 9.0)
+    m["ember"] = slime("ember", (.10, .42, .02), (.60, 1.0, .16), 6.0, 7.0); m["pool"] = slime("pool", (.006, .030, .005), (.075, .30, .022), .30, 5.0, .55); m["water"] = slime("water", (.10, .32, .035), (.30, .75, .11), .9, 9.0)
     def add(part, VF, mat, **kw): P.setdefault(part, K.Part(part)).add(VF, m[mat], **kw); return VF
     def mossy(part, VF, bone, n, length=.055, up=None, M=None, seed=0):
         if M is not None: VF = (xf(VF[0], M), VF[1])

@@ -22,7 +22,7 @@ namespace DoW4Factions
         static readonly List<Take> Takes = new List<Take>();
         static int _n = 60;      // UnitFilm counts from 0
 
-        internal static bool Busy => Takes.Count > 0;
+        internal static bool Busy => Takes.Count > 0 || UnitFilm.Unwritten > 0;
 
         /// <summary>follow, member = a unit or building and its first model, or -1 for the map point x, y.</summary>
         internal static void Start(string name, float seconds, int follow, int member, float x, float y, float dist, float up, float heading, float aim) =>
@@ -49,7 +49,21 @@ namespace DoW4Factions
                             break;
                         }
 
-                if (!k.Placed && Physics.Raycast(new Vector3(k.At.x, 200f, k.At.z), Vector3.down, out var hit, 400f, -1, QueryTriggerInteraction.Ignore)) k.At.y = hit.point.y;
+                if (!k.Placed)
+                {
+                    // the ground: where the nearest of our models stands (a ray from above hits roofs and unseen boxes)
+                    float best = float.MaxValue;
+                    foreach (var i in Overlay.All)
+                    {
+                        if (i.Root == null) continue;
+                        var p = i.Root.position;
+                        float d = (p.x - k.At.x) * (p.x - k.At.x) + (p.z - k.At.z) * (p.z - k.At.z);
+                        if (d >= best) continue;
+                        best = d;
+                        k.At.y = p.y;
+                    }
+                }
+
                 k.Placed = true;
                 float a = k.Heading * Mathf.Deg2Rad;
                 UnitFilm.Frame(k.At + new Vector3(Mathf.Sin(a) * k.Dist, k.Up, Mathf.Cos(a) * k.Dist), k.At + Vector3.up * k.Aim, k.N, k.Name, (int)(k.T * 1000f));

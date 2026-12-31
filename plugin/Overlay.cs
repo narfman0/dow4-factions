@@ -669,7 +669,7 @@ namespace DoW4Factions
         static Pack PackOf(string id, int entity, ref int slot)
         {
             var pack = Packs.ForSlot(slot);
-            if (!KeepLost || !IsBuilding(id) || !Packs.ToDonor.ContainsKey(id)) return pack;
+            if (!KeepLost || !IsBuilding(id) || !(Packs.ToDonor.ContainsKey(id) || Stages.IsAltar(id))) return pack;
             if (pack != null)
             {
                 Owners[entity] = slot;

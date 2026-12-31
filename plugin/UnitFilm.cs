@@ -73,6 +73,7 @@ namespace DoW4Factions
         static volatile string _jobError;
         static float _nextAsk;
         static readonly BlockingCollection<(string file, byte[] data)> Frames = new BlockingCollection<(string, byte[])>(80);
+        internal static int Unwritten => Frames.Count;
         static int _dropped;
         static bool _writers;
 

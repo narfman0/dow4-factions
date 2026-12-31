@@ -13,5 +13,5 @@ export PX=800 SPP=128; B="tools/blender_away.py -b --factory-startup --python-ex
 $B close a b c t1 t2 t3; $B line avatars; $B line towers; /usr/bin/python3 art/avatars/sheet.py ~/.cache/dow4-build/avatars sheet.jpg
 ```
 
-Not game models: 200,000 to 240,000 triangles each, no skeleton, no texture files, no clips. The chosen avatar gets a `recipe.py` in `art/leaders/` (limit 50,000), the
-chosen tower one in the building kit (`tools/remake/`).
+Not game models: 200,000 to 240,000 triangles each, no skeleton, no texture files, no clips. The owner chose `c` and `t1`; the finished models made from them are
+`last_toll` and `rotting_belfry` in [art/leaders](../leaders/README.md).

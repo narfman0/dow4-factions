@@ -13,24 +13,26 @@ COPY=${ALTAR_COPY:-$HOME/.cache/dow4-build/avatar-$(basename "$OUT")/dow4-death-
 export PACKS=$COPY
 A=unit_dgu_avatar T=bdg_dgu_belfry_s1 C=con_dgu_belfry_s1 P3=bdg_dgu_production3 FOE=${FOE:-unit_spm_intercessor_boltrifle_default}
 POX=unit_dgu_infiltrat_boltcarbine_default PM=unit_dgu_intercessor_boltrifle_default BL=unit_dgu_terminator_stormbolter_default MO=unit_dgu_mortarion
-X=63.2 Y=228.2 HEAD=${HEAD:-150}      # a building place beside the headquarters; where the camera stands, degrees
+X=63.2 Y=228.2 HEAD=${HEAD:-340}      # a building place beside the headquarters; where the camera stands, degrees
 N=100 W=0 ORDERS=
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); [ "$1" != wait ] || W=$((W + $2)); }
+long() { local n=$1; while [ "$n" -gt 0 ]; do o wait $((n > 700 ? 700 : n)); n=$((n - 700)); done; }     # an order is given up after 800 ticks
 case "${WHAT:-all}" in
 all)
   o grant 9000 1500; o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 20
-  o build $C $X $Y 0; o wait 10; o film built 62 $X,$Y 40 20 $HEAD 6; o wait 990
-  o spawn $BL 46 204; o wait 16; o board $BL $T; o film goes-in 11 $X,$Y 38 19 $HEAD 5; o wait 190
+  o build $C $X $Y 0; o wait 10; o film built 64 $X,$Y 34 17 $HEAD 6; long 1060
+  o spawn $BL 46 204; o wait 16; o board $BL $T; o film goes-in 12 $X,$Y 34 17 $HEAD 5; o wait 210
   o spawn $PM 46 204; o wait 16; o board $PM $T; o wait 160; o spawn $POX 46 204; o wait 16; o board $POX $T; o wait 160; o select $T; o wait 30; o shot 1_belfry_panel
-  o spawn $POX 46 204; o wait 16; o board $POX $T; o film bell 44 $X,$Y 38 19 $HEAD 6; o wait 740
+  o spawn $POX 46 204; o wait 16; o board $POX $T; o film bell 44 $X,$Y 34 17 $HEAD 6; o wait 740
   o select $A; o wait 20; o shot 2_avatar_panel; o film walk 12 $A 34 13 $((HEAD + 20)) 5; o move $A 20 180; o wait 210; o wait 260
   o foes $FOE 0 178; o foes $FOE -2 170; o wait 6; o film fight 16 $A 34 15 $HEAD 5; o attackmove $A 0 175; o wait 270; o shot 3_game_camera
   o foes $FOE -6 190; o wait 8; o film knell 8 $A 34 15 $HEAD 5; o wait 16; o ability $A abi_dgu_death_knell self; o wait 130
   o film falls 10 $A 34 15 $HEAD 4; o wait 16; o fell $A; o wait 180
-  o raise $T $X $Y; o wait 40; o look 55 215; o film destroyed 16 $X,$Y 40 20 $HEAD 6; o wait 24; o raze $T; o wait 40; o shot 4_destroyed; o wait 260 ;;
-look)
-  o grant 9000 1500; o look 55 210; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o spawn $A 40 200; o spawn $MO 26 200; o spawn $PM 30 190; o wait 60; o shot 1_game
-  for h in 0 90 180 270; do o film tower-$h 2 $X,$Y 40 18 $h 6; o wait 40; o film avatar-$h 2 $A 34 12 $h 5; o wait 40; done ;;
+  o raise $T $X $Y; o wait 40; o look 55 215; o film destroyed 16 $X,$Y 34 17 $HEAD 6; o wait 24; o raze $T; o wait 40; o shot 4_destroyed; o wait 260 ;;
+look)      # he comes last: a living avatar uses the belfry up
+  o grant 9000 1500; o look 55 210; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o spawn $MO 26 200; o spawn $PM 30 190; o wait 300; o shot 1_game
+  for h in 0 90 180 270; do o film tower-$h 2 $X,$Y 40 18 $h 6; o wait 40; done
+  o spawn $A 40 200; o wait 30; for h in 0 90 180 270; do o film avatar-$h 2 $A 34 12 $h 5; o wait 40; done; o shot 2_game ;;
 *) echo "all or look, not '$WHAT'" >&2; exit 2 ;;
 esac
 export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1200} SHOT=60 SLOT=1

@@ -14,3 +14,12 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
 - `bake.py`: bakes every part apart, so that colours do not bleed. Triangles are shared out by part name (`WEIGHT`).
 - Clips were keyed for the first weapons: check them again for each new weapon.
 - Known faults: `heavy` right hand dips under the floor in `die_1`; `floater` pole weapon cuts the right shoulder.
+
+## Finished: an avatar and his building
+
+- `last_toll`: The Last Toll, 34 bones, 41,724 triangles. His chain has a bone a link; `anim.py` works chain and clapper out as a rope that the hand leads, and
+  the tables in `clips.py` say where the clapper has to be when a blow lands. `sounds.py` computes his voice (groan, cracked bell, chain, water), nothing is recorded.
+- `rotting_belfry`: the Rotting Belfry, 28 bones, 24,526 triangles. A building made here and not in `tools/remake/`, because every storey, bell and prop has a bone: it is
+  put up piece by piece (`build_1`), its water rises (`fill_1`), its bells ring (`idle_toll`), and it breaks over the pit (`die_1`, Blender's rigid bodies).
+- Shapes come from `art/avatars/parts.py`. `tools/avatar_art.py <pack repo> last_toll rotting_belfry` packs both with cards and sounds; `plugin/Stages.cs`
+  shows the building's states and the avatar's ability clip (`"stages"` and `"cast"` in the pack's `mapping.json`); `tools/avatar_film.sh` films them in a match.

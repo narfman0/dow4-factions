@@ -83,6 +83,9 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>An altar of any pack: a building of ours without a twin (Packs.ToDonor), so its fall has to be known by this.</summary>
+        internal static bool IsAltar(string id) => Packs.All.Exists(p => p.Native.Altars.Exists(a => a.Id == id));
+
         internal static void Reset()
         {
             Asked.Clear();
