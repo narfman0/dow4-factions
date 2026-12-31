@@ -24,7 +24,7 @@ Repo `dow4-genestealer-cults`, pack id `gsc`, donor **Ork**, lobby value 15 (16 
 | Commanders | 4, one a psyker | 2 in use | 5 |
 | Computer player | builds an army on Medium | not judged on Medium | needs Very Hard |
 | Resource | a meter the player sees, with our own word | command points, no meter | command points, no meter |
-| Transports | no reserve in the way | done (Chimera) | reserve filter still open |
+| Transports | no reserve in the way | done (Chimera) | reserve filter done (Inquisition) |
 | Proven with | Tyranids, Dark Eldar, Daemons | Tau, Guard | ten packs |
 
 **Against looking like the Tyranids on the same rules:** the Cult is mostly gunmen, bikes and mining trucks. Purestrains are one unit of fifteen.

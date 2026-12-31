@@ -51,7 +51,7 @@ anything of its base faction.
 
 ## Not proven, not done
 
-- Transports with a squad aboard: held back for 0.7.0.
+- Transports with a squad aboard: seen to work, see `transports-plan.md`, step 2. Transports are held back for 0.7.0.
 - A save whose pack is not installed, or whose commander a newer version of the pack no longer has: written, never run.
 - Recordings: a replay still needs `[Test] Slots` (`multiplayer.md`). Online battles are left as they were.
 - The resource's running sums are not saved: at most a second of income is lost, and the totals in the log start at 0.

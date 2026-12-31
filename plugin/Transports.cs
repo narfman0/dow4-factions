@@ -23,6 +23,10 @@ namespace DoW4Factions
     /// a squad that is on its way to a carrier and has reached it goes into ReserveSystem, which takes it off the field and
     /// keeps it whole. DeployTypeId, a text the game saves with every reservist, says whose passenger it is.
     ///
+    /// Slots with a real reserve (Space Marine rules: drop pods, Thunderhawk relay): the reserve bar never hears of a passenger, because the
+    /// view's list of reservists is not told (NoReservist). The computer player's DeployPlanner takes only records that use a reserve place, and a
+    /// passenger's does not. The squad's card stays in the unit bar, grey (UnitBar).
+    ///
     /// Reach(), PutIn() and LetOut() know nothing of vehicles: a building that takes squads can use them too.
     /// </summary>
     internal static class Transports
@@ -101,7 +105,13 @@ namespace DoW4Factions
                 && Hook(typeof(KingArt.BattleLib.Public.Abilities.AutoAbilitySystem), "HandleAbilityStartedMessage", null, nameof(AbilityStarted))
                 && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "RightMouseButton", nameof(RightClick), null)
                 && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "UpdateCursorState", null, nameof(Cursor))
-                && Hook(typeof(KingArt.Audio.ShoutTriggerListener), "UnitPlacedInReserved", nameof(ReserveVoice), null);
+                && Hook(typeof(KingArt.Audio.ShoutTriggerListener), "UnitPlacedInReserved", nameof(ReserveVoice), null)
+                && Hook(typeof(KingArt.BattleLib.Actors.Production.ReserveSystemActor), "HandleReservistDeployableMessage", nameof(NoReservist), null)
+                && Hook(typeof(KingArt.UI.ViewModels.InGameHudViewModel), "RemoveFromUnitBarAndResize", nameof(KeepCard), null)
+                && Hook(typeof(KingArt.UI.DataBindingItems.InGameHud.UnitCardModuleViewModel), "Update", null, nameof(UnitBar))
+                && Hook(typeof(KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel), "SelectUnit", nameof(CarrierInstead), nameof(CardAgain))
+                && Hook(typeof(KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel), "FocusUnit", nameof(CarrierInstead), nameof(CardAgain))
+                && LogSlot > 0 && Hook(typeof(KingArt.BattleLib.AI.Skirmish.DeployPlanner), "ChooseDeployAction", null, nameof(AiPlanned));   // Plan itself is inlined
         }
 
         /// <summary>A new battle (Game.SetupBattle).</summary>
@@ -113,6 +123,14 @@ namespace DoW4Factions
             Asked.Clear();
             Rejoin.Clear();
             Riders.Clear();
+            Records.Clear();
+            Dead.Clear();
+            Grey.Clear();
+            Added.Clear();
+            Ringless.Clear();
+            Stows.Clear();
+            _planned = _reserve = null;
+            _bar = null;
             _now = new State();
             TestHover = -1;
             _movement = null;
@@ -171,6 +189,7 @@ namespace DoW4Factions
                     if (kv.Value.Squads.Count + kv.Value.With.Count == 0) Aboard.Remove(kv.Key);
                 }
 
+                while (Stows.TryDequeue(out var s)) TestStow(s.slot, s.real);
                 if (Rejoin.Count > 0) JoinAgain();
                 if (Battle.Instance.CurrentTick % Every == 0) Look();
             }
@@ -261,6 +280,23 @@ namespace DoW4Factions
             }
 
             _now = next;
+
+            // whoever is removed from the battle while he is inside (nothing in the game does that today)
+            foreach (var kv in Riders)
+            {
+                if (SimRead.Alive(kv.Key)) continue;
+                Dead.TryAdd(kv.Key, 0);
+                Riders.TryRemove(kv.Key, out _);
+                foreach (var l in Aboard.Values)
+                {
+                    l.Squads.Remove(kv.Key);
+                    l.With.Remove(kv.Key);
+                }
+
+                Note($"#{kv.Key} is gone from the battle while in #{kv.Value.carrier}");
+            }
+
+            if (LogSlot > 0) LogReserve();
         }
 
         static void ReadBack(int slot, int e)
@@ -279,7 +315,8 @@ namespace DoW4Factions
             if (l.Squads.Contains(e) || l.With.ContainsKey(e)) return;
             if (with >= 0) l.With[e] = with;
             else l.Squads.Add(e);
-            Riders.TryAdd(e, 0);
+            Records.TryAdd((int)rs.GetDeployableForUnitEntityId(e), 0);
+            Riders[e] = (slot, carrier, with >= 0);
             Note($"{SimRead.Name(e)} found in #{carrier} (from the reserve's own record)");
         }
 
@@ -361,20 +398,28 @@ namespace DoW4Factions
             }
 
             Note($"{SimRead.Name(squad)} boards {SimRead.Name(into)} at {l.At.X:0.0},{l.At.Y:0.0}, health {SpawnTest.Health(squad)}{(hero < 0 ? "" : $", with {SimRead.Name(hero)}, health {SpawnTest.Health(hero)}")}");
-            Store(squad, Mark + into);
+            Store(squad, into, false, Mark + into);
             l.Squads.Add(squad);
             if (hero < 0) return;
-            Store(hero, Mark + into + "_" + squad);
+            Store(hero, into, true, Mark + into + "_" + squad);
             l.With[hero] = squad;
         }
 
-        static void Store(int e, string mark)
+        /// <summary>
+        /// "Entrance" of a passenger: no building. Not -1, the game's own "none": a squad that enters the reserve with a time to get ready takes
+        /// over the clock of whoever is in there with the same entrance and sets his to its own (ReserveSystem.AddUnit), and a passenger whose clock
+        /// runs cannot be let out.
+        /// </summary>
+        const int NoEntrance = -2;
+
+        static void Store(int e, int into, bool with, string mark)
         {
-            Riders.TryAdd(e, 0);
+            Riders[e] = (SimRead.Slot(e), into, with);
             Battle.BehaviourSystem.OrderHalt(e);
             // Thunderhawk: the one kind the game shows and plays nothing for when the squad comes back. No reserve place is used, no
             // building is named as its entrance (the game kills everyone whose entrance is gone).
-            Battle.ReserveSystem.AddUnit(e, DeploymentType.Thunderhawk, null, true, false, false, mark, -1f, 0f, -1);
+            Battle.ReserveSystem.AddUnit(e, DeploymentType.Thunderhawk, null, true, false, false, mark, -1f, 0f, Old ? -1 : NoEntrance);
+            Records.TryAdd((int)Battle.ReserveSystem.GetDeployableForUnitEntityId(e), 0);
         }
 
         /// <summary>Everybody out, beside the carrier or on the place where it was destroyed.</summary>
@@ -464,7 +509,11 @@ namespace DoW4Factions
 
         static volatile State _now = new State();
         /// <summary>Units in a carrier or about to be, for the voice hook: ahead of State.</summary>
-        static readonly ConcurrentDictionary<int, byte> Riders = new ConcurrentDictionary<int, byte>();
+        static readonly ConcurrentDictionary<int, (int slot, int carrier, bool with)> Riders = new ConcurrentDictionary<int, (int, int, bool)>();
+        /// <summary>Every record of the reserve that was a passenger's in this battle. The game never uses such an id twice.</summary>
+        static readonly ConcurrentDictionary<int, byte> Records = new ConcurrentDictionary<int, byte>();
+        /// <summary>Passengers that were removed from the battle: their cards go too.</summary>
+        static readonly ConcurrentDictionary<int, byte> Dead = new ConcurrentDictionary<int, byte>();
         /// <summary>[Test] order verb "rightclick": the unit the mouse is said to rest on.</summary>
         internal static int TestHover = -1;
         static KingArt.Input.InputModes.UnitMovementInputMode _movement;
@@ -570,6 +619,279 @@ namespace DoW4Factions
                 Oops(e);
                 return true;
             }
+        }
+
+        // ------------------------------------------------------------------------------------------ reserve bar and unit bar (main thread)
+
+        /// <summary>
+        /// The view keeps a list of the slot's reservists: the reserve bar, its number and the drop pods' places are read from it. A passenger never
+        /// gets on it. He could not leave it either: the game strikes one off when his drop pod is sent, not when he is put on the field.
+        /// </summary>
+        public static bool NoReservist(KingArt.BattleLib.Messages.Public.ReservistDeployableMessage __0)
+        {
+            try
+            {
+                if (Old || __0 == null || !Records.ContainsKey((int)__0.DeployableReservistModelId)) return true;
+                Plugin.Note($"transport: passenger #{__0.EntityId} of slot {(int)__0.BattleSlotId} is kept off the reserve bar");
+                return false;
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// A squad that goes into the reserve loses its card; a passenger keeps it. The game's method begins with a jump for "no such bar" (no ally),
+        /// which does not survive the hook: that case never reaches it.
+        /// </summary>
+        public static bool KeepCard(KingArt.UI.DataBindingItems.InGameHud.UnitCardModuleViewModel __0, int __1) => __0 != null && (Old || !Riders.ContainsKey(__1));
+
+        static readonly HashSet<int> Grey = new HashSet<int>(), Added = new HashSet<int>();
+
+        /// <summary>After the unit bar's own update, once a frame: the cards of passengers are grey, also after a loaded game, which makes none for them.</summary>
+        public static void UnitBar(KingArt.UI.DataBindingItems.InGameHud.UnitCardModuleViewModel __instance)
+        {
+            if ((int)__instance._owningBattleSlot == 1) _bar = __instance;
+            if (Old || (Riders.IsEmpty && Grey.Count == 0)) return;
+            try
+            {
+                Unselect();
+                int own = (int)__instance._owningBattleSlot;
+                var have = new HashSet<int>();
+                foreach (var c in Cards(__instance))
+                {
+                    int e = c._entityId;
+                    if (Riders.ContainsKey(e))
+                    {
+                        have.Add(e);
+                        Grey.Add(e);
+                        if (!c.IsUnavailable) c.IsUnavailable = true;
+                    }
+                    else if (Grey.Remove(e))
+                    {
+                        Added.Remove(e);
+                        c.IsUnavailable = false;
+                        if (Dead.ContainsKey(e)) __instance._inGameHudViewModel.RemoveFromUnitBarAndResize(__instance, e);
+                    }
+                }
+
+                foreach (var kv in Riders)
+                {
+                    // a commander who is with a squad has no card of his own, outside either
+                    if (kv.Value.slot != own || kv.Value.with || have.Contains(kv.Key) || !Added.Add(kv.Key)) continue;
+                    __instance.AddToUnitUnGroups(kv.Key);
+                    __instance._inGameHudViewModel.SetGridCellSize(__instance);
+                    Plugin.Note($"transport: card for passenger #{kv.Key} put into the unit bar");
+                }
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+            }
+        }
+
+        /// <summary>Passengers whose rings on the ground are gone.</summary>
+        static readonly HashSet<int> Ringless = new HashSet<int>();
+
+        /// <summary>
+        /// A squad that gets in is selected as a rule (he has just sent it), and the game leaves it so: its rings stay on the ground where it got in,
+        /// and it takes orders. Also when it is chosen in there, by a control group or "select all".
+        /// </summary>
+        static void Unselect()
+        {
+            Ringless.RemoveWhere(e => !Riders.ContainsKey(e));
+            if (Riders.IsEmpty) return;
+            var s = Selection;
+            if (s == null) return;
+            var now = new HashSet<int>();
+            var l = s.CurrentlySelectedEntities;
+            for (int i = 0; l != null && i < l.Count; i++) now.Add(l[i]);
+            foreach (int e in Riders.Keys)
+            {
+                bool selected = now.Contains(e);
+                if (!Ringless.Add(e) && !selected) continue;
+                if (selected) s.Deselect(e);
+                // the commander's ring belongs to the squad's: nobody takes it away once he is no longer with it
+                s.TryCast<KingArt.Selection.SelectionManager>()?.UpdateVisualization(e, KingArt.Selection.SelectionState.Disabled);
+            }
+        }
+
+        static List<KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel> Cards(KingArt.UI.DataBindingItems.InGameHud.UnitCardModuleViewModel bar)
+        {
+            var r = new List<KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel>();
+            void Take(KingArt.UI.DataBindingItems.InGameHud.UnitCardQuickSelectionViewModel g)
+            {
+                var units = g?.Units;
+                for (int i = 0; units != null && i < units.Count; i++)
+                    if (units[i]?.TryCast<KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel>() is { } c && !r.Exists(x => x.Pointer == c.Pointer)) r.Add(c);
+            }
+
+            var groups = bar.UnitGroups;
+            for (int i = 0; groups != null && i < groups.Count; i++) Take(groups[i]);
+            Take(bar.UnitUnGroups);
+            return r;
+        }
+
+        /// <summary>
+        /// Click and double click on a passenger's card: his carrier is selected, the camera goes to it. Nobody can give orders to a squad inside,
+        /// and its own place is where it got in.
+        /// </summary>
+        public static void CarrierInstead(KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel __instance, out int __state)
+        {
+            __state = -1;
+            if (Old || __instance == null || !Riders.TryGetValue(__instance._entityId, out var r)) return;
+            __state = __instance._entityId;
+            __instance._entityId = r.carrier;
+        }
+
+        public static void CardAgain(KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel __instance, int __state)
+        {
+            if (__state >= 0) __instance._entityId = __state;
+        }
+
+        // ------------------------------------------------------------------------------------------ [Test] what is in the reserve
+
+        /// <summary>[Test] ReserveLog: a slot whose reserve, passengers and computer player's list of reservists are logged when they change.</summary>
+        internal static int LogSlot;
+        /// <summary>[Test] OldPassengers: passengers in the reserve bar and without a card, as in the first version of 2026-12-30.</summary>
+        internal static bool Old;
+        static string _planned, _reserve;
+        static readonly ConcurrentQueue<(int slot, bool real)> Stows = new ConcurrentQueue<(int, bool)>();
+
+        /// <summary>[Test] order verb "stow slot": puts the slot's nearest squad straight into its first carrier with room, whoever plays the slot.</summary>
+        /// <param name="real">Into the slot's real reserve instead, as a squad bought for a drop pod is: it takes a place there.</param>
+        internal static void AskStow(int slot, bool real) => Stows.Enqueue((slot, real));
+
+        static void TestStow(int slot, bool real)
+        {
+            int into = -1, squad = -1;
+            float best = 1e9f;
+            foreach (int e in SimRead.Units(slot))
+                if (KindOf(slot, e).Room > (Aboard.TryGetValue(e, out var had) ? had.Squads.Count : 0) && Lives(e)) { into = e; break; }
+            foreach (int e in SimRead.Units(slot))
+            {
+                if ((into < 0 && !real) || !KindOf(slot, e).Boards || !Lives(e) || Battle.ReserveSystem.IsUnitInReserve(e) || Battle.UnitSystem.IsUnitAttachedToAnotherUnit(e, out _, out _)) continue;
+                float far = real ? 0f : Reach(e, into);
+                if (far >= best) continue;
+                best = far;
+                squad = e;
+            }
+
+            if (squad < 0)
+            {
+                Note($"stow for slot {slot}: {(into < 0 && !real ? "no carrier with room" : "no squad")}");
+                return;
+            }
+
+            if (real)
+            {
+                Battle.ReserveSystem.AddUnit(squad, DeploymentType.Droppod);
+                Note($"stow for slot {slot}: {SimRead.Name(squad)} into the real reserve, for a drop pod");
+                return;
+            }
+
+            if (!Aboard.TryGetValue(into, out var l)) Aboard[into] = l = new Load { Slot = slot };
+            Where(into, l);
+            PutIn(squad, into, l);
+        }
+
+        /// <summary>The slot's records in the reserve, passengers and others.</summary>
+        internal static string Reserve(int slot)
+        {
+            var rs = Battle.ReserveSystem;
+            var all = new List<string>();
+            foreach (int e in SimRead.Units(slot))
+            {
+                if (!rs.IsUnitInReserve(e) || !rs.TryGetDeployableReservistModel(rs.GetDeployableForUnitEntityId(e), out var m) || m == null) continue;
+                bool rider = Read(m.DeployTypeId, out int carrier, out _);
+                all.Add($"{SimRead.Name(e)} {(rider ? $"PASSENGER of #{carrier}" : $"in the reserve ({m.DeploymentType}, entrance {m.EntranceStructureEntityId})")}{(m.IsUsingSlot ? ", takes a place" : "")}" +
+                        $"{(m.ReadyToDeploy ? "" : ", not ready")}{(m.PreparationProgress < m.PreparationTime ? ", getting ready" : "")}{(m.DeploymentTriggered ? ", BEING SENT" : "")}{(m.WasDeployed ? ", sent" : "")}");
+            }
+
+            return $"places {(rs.HasReserve((KingArt.BattleLib.Factions.BattleSlotId)slot, out var id) ? $"{rs.GetUsedReserveSlotsCount((KingArt.BattleLib.Factions.BattleSlotId)slot)} of {rs.GetMaxReserveSlots(id)}" : "none")}: [{string.Join("; ", all)}]";
+        }
+
+        static void LogReserve()
+        {
+            var now = Reserve(LogSlot);
+            if (now == _reserve) return;
+            _reserve = now;
+            Note($"reserve of slot {LogSlot}: {now}");
+        }
+
+        /// <summary>The computer player has just filled its list of reservists and thought about sending one.</summary>
+        public static void AiPlanned(KingArt.BattleLib.AI.Skirmish.DeployPlanner __instance)
+        {
+            try
+            {
+                if ((int)__instance._battleSlotId != LogSlot) return;
+                var l = __instance._reservists;
+                var ids = new List<string>();
+                int riders = 0;
+                for (int i = 0; i < l.Count; i++)
+                {
+                    int e = Battle.ReserveSystem.GetDeployableReservistEntityId(l[i]);
+                    ids.Add(SimRead.Name(e));
+                    if (Riders.ContainsKey(e)) riders++;
+                }
+
+                int aboard = 0;
+                foreach (var r in Riders.Values) if (r.slot == LogSlot) aboard++;
+                var now = $"the computer player of slot {LogSlot} may send [{string.Join(", ", ids)}]; passengers of the slot: {aboard}, among them on its list: {riders}";
+                if (now == _planned) return;
+                _planned = now;
+                Note(now);
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+            }
+        }
+
+        static KingArt.UI.DataBindingItems.InGameHud.UnitCardModuleViewModel _bar;
+
+        /// <summary>What the player's screen shows: the reserve bar's list and number, the unit bar's cards.</summary>
+        internal static string Bars()
+        {
+            var service = KingArt.GameCore.ServiceLocator.GetService<Assets.Code.Entities.ReserveService>();
+            var known = new List<string>();
+            var actor = service?.GetReserveActor((KingArt.BattleLib.Factions.BattleSlotId)1);
+            if (actor != null)
+            {
+                var l = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Actors.Production.DeployableReservistActor>();
+                actor.GetDeployableReservists(ref l);
+                for (int i = 0; i < l.Count; i++) known.Add($"{l[i].UnitIdentifier} #{l[i].UnitEntityId}");
+            }
+
+            var m = _bar?._inGameHudViewModel?.ReserveUnitCardModule;
+            int cards = m?.ReserveUnits?.Count ?? -1, groups = m?.ReserveUnitGroups?.Count ?? -1;
+            var units = _bar == null ? new List<string>() : Cards(_bar).ConvertAll(c => $"{c.EntityIdentifier} #{c._entityId}{(c.IsUnavailable ? " GREY" : "")}");
+            return $"reserve bar: {(actor == null ? "no reserve" : $"knows [{string.Join(", ", known)}]")}, shows {cards} cards and {groups} relay groups, number {m?.CurrentReserve} of {m?.MaxReserve}; unit bar: [{string.Join(", ", units)}]; selected [{string.Join(", ", Selected())}]";
+        }
+
+        static List<string> Selected()
+        {
+            var now = new List<string>();
+            var l = Selection.CurrentlySelectedEntities;
+            for (int i = 0; i < l.Count; i++) now.Add("#" + l[i]);
+            return now;
+        }
+
+        /// <summary>[Test] order verb "cardclick unit": a click on its card in the unit bar, and what is selected afterwards; "focus" = the double click.</summary>
+        internal static void TestCard(int unit, bool twice)
+        {
+            foreach (var c in _bar == null ? new List<KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel>() : Cards(_bar))
+            {
+                if (c._entityId != unit) continue;
+                if (twice) c.FocusUnit();
+                else c.SelectUnit();
+                Plugin.Note($"transport: {(twice ? "double click" : "click")} on the card of #{unit}{(c.IsUnavailable ? " (grey)" : "")}: selected [{string.Join(", ", Selected())}], card still #{c._entityId}");
+                return;
+            }
+
+            Plugin.Note($"transport: no card of #{unit} in the unit bar");
         }
     }
 }

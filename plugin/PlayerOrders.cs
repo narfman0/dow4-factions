@@ -56,6 +56,11 @@ namespace DoW4Factions
     ///   restart                              (what "restart" in the game's menu does)
     ///   slots                                (log only: money, units and buildings of every slot)
     ///   gift slot requisition power          (the same for any slot, for tests of its computer player; works without HumanPlayer)
+    ///   enter units building-id              (a player's order: into the Thunderhawk relay)
+    ///   deploy unit x y                      (a player's order: sent for from the reserve)
+    ///   stow slot [real]                     (that slot's nearest squad straight into its first transport with room, whoever plays the slot; Transports.cs; real = into its reserve)
+    ///   reserve slot                         (log only: who is in that slot's reserve and in its transports, and what the player's reserve bar and unit bar show)
+    ///   cardclick unit | cardfocus unit      (a click, a double click on its card in the unit bar)
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
@@ -636,6 +641,47 @@ namespace DoW4Factions
                         Select(game, go.ToArray());
                         Transports.TestClick(to);
                     };
+                }
+
+                case "enter":
+                {
+                    List<int> go = Owned(w[2]);
+                    int into = SimRead.Structures(1).Find(s => SimRead.Id(s) == w[3]);
+                    if (go.Count == 0 || into == 0) { why = "no such unit or building"; return null; }
+                    why = string.Join(", ", go.ConvertAll(SimRead.Name)) + " -> " + SimRead.Name(into);
+                    return () =>
+                    {
+                        Select(game, go.ToArray());
+                        game.EnterStructure(into);
+                    };
+                }
+
+                case "deploy":
+                {
+                    var who = Owned(w[2]).FindAll(e => Battle.ReserveSystem.IsUnitInReserve(e));
+                    if (who.Count == 0) { why = "nobody of that name in the reserve"; return null; }
+                    var id = Battle.ReserveSystem.GetDeployableForUnitEntityId(who[0]);
+                    why = SimRead.Name(who[0]);
+                    return () => game.DeployReservist(id, new Vector2D(Num(w[3]), Num(w[4])), 0f);
+                }
+
+                case "stow":
+                    Transports.AskStow((int)Num(w[2]), w.Length > 3);
+                    return () => { };
+
+                case "reserve":
+                {
+                    Notes.Enqueue($"reserve at tick {_tick}, slot {w[2]}: {Transports.Reserve((int)Num(w[2]))}");
+                    int at = _tick;
+                    return () => Notes.Enqueue($"bars at tick {at}: {Transports.Bars()}");
+                }
+
+                case "cardclick":
+                case "cardfocus":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    return () => Transports.TestCard(who[0], w[1] == "cardfocus");
                 }
 
                 case "photo":

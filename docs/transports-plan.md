@@ -1,11 +1,11 @@
-# Transports: plan, step 1 done
+# Transports: plan, steps 1 and 2 done
 
 **Held back for 0.7.0 (the owner, 2026-12-31), all transports together.** The Chimera's entry is out of the Guard pack since dow4-guard `8e67fb9`;
-`git revert 8e67fb9` there brings it back. `tools/transport_test.sh` needs a pack copy with it.
+its branch `transports-0.7.0` brings it back (`git revert 8e67fb9`). `tools/transport_test.sh` needs a pack copy with it.
 
 Written 2026-12-29 from the game's code (Game Patch 2), DoW4 ModKit 0.5.0 (decompiled, read only) and the pack tables.
-**The Imperial Guard Chimera carries a squad since 2026-12-30: [result of step 1](#result-of-step-1-the-guard-chimera).** Everything
-else here is still a plan. Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own
+**The Imperial Guard Chimera carries a squad since 2026-12-30: [result of step 1](#result-of-step-1-the-guard-chimera). Slots with a real reserve and saved games
+since 2026-12-31: [step 2](#result-of-step-2-the-reserve-filter).** Everything else here is still a plan. Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own
 description, **[game]** seen in a run.
 
 **The owner's decision (2026-12-29):** go. The stock Space Marines and Orks get transports too, with a switch to turn that off,
@@ -45,6 +45,7 @@ packs are on the SpaceMarine donor. Why it matters:
 
 Passengers do not use up reserve places when added with `isUsingSlot: false` (`GetDeployableReservistCount` counts only
 those with the flag). [code] Plan: mark passengers in `DeployTypeId` (saved by the game) and leave marked ones out of both lists.
+Done on 2026-12-31; only the first list needed it: [result](#result-of-step-2-the-reserve-filter).
 
 ## Rules, decided by the owner
 
@@ -53,7 +54,7 @@ Approved 2026-12-30, with the numbers in "Who gets what".
 - Right click on a transport with infantry selected: they walk to it and board. An unload button on the transport.
 - Room is counted in squads, elite squads take one place like any other. Infantry and commanders on foot; no vehicles, walkers, bikes or cavalry.
 - One Unload button lets everybody out at once.
-- A carried squad's card stays in the unit bar, greyed out; if the game does not allow that, a number on the button. [not checked]
+- A carried squad's card stays in the unit bar, greyed out. [game]
 - Nobody shoots from inside.
 - A destroyed transport throws its squads out with 40 % less health, whatever the vehicle. (The game kills the occupants of a destroyed relay.)
 - Orders go through the game's command stream, so they stay usable for multiplayer. (Not `EnterStructureCommand`, which takes
@@ -88,16 +89,16 @@ strong when the owner plays. The Rhino is cheap, fast, lightly armed and availab
 - [x] **Owner's go-ahead**, and his word on the two stock factions: both in, with a config switch (2026-12-29).
 - [x] **Mechanism, on the Imperial Guard Chimera** (2026-12-30, [result](#result-of-step-1-the-guard-chimera))**.** Guard is on the AdeptusMechanicus donor, which has no reserve. Done when a
       run shows: squad walks over and boards, transport drives off, squad unloads, a loaded transport dies and throws it out.
-- [ ] **Reserve filter, on one SpaceMarine-donor pack.** Done when a passenger is missing from the reserve bar while another
+- [x] **Reserve filter, on one SpaceMarine-donor pack** (2026-12-31, Inquisition, [result](#result-of-step-2-the-reserve-filter))**.** Done when a passenger is missing from the reserve bar while another
       squad sits in the real reserve, and the AI's `DeployPlanner` leaves passengers alone.
 - [ ] **Pack tables.** `"transport": {"squads": N}` in `units.json` for every built hull in the table above.
 - [ ] **Stock Repulsor Executioner and Gunwagon**, with the switch.
-- [ ] **Save and load** with passengers aboard.
+- [x] **Save and load** with passengers aboard (2026-12-31, Guard and Inquisition, same section).
 - [ ] **Balance.** Prices stay (decided 2026-12-30); simulator run for the new hulls only.
 - [ ] **New art:** Devilfish, then Rhinos: model, card, build option (`extra` / `offers`, on branch `guard`).
 - [ ] **Computer player** loads and unloads squads: a proposal first, after all hulls carry.
 - [ ] **READMEs.** Each pack's unit table (Guard: done).
-- [ ] **Show who is inside.** While a squad is carried its card is gone from the unit bar; only the lit button says that somebody is in.
+- [x] **Show who is inside** (2026-12-31): the squad's card stays in the unit bar, grey.
 
 ## Result of step 1: the Guard Chimera
 
@@ -150,10 +151,50 @@ that the reserve itself no longer calls ready (`ReadyToDeploy`, saved with the g
 **For buildings (Avatars 3).** `Transports.Reach` (distance), `PutIn` and `LetOut` know nothing of vehicles, and a `MoveCommand` with a target
 walks to a building just as well. What a building needs of its own: `Follow` accepts only units with `"transport"` as a goal.
 
-**Not proven:** loading a saved game with passengers aboard (the plugin reads them back from the mark in the reserve, never tried); a computer
-player with the pack (its squads never board, by rule in the code); more than one squad in a transport; a slot with a real reserve.
+**Not proven in this step:** loading a saved game with passengers aboard, more than one squad in a transport, a slot with a real reserve (all three:
+step 2 below); a computer player with the pack (its squads never board, by rule in the code).
 
 **Runs** (`out/runs/`, not in the repository). With the first version, plugin `181bab96...` (sha256 of the DLL): `tr1-05` all steps and
 pictures (none of its unloadings fell on a tick that divides by 4), `tr1-04` the same without the last one, `tr1-replay2` the first replay, which
 has the fault above on both sides and so still compared as the same. With the fix, plugin `e8865047...`: `tr1-06` the table above, `tr1-replay3` the replay again, with the
 seed of `tr1-replay2`: the button at tick 524, destroyed by Orks at tick 1324 as before, now wounded once (990 -> 594), 2401 of 2401 ticks the same.
+
+## Result of step 2: the reserve filter
+
+On the Inquisition (Space Marine rules: drop pods, and the Teleportarium as Thunderhawk relay). The pack itself has no transports yet; the test makes its
+Land Raider (2 squads) and Razorback (1) carriers in a copy. Test: `WHAT=reserve` and `WHAT=ai tools/transport_test.sh ../dow4-inquisition <out dir>`.
+
+![Reserve bar and unit bar, without the filter and with it](img/transports-reserve.jpg)
+
+| Question | Seen [game] |
+|---|---|
+| Reserve bar | one squad sent into the Teleportarium, one or two squads in the Land Raider: the bar holds the first only, the number stays 0 of 5. `OldPassengers=true` (the plugin as it was) shows the passengers there too, and they never leave: out and in again, and a squad stands there twice |
+| The real reserve goes on | the squad is sent for out of the Teleportarium and goes in again while the two others sit in the Land Raider |
+| Who is inside | the card stays in the unit bar, grey, and is normal again after getting out. A commander who is with the squad has no card, as outside |
+| Click on a grey card | selects the transport, so that "Unload" is at hand. A squad inside cannot be selected; it stays inside when an order reaches it all the same |
+| Computer player | slot 3 with two squads in its Land Raider, put there by the test, and squads in its real reserve: in 17 of 17 changes of its list of squads to send there is no passenger, while it sent the real ones by drop pod, six times. The passengers were still inside at the end, 11,000 ticks later |
+| Two squads, one with a commander | board, get out unhurt, are thrown out with 60 % of their health (1610 -> 966, 2640 -> 1584, commander 2000 -> 1200), commander and squad together again |
+| Save and load | Inquisition (two squads, a commander, one squad in the Teleportarium) and Guard (squad with commander, twice in a row): everybody is still inside, the card is grey, "Unload" and destruction work as before |
+
+**How.** The view keeps its own list of the slot's reservists, and the reserve bar and its number are read from it. The plugin does not pass a passenger on to that list
+(`ReserveSystemActor.HandleReservistDeployableMessage`); taking him out later would not do, because the game strikes one off only when it sends him.
+The computer player's side needed no filter: `FillDeployableReservists` takes only records that use a reserve place, and a passenger's does not [code, and
+seen above]. `DeployPlanner.Plan` is built into its caller, a hook on it is never called; the test's log hangs on `ChooseDeployAction`.
+
+**Two faults found on the way, both repaired:**
+
+- A passenger was stored without an entrance (-1). A squad that enters the reserve with a time to get ready shares its clock with whoever is in there with the same
+  entrance, so a passenger could have become "not ready", and nobody not ready can be let out [code, not seen]. Passengers have an entrance number of their own now (-2).
+- A squad that boarded stayed selected, and its rings stayed on the ground where it got in.
+
+Without the filter the loaded game never came back in the one run that tried (`tr2-old`); why was not looked into.
+
+**Not proven:** a double click on a grey card is meant to move the camera to the transport; in the test it moved for no card, not for one outside either. The new
+code was not replayed from its commands (`tools/determinism.sh`): `ai` belonged to the release tests. What changed in the simulation is the entrance number; the rest is
+display. No online match. Necron rules: same code, no pack uses them.
+
+At 5x speed the game itself can miss a change of the reserve bar (it is announced for one tick only, and a frame may skip that tick): in `tr2-r3` the squad in
+the Teleportarium appeared late. At normal speed every tick has its frame.
+
+**Runs** (`out/runs/`, on `9900x` through `tools/box_away.sh`), first digits of the plugin's sha256: `tr2-r4` reserve, all steps and pictures, `49575569` = the
+committed code; `tr2-ai3` computer player, `243232d2` (before the repair of the rings); `tr2-save1` Guard save and load, `53e74d90`; `tr2-old` the plugin without the filter.

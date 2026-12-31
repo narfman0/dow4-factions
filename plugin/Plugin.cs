@@ -223,6 +223,8 @@ namespace DoW4Factions
             Stratagems.AddForces = Config.Bind("Test", "StratagemForces", true, "Test: the push of the Mechanicus' electricity stratagem, which the game does not load, is registered. false = using that stratagem breaks every tick from then on; the memory may run full.").Value;
             StratagemTest.Log = Config.Bind("Test", "StratagemLog", false, "Test: every stratagem a slot orders and uses, what it paid, and the health of everybody near the target before and 35 s after.").Value;
             OrderLog.On = Config.Bind("Test", "OrderLog", false, "Test: every command the battle executes and what became of it, in debug/orders.tsv.").Value;
+            Transports.LogSlot = Config.Bind("Test", "ReserveLog", 0, "Test: a slot whose reserve, passengers in transports and computer player's list of squads to send are logged whenever they change.").Value;
+            Transports.Old = Config.Bind("Test", "OldPassengers", false, "Test: a squad in a transport stands in the reserve bar of a faction that has one and has no card in the unit bar, as in the first version of 2026-12-30.").Value;
             Pace.On = Config.Bind("Test", "Pace", false, "Test: a scripted run (PlayerOrders, UnitFilm) goes at normal speed only while it films or reads tooltips, and closes the game when the script is through. tools/boxmatch.sh sets it.").Value && (PlayerOrders.On || UnitFilm.On);
             Pace.Grace = Config.Bind("Test", "PaceGrace", 20f, "Test, with Pace: seconds of game time after the last order.").Value;
 

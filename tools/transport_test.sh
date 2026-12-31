@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Transports (docs/transports-plan.md, plugin/Transports.cs): a player's scripted orders for a pack on the Mechanicus rules, slot 1.
 # One unattended run through box_away.sh.
-#   tools/transport_test.sh <pack repo with built out/> <out dir> [key=value...]          WHAT=tick4: the short script further down
+#   tools/transport_test.sh <pack repo with built out/> <out dir> [key=value...]          WHAT=tick4 | save: the short scripts further down
+#   WHAT=reserve | ai tools/transport_test.sh <dow4-inquisition> <out dir> [key=value...] a pack with a real reserve (Space Marine rules), Land Raider
+#       and Razorback made transports in a copy of the pack. reserve: slot 1 has one squad in the Teleportarium (Thunderhawk relay) and others in the Land
+#       Raider, by orders; what the reserve bar, the unit bar and the cards show. OldPassengers=true = before the filter. ai: computer players, a squad
+#       is put into slot 3's Land Raider while the slot's own reserve works. Read: grep -aE "transport|reserve|bars at" factions.log
 # A squad boards (the order), the Chimera drives off, the button lets it out; the squad boards again by the click itself, a second one
 # finds no room, the Chimera is destroyed and throws it out; a squad with a commander attached goes in and out; cavalry stays outside; an Enginseer repairs the Chimera and does not climb in.
 # Read: grep -aE "transport|player order|attach at" <out>/factions/factions.log; <out>/factions/orders.tsv
@@ -11,9 +15,50 @@ cd "$(dirname "$0")/.."
 [ $# -ge 2 ] || { sed -n '2,8p' "$0"; exit 2; }
 REPO=$(realpath "$1") OUT=$2; shift 2
 export PACKS=$REPO
+if [ "${WHAT:-all}" = reserve ] || [ "${WHAT:-all}" = ai ]; then
+  T=$(mktemp -d "${TMPDIR:-/tmp}/transport_test.XXXXXX"); trap 'rm -rf "$T"' EXIT
+  export PACKS=$T/$(basename "$REPO"); mkdir "$PACKS"; cp -rL "$REPO/pack" "$PACKS/pack"; ln -s "$REPO/out" "$PACKS/out"
+  /usr/bin/python3 - "$PACKS/pack/units.json" <<'EOF'
+import json, re, sys
+d = json.loads(re.sub(r"^\s*//.*$", "", open(sys.argv[1]).read(), flags=re.M))
+for unit, more in (("repulsorexec", {"transport": {"squads": 2}}), ("gladiator_reaper", {"transport": {"squads": 1}}), ("outrider", {"boards": False})):
+    d["stats"].setdefault("unit_spm_" + unit, {}).update(more)
+json.dump(d, open(sys.argv[1], "w"), indent=1)
+EOF
+  L=unit_inq_repulsorexec_plasmainci_default I=unit_inq_intercessor_boltrifle_default S=unit_inq_infiltrat_boltcarbine_default P=unit_inq_bladeguard_default
+  G=unit_inq_librarian RELAY=bdg_inq_redeployment_s1 U="abi_inq_unload self" N=100 ORDERS=
+  o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
+  see() { o wait 24; o reserve 1; o shot "$1"; }
+  if [ $WHAT = reserve ]; then
+    o grant 9000 3000; o look -125 146; o raise $RELAY -125 172; o spawn $L -108 140; o spawn $I -146 146; o spawn $S -146 134; o spawn $P -146 122; o wait 80; see 01_outside
+    o enter $S $RELAY; o wait 240; see 02_one_in_the_reserve
+    o board $I $L; o wait 200; see 03_passenger_and_reserve; o select $L; see 04_carrier_selected
+    o cardclick $I; o look -60 160; o wait 40; o cardfocus $I; o wait 100; o shot 05_double_click; o look -60 160; o wait 40; o cardfocus $P; o wait 100; o shot 05a_double_click_outside; o look -125 146; o wait 30
+    o select $I; o wait 10; o move $I -146 146; o wait 80; o reserve 1; o shot 05b_order_to_a_passenger; o select none
+    o board $P $L; o wait 200; see 06_two_squads_inside
+    o ability $L $U; o wait 60; see 07_both_out; o cardclick $I
+    o board $I $L; o wait 200; see 08_in_again
+    o spawn $G -140 128; o wait 40; o attach $G $P; o wait 40; o reserve 1; o board $P $L; o wait 240; see 09_with_commander
+    o deploy $S -150 150; o wait 200; see 10_reserve_sent_for; o enter $S $RELAY; o wait 240; see 11_reserve_again
+    o enter $L $RELAY; o wait 200; see 12_carrier_sent_to_the_relay
+    o ability $L $U; o wait 80; see 13_all_out; o board $I $L; o board $P $L; o wait 240; see 13b_before_saving
+    o save x; o wait 80; o load x; o wait 200; o look -125 146; see 13c_loaded; o ability $L $U; o wait 80; see 13d_loaded_and_out
+    o board $I $L; o board $P $L; o wait 240; o reserve 1
+    o fell $L; o wait 60; see 14_destroyed
+    LOBBY=1:inq,3:inq KEYS=(HumanPlayer=true OrderLog=true ReserveLog=1) MORE='"untilFinished": false,'
+  else
+    for t in $(seq 1 40); do ORDERS="$ORDERS${ORDERS:+|}$((t * 480)) gift 3 500 120"; [ $((t % 4)) != 0 ] || ORDERS="$ORDERS|$((t * 480)) stow 3 real|$((t * 480 + 1)) reserve 3"; done
+    ORDERS="800 foes $L 10 145 3|801 foes $I 0 150 3|802 foes $P 0 140 3|803 wait 40|804 stow 3|805 wait 20|806 stow 3|807 wait 20|808 reserve 3|809 foes $I 0 150 3|810 wait 40|811 stow 3 real|812 wait 20|813 reserve 3|$ORDERS"
+    LOBBY=1:inq,3:inq KEYS=(ReserveLog=3) MORE= L4=${L4:-2}
+  fi
+  PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SHOT=60 SECS=${SECS:-1500} MAXREAL=${MAXREAL:-900} SLOT=1 \
+    EXTRA="{\"scenario\": \"HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01\", $MORE \"difficulty\": {\"1\": ${L1:-0}, \"2\": ${L1:-0}, \"3\": 4, \"4\": ${L4:-0}, \"5\": ${L4:-0}, \"6\": ${L4:-0}}}" \
+    tools/box_away.sh inq "$OUT" "LobbySlots=$LOBBY" "${KEYS[@]}" "PlayerOrders=$ORDERS" "$@"; exit
+fi
 C=unit_gua_chimera A=unit_gua_skivanguard_radium_default#2 B=unit_gua_skiranger_galvrifle_default H=unit_gua_castellan R=unit_gua_sicarian_blades_default D=unit_gua_datasmith_standard_default
 X=104 Y=-270
 N=300 ORDERS= W=0
+# WHAT=save: a squad with a commander inside, saved, loaded, let out, in again, saved and loaded again, thrown out
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); [ "$1" != wait ] || W=$((W + $2)); }   # one after the other
 # WHAT=tick4: letting out on ticks that divide by 4, the ones on which the plugin also reads the reserve. The button's command works 2 ticks
 # after its order, a unit that "fell" pushes down is gone 3 ticks later. Wanted for each: the tick, "on its way out: no passenger", never "found in".
@@ -27,6 +72,12 @@ o fell $C 1; o wait 60; o unit $C
 o spawn $C $X $((Y + 5)); o spawn $H $((X - 22)) $((Y + 8)); o wait 60; o attach $H $B; o move $B $((X - 24)) $((Y + 5)); o wait 160
 o board $B $C; o wait 160; o select $C; o wait 30; o shot 04_with_commander; out4; o shot 05_button_grey
 o board $B $C; o wait 160; o fell $C 1; o wait 60; o unit $C; o select $B; o wait 30; o shot 06_thrown_out_with_commander; o list
+elif [ "${WHAT:-all}" = save ]; then
+see() { o wait 30; o list; o reserve 1; o shot "$1"; }
+o look $X $Y; o spawn $C $X $Y; o spawn $H $((X - 22)) $((Y + 8)); o spawn $B $((X - 24)) $((Y + 5)); o wait 60; o attach $H $B; o wait 40; see 01_outside
+o board $B $C; o wait 160; o select $C; see 02_inside; o save x; o wait 80; o keep chimera; o load x; o wait 200; o look $X $Y; o select $C; see 03_loaded
+o ability $C abi_gua_unload self; o wait 60; o select $B; see 04_out; o board $B $C; o wait 160; o save x; o wait 80; o load x; o wait 200; o look $X $Y; see 05_loaded_again
+o fell $C; o wait 60; o select $B; see 06_thrown_out
 else
 o look $X $Y; o spawn $C $X $Y; o spawn ${A%#*} $((X - 26)) $Y; o wait 60; o list
 o select $C; o wait 30; o shot 01_empty_button_grey
