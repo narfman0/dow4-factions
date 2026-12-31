@@ -37,10 +37,12 @@ buildings)
   N=100 ORDERS=; W=0
   o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); [ "$1" != wait ] || W=$((W + $2)); }
   HQ=bdg_spm_hq_s1 P=bdg_spm_production1_s1 CSM=unit_dgu_asintercessor_chainswd_default LR=unit_dgu_repulsorexec_plasmainci_default
-  o raise $P 285 -135 2; o raise $HQ 262 -190 2; o raise $HQ -299 -45 2; o spawn $A 285 -88; o wait 40; o look 285 -110; o select $A; o wait 30; o shot 1_panel
+  o raise $P 285 -135 2; o raise $HQ 262 -190 2; o spawn $A 285 -88; o wait 40; o look 285 -110; o select $A; o wait 30; o shot 1_panel; o tips 1_avatar ActiveAbility; o wait 60
+  o track 2:$P 60; o attackmove $A 285 -135; o wait 400; o shot 2_production; o look 262 -165; o wait 100
+  o track "2:$HQ*" 200; o attackmove $A 262 -190; o raise $HQ -299 -45 2
   for u in $POX $CSM $LR $CSM $POX; do o spawn $u $((-323 + 12 * (N % 5))) 12; done
-  o wait 160; o track 2:$P 60; o attackmove $A 285 -135; o wait 400; o shot 2_production; o wait 500
-  o track "2:$HQ*" 150; o attackmove $A 262 -190; for u in $POX $POX#2 $CSM $CSM#2 $LR; do o attackmove $u -299 -45; done; o lookat $A; o wait 500; o shot 3_hq; o wait 1900
+  for u in $POX $POX#2 $CSM $CSM#2 $LR; do o attackmove $u -299 -45; done
+  o wait 330; o shot 3_hq; for i in 1 2 3 4; do o wait 700; done
   export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 100))} MAXREAL=${MAXREAL:-900} SHOT=60 SLOT=1
   export EXTRA='{"scenario": "HiveCity_HighStratum_mp_2p_01", "untilFinished": false, "difficulty": {"1": 0, "2": 0}}'
   exec tools/box_away.sh dgu "$OUT" LobbySlots=1:dgu HumanPlayer=true OrderLog=true "PlayerOrders=$ORDERS" "$@" ;;
