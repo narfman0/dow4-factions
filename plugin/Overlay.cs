@@ -109,6 +109,8 @@ namespace DoW4Factions
         public int Logged2;
         /// <summary>The close combat action whose strike is being shown (CodiMoves).</summary>
         public int StrikeUId = -1;
+        /// <summary>Which of the action's blows is shown.</summary>
+        public int StrikeBlow = -1;
         /// <summary>The fast move clips are in use (mapping.json "run").</summary>
         public bool Running;
     }
@@ -1806,7 +1808,7 @@ namespace DoW4Factions
             var codi = CodiMoves.For(inst);
             if (codi != null && inst.Spec.Melee.Length > 0)
             {
-                if (codi.Strike) return Anim.Melee;
+                if (codi.Strike && (!CodiMoves.ManyBlows || BlowNow(inst, codi) >= 0)) return Anim.Melee;
                 return inst.Speed > 1.5f ? Anim.Move : Anim.Idle;
             }
 
@@ -1820,6 +1822,24 @@ namespace DoW4Factions
             if (cycle == 2 && inst.Spec.Fire.Length > 0 && _now - inst.LastAttack < 4f) return Anim.Fire;
             return Anim.Idle;
         }
+
+        /// <summary>The blow of this action that is on now, -1 between blows and after the last one.</summary>
+        static int BlowNow(Instance inst, CodiPlay play)
+        {
+            if (play.Blows == null)
+            {
+                play.Blows = CodiMoves.Plan(play, () => Pick(inst, Anim.Melee), c => CodiMoves.Lands(inst.M, c));
+                if (Plugin.CensusOn && BlowsTold.Count < 60 && BlowsTold.Add(inst.Spec.Name + "/" + play.Action))
+                    Plugin.Note($"blows {inst.Spec.Name} e{inst.Entity}: {play.Action}, {play.Duration:0.00} s: {string.Join(", ", play.Blows.Select(b => $"{b.Clip.Name} {b.At:0.00}-{b.End:0.00} x{b.Rate:0.00} lands {b.At + (CodiMoves.Lands(inst.M, b.Clip) - b.From) / b.Rate:0.00}"))}");
+            }
+
+            float t = Time.time - play.Since;
+            for (int i = play.Blows.Length - 1; i >= 0; i--)
+                if (t >= play.Blows[i].At) return t < play.Blows[i].End ? i : -1;
+            return -1;
+        }
+
+        static readonly HashSet<string> BlowsTold = new HashSet<string>(StringComparer.Ordinal);
 
         sealed class Facing
         {
@@ -2038,7 +2058,19 @@ namespace DoW4Factions
 
             // one blow after the other: each action starts its own
             var strike = a == Anim.Melee ? CodiMoves.For(inst) : null;
-            if (strike != null && strike.Strike && strike.UId != inst.StrikeUId)
+            int blow = strike != null && strike.Strike && CodiMoves.ManyBlows ? BlowNow(inst, strike) : -1;
+            if (blow >= 0)
+            {
+                if (strike.UId != inst.StrikeUId || blow != inst.StrikeBlow)
+                {
+                    if (inst.T > 0f) Leave(inst);
+                    inst.Clip = strike.Blows[blow].Clip;
+                    inst.T = strike.Blows[blow].From;
+                    inst.StrikeUId = strike.UId;
+                    inst.StrikeBlow = blow;
+                }
+            }
+            else if (strike != null && strike.Strike && strike.UId != inst.StrikeUId)
             {
                 if (inst.T > 0f) Restart(inst, a);
                 inst.StrikeUId = strike.UId;
@@ -2079,6 +2111,10 @@ namespace DoW4Factions
                 float own = inst.Running && inst.Spec.Run.Length > 0 ? inst.Spec.RunSpeed : inst.Spec.MoveSpeed;
                 // 0.45: the longest run clips are made for 12 m/s and their units do 4.5
                 rate = inst.Speed > 0.3f ? Mathf.Clamp(inst.Speed / own, 0.45f, inst.Spec.MaxRate) : 1f;
+            }
+            else if (blow >= 0)
+            {
+                rate = strike.Blows[blow].Rate;
             }
             else if (strike != null && strike.Strike && strike.Duration > 0.1f)
             {

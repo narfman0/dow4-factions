@@ -180,6 +180,7 @@ namespace DoW4Factions
             }
 
             CodiMoves.On = Config.Bind("Models", "MeleeStrikes", true, "Units in close combat play their own strike animation whenever the game has them strike. false: as before 0.4 (big units mostly stood there).").Value;
+            CodiMoves.ManyBlows = Config.Bind("Test", "Blows", true, "Test: a long close combat action is shown as several blows at their own speed, timed to the donor's. false = one stretched clip, as up to 0.6.0.").Value;
             SpawnTest.Showcase = Config.Bind("Test", "Showcase", "", "Test: pack id. For the slot playing that pack: its commanders, one unit per pack model and every building twin are spawned near slot 1's start SpawnAt seconds after the battle's first unit models appear and photographed one by one (debug/photo_NN_<pack>_<model>_<state>.png). Positions: StructPositions / UnitPositions, else rings around slot 1's headquarters.").Value.Trim();
             SpawnTest.ShowcaseOnly = Config.Bind("Test", "ShowcaseOnly", "", "Test: 'units' or 'buildings' to showcase only those.").Value.Trim().ToLowerInvariant();
             SpawnTest.ShowcaseAll = Config.Bind("Test", "ShowcaseAll", false, "Test: showcase every unit twin that has a pack model, not one per model.").Value;

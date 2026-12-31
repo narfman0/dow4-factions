@@ -834,13 +834,13 @@
    "eff_ironhail*_R": "dn_farm_l"
   },
   "custodes/praetor": {
-   "eff_L_gun": "hull@0,1.1,1.8",
-   "eff_R_gun": "hull@0,1.1,1.8",
+   "eff_L_gun": "hull@0,1.29,2.11",
+   "eff_R_gun": "hull@0,1.29,2.11",
    "eff_R_bolterpistol": "lance"
   },
   "custodes/dawneagle_captain": {
-   "eff_L_gun": "hull@0,1.3,2.1",
-   "eff_R_gun": "hull@0,1.3,2.1",
+   "eff_L_gun": "hull@0,1.52,2.46",
+   "eff_R_gun": "hull@0,1.52,2.46",
    "rider_*": "lance"
   },
   "votann/hekaton": {

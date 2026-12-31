@@ -16,7 +16,20 @@ namespace DoW4Factions
         public ActionType Type;
         public float Duration;
         public bool Strike;         // the model hits somebody in it
+        public float Since;         // Time.time when it began
+        /// <summary>When the donor's blows land, seconds into the action; empty = the data does not say.</summary>
+        public float[] Hits = Array.Empty<float>();
+        /// <summary>The model's own blows for this action, made when the first one is asked for.</summary>
+        public Blow[] Blows;
         public bool Fresh => Time.frameCount - Frame <= 2;
+    }
+
+    /// <summary>One of the model's own melee clips inside an action: from when, how fast, and how far into the clip it starts.</summary>
+    internal struct Blow
+    {
+        public Clip Clip;
+        public float At, Rate, From;
+        public float End => At + (Clip.Length - From) / Rate;
     }
 
     /// <summary>
@@ -32,6 +45,11 @@ namespace DoW4Factions
 
         // SyncPuppet: _model 0x28, _sharedState 0x48, in it PlayingAction +0x100 (ActionId: id 0, bucket 8, uid 16; Duration 0xA4)
         const int OModel = 0x28, OAction = 0x48 + 0x100, ODuration = OAction + 0xA4;
+        // ActionDataBucket: VfxInfo[] 0xA8, Forces[] 0xB0, each element a list pointer and a count; VfxEffect 0x50 bytes (type 0, start 4,
+        // in seconds), ForceInfo 0x28 bytes (start 0). An array's elements begin at 0x20, its length stands at 0x18.
+        const int OVfx = 0xA8, OForces = 0xB0, OItems = 0x20, OLength = 0x18, VfxSize = 0x50, ForceSize = 0x28;
+        /// <summary>[Test] Blows=false: one clip stretched over the whole action, as up to 0.6.0.</summary>
+        internal static bool ManyBlows = true;
 
         sealed class Puppet
         {
@@ -97,6 +115,9 @@ namespace DoW4Factions
             play.Action = "";
             play.Type = 0;
             play.Strike = false;
+            play.Since = Time.time;
+            play.Blows = null;
+            play.Hits = Array.Empty<float>();
             play.Duration = *(float*)(o + ODuration);
             int id = *(int*)(o + OAction);
             var bucket = *(IntPtr*)(o + OAction + 8);
@@ -106,9 +127,131 @@ namespace DoW4Factions
             play.Action = b.Name[id] ?? "";
             play.Strike = IsStrike(play.Type, play.Action, b.CanDie[id]);
             Actions++;
-            if (play.Strike) Strikes++;
+            if (play.Strike)
+            {
+                Strikes++;
+                play.Hits = HitsOf(bucket, id, play.Duration);
+            }
+
             if (Plugin.CensusOn && Told.Count < 120 && Told.Add(inst.Spec.Name + "/" + play.Action))
-                Plugin.Note($"close combat {inst.Spec.Name} e{inst.Entity}: {play.Action} ({play.Type}, {play.Duration:0.00} s){(play.Strike ? " STRIKE" : "")}");
+                Plugin.Note($"close combat {inst.Spec.Name} e{inst.Entity}: {play.Action} ({play.Type}, {play.Duration:0.00} s){(play.Strike ? " STRIKE, hits at " + (play.Hits.Length == 0 ? "?" : string.Join(" ", Array.ConvertAll(play.Hits, h => h.ToString("0.00")))) : "")}");
+        }
+
+        /// <summary>
+        /// When the donor's blows land: what throws bystanders about and makes others flinch has a time of its own in the action. Those
+        /// within 0.7 s of each other belong to one blow.
+        /// </summary>
+        static float[] HitsOf(IntPtr bucket, int id, float duration)
+        {
+            var at = new List<float>();
+            void Read(int list, int size, int start, bool flinch)
+            {
+                var a = *(IntPtr*)((byte*)bucket + list);
+                if (a == IntPtr.Zero || id >= *(int*)((byte*)a + OLength)) return;
+                var e = (byte*)a + OItems + id * 16;
+                var items = *(IntPtr*)e;
+                if (items == IntPtr.Zero) return;
+                int n = Math.Min(*(int*)(e + 8), *(int*)((byte*)items + OLength));
+                for (int i = 0; i < n && i < 32; i++)
+                {
+                    var x = (byte*)items + OItems + i * size;
+                    if (flinch && *(int*)x != 1) continue; // VfxType.AsReaction
+                    float t = *(float*)(x + start);
+                    if (t > 0.05f && t < duration - 0.05f) at.Add(t);
+                }
+            }
+
+            Read(OForces, ForceSize, 0, false);
+            Read(OVfx, VfxSize, 4, true);
+            at.Sort();
+            var hits = new List<float>();
+            for (int i = 0; i < at.Count;)
+            {
+                int k = i;
+                float sum = 0f;
+                while (k < at.Count && at[k] - at[i] < 0.35f) sum += at[k++];
+                if (hits.Count == 0 || sum / (k - i) - hits[^1] > 0.7f) hits.Add(sum / (k - i));
+                i = k;
+            }
+
+            return hits.ToArray();
+        }
+
+        /// <summary>
+        /// The model's own blows for an action, near their natural speed: the donor's long actions are two or three blows and a rest (4 s in
+        /// all), and one clip of 1.7 s stretched over them looked like a fight under water. Each clip is laid so that its blow lands when
+        /// the donor's does; without known times the action is filled with whole clips.
+        /// </summary>
+        internal static Blow[] Plan(CodiPlay play, Func<Clip> pick, Func<Clip, float> lands)
+        {
+            var blows = new List<Blow>();
+            float d = play.Duration;
+            if (play.Hits.Length == 0)
+            {
+                var c = pick();
+                if (c == null || c.Length < 0.1f) return blows.ToArray();
+                int n = d > 0.1f ? Math.Max(1, (int)Math.Round(d / c.Length)) : 1;
+                float each = d > 0.1f ? d / n : c.Length;
+                for (int i = 0; i < n; i++)
+                {
+                    if (i > 0) c = pick();
+                    blows.Add(new Blow { Clip = c, At = i * each, Rate = Math.Clamp(c.Length / each, 0.85f, 2.2f) });
+                }
+
+                return blows.ToArray();
+            }
+
+            float free = 0f; // from here on the model may start its next blow
+            foreach (float hit in play.Hits)
+            {
+                var c = pick();
+                if (c == null || c.Length < 0.1f) break;
+                float into = lands(c), rate = Math.Clamp(play.Hits.Length == 1 ? c.Length / d : 1f, 1f, 1.5f), room = Math.Max(0.1f, hit - free);
+                if (into / rate > room) rate = Math.Min(1.6f, into / room);
+                float from = Math.Max(0f, into - room * rate);
+                blows.Add(new Blow { Clip = c, Rate = rate, From = from, At = hit - (into - from) / rate });
+                free = hit + 0.25f;
+            }
+
+            return blows.ToArray();
+        }
+
+        static readonly Dictionary<Clip, float> Landing = new Dictionary<Clip, float>();
+
+        /// <summary>When a melee clip's blow lands: just after its hand or weapon moves fastest, seconds into the clip.</summary>
+        internal static float Lands(TyrModel m, Clip c)
+        {
+            if (Landing.TryGetValue(c, out float at)) return at;
+            int nj = m.JointCount, best = c.Frames / 2;
+            var speed = new float[c.Frames];
+            var was = new System.Numerics.Vector3[nj];
+            var pos = new System.Numerics.Vector3[nj];
+            var rot = new System.Numerics.Quaternion[nj];
+            for (int f = 0; f < c.Frames; f++)
+            {
+                for (int j = 0; j < nj; j++)
+                {
+                    int o = (f * nj + j) * 10, p = m.Parents[j];
+                    var q = new System.Numerics.Quaternion(c.Data[o + 3], c.Data[o + 4], c.Data[o + 5], c.Data[o + 6]);
+                    var v = new System.Numerics.Vector3(c.Data[o], c.Data[o + 1], c.Data[o + 2]);
+                    rot[j] = p < 0 ? q : System.Numerics.Quaternion.Normalize(rot[p] * q);
+                    pos[j] = p < 0 ? v : pos[p] + System.Numerics.Vector3.Transform(v, rot[p]);
+                    if (f > 0) speed[f] = Math.Max(speed[f], (pos[j] - was[j]).Length());
+                }
+
+                Array.Copy(pos, was, nj);
+            }
+
+            float top = 0f;
+            for (int f = 2; f < c.Frames - 2; f++)
+            {
+                float s = speed[f - 1] + 2f * speed[f] + speed[f + 1];
+                if (s <= top) continue;
+                top = s;
+                best = f;
+            }
+
+            return Landing[c] = Math.Min(c.Length, (best + 1) / Math.Max(1f, c.Fps));
         }
 
         /// <summary>
