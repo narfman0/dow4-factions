@@ -125,7 +125,7 @@ for repo in $PACKS; do
   done
   if [ "${NOART:-0}" != 1 ] && [ -d "$repo/out/hud/$id" ]; then mkdir -p "$P/packs/$id/hud"; rsync -aL "$repo/out/hud/$id/" "$P/packs/$id/hud/"; fi   # tools/make_hud.py
   # OVERRIDE=1: the local stand-in models too (tools/pack_override.py), as in testrun.sh
-  if [ "${OVERRIDE:-0}" = 1 ]; then for k in models cards; do
+  if [ "${OVERRIDE:-0}" = 1 ]; then for k in models cards audio; do
     if [ -d "$repo/out/override/$k" ]; then mkdir -p "$P/packs/$id/$k/override"; rsync -aL "$repo/out/override/$k/" "$P/packs/$id/$k/override/"; fi
   done; fi
   echo "pack $id from $repo"

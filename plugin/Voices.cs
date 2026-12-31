@@ -19,6 +19,11 @@ namespace DoW4Factions
     /// "buildings": { "voice": name, "events": [event, ...] } }. Events are named as in the list in EventFor.
     /// An empty list ("_servitor": []) makes those units silent: neither a pack line nor the donor's.
     /// A voice name is whatever index.json calls the set; another race's set is written "race/set" there and here.
+    /// audio/override/ (index.json, its files, and a voices.json of its own if there is one) stands in for all of the pack's
+    /// voices: made locally from a game the player owns (tools/pack_dow2_voices.py), never part of a release.
+    /// Files are Ogg Vorbis or WAV (16 bit PCM). An advisor that speaks words has "advisorExact": true: its events are the
+    /// game's own notification ids ("notify_base_attacked"; "notify_killed_building" also answers for every longer id that
+    /// goes on with "_"), and a notification it has no line for stays silent instead of getting a line that says something else.
     /// Files are decoded per voice on first use with NVorbis on a worker thread (Unity's own OGG loading crashed
     /// the game natively under Proton).
     /// </summary>
@@ -43,6 +48,7 @@ namespace DoW4Factions
             public readonly Dictionary<string, string[]> VoiceById = new Dictionary<string, string[]>(StringComparer.Ordinal);
             public readonly Dictionary<string, int> Last = new Dictionary<string, int>(StringComparer.Ordinal);
             public int Lines;
+            public bool AdvisorExact;
         }
 
         static readonly Dictionary<string, Set> Sets = new Dictionary<string, Set>(StringComparer.Ordinal);
@@ -106,6 +112,14 @@ namespace DoW4Factions
         public static void Load(Pack p)
         {
             var dir = Path.Combine(p.Dir, "audio");
+            var rules = Path.Combine(p.Dir, "voices.json");
+            var own = Path.Combine(dir, "override");
+            if (File.Exists(Path.Combine(own, "index.json")))
+            {
+                dir = own;
+                if (File.Exists(Path.Combine(own, "voices.json"))) rules = Path.Combine(own, "voices.json");
+            }
+
             var index = Path.Combine(dir, "index.json");
             if (!File.Exists(index)) return;
             var opts = new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
@@ -130,16 +144,16 @@ namespace DoW4Factions
                     }
                 }
 
-                var vj = Path.Combine(p.Dir, "voices.json");
-                if (File.Exists(vj))
+                if (File.Exists(rules))
                 {
-                    using var doc = JsonDocument.Parse(File.ReadAllText(vj), opts);
+                    using var doc = JsonDocument.Parse(File.ReadAllText(rules), opts);
                     var r = doc.RootElement;
                     if (r.TryGetProperty("ids", out var ids))
                         foreach (var e in ids.EnumerateObject()) set.ByIdPart.Add((e.Name.ToLowerInvariant(), Arr(e.Value)));
                     set.ByIdPart.Sort((a, b) => b.part.Length.CompareTo(a.part.Length));
                     if (r.TryGetProperty("default", out var d)) set.Default = Arr(d);
                     if (r.TryGetProperty("advisor", out var a)) set.Advisor = Arr(a);
+                    set.AdvisorExact = r.TryGetProperty("advisorExact", out var ax) && ax.ValueKind == JsonValueKind.True;
                     if (r.TryGetProperty("buildings", out var b))
                     {
                         if (b.TryGetProperty("voice", out var bv)) set.Buildings = bv.ValueKind == JsonValueKind.String && bv.GetString().Length > 0 ? new[] { bv.GetString() } : Arr(bv);
@@ -148,7 +162,7 @@ namespace DoW4Factions
                 }
 
                 Sets[p.Id] = set;
-                Plugin.Note($"voices {p.Id}: {set.Speech.Count} voice sets, {set.Lines} lines, {set.ByIdPart.Count} unit rules");
+                Plugin.Note($"voices {p.Id}: {set.Speech.Count} voice sets, {set.Lines} lines, {set.ByIdPart.Count} unit rules{(dir == own ? ", from audio/override" : "")}");
             }
             catch (Exception e)
             {
@@ -258,7 +272,8 @@ namespace DoW4Factions
                 var pack = Packs.Local;
                 if (pack == null || !Sets.TryGetValue(pack.Id, out var set) || set.Advisor == null) return true;
                 var sid = (st.Shout ?? "").ToLowerInvariant();
-                string[] ev = sid.Contains("attack") ? new[] { "under_fire", "damage", "attack" }
+                string[] ev = set.AdvisorExact ? new[] { AdvisorEvent(set, sid) }
+                    : sid.Contains("attack") ? new[] { "under_fire", "damage", "attack" }
                     : sid.Contains("stratagem") || sid.Contains("ability") ? new[] { "ability", "attack" }
                     : sid.Contains("complete") || sid.Contains("research") || sid.Contains("upgrade") || sid.Contains("ready") ? new[] { "unit_complete", "selection" }
                     : sid.Contains("lost") || sid.Contains("destroy") || sid.Contains("dead") ? new[] { "die", "damage" }
@@ -303,6 +318,17 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>The event of an exact advisor for a notification: its id, or the longest part of it that ends before a "_".</summary>
+        static string AdvisorEvent(Set set, string sid)
+        {
+            for (var s = sid; ; s = s.Substring(0, s.LastIndexOf('_')))
+            {
+                foreach (var v in set.Advisor)
+                    if (set.Speech.TryGetValue(v, out var evs) && evs.ContainsKey(s)) return s;
+                if (s.LastIndexOf('_') <= 0) return sid;
+            }
+        }
+
         static string[] VoicesFor(Set set, string id)
         {
             if (id == null) return set.Default;
@@ -327,12 +353,15 @@ namespace DoW4Factions
             var s = (shout ?? "").ToLowerInvariant();
             if (s.Contains("select")) return new[] { "selection" };
             if (s.Contains("attacked") || s.Contains("under_attack") || s.Contains("underattack")) return new[] { "under_fire", "damage", "attack" };
+            // "notify_kill_infantry", "notify_enemyretreat": the unit has killed something, the enemy runs. Its own death and
+            // retreat are "guttural_death" and "action_retreat"
+            if (s.StartsWith("notify", StringComparison.Ordinal) && (s.Contains("kill") || s.Contains("retreat"))) return new[] { "attack", "combat" };
             if (s.Contains("retreat")) return new[] { "morale", "move" };
             if (s.Contains("charge") || s.Contains("jump") || s.Contains("leap")) return new[] { "charge", "jump", "attack" };
             if (s.Contains("melee") || s.Contains("combat")) return new[] { "combat", "attack" };
             if (s.Contains("attack") || s.Contains("target") || s.Contains("fire") || s.Contains("engage")) return new[] { "attack" };
             if (s.Contains("move") || s.Contains("order") || s.Contains("go")) return new[] { "move" };
-            if (s.Contains("death") || s.Contains("die") || s.Contains("dead") || s.Contains("kill")) return new[] { "die" };
+            if (s.Contains("death") || s.Contains("die") || s.Contains("dead")) return new[] { "die" };
             if (s.Contains("damage") || s.Contains("hit") || s.Contains("hurt") || s.Contains("underfire") || s.Contains("under_fire")) return new[] { "under_fire", "damage" };
             if (s.Contains("capture") || s.Contains("conquer")) return new[] { "strategic_point_capture", "capture" };
             if (s.Contains("reinforce") || s.Contains("join")) return new[] { "join", "unit_complete" };
@@ -390,6 +419,13 @@ namespace DoW4Factions
         {
             try
             {
+                if (rel.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                {
+                    var pcm = Wav(File.ReadAllBytes(Path.Combine(set.Dir, rel)), out int r, out int c);
+                    Decoded.Enqueue((set, rel, pcm, r, c, null));
+                    return;
+                }
+
                 using var vr = new NVorbis.VorbisReader(Path.Combine(set.Dir, rel));
                 int ch = vr.Channels, rate = vr.SampleRate;
                 var all = new List<float>((int)Math.Min(vr.TotalSamples * ch, 4_000_000));
@@ -403,6 +439,37 @@ namespace DoW4Factions
             {
                 Decoded.Enqueue((set, rel, null, 0, 0, e.Message));
             }
+        }
+
+        /// <summary>A WAV file with 16 bit PCM -> samples.</summary>
+        static float[] Wav(byte[] b, out int rate, out int channels)
+        {
+            rate = channels = 0;
+            if (b.Length < 12 || BitConverter.ToUInt32(b, 0) != 0x46464952 || BitConverter.ToUInt32(b, 8) != 0x45564157) throw new InvalidDataException("not a WAV file");
+            for (int at = 12; at + 8 <= b.Length;)
+            {
+                uint tag = BitConverter.ToUInt32(b, at);
+                int size = BitConverter.ToInt32(b, at + 4);
+                at += 8;
+                if (size < 0 || size > b.Length - at) size = b.Length - at;
+                if (tag == 0x20746d66 && size >= 16) // "fmt "
+                {
+                    if (BitConverter.ToInt16(b, at) != 1 || BitConverter.ToInt16(b, at + 14) != 16) throw new InvalidDataException("only 16 bit PCM");
+                    channels = BitConverter.ToInt16(b, at + 2);
+                    rate = BitConverter.ToInt32(b, at + 4);
+                }
+                else if (tag == 0x61746164) // "data"
+                {
+                    if (channels < 1 || rate < 1) throw new InvalidDataException("no format");
+                    var x = new float[size / 2 / channels * channels];
+                    for (int i = 0; i < x.Length; i++) x[i] = BitConverter.ToInt16(b, at + 2 * i) / 32768f;
+                    return x;
+                }
+
+                at += size + (size & 1);
+            }
+
+            throw new InvalidDataException("no sound in it");
         }
 
         public static void Tick()

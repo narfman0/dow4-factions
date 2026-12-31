@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Better models for a faction pack, made from games you own on Steam. Each faction repository has a better_models.py
+"""Better models (and voices) for a faction pack, made from games you own on Steam. Each faction repository has a better_models.py
 that runs this for its own pack; the pack's own models stay the default and nothing is downloaded but Python packages.
 
     better_models.py <pack repo>             find the games through Steam, convert, put the models into DoW4
@@ -12,13 +12,14 @@ that runs this for its own pack; the pack's own models stay the default and noth
     --maxtex N          largest colour picture side (default 2048; 1024 needs about a quarter of the graphics memory)
     --without KEY       leave a game out: sm2, battlesector, dow3 or dow2 (may be given more than once)
     --first KEY         prefer this game where several can make a model
+    --no-voices         models only (Dawn of War II: Retribution brings voices too, for the packs in tools/dow2_voices.json)
     --steam DIR, --battlesector DIR, --dow3 DIR, --dow2 DIR, --sm2 DIR, --sm2-tools DIR, --dow4 DIR    where to look, when
                         Steam is not found by itself
     --no-venv           use this Python as it is (needs the packages in NEEDS)
 
 Sources, each with a table that says which unit stands in for which model: Space Marine 2 (tools/sm2.json; needs its free
 Mod Tools and the .NET 8 SDK too), Warhammer 40,000: Battlesector (tools/battlesector.json), Dawn of War III
-(tools/dow3.json) and Dawn of War II: Retribution (tools/dow2.json). One is enough; a model that several can make comes from the first of them in this order.
+(tools/dow3.json) and Dawn of War II: Retribution (tools/dow2.json, with voices: tools/dow2_voices.json). One is enough; a model that several can make comes from the first of them in this order.
 Steam does not record on disk which DLC you own, and Battlesector installs every faction's files, so the script asks. No
 licence of these games (Space Marine 2: its EULA in Steam; Battlesector: End Users Agreement.pdf, section 3.4; Dawn of War
 III: https://store.steampowered.com/eula/285190_eula_1, 6(e); Dawn of War II: https://store.steampowered.com/eula/15620_eula_0,
@@ -224,6 +225,31 @@ def install(src, folder, models, force=False):
     return done, left
 
 
+def voices_folder(models):
+    """.../packs/<id>/models/override -> .../packs/<id>/audio/override"""
+    return os.path.join(os.path.dirname(os.path.dirname(models)), "audio", "override")
+
+
+def install_voices(src, folder, force=False):
+    """The whole folder is this script's or the player's own (no manifest in it): his stays unless force. -> done?"""
+    if os.path.isdir(folder) and os.listdir(folder) and not os.path.exists(os.path.join(folder, MANIFEST)) and not force:
+        return False
+    shutil.rmtree(folder + ".part", ignore_errors=True)
+    shutil.copytree(src, folder + ".part")
+    with open(os.path.join(folder + ".part", MANIFEST), "w", encoding="utf-8") as f:
+        json.dump({"_comment": "better_models.py made this folder; --remove deletes it."}, f)
+    shutil.rmtree(folder, ignore_errors=True)
+    os.replace(folder + ".part", folder)
+    return True
+
+
+def remove_voices(folder):
+    if not os.path.exists(os.path.join(folder, MANIFEST)):
+        return False
+    shutil.rmtree(folder)
+    return True
+
+
 # ------------------------------------------------------------------------------------------------ Python packages
 def python_with_packages(no_venv):
     if all(importlib.util.find_spec(m) for m in NEEDS):
@@ -296,7 +322,7 @@ def missing_for_sm2(a, libs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo")
-    for k in ("remove", "check", "yes", "build-only", "force", "no-venv"):
+    for k in ("remove", "check", "yes", "build-only", "force", "no-venv", "no-voices"):
         ap.add_argument("--" + k, action="store_true")
     ap.add_argument("--maxtex", type=int, default=2048)
     ap.add_argument("--without", action="append", default=[], choices=[s["key"] for s in SOURCES])
@@ -316,6 +342,8 @@ def main():
         print(f"{name}: no better models known yet. The pack's own models stay.")
         return 0
 
+    speaks = not a.no_voices and isinstance(read_json(os.path.join(HERE, "dow2_voices.json")).get(pid), dict)
+
     libs = libraries(steam_roots(a.steam))
     if not libs and not (a.dow4 or any(getattr(a, s["key"]) for s, _ in found)):
         sys.exit("Steam was not found; give its folder with --steam")
@@ -328,6 +356,8 @@ def main():
         for t in targets:
             gone, kept = remove(t)
             print(f"{t}: {gone} files removed" + (f"; changed since and kept: {', '.join(kept)}" if kept else ""))
+            if remove_voices(voices_folder(t)):
+                print(f"{voices_folder(t)}: voices removed")
         return 0
 
     plan, tools, taken = [], None, set()  # plan: source, table, game folder, the models it makes
@@ -353,7 +383,8 @@ def main():
         ready = {s["key"]: models for s, _, _, models in plan}
         for source, table in found:
             print(f"  {'from' if source['key'] in ready else 'possible from'} {source['name']}: "
-                  + ", ".join(ready.get(source["key"], table["models"])))
+                  + ", ".join(ready.get(source["key"], table["models"]))
+                  + (", and the voices" if speaks and source["key"] == "dow2" else ""))
         return 0
     if not plan:
         print("The pack's own models stay; nothing was changed.")
@@ -371,7 +402,7 @@ def main():
             print(f"{source['name']} installs the files of every DLC, bought or not. Go on only if you own \"{dlc['name']}\"\n"
                   f"(https://store.steampowered.com/app/{dlc['app']}).")
         own = source["name"] + (f" and its DLC \"{dlc['name']}\"" if dlc else "")
-        if ask(f"Do you own {own}, and do you want {len(models)} models from it?", a):
+        if ask(f"Do you own {own}, and do you want {len(models)} models{' and the voices' if speaks and source['key'] == 'dow2' else ''} from it?", a):
             agreed.append((source, game, models))
     if not agreed:
         print("Nothing was changed.")
@@ -387,6 +418,13 @@ def main():
         if r.returncode:
             sys.exit("Not every model could be made (see above); Dawn of War IV was not changed.")
         made += [m for m in models if os.path.exists(os.path.join(out, m + ".tyrm"))]
+    voices = None
+    for source, game, _ in agreed:
+        if speaks and source["key"] == "dow2":
+            voices = os.path.join(repo, "out", "override", "audio")
+            subprocess.run([py, os.path.join(HERE, "pack_dow2_voices.py"), repo, game])
+            if not os.path.exists(os.path.join(voices, "index.json")):
+                sys.exit("The voices could not be made (see above); Dawn of War IV was not changed.")
     if a.build_only:
         print(f"{len(made)} models are in {out}")
         return 0
@@ -395,6 +433,10 @@ def main():
         print(f"{done} models installed in {t}")
         if left:
             print(f"  left alone, you have your own there (--force replaces them): {', '.join(left)}")
+        if voices and install_voices(voices, voices_folder(t), a.force):
+            print(f"voices installed in {voices_folder(t)} (they need a plugin newer than 0.5.0)")
+        elif voices:
+            print("  voices left alone, you have your own in audio/override (--force replaces them)")
     print("Start the game again to see them. --remove brings the pack's own models back.")
     return 0
 
