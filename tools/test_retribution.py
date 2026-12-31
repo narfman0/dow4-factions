@@ -1,7 +1,7 @@
 """Run with a Tyranids checkout; never writes to it or a game folder."""
 import json
 from pathlib import Path
-import subprocess, sys, tempfile, unittest
+import os, sys, tempfile, unittest
 import package_pack
 
 HERE = Path(__file__).resolve().parent
@@ -10,6 +10,19 @@ def load(p): return json.loads(p.read_text(encoding='utf-8'))
 def pack(name): return load(repo / 'pack' / (name + '.json'))
 
 class Tyranids(unittest.TestCase):
+    @unittest.skipUnless(os.getenv('TYR_MATCH'), 'set TYR_MATCH to a completed AI run')
+    def test_match(self):
+        folder = Path(os.environ['TYR_MATCH'])
+        report = (folder/'match.md').read_text()
+        log = (folder/'factions/factions.log').read_text()
+        self.assertIn('match decided: **yes**', report)
+        for unit in ('unit_tyr_stormboy_choppa_default','unit_tyr_deffkopta_rokkit_default'):
+            self.assertIn('no longer offers '+unit, log)
+        self.assertNotRegex((folder/'spawns.tsv').read_text(), r'unit_tyr_(stormboy|deffkopta|gargoyle)')
+        self.assertRegex(log, r'voices tyr: lines played [1-9]')
+        self.assertIn('distinct first takes and advisor clips', log)
+        self.assertFalse([line for line in report.splitlines() if 'its lines are still being decoded' in line])
+
     def test_roster(self):
         units, mapping = pack('units'), pack('mapping')
         cuts = {'unit_ork_stormboy_choppa_default', 'unit_ork_deffkopta_rokkit_default'}

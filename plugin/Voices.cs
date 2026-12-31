@@ -48,7 +48,8 @@ namespace DoW4Factions
             public readonly Dictionary<string, string[]> VoiceById = new Dictionary<string, string[]>(StringComparer.Ordinal);
             public readonly Dictionary<string, int> Last = new Dictionary<string, int>(StringComparer.Ordinal);
             public int Lines;
-            public bool AdvisorExact;
+            public bool AdvisorExact, Warmed;
+            public readonly HashSet<string> Queued = new HashSet<string>(StringComparer.Ordinal);
         }
 
         static readonly Dictionary<string, Set> Sets = new Dictionary<string, Set>(StringComparer.Ordinal);
@@ -390,9 +391,15 @@ namespace DoW4Factions
                 int n = Math.Min(files.Count, PerEvent);
                 int i = Rng.Next(n);
                 if (n > 1 && set.Last.TryGetValue(key, out var l) && l == i) i = (i + 1) % n;
-                set.Last[key] = i;
                 voice = v;
-                if (set.Clips.TryGetValue(files[i], out var c)) return c;
+                // Use another loaded take of this exact event while the rest are decoding.
+                for (int offset = 0; offset < n; ++offset)
+                {
+                    int take = (i + offset) % n;
+                    if (!set.Clips.TryGetValue(files[take], out var c)) continue;
+                    set.Last[key] = take;
+                    return c;
+                }
                 why = "its lines are still being decoded";
                 return null;
             }
@@ -407,7 +414,21 @@ namespace DoW4Factions
             if (!set.Requested.Add(voice) || !set.Speech.TryGetValue(voice, out var evs)) return;
             foreach (var l in evs.Values)
                 for (int i = 0; i < l.Count && i < PerEvent; i++)
-                    Queue.Enqueue((set, l[i]));
+                    if (set.Queued.Add(l[i])) Queue.Enqueue((set, l[i]));
+        }
+
+        // Only the locally converted Tyranids use this. First use is otherwise always
+        // silent. Warm one clip per event, not every take of all 19 voices. The existing
+        // queue still limits both decoding and Unity clip creation to four at a time.
+        static void Warm(Set set)
+        {
+            set.Warmed = true;
+            var advisor = set.Advisor ?? Array.Empty<string>();
+            foreach (var v in advisor) Request(set, v);
+            foreach (var events in set.Speech.Values)
+                foreach (var files in events.Values)
+                    if (files.Count > 0 && set.Queued.Add(files[0])) Queue.Enqueue((set, files[0]));
+            Plugin.Note($"voices {set.Pack.Id}: queued {set.Queued.Count} distinct first takes and advisor clips");
         }
 
         // decoding runs on a worker thread (pure managed NVorbis, no Il2Cpp calls); clips are made on the main thread
@@ -475,6 +496,8 @@ namespace DoW4Factions
         public static void Tick()
         {
             if (Sets.Count == 0) return;
+            if (On && Sets.TryGetValue("tyr", out var tyr) && !tyr.Warmed && tyr.Pack.Slots.Count > 0 && tyr.AdvisorExact)
+                Warm(tyr);
             // the local player's advisor voice is wanted from the first notification on
             var local = Packs.Local;
             if (local != null && Sets.TryGetValue(local.Id, out var ls) && ls.Advisor != null)
