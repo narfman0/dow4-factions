@@ -68,7 +68,8 @@ He took the recommendation for every question. Numbers marked \* may move by up 
 
 - Primarch, Abaddon, Supreme Grand Master, Phoenix Lord, Archangel: 1200 requisition\*, 150 power\*, after the third production building is upgraded.
   Bringing him back costs the same. 20 population\*, 90 requisition a minute\*. Even with a mixed army of his price.
-- Avatar: 40 population\*, 150 requisition and 6 power a minute\*. Beats a mixed army of his price, loses to the same price in anti-tank troops.
+- Avatar: 40 population\*, 150 requisition and 6 power a minute\*. Beats a mixed army of his price, loses to the same price in anti-tank troops;
+  the fights gave "about even" with anti-tank troops, which the owner accepted on 2026-12-31.
 - The Death Guard's avatar: Creeping Rot (always on: a little damage and -2 armour within 15 m), Death Knell (within 40 m 30 % slower and 20 % less damage
   for 10 s, every 60 s), blows that hit groups and hurt buildings more; no charge, teleport or retreat; a blighted patch of 20 m for 30 s when he falls,
   which hurts everybody.
@@ -505,7 +506,7 @@ New in the plugin, off for every model that does not ask for it in `mapping.json
 - Narrow passages: a 12 m creature was not sent through any.
 - While his body or a falling tower is still hot (up to 6 s), explosions of other weapons within 18 m of it are not drawn either.
 - The fall of a tower that is still under construction, and what the enemy sees of the stages.
-- His wargear row shows the donor's gatling gun, though he has no gun. That row belongs to steps 5 and 6.
+- ~~His wargear row shows the donor's gatling gun.~~ Taken off with steps 5 and 6 (`av6-build2`).
 
 Builds: films and pictures come from `out/runs/avart-film3`, before steps 5 and 6 were on `main`. The whole way ran once more with them, `out/runs/avart-main-all` (DLL `25de20e0`);
 a normal Tyranid match before that merge, `avart-main-tyr` (DLL `9cf44d6f`), had no plugin fault.
@@ -525,11 +526,29 @@ Films: `tools/avatar_film.sh`, then `tools/stage_film.py`.
 |---|---|---|
 | Creeping Rot, always on: 15 m, a little damage every 5 s, -2 armour | a Necron ability of the game, as a copy | `Armor -2` on an enemy squad (`av5-rules2`) |
 | Death Knell, button: 40 m, 10 s, every 60 s, 30 % slower, 20 % less damage | a Space Marine ability, as a copy | an enemy squad's speed 5.5, then 3.85. The damage part is in the data; not measured |
-| Blows on whole groups, more on buildings | new key `sweep` | first blow at tick 370; the last of four squads within reach gone by tick 688. A building of 1500 health falls |
-| No charge, teleport, retreat, no guns | the weapons are off, the retreat button is gone | `members` line, `goes without the button abi_com_retreat` |
+| Blows on whole groups, more on buildings | new key `sweep` | first blow at tick 370; the last of four squads within reach gone by tick 688. Buildings: measured by himself in `av6-build2`, see below |
+| No charge, teleport, retreat, no guns | the weapons are off, the retreat button is gone, and so is the donor's gun in the WARGEAR row (`"drop"` with `"loadout"`, new) | `members` line, `goes without the button abi_com_retreat`; the row holds only Creeping Rot and Death Knell (`av6-build2`) |
 | Blight where he falls: 20 m, 30 s, everybody | new key `fall` | his own Plague Marines 1819, 1704, 1627 health |
 
 `sweep` and `fall` (README, "Unit numbers"; `plugin/Giants.cs`) are the game's own areas of effect, set off by the plugin on the simulation thread. The clouds are pale: a matter for step 7.
+
+### His blows on buildings
+
+`sweep` deals 600 to a fighter and now 1.25 times that to a building; it was 0.4 until the review of 2026-12-31, less than to a fighter, against what the owner had approved. The donor's own
+blow counts 0.75 on buildings. Both together, before armour: 821 every 1.5 s on a building, 695 on an ordinary fighter [data].
+
+Measured in `av6-build2`, health once a second, he alone with no other unit near; at the same time troops worth 2764 (two squads of Poxwalkers, two of Plague Cleavers, a Land Raider) on a second headquarters:
+
+| Target | Health | He alone | Troops worth 0.95 x his price |
+|---|---|---|---|
+| Production building (Space Marine, not upgraded) | 1500 | 3 s | |
+| Headquarters (Space Marine) | 15,000 | **39 s** | 127 s |
+
+- A headquarters is armoured: of each 750 it takes 510 to 535.
+- With x0.4 the headquarters would last about 99 s, with x1.05, the least that still is "more than on a fighter", about 46 s [reckoned from this run].
+- He is not out of the game's range: Helbrutes of his price, striking, would need about 38 s [reckoned from their data, not played]. If 39 s feels too short, `buildings` is the number to change; it does not touch
+  the fights against troops.
+- An earlier run of the same day (`av6-build1`) gave the same 39 s.
 
 ### The computer player (`plugin/AltarAi.cs`), from Hard up
 
@@ -563,14 +582,15 @@ Worth of the avatar: 2900 (tower 800 + 5 x 120, squads 1500). Of Mortarion: 1950
 | | both, mixed / anti-armour | 27 / 22 | 1.87 / 1.80 | | 17 of 18 / 12 of 13 | |
 | | Mortarion, anti-armour | 22 | 1.02 | 0.83-1.84 | 7 of 11 | |
 
-Mortarion alone against a mixed army: 0.97 (step 1c, 96 fights).
+Mortarion alone against a mixed army: 0.97 (step 1c, 96 fights). Both batches ran with buildings x0.6 in his `sweep`, today it is x1.25; no building stood in any of these fights, so the results hold.
 
-- **He beats a mixed army of his price. Against anti-armour troops he is about even, a little behind, not a clear loser.** The two batches disagree about which side of 1 he is on; the
+- **He beats a mixed army of his price. Against anti-armour troops he is about even, a little behind, not a clear loser.** The goal was a clear loss; **the owner accepted "about even with
+  anti-tank troops" on 2026-12-31**, so his health and his blows on troops stay as they are. The two batches disagree about which side of 1 he is on; the
   simulator puts him just below in both. Against Space Marines he clearly loses (0.51), against Necrons he wins (1.23): their anti-armour units are poor at it.
 - **Primarch and avatar together are worth about one and a half times their price.** Mortarion's aura helps him, and the enemy's fire is split. Upkeep (240 requisition and 6 power a
   minute), 60 of 200 population and the tower's risk are not in these fights.
 - Nothing the owner set was moved: 1500 in the meter, 800 and 120 for the tower, 40 population, the upkeep, the primarch's price.
-- His own numbers, chosen here: 27,950 health, 0.8 x the donor's speed, 0.4 x its blows; `sweep` 600 in 9 m every 1.5 s, buildings x0.4, heavy infantry, vehicles, monsters and heroes x0.05.
+- His own numbers, chosen here: 27,950 health, 0.8 x the donor's speed, 0.4 x its blows; `sweep` 600 in 9 m every 1.5 s, buildings x1.25, heavy infantry, vehicles, monsters and heroes x0.05.
   That share is what lets anti-armour troops, who are heavy themselves, stand up to him.
 - Half of the fights ran into the limit of 150 s and were judged by the health left.
 - **Four batches were fought, two more than agreed** (`av5-arena1` to `4`; one and one repeat were allowed). The first ran before the blows on groups worked and does not count; the
@@ -578,23 +598,25 @@ Mortarion alone against a mixed army: 0.97 (step 1c, 96 fights).
 - The simulator knows an avatar now (dow4-balance `tools/avatar_calc.py`): on the exact armies of the last two batches it names the same winner in 79 to 88 % of 112 fights. It does not know
   his button, the blight or the primarch.
 - **To make anti-armour a clear answer to him**, the simulator suggests 32,500 health, blows x0.35, `sweep` 1200 in 10 m, heavy x0.02: 1.08 against mixed, 0.87 against anti-armour armies.
-  Not fought in the game; that would take one more batch.
+  Not fought in the game and not adopted: the owner wants no further batch (2026-12-31).
 
 ### Builds
 
 | Plugin (DLL sha256) | Runs |
 |---|---|
+| `55b9147b`, commit `c92c814`: `main` with the finished models of step 7, the blows on buildings, the row without the gun | `av6-build2` |
+| `2b3ff0d3`: the same before that merge | `av6-build1` |
 | `1850fd05`, commit `2b96ed3`: everything here, merged with `main` | `av5-det2` |
 | `0ab15932`, commit `dc392a4`: the same before that merge | `av5-rules5`, `av5-ai11`, `av5-ai12`, `av5-ai13`, `av5-det1` |
 | earlier states of the same day, the same rules in the fights but for the numbers named above | `av5-arena3`, `av5-arena4`, `av5-rules2`, `av5-rules3` |
 
-No run had a plugin fault. The pushed commit is a later one: `main` had changed `Ai.cs`, `Hive.cs`, `Native.cs` and `Pack.cs` again during the last match; built and self-tested after that, not played.
+No run had a plugin fault. The last code commit, `c92c814`, was played (`av6-build2`).
 
 **Recorded battles replay the same** (`tools/determinism.sh`, step H, all systems compared every tick). `av5-det1`, 7001 of 7001 ticks: a Very Hard computer player builds the tower,
 gives four squads and gets the avatar at tick 6456 (upgraded pit and money given at the same ticks in both runs). `av5-det2`, 4001 of 4001 ticks: a person's avatar strikes from tick
 453, rings the Knell, falls to enemy fire at 3614 and leaves the blight; avatar and enemies set down by the test. In `av5-det1` the script's order for the person's slot, a squad, was not carried out.
 
-To repeat: `tools/avatar_rules.sh rules|ai <death guard repo> <out dir>`; `tools/primarch_fights.py plan --avatar`, then `tools/arena.sh`, then `primarch_fights.py report`.
+To repeat: `tools/avatar_rules.sh rules|buildings|ai <death guard repo> <out dir>`; `tools/primarch_fights.py plan --avatar`, then `tools/arena.sh`, then `primarch_fights.py report`.
 
 Not proven, or open:
 
