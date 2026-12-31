@@ -204,15 +204,14 @@ namespace DoW4Factions
             {
                 var fall = Of(inst, inst.Spec.Stages.Fall);
                 if (fall == null) return null;
-                float built = Now.TryGetValue(inst.Entity, out var n) ? n.Built : 1f;
-                if (built < 0.95f && Builds(inst))
+                NoFire(inst, Overlay.Now - inst.Born);
+                if (NeverStood(inst, out float built))
                 {
-                    var site = Of(inst, inst.Spec.Stages.Build);   // it never stood
+                    var site = Of(inst, inst.Spec.Stages.Build);
                     t = built * site.Length;
                     return site;
                 }
 
-                NoFire(inst, Overlay.Now - inst.Born);
                 float room = inst.CollapseLeft - Sinking(inst);
                 inst.T += dt * (room > 0.5f ? Math.Max(1f, fall.Length / room) : 1f);
                 t = Math.Min(inst.T, fall.Length);
@@ -350,11 +349,20 @@ namespace DoW4Factions
             if (Quiet.Count == 0 && Plugin.CensusOn) Plugin.Note($"stages: {_quieted} fires and flashes of falling donors were not drawn, all given back");
         }
 
+        /// <summary>Destroyed while it was being built: it keeps the pose of that moment and goes down in the dust at once (Sunk).</summary>
+        static bool NeverStood(Instance inst, out float built)
+        {
+            built = Now.TryGetValue(inst.Entity, out var n) ? n.Built : 1f;
+            return built < 0.95f && Builds(inst);
+        }
+
         static float Sinking(Instance inst) => Math.Min(SinkSeconds, inst.CollapseLeft * 0.35f);
 
-        /// <summary>How far the rubble has gone down, 0 to 1: only at the end of the time the game gives the collapse.</summary>
+        /// <summary>How far the rubble has gone down, 0 to 1: only at the end of the time the game gives the collapse; a building site from the start.</summary>
         internal static float Sunk(Instance inst, float left)
         {
+            if (NeverStood(inst, out _)) return Mathf.Clamp01((inst.CollapseLeft - left) / Math.Max(0.1f, Math.Min(SinkSeconds, inst.CollapseLeft)));
+
             float s = Sinking(inst);
             return s > 0.05f ? Mathf.Clamp01(1f - left / s) : 0f;
         }

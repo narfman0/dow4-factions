@@ -69,7 +69,7 @@ both)
   o build $C $X $Y 0; o wait 20; o unit $A; long 1040; o select $T; o wait 30; o shot 04_stands; pay; put $BL board; put $POX rightclick; o select $T; o wait 30; o shot 05_part_full; pay; put $PM board; put $BL board; o unit $A; o wait 480; pay
   o lookat $A; o select $A; o wait 30; o shot 06_avatar; o tips 06_avatar ActiveAbility; o unit $A; o site $C
   o move $A -128 -108; o track $A 170; long 1400; o arrive $A -128 -108 8; pay; o film passage 26 $A 40 30 180 5; o move $A -40 -108; o wait 160; o lookat $A; o wait 10; o shot 07_passage; o wait 60; o lookat $A; o wait 10; o shot 08_passage; o arrive $A -40 -108 8; pay
-  o spawn $A 215 -64; o wait 30; o track $A#2 60; o film passage-2 26 $A#2 40 30 180 5; o move $A#2 295 -64; o wait 180; o lookat $A#2; o wait 10; o shot 09_passage; o arrive $A#2 295 -64 8; o slots x
+  o spawn $A 215 -64; o wait 30; o track $A#2 60; o move $A#2 295 -64; o wait 180; o lookat $A#2; o wait 10; o shot 09_passage; o arrive $A#2 295 -64 8; o slots x
   o look 40 150; o wait 40; o shot 10_computer ;;
 enemy)
   LOBBY=1:dgu,2:dgu
