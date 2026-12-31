@@ -168,7 +168,13 @@ namespace DoW4Factions
 
                 if ((Arena.On || DeathTest.On) && !online)
                     foreach (var p in Packs.All) Hive.Prepare(p);
-                if (!online) Determinism.Prepare();
+                if (!online)
+                {
+                    Own.TestDrift();
+                    if (Determinism.On || Fingerprint.Detail.Length > 0) Fingerprint.BattleBegins(null);
+                    Determinism.Prepare();
+                }
+
                 var people = People(__4);
                 bool settled = !online && Saves.Settled(__4, __6);   // a loaded or restarted battle
                 Transports.People = people;
@@ -271,7 +277,11 @@ namespace DoW4Factions
         }
 
         /// <summary>Game.SetupBattle postfix.</summary>
-        public static void SetupDone() => FaultWatch.SetupDone();
+        public static void SetupDone()
+        {
+            FaultWatch.SetupDone();
+            Fingerprint.BattleMade(Online.InBattle);
+        }
 
         /// <summary>
         /// A scripted mission says which of its slots play a pack: AppDomain data "dow4.mission.packs", a
@@ -362,6 +372,7 @@ namespace DoW4Factions
             Packs.ClearSlots();
             CurrentGame = null;
             Plugin.Note("battle unloaded");
+            Fingerprint.Again(null, "battle unloaded");
             Online.BattleOver();
         }
 

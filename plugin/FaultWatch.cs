@@ -24,7 +24,7 @@ namespace DoW4Factions
         /// <summary>Places that try something out and are ready for the exception.</summary>
         static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal) { "Graph.Index", "Ai.Canary" };
         /// <summary>They read the simulation, for a log or (Combat) for the animations; it does not hear of them.</summary>
-        static readonly HashSet<string> Readers = new HashSet<string>(StringComparer.Ordinal) { "Determinism", "OrderLog", "SimRead", "FaultWatch", "Combat" };
+        static readonly HashSet<string> Readers = new HashSet<string>(StringComparer.Ordinal) { "Determinism", "OrderLog", "SimRead", "FaultWatch", "Combat", "Fingerprint" };
 
         static bool _installed;
         static volatile bool _armed;

@@ -10,9 +10,10 @@ namespace DoW4Factions
     ///
     /// One line per player, sent once somebody has picked a pack:
     ///
-    ///   1;0.5.0;3F9A1C07;-;27=dgu.4F2A9C01,29=-;28=tau.99887766
-    ///   |  |     |       |  |                   packs loaded by an earlier battle of this session that nobody plays now (- = none)
-    ///   |  |     |       |  the packs picked in the lobby: lobby number = pack id and a code of its tables; - = not installed here
+    ///   2;0.7.0;3F9A1C07;-;5D20B7E4;27=dgu.4F2A9C01,29=-;28=tau.99887766
+    ///   |  |     |       |  |        |                   packs loaded by an earlier battle of this session that nobody plays now (- = none)
+    ///   |  |     |       |  |        the packs picked in the lobby: lobby number = pack id and a code of its tables; - = not installed here
+    ///   |  |     |       |  code of the game's own unit data as another mod may have changed it (Fingerprint.cs); 00000000 = not readable
     ///   |  |     |       code of the [Test] settings in use and of hooks that could not be set (- = neither)
     ///   |  plugin version and a code of its DLL
     ///   protocol
@@ -22,7 +23,8 @@ namespace DoW4Factions
     internal static class GateRules
     {
         internal const string Key = "dow4factions";   // a word: the game reads a plain number as one of its own properties
-        internal const string Protocol = "1";
+        internal const string Protocol = "2";
+        internal const string NoData = "00000000";
         const int Longest = 600;
 
         internal sealed class Entry
@@ -36,12 +38,12 @@ namespace DoW4Factions
 
         internal sealed class Line
         {
-            public string Proto = Protocol, Version, Build, Settings = "-";
+            public string Proto = Protocol, Version, Build, Settings = "-", Data = NoData;
             public readonly List<Entry> Play = new List<Entry>();
             public readonly List<Entry> Left = new List<Entry>();
             public Entry For(int number) => Play.Find(e => e.Number == number);
 
-            public override string ToString() => string.Join(";", Proto, Version, Build, Settings, Join(Play), Join(Left));
+            public override string ToString() => string.Join(";", Proto, Version, Build, Settings, Data, Join(Play), Join(Left));
 
             static string Join(List<Entry> l)
             {
@@ -53,7 +55,7 @@ namespace DoW4Factions
         // [0-9], not \d: that takes the digits of other scripts too, and int.Parse fails on them
         const string EntryForm = @"[0-9]{1,2}=(?:-|[a-z][a-z0-9]{1,7}\.[0-9A-F]{4,16})";
         static readonly Regex Form = new Regex(
-            $@"\A([0-9]{{1,3}});([0-9A-Za-z.\-]{{1,16}});([0-9A-F]{{4,16}});(-|[0-9A-F]{{4,16}});(-|{EntryForm}(?:,{EntryForm})*);(-|{EntryForm}(?:,{EntryForm})*)\z", RegexOptions.CultureInvariant);
+            $@"\A([0-9]{{1,3}});([0-9A-Za-z.\-]{{1,16}});([0-9A-F]{{4,16}});(-|[0-9A-F]{{4,16}});([0-9A-F]{{8}});(-|{EntryForm}(?:,{EntryForm})*);(-|{EntryForm}(?:,{EntryForm})*)\z", RegexOptions.CultureInvariant);
 
         /// <summary>null = not a line of ours. A newer protocol gives a line with nothing but Proto.</summary>
         internal static Line Read(string text)
@@ -66,9 +68,9 @@ namespace DoW4Factions
                 return p.Success && p.Groups[1].Value != Protocol ? new Line { Proto = p.Groups[1].Value } : null;
             }
 
-            var l = new Line { Proto = m.Groups[1].Value, Version = m.Groups[2].Value, Build = m.Groups[3].Value, Settings = m.Groups[4].Value };
-            Take(m.Groups[5].Value, l.Play);
-            Take(m.Groups[6].Value, l.Left);
+            var l = new Line { Proto = m.Groups[1].Value, Version = m.Groups[2].Value, Build = m.Groups[3].Value, Settings = m.Groups[4].Value, Data = m.Groups[5].Value };
+            Take(m.Groups[6].Value, l.Play);
+            Take(m.Groups[7].Value, l.Left);
             return l;
         }
 
@@ -120,6 +122,7 @@ namespace DoW4Factions
                 if (e.Id == null)
                     problems.Add(ownerOf(e.Number) is { } who ? $"You do not have the faction that {who} picked, or not under the same number." : "You do not have one of the factions picked in this lobby, or not under the same number.");
 
+            if (mine.Data == NoData) problems.Add("This PC could not read the game's unit data, so nobody knows whether another mod changed it here.");
             var waiting = new List<string>();
             var read = new List<(string name, Line line)>();
             foreach (var o in others)
@@ -142,6 +145,9 @@ namespace DoW4Factions
                 }
 
                 if (l.Settings != mine.Settings) problems.Add($"{o.Name} has other settings ([General] StockTransports or [Test]) for the DoW4 Factions plugin, or a part of it could not start there or here.");
+                if (l.Data == NoData) problems.Add($"{o.Name}'s plugin could not read the game's unit data, so nobody knows whether another mod changed it there.");
+                else if (mine.Data != NoData && l.Data != mine.Data)
+                    problems.Add($"{o.Name}'s game has other unit data than yours: one of you has another mod that changes units, another version of it, or other settings for it (a balance mod, for example).");
                 bool stale = false;
                 foreach (var e in mine.Play)
                 {

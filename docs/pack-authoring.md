@@ -151,6 +151,35 @@ included. `tools/pack_check.py <pack repo>` reports values the plugin would refu
 | `aoc` | multiplier, 0 = none | Armour of Contempt: `ModelSimulationData` / `VehicleSimulationData._armourOfContempt` with `OVERRIDE_KEY_ArmourOfContempt`, and `CombatSimulationData.ArmorOfContemptMultiplierPerModelKill`; 0 also clears `GainArmorOfContemptPerKill` |
 | `transport` | `{"squads": N}` | the unit carries N squads of its player: right click on it with infantry selected = they board, a button "Unload" lets them out ([docs/transports-plan.md](transports-plan.md)). Passengers take no place in the donor's reserve and do not show in its bar. The room is that of the unit as it is: an upgrade that makes another unit of it without `transport` lets everybody out |
 | `boards` | `false` | this unit is never carried: for cavalry, bikes, beasts and commanders who are no man on foot. The game tags most of these as infantry (`HeavyInfantry`), so each needs the entry; vehicles and walkers are refused anyway |
+| `own` | object | the pack's own numbers in place of the donor's, see "Numbers of the pack's own" below |
+
+### Numbers of the pack's own (`own`)
+
+A twin is a copy of what the donor is when the battle is set up. When another mod has changed the donor (a balance mod for the Lion), the twin
+is changed too. `own` puts the pack's numbers there first; the multipliers and points of the table above then work on these
+(`plugin/Own.cs`). What is not named still comes from the donor, and so do changes by an official patch.
+
+```json
+{ "id": "unit_tst_hero", "donor": "unit_spm_primarch_lion", "own": {
+    "hp": 17500, "contempt": 250, "speed": 5.5, "turn": 1000,
+    "armor": 8, "invuln": 0.2, "vision": 70, "shootRange": 12, "meleeRange": 11, "attackRange": -5,
+    "retreatTime": 14, "retreatSpeed": 5.5, "downedAt": 30, "rating": 20,
+    "weapons": { "wpn_spm_primarch_melee": { "damage": 2700, "ap": 10, "invulnAp": 0, "minRange": 0, "maxRange": -1, "optimalRange": 14, "cooldown": 0 } },
+    "orders": ["abi_com_retreat", "abi_com_general_hero_reinforcement"],
+    "abilities": ["abi_spm_primarch_aggroreduction"],
+    "slots": ["upg_spm_lion_battlecry", "upg_spm_lion_charge"] } }
+```
+
+- Values are plain, in the game's units, and are the ones that count in a skirmish: an override of the game's is set to the same. `hp`, `contempt`,
+  `speed` and `turn` belong to the vehicle when the unit has one (commanders are vehicles; their escort keeps its own), else to every model.
+  `weapons` takes `damage`, `blast`, `ap`, `invulnAp`, `minRange`, `maxRange`, `optimalRange`, `cooldown` by the donor's weapon id.
+- `orders` (abilities with a button in the command grid), `abilities` (linked to the unit) and `slots` (upgrades that sit in a slot from the start) are
+  whole lists in donor ids: what the donor has beyond them goes, what he lacks comes back. What `abilities` gives by `give` comes on top.
+- What an ability does is set in `abilities` under the donor's id: `"abi_spm_lion_battlecry": {"cooldown": 45, "duration": 15, "radius": 30, "buff": {...}}`; for charges and
+  leaps also `refill` (seconds for one charge) and `hit` (`{"damage": 80, "ap": 10, "radius": 18}`, the circle at the end).
+- The price is no part of `own`: a build option in `offers` with `price` and `time` has the pack's own.
+- `[Test] DonorDrift=true` changes the Lion first, the way a balance mod does; `[Test] DataDetail=<id prefixes>` writes every value of the entries
+  to `debug/data_detail_N.txt`. The copies of a unit whose numbers are all its own are the same with and without the first.
 
 Projectiles and combi weapons are assets shared by every unit that fires them, so a twin whose `damage` is not 1 or
 whose `ap` is not 0 gets its own copies (`prj_`, `apj_`, `wpc_<pack>_<unit>_<n>`, weapons `wpn_<pack>_<unit>_<n>` as

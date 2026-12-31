@@ -29,7 +29,7 @@ namespace DoW4Factions
     {
         internal static bool Block;
         /// <summary>[Test] PretendPlayers, for a lobby that only pretends to be online: name=step>step>..., several with |. What each step sends is made
-        /// from this PC's line: same, none, plugin, settings, missing:id, pack:id, left:id;
+        /// from this PC's line: same, none, plugin, settings, data, missing:id, pack:id, left:id;
         /// fail = he says the same, but the check on this PC fails.</summary>
         internal static string PretendPlayers = "";
         /// <summary>[Test] PretendStart: guest = the host starts the match (through the game's own message) when the steps are through;
@@ -95,11 +95,14 @@ namespace DoW4Factions
             People.Clear();
             _pretendSince = -1f;
             PretendSaid.Clear();
+            Data = null;
         }
 
         // ------------------------------------------------------------------------------------------ this PC's line
 
         static string _build, _settings;
+        /// <summary>The code of the game's own data, read anew for every lobby: another mod may load its numbers late, or again.</summary>
+        internal static string Data;
         static readonly Dictionary<string, string> Codes = new Dictionary<string, string>(StringComparer.Ordinal);
 
         static GateRules.Line Mine(ICollection<int> numbers)
@@ -112,7 +115,13 @@ namespace DoW4Factions
                 _settings = s == "|" ? "-" : Online.Sha(Encoding.UTF8.GetBytes(s)).Substring(0, 8);
             }
 
-            var l = new GateRules.Line { Version = Plugin.Version, Build = _build, Settings = _settings };
+            if (Data == null)
+            {
+                Own.TestDrift();
+                Data = Fingerprint.Stock(Path.Combine(Plugin.DebugDir, "data_lobby.tsv"));
+            }
+
+            var l = new GateRules.Line { Version = Plugin.Version, Build = _build, Settings = _settings, Data = Data };
             foreach (int n in numbers)
             {
                 var p = Online.ForFaction((KingArt.BattleLib.Config.Faction)n);
@@ -366,7 +375,8 @@ namespace DoW4Factions
             if (_refused) return;
             _refused = true;
             Online.Say("Compare the codes yourselves", "The game's server does not pass on what the DoW4 Factions plugin needs to compare the players' versions.\n\n" +
-                                                       "Compare the code behind each faction's name, like Eldar [4F2A], before you start: it must be the same on every screen. The match is not blocked.");
+                                                       "Compare the code behind each faction's name, like Eldar [4F2A], before you start: it must be the same on every screen. " +
+                                                       $"The code of the game's unit data, which other mods change, has to be the same too; here it is {Data}. The match is not blocked.");
         }
 
         // ------------------------------------------------------------------------------------------ telling
@@ -596,6 +606,7 @@ namespace DoW4Factions
                 case "none": return null;
                 case "plugin": l.Version = "0.4.6"; l.Build = "00000000"; break;
                 case "settings": l.Settings = "00000000"; break;
+                case "data": l.Data = "11111111"; break;
                 case "missing" when e != null: e.Id = e.Code = null; break;
                 case "pack" when e != null: e.Code = "00000000"; break;
                 case "left": l.Left.Add(new GateRules.Entry { Number = 28, Id = a[1], Code = "00000000" }); break;

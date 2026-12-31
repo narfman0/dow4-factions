@@ -165,6 +165,49 @@ MULTIPLIERS = ("squad", "hp", "speed", "damage", "cost", "time", "spacing")
 TAGS = ("LightInfantry", "Infantry", "HeavyInfantry", "LightVehicle", "Vehicle", "HeavyVehicle", "Monster", "Hero", "Structure")
 
 
+# units.json "own" (plugin/Own.cs): the pack's own numbers in place of the donor's
+OWN_NUMBERS = ("hp", "contempt", "speed", "turn", "armor", "invuln", "vision", "shootRange", "meleeRange", "attackRange", "retreatTime", "retreatSpeed", "downedAt", "rating")
+OWN_WEAPON = ("damage", "ap", "invulnAp", "minRange", "maxRange", "optimalRange", "cooldown", "blast")
+OWN_LISTS = {"orders": "abi_", "abilities": "abi_", "slots": "upg_"}
+OWN_WHOLE = ("hp", "contempt", "armor", "rating", "ap")
+
+
+def own_problems(where, own):
+    if not isinstance(own, dict):
+        return [f"{where} must be an object"]
+    out = []
+
+    def number(w, k, v):
+        if not isinstance(v, (int, float)) or isinstance(v, bool):
+            out.append(f"{w} {k} {v!r} must be a number")
+        elif k in OWN_WHOLE and v != int(v):
+            out.append(f"{w} {k} {v!r} must be a whole number")
+        elif k == "hp" and v <= 0:
+            out.append(f"{w} {k} {v!r} must be above 0")
+
+    for k, v in own.items():
+        if k.startswith("_"):
+            continue
+        if k in OWN_NUMBERS:
+            number(where, k, v)
+        elif k in OWN_LISTS:
+            if not (isinstance(v, list) and all(isinstance(x, str) and x.startswith(OWN_LISTS[k]) for x in v)):
+                out.append(f"{where} {k} {v!r} must be a list of donor ids ({OWN_LISTS[k]}...)")
+        elif k == "weapons" and isinstance(v, dict):
+            for gun, n in v.items():
+                if not gun.startswith("wpn_") or not isinstance(n, dict):
+                    out.append(f"{where} weapons {gun}: a donor weapon id (wpn_...) with an object of numbers")
+                    continue
+                for x, y in n.items():
+                    if x in OWN_WEAPON:
+                        number(f"{where} weapons {gun}", x, y)
+                    else:
+                        out.append(f"{where} weapons {gun}: unknown key {x!r}")
+        else:
+            out.append(f"{where}: unknown key {k!r}")
+    return out
+
+
 def stat_problems(where, entry, extra=()):
     """Problems of one units.json entry or stats rule, as the plugin would refuse or ignore them."""
     out = []
@@ -224,6 +267,8 @@ def stat_problems(where, entry, extra=()):
                 out.append(f"{where}: silent {v!r} must be true or a list of donor weapon ids (wpn_...)")
             elif v and entry.get("style") == "ranged" and v is True:
                 out.append(f"{where}: silent true and style 'ranged': the squad keeps its distance and never fires")
+        elif k == "own":
+            out += own_problems(f"{where}: own", v)
         elif k in ("sweep", "fall"):
             need, may = (("radius", "damage"), ("every", "ap", "buildings", "heavy")) if k == "sweep" else (("radius", "seconds", "damage"), ("ap",))
             if not (isinstance(v, dict) and all(is_num(v.get(x)) and v[x] > 0 for x in need) and all(x in need + may and is_num(y) for x, y in v.items()) and v.get("every", 1.5) >= 0.25):
@@ -234,7 +279,7 @@ def stat_problems(where, entry, extra=()):
 
 
 # units.json "abilities" (plugin/Abilities.cs): key -> what its value must be
-ABILITY_NUMBERS = ("cooldown", "duration", "radius", "range", "amount", "period")
+ABILITY_NUMBERS = ("cooldown", "duration", "radius", "range", "amount", "period", "refill")
 
 
 def ability_problems(doc, pid, names=None):
@@ -268,6 +313,8 @@ def ability_problems(doc, pid, names=None):
                 ok = isinstance(v, bool)
             elif f == "buff":
                 ok = isinstance(v, dict) and all(num(x) for x in v.values())
+            elif f == "hit":
+                ok = isinstance(v, dict) and bool(v) and all(x in ("damage", "ap", "radius") and num(y) and y >= 0 for x, y in v.items())
             elif f == "with":
                 ok = isinstance(v, list) and all(isinstance(x, list) and len(x) == 3 and texts(x[:2]) and num(x[2]) for x in v)
             elif f == "_comment":

@@ -69,6 +69,38 @@ def orders(a, b, names, last, out):
     return True
 
 
+def entries(folder, name):
+    """{(kind, id): code} of a list the plugin wrote beside the recording (plugin/Fingerprint.cs), None without one."""
+    try:
+        with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
+            rows = [x.rstrip("\n").split("\t") for x in f if not x.startswith("#")]
+    except OSError:
+        return None
+    return {(r[0], r[1]): r[2] for r in rows if len(r) == 3}
+
+
+def data(a, b, names, out):
+    """Units, weapons, abilities ... whose numbers differed between the PCs when the battle began."""
+    same = True
+    for name, what in (("data_battle.tsv", "the game's data"), ("data_copies.tsv", "the packs' copies")):
+        x, y = entries(a, name), entries(b, name)
+        if not x or not y:
+            out(f"{what}: no list on " + " and ".join(n for n, v in zip(names, (x, y)) if not v))
+            continue
+        differ = sorted(k for k in x.keys() | y.keys() if x.get(k) != y.get(k))
+        if not differ:
+            out(f"{what}: the same {len(x)} entries on both")
+            continue
+        same = False
+        out(f"{what}: DIFFERENT in {len(differ)} entries: another mod, version or setting on one PC")
+        for k in differ[:20]:
+            only = [n for n, v in zip(names, (x, y)) if k in v]
+            out(f"    {k[0]} {k[1]}" + (f" (only {only[0]})" if len(only) == 1 else ""))
+        if len(differ) > 20:
+            out(f"    and {len(differ) - 20} more")
+    return same
+
+
 def compare(root_a, root_b, names, min_ticks, out=print):
     (a, na), (b, nb) = battles(root_a), battles(root_b)
     for n, notes in zip(names, (na, nb)):
@@ -88,6 +120,7 @@ def compare(root_a, root_b, names, min_ticks, out=print):
         rc = cc.compare(fa, fb, f"battle {i}", min_ticks, out, names)
         (ha, ra), (hb, rb) = cc.read(fa), cc.read(fb)
         same = orders(a[k], b[k], names, min(max(ra), max(rb)), out)
+        same = data(a[k], b[k], names, out) and same
         for n, h in zip(names, (ha, hb)):
             for key, words in (("async-error", "the server found the PCs out of sync, ticks"), ("fault", "a part of the plugin failed at tick")):
                 for v in cc.values(h, key):
@@ -107,7 +140,7 @@ def compare(root_a, root_b, names, min_ticks, out=print):
 def selftest():
     failed = []
     with tempfile.TemporaryDirectory() as d:
-        def make(pc, name, seed, ticks=2000, differs=None, cmds=((5, "Move"), (9, "Attack")), heads=(), end=True):
+        def make(pc, name, seed, ticks=2000, differs=None, cmds=((5, "Move"), (9, "Attack")), heads=(), end=True, lion=None):
             p = os.path.join(d, pc, "online", name)
             os.makedirs(p)
             with open(os.path.join(p, "checksums.tsv"), "w", encoding="utf-8") as f:
@@ -117,15 +150,20 @@ def selftest():
                 f.write("# end 1 battle unloaded\n" if end else "")
             with open(os.path.join(p, "orders.tsv"), "w", encoding="utf-8") as f:
                 f.writelines(f"{t}\tcommand\t{c}\n" for t, c in cmds)
+            if lion:
+                with open(os.path.join(p, "data_battle.tsv"), "w", encoding="utf-8") as f:
+                    f.write(f"# the game's data 1\nunit\tunit_a\t00\nunit\tunit_lion\t{lion}\n")
             return os.path.join(d, pc)
 
-        one = make("one", "a", 11)
+        one = make("one", "a", 11, lion="AA")
         make("one", "b", 22)
         cases = [("both battles the same, one PC ran longer", make("same", "x", 11, 2100), 0, "SAME, 1 battle"),
                  ("a difference", make("diff", "x", 11, differs=1500), 1, "DIVERGED at tick 1500"),
                  ("another order", make("order", "x", 11, cmds=((5, "Move"), (10, "Attack"))), 1, "orders: DIFFERENT from number 2"),
                  ("only a notification differs", make("note", "x", 11, cmds=((5, "Move"), (7, "operator 0 request 1 " + NOT_ORDERS), (9, "Attack"))), 0, "orders: the same 2"),
                  ("the server's report", make("async", "x", 11, heads=("async-error 100 200",)), 1, "out of sync, ticks 100 200"),
+                 ("another mod changed a unit", make("lion", "x", 11, lion="BB"), 1, "    unit unit_lion"),
+                 ("the same unit data", make("nolion", "x", 11, lion="AA"), 0, "the same 2 entries"),
                  ("no common battle", make("none", "x", 33), 2, "no battle was recorded on both"),
                  ("a short battle", make("short", "x", 11, 100), 2, "only 100 ticks"),
                  ("closed by force", make("open", "x", 11, end=False), 0, "has no end")]

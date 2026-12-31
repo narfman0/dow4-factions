@@ -49,6 +49,8 @@ namespace DoW4Factions
             public string[] Silent;
             /// <summary>"sweep" and "fall" (Giants.cs).</summary>
             public Giant Giant;
+            /// <summary>"own": numbers in place of the donor's, and what he can do (Own.cs).</summary>
+            public Own Own;
 
             /// <summary>A stats rule's numbers for one donor unit.</summary>
             public Spec For(string id, string donor)
@@ -174,6 +176,7 @@ namespace DoW4Factions
 
             Fighting.Read(e, s, Bad);
             s.Giant = Giant.Read(e, Bad);
+            s.Own = Own.Read(e, Bad);
         }
 
         internal static int BuildingsScaled;
@@ -523,7 +526,9 @@ namespace DoW4Factions
             public readonly Dictionary<IntPtr, WeaponSharedData> Weapons = new Dictionary<IntPtr, WeaponSharedData>();
             public readonly List<string> Log = new List<string>();
             public bool DamageOn => Math.Abs(Spec.Damage - 1f) >= 0.001f;
-            public bool WeaponsOn => DamageOn || Spec.Ap != 0;
+            public bool WeaponsOn => DamageOn || Spec.Ap != 0 || Spec.Own?.Weapons.Count > 0;
+            /// <summary>The figure is a commander's escort: the numbers of "own" are the commander's.</summary>
+            public bool Escort;
             /// <summary>Weapons that are not copied (null = all are).</summary>
             public HashSet<IntPtr> Keep;
             /// <summary>A model that joins by an upgrade: "silent": true does not mean its guns.</summary>
@@ -591,6 +596,7 @@ namespace DoW4Factions
             ModelAlias[id] = SquadCopy[id] = srcM._identifier;
             ModelToUnit[id] = spec.Id;
             var ms = m.SimulationData;
+            if (!c.Escort) spec.Own?.Of(ms, log);
             int mh = ms._maxHealth;
             Add(log, id + " " + ScaleI(ms._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
             ms._maxHealth = mh;
@@ -606,6 +612,7 @@ namespace DoW4Factions
             CloneWeapons(c, m.UnitySystemData);
             m.Register();
             // speeds are filled in by registration
+            if (!c.Escort) spec.Own?.Speed(ms, log);
             speed0 = ms.RunSpeed;
             ms.RunSpeed *= spec.Speed;
             ms.ChargeSpeed *= spec.Speed;
@@ -636,6 +643,7 @@ namespace DoW4Factions
             ModelAlias[id] = srcVeh._identifier;
             ModelToUnit[id] = spec.Id;
             var vs = v.SimulationData;
+            spec.Own?.Of(vs, log);
             int mh = vs._maxHealth;
             Add(log, id + " " + ScaleI(vs._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
             vs._maxHealth = mh;
@@ -703,6 +711,7 @@ namespace DoW4Factions
                 after += u.Vehicles[i].Amount;
             }
 
+            c.Escort = u.Vehicles.Count > 0;
             for (int i = 0; i < u.Models.Count; i++)
             {
                 // A unit can have both: AdeptusMechanicus' Skitarii Marshal is one vehicle (the hero) with an escort
@@ -726,6 +735,7 @@ namespace DoW4Factions
             CloneWeapons(c, u.UnitySystemData);
             var s = u.SimulationData;
             var o = s._skirmishOverrides;
+            spec.Own?.Of(s, log);
             float up = s._requisitionUpkeep, up0 = up;
             if (o != null && o.TryGetFloatOverride("OVERRIDE_KEY_RequisitionUpkeep", out var ou)) up = ou;
             o?.ClearFloatOverride("OVERRIDE_KEY_RequisitionUpkeep");
@@ -1244,6 +1254,7 @@ namespace DoW4Factions
             WeaponAlias[name] = ws._identifier;
             var o = g._skirmishOverrides;
             var parts = new List<string>();
+            c.Spec.Own?.Of(ws._identifier, g, parts);
             if (c.DamageOn)
             {
                 float mult = c.Spec.Damage;

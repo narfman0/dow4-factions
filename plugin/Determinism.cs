@@ -428,6 +428,23 @@ namespace DoW4Factions
         /// <summary>Game.OnAsyncErrorReceived(asyncTick, endTick): the server's verdict in a multiplayer battle.</summary>
         public static void AsyncError(int __0, int __1) => Head("async-error", $"{__0} {__1}");
 
+        /// <summary>Fingerprint: the codes of the game's data and of our copies, and beside a recording the lists behind them.</summary>
+        internal static void Data(string stock, string copies)
+        {
+            Head("data", $"game {stock} copies {copies}");
+            if (_folder == null) return;
+            foreach (var f in new[] { "data_battle.tsv", "data_copies.tsv" })
+                try
+                {
+                    var from = Path.Combine(Plugin.DebugDir, f);
+                    if (File.Exists(from)) File.Copy(from, Path.Combine(_folder, f), true);
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"checksums: {f} was not copied: {e.Message}");
+                }
+        }
+
         /// <summary>FaultWatch: a part of ours failed.</summary>
         internal static void Fault(string what) => Head("fault", $"{_tick} {what}");
 
@@ -522,7 +539,9 @@ namespace DoW4Factions
             var f = new FileInfo(ReplayOut);
             Plugin.Note($"checksums: replay saved at tick {t}: {(f.Exists ? f.Length + " bytes" : "NO FILE")}");
             Head("replay-saved", $"{t} {(f.Exists ? f.Length : 0)}");
-            if (last) Finish(stalled ? "no tick for 60 s" : "recorded");
+            if (!last) return;
+            Fingerprint.Again(null, $"at tick {t}");
+            Finish(stalled ? "no tick for 60 s" : "recorded");
         }
 
         static void TickReplay()

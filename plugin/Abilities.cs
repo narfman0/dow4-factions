@@ -26,7 +26,8 @@ namespace DoW4Factions
     ///                     the pack by its own id, "take" also where "give" names its donor
     ///   "by"              a donor upgrade that brings an ability: the "give" units are offered a copy of it that brings this ability
     ///                     instead (two squads can share an upgrade and get different abilities from it)
-    ///   cooldown, duration, radius, range, amount, period, charges   plain values, in the game's units
+    ///   cooldown, duration, radius, range, amount, period, charges, refill   plain values, in the game's units (refill: seconds for one charge)
+    ///   hit               { "damage": 80, "ap": 10, "radius": 18 }: plain values of the circle a charge or a leap hits by itself
     ///   damage            multiplier on the explosions, areas and projectiles the ability makes, and on the hits it deals by itself
     ///   calls             the unit it brings to the field instead of its own: a donor unit id, or one of the pack's
     ///   buff              { "AllDamage": 0.2, ... } values of the stat changes its buff has; 0 takes one out
@@ -49,7 +50,9 @@ namespace DoW4Factions
     {
         public string Id, Like, Auto, Icon, By, Calls;
         public readonly List<string> Give = new List<string>(), Take = new List<string>();
-        public float? Cooldown, Duration, Radius, Range, Amount, Period;
+        public float? Cooldown, Duration, Radius, Range, Amount, Period, Refill;
+        /// <summary>"hit": damage, AP and radius, those that are given.</summary>
+        public readonly Dictionary<string, float> Hit = new Dictionary<string, float>(StringComparer.Ordinal);
         public int? Charges;
         public bool Stack = true, Fallen, Smoke;
         public readonly HashSet<string> Without = new HashSet<string>(StringComparer.Ordinal);
@@ -66,7 +69,7 @@ namespace DoW4Factions
         public string CarrierId => "upg_" + (Id.StartsWith("abi_", StringComparison.Ordinal) ? Id.Substring(4) : Id);
 
         public bool Copies => Own || Like != null || Changes;
-        bool Changes => Cooldown != null || Duration != null || Radius != null || Range != null || Amount != null || Period != null || Charges != null ||
+        bool Changes => Cooldown != null || Duration != null || Radius != null || Range != null || Amount != null || Period != null || Charges != null || Refill != null || Hit.Count > 0 ||
                         Damage != 1f || Buff.Count + With.Count + Without.Count > 0 || !Stack || Fallen || Auto != null || Icon != null || Calls != null || Smoke;
     }
 
@@ -74,7 +77,7 @@ namespace DoW4Factions
     {
         static readonly string[] Keys =
         {
-            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "fallen", "without", "auto", "icon", "calls", "smoke", "_comment"
+            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "refill", "hit", "damage", "buff", "with", "stack", "fallen", "without", "auto", "icon", "calls", "smoke", "_comment"
         };
 
         internal static void Read(Pack p, JsonElement root)
@@ -109,7 +112,12 @@ namespace DoW4Factions
                     r.Range = F("range");
                     r.Amount = F("amount");
                     r.Period = F("period");
+                    r.Refill = F("refill");
                     r.Damage = F("damage") ?? 1f;
+                    if (e.Value.TryGetProperty("hit", out var hi))
+                        foreach (var x in hi.EnumerateObject())
+                            if (x.Name == "damage" || x.Name == "ap" || x.Name == "radius") r.Hit[x.Name] = x.Value.GetSingle();
+                            else throw new Exception($"\"hit\" knows no \"{x.Name}\"");
                     if (e.Value.TryGetProperty("charges", out var ch)) r.Charges = ch.GetInt32();
                     if (e.Value.TryGetProperty("buff", out var b))
                         foreach (var x in b.EnumerateObject()) r.Buff[x.Name] = x.Value.GetSingle();
@@ -173,6 +181,7 @@ namespace DoW4Factions
                 sim.MaxCharges = r.Charges.Value;
             }
 
+            Set(r.Refill, null, "refill", () => sim.ChargeRefillCooldown, x => sim.ChargeRefillCooldown = x);
             var buff = sim.TryCast<BuffAbilitySimulationData>();
             var steps = sim.TryCast<MultiStepAbilitySimulationData>();
             var aid = sim.TryCast<AidAbilitySimulationData>();
@@ -247,7 +256,7 @@ namespace DoW4Factions
         static void Assets_(Pack p, AbilityRule r, AbstractAbilityData src, AbstractAbilityData a, List<string> log)
         {
             bool buffs = r.Buff.Count + r.With.Count > 0 || r.Radius != null || !r.Stack, damage = Math.Abs(r.Damage - 1f) > 0.001f;
-            if (!buffs && !damage) return;
+            if (!buffs && !damage && r.Hit.Count == 0) return;
             var made = new Dictionary<IntPtr, U>();
             int n = 0, hits = 0;
             var short_ = a._identifier.StartsWith("abi_", StringComparison.Ordinal) ? a._identifier.Substring(4) : a._identifier;
@@ -265,12 +274,16 @@ namespace DoW4Factions
 
             // a charge or a bite deals its hit in an action of its own, which belongs to the copied ability
             var theirs = new Graph.Visitor { MaxDepth = 12 };
-            if (damage) Graph.Walk(src, theirs);
+            if (damage || r.Hit.Count > 0) Graph.Walk(src, theirs);
             void Hit(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase o)
             {
-                if (!damage || theirs.Visited.Contains(o.Pointer)) return;
+                if ((!damage && r.Hit.Count == 0) || theirs.Visited.Contains(o.Pointer)) return;
                 if (o is KingArt.BattleLib.Data.Actions.CreateDamageCircleActionConfigSimulationData c)
                 {
+                    if (r.Hit.TryGetValue("damage", out var hd)) c.Damage = hd;
+                    if (r.Hit.TryGetValue("ap", out var ha)) c.ArmorPenetration = (int)ha;
+                    if (r.Hit.TryGetValue("radius", out var hr)) c.Radius = hr;
+                    if (r.Hit.Count > 0) log.Add($"hit set: {c.Damage:0.##} damage, AP {c.ArmorPenetration}, {c.Radius:0.##} m");
                     log.Add($"hit {c.Damage:0.##}->{c.Damage * r.Damage:0.##}");
                     c.Damage *= r.Damage;
                     hits++;
@@ -664,7 +677,7 @@ namespace DoW4Factions
         /// A link entry of its own: taken out of a copy of a stock unit that has one, so it comes with the simulation half and
         /// the fields the game's loader fills.
         /// </summary>
-        static IAbstractSystemData NewLink(AbstractAbilityData ability)
+        internal static IAbstractSystemData NewLink(AbstractAbilityData ability)
         {
             foreach (var kv in UnitData.DataByName)
             {

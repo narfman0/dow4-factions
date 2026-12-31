@@ -254,7 +254,14 @@ namespace DoW4Factions
         }
 
         /// <summary>Game.SetupBattle: the rows of the lobby before it are gone. Rows made from here on are those of the next lobby.</summary>
-        internal static void BattleBegins() => Rows.Clear();
+        internal static void BattleBegins()
+        {
+            Rows.Clear();
+            InBattle = false;
+        }
+
+        /// <summary>The battle now set up is an online one with packs.</summary>
+        internal static bool InBattle;
 
         /// <summary>
         /// A battle has ended. "Return to lobby" opens a new lobby that is private from its first moment, so nothing would seem to have
@@ -424,6 +431,7 @@ namespace DoW4Factions
         /// </summary>
         internal static bool Begin(BattleSetup setup)
         {
+            InBattle = false;
             var play = new SortedDictionary<string, Pack>(StringComparer.Ordinal);
             var slots = setup?.Slots;
             for (int i = 0; slots != null && i < slots.Count; i++)
@@ -442,6 +450,7 @@ namespace DoW4Factions
                 return false;
             }
 
+            Fingerprint.BattleBegins(Gate.Data);
             FaultWatch.Arm();
             if (!On) Plugin.Note("online battle with packs although [Multiplayer] Packs is off here: they are loaded, or this client alone would differ");
             foreach (var p in play.Values)
@@ -452,7 +461,7 @@ namespace DoW4Factions
 
             foreach (var p in Packs.All)
                 if (p.Prepared && !play.ContainsKey(p.Id)) Plugin.Note($"online battle: {p.Name} is loaded from earlier in this session and nobody plays it (expect a desync)");
-            return true;
+            return InBattle = true;
         }
     }
 }

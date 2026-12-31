@@ -7,7 +7,7 @@ using State = DoW4Factions.GateRules.State;
 static class Program
 {
     // Death Guard and Dark Eldar are picked; Tau is a pack played earlier
-    const string Mine = "1;0.5.0;3F9A1C07;-;17=dgu.4F2A9C01,29=dke.11223344;-";
+    const string Mine = "2;0.5.0;3F9A1C07;-;5D20B7E4;17=dgu.4F2A9C01,29=dke.11223344;-";
     static readonly Dictionary<int, (string Id, string Name)> Installed = new() { [17] = ("dgu", "Death Guard"), [29] = ("dke", "Dark Eldar"), [28] = ("tau", "Tau") };
     static int _run, _bad;
 
@@ -39,15 +39,20 @@ static class Program
     {
         Case("both the same", Mine, new[] { Mine }, State.Same);
         Case("alone in the lobby", Mine, new string[0], State.Same);
-        Case("nobody picked a pack", "1;0.5.0;3F9A1C07;-;-;-", new string[] { null }, State.Idle);
+        Case("nobody picked a pack", "2;0.5.0;3F9A1C07;-;5D20B7E4;-;-", new string[] { null }, State.Idle);
         Case("another version of a pack", Mine, new[] { With("4F2A9C01", "00000000") }, State.Differs, "Alex has another version of Death Guard.", "Dark Eldar");
         Case("a pack missing there", Mine, new[] { With("29=dke.11223344", "29=-") }, State.Differs, "Alex does not have Dark Eldar.");
         Case("another pack under the number", Mine, new[] { With("29=dke.11223344", "29=xyz.11223344") }, State.Differs, "Alex does not have Dark Eldar, but another faction under its number.");
-        Case("a pack missing here", "1;0.5.0;3F9A1C07;-;27=-;-", new[] { "1;0.5.0;3F9A1C07;-;27=sob.AABBCCDD;-" }, State.Differs, "You do not have the faction that Alex picked");
+        Case("a pack missing here", "2;0.5.0;3F9A1C07;-;5D20B7E4;27=-;-", new[] { "2;0.5.0;3F9A1C07;-;5D20B7E4;27=sob.AABBCCDD;-" }, State.Differs, "You do not have the faction that Alex picked");
         Case("older plugin", Mine, new[] { With("0.5.0;3F9A1C07", "0.4.6;00000000") }, State.Differs, "another version of the DoW4 Factions plugin: 0.4.6, you have 0.5.0", "Death Guard");
         Case("another build of the same version", Mine, new[] { With("3F9A1C07", "00000000") }, State.Differs, "another build");
-        Case("a newer protocol", Mine, new[] { "2;something;else" }, State.Differs, "another version of the DoW4 Factions plugin than you");
-        Case("other test settings", Mine, new[] { With(";-;17", ";ABCD1234;17") }, State.Differs, "other settings (");
+        Case("a newer protocol", Mine, new[] { "3;something;else" }, State.Differs, "another version of the DoW4 Factions plugin than you");
+        Case("other test settings", Mine, new[] { With(";-;5D20", ";ABCD1234;5D20") }, State.Differs, "other settings (");
+        Case("other unit data", Mine, new[] { With("5D20B7E4", "5D20B7E5") }, State.Differs, "Alex's game has other unit data than yours", "another version of Death Guard");
+        Case("other unit data and another version of a pack", Mine, new[] { With("5D20B7E4;17=dgu.4F2A9C01", "5D20B7E5;17=dgu.00000000") }, State.Differs, "other settings for it (a balance mod, for example). / Alex has another version of Death Guard.");
+        Case("unit data not readable there", Mine, new[] { With("5D20B7E4", "00000000") }, State.Differs, "Alex's plugin could not read the game's unit data", "than yours");
+        Case("unit data not readable here", With("5D20B7E4", "00000000"), new[] { Mine }, State.Differs, "This PC could not read the game's unit data", "Alex");
+        Case("the line of 0.6.0", Mine, new[] { "1;0.6.0;2CAFE539;-;17=dgu.4F2A9C01,29=dke.11223344;-" }, State.Differs, "Alex has another version of the DoW4 Factions plugin than you");
         Case("no plugin, just joined", Mine, new string[] { null }, State.Waiting, "Waiting for the answer of Alex's plugin.", late: false);
         Case("no plugin", Mine, new string[] { null }, State.Differs, "Alex does not have the DoW4 Factions plugin", "does not pass");
         Case("no plugin, or a server that keeps the line", Mine, new string[] { null }, State.Differs, "the game's server does not pass the check on", passes: false);
@@ -65,19 +70,20 @@ static class Program
         Case("a difference counts before the last answer", Mine, new[] { With("4F2A9C01", "00000000"), null }, State.Differs, "Alex has another version", late: false);
 
         Reads("a full line", Mine[..^1] + "28=tau.99887766", true);
+        Reads("a line without the unit data", With("5D20B7E4;", ""), false);
         Reads("nothing", null, false);
         Reads("an empty line", "", false);
         Reads("a line with a line break", Mine + "\n", false);
-        Reads("a line that is far too long", "1;0.5.0;3F9A1C07;-;" + string.Join(",", System.Linq.Enumerable.Repeat("17=dgu.4F2A9C01", 60)) + ";-", false);
+        Reads("a line that is far too long", "2;0.5.0;3F9A1C07;-;5D20B7E4;" + string.Join(",", System.Linq.Enumerable.Repeat("17=dgu.4F2A9C01", 60)) + ";-", false);
         Reads("a number of three digits", With("17=", "170="), false);
         Reads("a pack id with a sign", With("dgu", "d<u"), false);
 
         Reads("a number in other digits", With("17=", "1\u0667="), false);
-        Reads("a protocol in other digits", "\u0661" + Mine[1..], false);
+        Reads("a protocol in other digits", "\u0662" + Mine[1..], false);
         Case("other digits instead of a number", Mine, new[] { With("17=", "1\u0667=") }, State.Differs, "Alex does not have the DoW4 Factions plugin");
 
         // written and read again, sorted by number
-        var l = GateRules.Read("1;0.5.0;3F9A1C07;-;29=dke.11223344,17=dgu.4F2A9C01;-");
+        var l = GateRules.Read("2;0.5.0;3F9A1C07;-;5D20B7E4;29=dke.11223344,17=dgu.4F2A9C01;-");
         _run++;
         if (l.ToString() != Mine) _bad++;
         Console.WriteLine($"{(l.ToString() == Mine ? "ok  " : "FAIL")} write: {l}");

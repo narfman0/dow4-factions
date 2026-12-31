@@ -772,6 +772,12 @@ def test_check(tmp, repo, root):
     import primarch_fights
     f, (lo, hi) = primarch_fights.even([(x, 0.8 - 0.65 * x) for x in (0.5, 0.7, 0.9, 1.0, 1.2, 1.4, 2.0)] * 3)
     check("primarch_fights.even: the factor at which the fight is even", 1.0 < f < 1.4 and lo <= f <= hi, (f, lo, hi))
+    own = {"hp": 17500, "attackRange": -5, "weapons": {"wpn_a": {"damage": 2700, "ap": 10}}, "orders": ["abi_com_retreat"], "slots": []}
+    check("pack_check.stat_problems: own numbers", pack_check.stat_problems("x", {"own": own}) == [], pack_check.stat_problems("x", {"own": own}))
+    probs = pack_check.stat_problems("x", {"own": {"hp": 0, "armor": 7.5, "sped": 1, "weapons": {"wpn_a": {"dmg": 1}, "gun": {}}, "orders": ["upg_x"]}})
+    check("pack_check.stat_problems: six wrong own numbers", len(probs) == 6, probs)
+    check("pack_check.ability_problems: refill and hit", pack_check.ability_problems({"abilities": {"abi_x_y": {"refill": 20, "hit": {"damage": 80}}}}, "tst") == []
+          and len(pack_check.ability_problems({"abilities": {"abi_x_y": {"refill": -1, "hit": {"dmg": 80}}}}, "tst")) == 2)
     check("pack_check.stat_problems: transport and boards",
           pack_check.stat_problems("x", {"transport": {"squads": 2}, "boards": False}) == []
           and len(pack_check.stat_problems("x", {"transport": 1, "boards": 0})) == 2 and len(pack_check.stat_problems("x", {"transport": {"squads": 0}})) == 1)

@@ -261,9 +261,15 @@ step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
 `plugin/Gate.cs` (sending, reading, blocking), `plugin/GateRules.cs` (the comparison, no game types), `plugin/FaultWatch.cs` (6 below).
 
 - **The line**, user property `dow4factions`:
-  `1;<plugin version>;<DLL code>;<code of the [Test] settings, of [General] StockTransports and of hooks that could not be set>;<number>=<pack id>.<code>,...;<packs left from earlier battles>`.
+  `2;<plugin version>;<DLL code>;<code of the [Test] settings, of [General] StockTransports and of hooks that could not be set>;<data code>;<number>=<pack id>.<code>,...;<packs left from earlier battles>`.
   No name, folder or anything about the PC. It is sent only in a private lobby where somebody picked a pack, and taken back when the lobby
   becomes public. The pack code leaves out `voices.json`, `icons.json`, `schemes.json` and `effects.json`, and all art.
+- **The data code** (`plugin/Fingerprint.cs`, after 0.7.0) is taken from the game's own unit data as it lies in memory: units, vehicles, models, weapons, projectiles,
+  explosions, areas, buildings, build options, upgrades, research, stratagems, veterancy, abilities and buffs: the registered data the simulation runs on, and the
+  objects of the game's files our copies are made from (a mod can change one and not the other; of these only what Unity saves counts, the rest is made while the game runs). Our
+  units are copies of these, so a balance mod that only one player has, or has in another version, makes different units there. Our own copies are left out, so
+  an earlier match does not change the code. It is read anew for every lobby. It says THAT the data differ, not where: `debug/data_lobby.tsv` holds a code per entry
+  (compare the two players' files). `debug/data_battle.tsv` and `data_copies.tsv` are the same for the moment the battle begins and for the copies made then; a recording holds both.
 - **`[Multiplayer] Check`** = `warn` (default: a popup says who and what, the match can be started) or `block`. `block` is for the test evening and
   comes from `online-test.txt` beside the DLL; it becomes the default when an evening has shown that the server passes the line on.
 - **Blocked** means: the host's start button is off, `RequestGameStart` does nothing, a popup says why (the
@@ -276,7 +282,7 @@ step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
   private from its first moment.
 - When the check itself fails on a PC (an exception, the lobby cannot be read), that counts as a difference: with `block` no start, and a guest leaves.
 - With `warn` nobody is made to leave a lobby whose host has no plugin; the popup says it. [owner's decision]
-- **Not seen by the gate:** other plugins and their settings (their hooks can change a battle as well as ours), custom maps (another version of a map or of the
+- **Not seen by the gate:** other plugins that change what happens in a battle and not the unit data (what they change in the data is in the data code), custom maps (another version of a map or of the
   map plugin; the game's own checksum covers only its own files), and, in a lobby where nobody picked a pack, packs left from an earlier battle: then no
   line is sent, there is only the popup "Restart the game first". For the evening all other plugins are set aside.
 - **A part of ours that fails** in the simulation of an online battle ends the match with a message that names it. Every managed exception
@@ -308,6 +314,8 @@ Results (2026-12-30, offline, runs under `out/runs/`; plugin checksum in bracket
 | `gatefix-f-block` [83002744] | all differences of `gate-block2` once more, and at last our own check made to fail: popup, start button off, start blocked |
 | `gatefix-guest-fail` [ceef86fb] | the check made to fail on a guest's PC while his host starts: lobby left, nothing loaded |
 | `gatefix-setup` [ceef86fb] | a part made to fail at the very end of `Game.SetupBattle`, after our own hook there is through: the match ends with the message |
+| **`own-new`, `own-drift`** (2026-12-31) | the data code without and with a Lion changed the way a balance mod does it (`DonorDrift`): 7 of 5973 entries differ, all of them his; the 5123 copies of three packs, with Magnus, Abaddon and Trajann among them, are the same |
+| **`own-rematch2`** (2026-12-31) | lobby, battle, lobby, battle in one session, three packs: the data code is the same all four times. Two earlier builds failed this: handles to loaded art and names filled in when a unit is fielded counted as data |
 | `gate-L` [99cd5a45] | `STEPS=L tools/determinism.sh`, the online way against the usual way: same, 3841 ticks |
 
 `ceef86fb` and `83002744` are the same source, built before and after its commit (now `651f62a`; the commit's number is part of the DLL), without the two later changes on `main` in `Units.cs` and `Native.cs`. How the rematch test differs

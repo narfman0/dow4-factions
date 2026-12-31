@@ -67,6 +67,14 @@ namespace DoW4Factions
         public static void Prepare(Pack pack)
         {
             if (pack.Prepared) return;
+            Own.TestDrift();
+            var stock = Fingerprint.Names();
+            Make(pack);
+            Fingerprint.Learn(pack, stock);
+        }
+
+        static void Make(Pack pack)
+        {
             pack.Prepared = true;
             var sw = Stopwatch.StartNew();
             var items = new List<Item>();
@@ -286,6 +294,8 @@ namespace DoW4Factions
                         Plugin.Note($"hive {pack.Id}: {it.Twin} shows its weapon as {own._identifier}");
                     }
 
+                    if (it.Clone is UnitData unit)
+                        (it.Extra ?? pack.SpecForDonor(it.Donor))?.Own?.Fit(pack, unit, id => items.Find(x => !x.Added && x.Clone != null && x.Donor == id)?.Clone);
                     shared += FixUp(pack, it);
                 }
                 catch (Exception e)
