@@ -645,6 +645,10 @@ pose. A model without a `fire` clip gets a short recoil with every attack. `tool
 built models and says which guns do not look ahead there; with `Census=true` the log has one `aim check` line per model
 with the angle between gun and target.
 
+`"stages"` in a building's mapping makes its model show what it does: `{"build": clip, "fill": clip, "full": clip, "fall": clip}` = shown by how far construction is, by how full an
+altar's meter is, while its bell tolls, and where it is destroyed. `"cast": {ability id: clip}` gives a unit a clip for an ability, `"quiet": true` keeps the donor's wreck from
+blowing up under a creature's body (`plugin/Stages.cs`).
+
 `"muzzle"` in a model's mapping says where its barrels end: `{"<bone of the game's vehicle>": ["<joint>", x, y, z]}`. Muzzle flash, shell and beam of that gun
 start there instead of at the hidden vehicle's gun. `tools/muzzles.py --write` fills it in from `tools/muzzles.json` ([docs/muzzles.md](docs/muzzles.md)).
 

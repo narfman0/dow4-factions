@@ -101,7 +101,6 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
   the lower rows look down at 45 degrees, close to the game's camera but not measured from it.
 - The towers are drawn 15 m high. Nobody has decided that number; the headquarters has 16.5, the Daemon Pit 12.
 - The water stands above the ground inside a stone rim, because a building cannot dig into the map [inferred].
-- Not drawn yet: the building's other states (under construction, bell tolling, water rising with each sacrifice).
 
 ## What the game and plugin offer
 
@@ -138,7 +137,8 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 4. **The building**, placeholder look. **Done 2026-12-31, [result](#result-of-step-4-the-building).** Sacrifice, meter, spawn, loss when destroyed. Answers 2 and 5.
 5. **AI.** The primarch is done (1c). **The avatar: done 2026-12-31, [result](#result-of-steps-5-and-6-the-computer-player-and-the-numbers).** It sends squads in; the fallback, a building that fills with time, is not needed.
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units. **Done 2026-12-31, same result; the last part holds only narrowly.**
-7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack.
+7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack. **Models finished 2026-12-31,
+   [result](#result-of-step-7-the-models), waiting for the owner's yes.**
 8. The other four packs, one at a time.
 
 ## Result of step 1
@@ -469,7 +469,45 @@ Not proven, or open:
 - An online match. The marks, lights and squads are worked out in the simulation, so each client should get the same.
 - A tower with no way to within 12 m of its outline: a squad that has got as near as it can from farther away is not taken in, and the log says so.
 - Fire from an enemy army on the tower, and squads that are shot at on their way in.
-- The tower keeps the donor's wreck when it falls: a piece of the Space Marine building shows for a moment. Step 7 (art) has to look at it.
+- ~~The tower keeps the donor's wreck when it falls.~~ Repaired in step 7.
+
+## Result of step 7: the models
+
+**Not approved yet. No pack on `main` has them; they are on the branch `avatar-art` of `dow4-death-guard`.**
+
+![Draft beside finished model beside the match, for avatar and tower, and the tower's states](img/avatar-last-toll.jpg)
+
+| | The Last Toll | Rotting Belfry |
+|---|---|---|
+| Height in the game | 12 m | 15 m |
+| Triangles | 41,724 | 24,526 |
+| Bones | 34, one for each link of his chain | 28, every storey, bell and prop has one |
+| Shows | stand (2), walk, two blows, Death Knell, death | goes up piece by piece, water rises with the meter, bells ring, breaks over the pit |
+
+Recipes, clips and sounds: [`art/leaders/`](../art/leaders/README.md). Card, cut-out and the picture in the unit panel come from the finished models.
+
+New in the plugin, off for every model that does not ask for it in `mapping.json` (`plugin/Stages.cs`):
+
+- `"stages"`: the building's model follows the construction, the meter and the bell; it does not grow out of the ground, and it falls by a clip of its own.
+- `"cast"`: a clip for an ability. `"quiet"`: the donor's wreck does not blow up under a creature's body.
+
+**Seen in the game** (Death Guard test copy, high stratum map; the test builds had the commits of steps 5 and 6 in them):
+
+- The whole way in one match: built in 60 s, squads go in, the water rises with each, the bell, he comes out of the collapsing tower, walks, strikes, Death Knell, falls.
+- Destroyed: no part of the Space Marine building shows. Until now it did, because a lost altar was not recognised as the pack's own building.
+- The donor's red lamps, its fuel explosions and the exploding Dreadnought under his body are gone. Dust and splinters stay.
+- His own sounds are picked for his shouts (log).
+
+**Not proven:**
+
+- The clouds over the blighted ground are still pale, not green.
+- Nobody has listened to the sounds; they were checked by their spectrum only. The ringing itself is still the plugin's bell from step 4.
+- Narrow passages: a 12 m creature was not sent through any.
+- While his body or a falling tower is still hot (up to 6 s), explosions of other weapons within 18 m of it are not drawn either.
+- The fall of a tower that is still under construction, and what the enemy sees of the stages.
+- His wargear row shows the donor's gatling gun, though he has no gun. That row belongs to steps 5 and 6.
+
+Films: `tools/avatar_film.sh`, then `tools/stage_film.py`.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 
