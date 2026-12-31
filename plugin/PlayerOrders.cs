@@ -59,6 +59,7 @@ namespace DoW4Factions
     ///   enter units building-id              (a player's order: into an own building that takes squads)
     ///   deploy unit x y                      (a player's order: sent for from the reserve; waits until it is ready)
     ///   stow slot [real]                     (that slot's nearest squad straight into its first transport with room, whoever plays the slot; Transports.cs; real = into its reserve)
+    ///   unstow slot                          (all transports of that slot unload, whoever plays it)
     ///   reserve slot                         (log only: who is in that slot's reserve and in its transports, and what the player's reserve bar and unit bar show)
     ///   cardclick unit | cardfocus unit      (a click, a double click on its card in the unit bar)
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
@@ -669,6 +670,10 @@ namespace DoW4Factions
 
                 case "stow":
                     Transports.AskStow((int)Num(w[2]), w.Length > 3);
+                    return () => { };
+
+                case "unstow":
+                    Transports.AskUnstow((int)Num(w[2]));
                     return () => { };
 
                 case "reserve":

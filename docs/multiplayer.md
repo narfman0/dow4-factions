@@ -236,7 +236,7 @@ step L of `tools/determinism.sh` for the battle. Results (2026-12-29):
 `plugin/Gate.cs` (sending, reading, blocking), `plugin/GateRules.cs` (the comparison, no game types), `plugin/FaultWatch.cs` (6 below).
 
 - **The line**, user property `dow4factions`:
-  `1;<plugin version>;<DLL code>;<code of the [Test] settings and of hooks that could not be set>;<number>=<pack id>.<code>,...;<packs left from earlier battles>`.
+  `1;<plugin version>;<DLL code>;<code of the [Test] settings, of [General] StockTransports and of hooks that could not be set>;<number>=<pack id>.<code>,...;<packs left from earlier battles>`.
   No name, folder or anything about the PC. It is sent only in a private lobby where somebody picked a pack, and taken back when the lobby
   becomes public. The pack code leaves out `voices.json`, `icons.json` and `schemes.json`, and all art.
 - **`[Multiplayer] Check`** = `warn` (default: a popup says who and what, the match can be started) or `block`. `block` is for the test evening and

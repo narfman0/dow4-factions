@@ -43,6 +43,31 @@ differences impossible to start instead of only warning. If a part of the plugin
 To keep packs out of online lobbies altogether: `Packs = false` under `[Multiplayer]` in `BepInEx/config/narfman0.dow4.factions.cfg`.
 What was tested and what was not: [docs/multiplayer.md](docs/multiplayer.md).
 
+## Transports
+
+Not in 0.6.0. Select infantry and right-click on one of your transports: they walk over and board. The transport's button "Unload" lets everybody out.
+Squads and commanders on foot only. A squad inside keeps its card in the unit bar, grey; nobody shoots from inside, and when the transport is
+destroyed its passengers are thrown out with 40 % less health. The computer player does not load its transports.
+
+| Faction | Carries one squad | Carries two squads |
+|---|---|---|
+| Space Marines (the game's own) | Repulsor Executioner | |
+| Orks (the game's own) | | Gunwagon |
+| Imperial Guard | Chimera | |
+| Eldar | Falcon | Wave Serpent |
+| Dark Eldar | Raider | |
+| Inquisition | Razorback | Land Raider |
+| Sisters of Battle | Immolator | |
+| Adeptus Custodes | | Coronus Grav-Carrier |
+| Leagues of Votann | Sagitaur | Hekaton Land Fortress |
+| Chaos Space Marines, World Eaters, Death Guard, Thousand Sons, Emperor's Children | | Chaos Land Raider |
+
+**The game's own Space Marines and Orks** have them in skirmish, as soon as one faction pack is installed. `StockTransports = false` under `[General]` in
+`BepInEx/config/narfman0.dow4.factions.cfg` leaves both as the game made them. Campaign, crusade and Last Stand are never changed; online it counts only
+in a match with a faction pack, and has to be the same for every player (the plugins compare it).
+
+A game saved before there were transports loads as before; in it nobody boards.
+
 ## The factions
 
 | | |
@@ -257,8 +282,8 @@ included. `tools/pack_check.py <pack repo>` reports values the plugin would refu
 | `upkeep` | set, per minute | what the unit costs while it lives: requisition, or `[requisition, power]` (`UnitSimulationData._requisitionUpkeep`, `_powerUpkeep` and their overrides). With it `cost` no longer scales the upkeep |
 | `limit` | `1` | one at a time: while one lives or is being built, a second one cannot be bought. Every build option of the unit gets the game's own condition `IsLimitedUnitSpawnable` (the Necron headquarters uses it). Per unit id, so not for a unit whose upgrades turn it into another unit |
 | `aoc` | multiplier, 0 = none | Armour of Contempt: `ModelSimulationData` / `VehicleSimulationData._armourOfContempt` with `OVERRIDE_KEY_ArmourOfContempt`, and `CombatSimulationData.ArmorOfContemptMultiplierPerModelKill`; 0 also clears `GainArmorOfContemptPerKill` |
-| `transport` | `{"squads": N}` | the unit carries N squads of its player: right click on it with infantry selected = they board, a button "Unload" lets them out ([docs/transports-plan.md](docs/transports-plan.md)). Tried on a pack of the AdeptusMechanicus donor only; on the SpaceMarine donor passengers would show in the reserve bar |
-| `boards` | `false` | this unit is never carried: for cavalry and bikes, which can have an infantry tag. Vehicles, walkers and monsters are refused anyway |
+| `transport` | `{"squads": N}` | the unit carries N squads of its player: right click on it with infantry selected = they board, a button "Unload" lets them out ([docs/transports-plan.md](docs/transports-plan.md)). Passengers take no place in the donor's reserve and do not show in its bar. The room is that of the unit as it is: an upgrade that makes another unit of it without `transport` lets everybody out |
+| `boards` | `false` | this unit is never carried: for cavalry, bikes, beasts and commanders who are no man on foot. The game tags most of these as infantry (`HeavyInfantry`), so each needs the entry; vehicles and walkers are refused anyway |
 
 Projectiles and combi weapons are assets shared by every unit that fires them, so a twin whose `damage` is not 1 or
 whose `ap` is not 0 gets its own copies (`prj_`, `apj_`, `wpc_<pack>_<unit>_<n>`, weapons `wpn_<pack>_<unit>_<n>` as

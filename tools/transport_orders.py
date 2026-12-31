@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""The orders of tools/transport_test.sh WHAT=hulls | stock | stockork | stockoff (plugin/PlayerOrders.cs), and small answers for it.
+
+    transport_orders.py hulls <pack repo> [<other pack repo> ...]     transport_orders.py stock|stockork|stockoff <any repo>
+    transport_orders.py id <repo>        transport_orders.py slot <repo>    "3:csm", the slot of the six-player map with its donor
+    transport_orders.py last <repo>      its last hull
+    transport_orders.py read <run dir>   what the run's log says: per hull who boarded, was turned away, got out
+"""
+import json, os, re, sys
+
+SM = ["repulsorexec_plasmainci_default", "gladiator_reaper_default", "gladiator_valiant"]
+ORK = ["gunwagon_kannon_default"]
+SQUADS = {"SpaceMarine": ["intercessor_boltrifle_default", "bladeguard_default", "terminator_stormbolter_default"],
+          "Ork": ["choppaboy_choppa_default", "shootaboy_shoota_default", "meganob_kustomshoota_default"],
+          "AdeptusMechanicus": ["skiranger_galvrifle_default", "skivanguard_radium_default"]}
+WORD = {"SpaceMarine": "spm", "Ork": "ork", "AdeptusMechanicus": "adm"}
+SLOT = {"SpaceMarine": 3, "Ork": 4, "AdeptusMechanicus": 2}
+AT = {2: (-52, 140), 3: (60, 125), 4: (125, -312), 6: (344, -315)}
+
+
+def load(repo, name):
+    s = r'"(?:\\.|[^"\\])*"'
+    text = open(f"{repo}/pack/{name}.json").read()
+    return json.loads(re.sub(s + r"|//[^\n]*", lambda m: m.group(0) if m.group(0)[0] == '"' else " ", text))
+
+
+class Pack:
+    def __init__(self, repo):
+        p, self.u = load(repo, "pack"), load(repo, "units")
+        self.id, self.donor = p["id"], p["donor"]
+
+    def rule(self, stem):
+        """What units.json says about a donor's unit."""
+        d = f"unit_{WORD[self.donor]}_{stem}"
+        for e in self.u.get("units", []):
+            if e.get("donor") == d: return e
+        hits = [k for k in self.u.get("stats", {}) if d.startswith(k)]
+        return self.u["stats"][max(hits, key=len)] if hits else {}
+
+    def hulls(self):
+        if self.donor == "AdeptusMechanicus":
+            return [(k, e["transport"]["squads"]) for k, e in self.u.get("extra", {}).items() if "transport" in e]
+        return [(f"unit_{self.id}_{s}", self.rule(s)["transport"]["squads"]) for s in SM + ORK if "transport" in self.rule(s)]
+
+    def squads(self):
+        return [f"unit_{self.id}_{s}" for s in SQUADS[self.donor]]
+
+    def never(self):
+        heroes = [e["id"] for e in self.u.get("units", []) if e.get("boards") is False]
+        kinds = {"unit_spm_outrider": "outrider_standard_default", "unit_spm_asintjumppack": "asintjumppack_jump", "unit_ork_squighogboy": "squighogboy_standard_default",
+                 "unit_ork_deffkopta": "deffkopta_rokkit_default", "unit_ork_beastboy": "beastboy_choppa_default", "unit_ork_bombsquig": "bombsquig_standard_default"}
+        return heroes + [f"unit_{self.id}_{v}" for k, v in kinds.items() if self.u.get("stats", {}).get(k, {}).get("boards") is False]
+
+
+class Script:
+    def __init__(self, n=100):
+        self.n, self.l = n, []
+
+    def __call__(self, *w):
+        self.l.append(f"{self.n} " + " ".join(str(x) for x in w)); self.n += 1
+
+    def see(self, name):
+        self("wait", 24); self("reserve", 1); self("shot", name)
+
+
+def hulls(repos):
+    me, others, o = Pack(repos[0]), [Pack(r) for r in repos[1:]], Script()
+    X, Y = -125, 146
+    for p in others:                                            # filled by the test, whoever plays the slot
+        slot = SLOT[p.donor]; x, y = AT[slot]; hs, sq = p.hulls(), p.squads(); room = sum(n for _, n in hs)
+        for i, (h, _) in enumerate(hs): o("foes", h, x + 12 * i, y, slot)
+        for i in range(room + 1): o("foes", sq[i % len(sq)], x + 9 * i, y + 14, slot)
+        for i, u in enumerate(p.never()): o("foes", u, x + 9 * i, y + 26, slot)
+        o("wait", 60)
+        for i in range(room + 1): o("stow", slot); o("wait", 12)
+        o("reserve", slot); o("unstow", slot); o("wait", 40); o("reserve", slot)
+    o("grant", 9000, 4000); o("look", X, Y)
+    sq = me.squads()
+    for i, s in enumerate(sq): o("spawn", s, X - 22, Y - 14 + 13 * i)
+    o("wait", 60)
+    hs = me.hulls()
+    for k, (h, room) in enumerate(hs):
+        o("spawn", h, X + 14, Y); o("wait", 60); o("select", h); o.see(f"{k}0_empty")
+        for i in range(room + 1): o("board", sq[i], h); o("wait", 170)      # the last one finds no room
+        o("select", h); o.see(f"{k}1_full")
+        if k == len(hs) - 1 and os.environ.get("SWAP"):              # with squads inside; what comes of it may have no room
+            up, then = os.environ["SWAP"], os.environ["BECOMES"]
+            o("upgrade", h, up); o("swapped", then); o("wait", 60); o("select", then); o.see(f"{k}2_swapped"); h = then
+        else:
+            o("ability", h, f"abi_{me.id}_unload", "self"); o("wait", 60)
+        o("select", h); o.see(f"{k}3_out")
+        never = me.never() if k == 0 else []
+        for i, u in enumerate(never): o("spawn", u, X - 10, Y - 20 + 12 * i)
+        if never:
+            o("wait", 60)
+            for u in never: o("board", u, h); o("wait", 100)
+            o.see(f"{k}4_never")
+            for u in never: o("fell", u)
+        o("fell", h); o("wait", 60)
+    o("list"); o("reserve", 1)
+    return o
+
+
+def stock(kind, repo):
+    ork = kind == "stockork"; o = Script()
+    w, pid = ("ork", "stockork") if ork else ("spm", "stockspm")
+    X, Y = (104, -291) if ork else (-125, 146)
+    u = lambda s: f"unit_{w}_{s}"
+    hull = u(ORK[0] if ork else SM[0]); sq = [u(s) for s in SQUADS["Ork" if ork else "SpaceMarine"]]; room = 2 if ork else 1
+    if kind == "stockoff":                                         # a pack's hull in the old save too
+        p = Pack(repo); o("foes", f"unit_{p.id}_" + SM[0], *AT[3], 3)
+    o("grant", 9000, 4000, 500, 50); o("look", X, Y); o("spawn", hull, X + 14, Y)
+    for i, s in enumerate(sq): o("spawn", s, X - 22, Y - 14 + 13 * i)
+    o("wait", 60); o("select", hull); o.see("10_empty"); o("tips", "stock", "Upgrade")
+    if kind == "stockoff":
+        o("board", sq[0], hull); o("wait", 200); o.see("11_switched_off"); o("save", "x"); o("wait", 80); o("keep", "before"); return o
+    for i in range(room + 1): o("rightclick" if i == 0 else "board", sq[i], hull); o("wait", 190)
+    o("select", hull); o.see("12_full")
+    o("save", "x"); o("wait", 80); o("load", "x"); o("wait", 200); o("look", X, Y); o("select", hull); o.see("13_loaded")
+    o("ability", hull, f"abi_{pid}_unload", "self"); o("wait", 60); o("select", hull); o.see("14_out")
+    for i in range(room): o("board", sq[i], hull); o("wait", 190)
+    up, then = (("upg_ork_gunwagon_zzapgun", "gunwagon_zzapgun") if ork else ("upg_spm_repulsorexec_lasdestroyer", "repulsorexec_lasdestroyer")); then = u(then)
+    o("upgrade", hull, up); o("swapped", then); o("wait", 60); o("select", then); o.see("15_upgraded_full")
+    o("ability", then, f"abi_{pid}_unload", "self"); o("wait", 60); o("select", then); o.see("16_upgraded_out")
+    hero = u("warbossuniq_default" if ork else "termcptuniq_default")
+    o("spawn", hero, X - 16, Y); o("wait", 40); o("attach", hero, sq[0]); o("wait", 60); o("board", sq[0], then); o("wait", 220); o.see("17_with_commander")
+    o("fell", then); o("wait", 80); o("select", sq[0]); o.see("18_thrown_out")
+    o("spawn", hull, X + 14, Y); o("wait", 60)
+    kinds = (["gretchin_blasta_default", "stormboy_choppa_default", "beastboy_choppa_default", "flashgitz_snazzgun_default", "mekboy_standard_default", "bombsquig_standard_default",
+              "squighogboy_standard_default", "deffkopta_rokkit_default", "deffdread_bigshoota_default", "gorkanaut_megashoota_default", "bbossuniq_default", "bbosssquiguniq_default",
+              "alphasquiguniq_default", "wurrboyuniq_default", "wurrboyjaw_default"] if ork else
+             ["infiltrat_boltcarbine_default", "infernus_pyreblaster", "asintercessor_chainswd_default", "asintjumppack_jump", "eliminator_boltsniper_default", "eradic_meltarifle_default",
+              "outrider_standard_default", "invictor_incendium_default", "dreadnoughtrdm_onsgatling_default", "gladiator_reaper_default", "phoboscptuniq_default", "chflibruniq_default",
+              "chaplainuniq_default", "primarch_lion"])
+    for i, k in enumerate(kinds): o("spawn", u(k), X - 30 + 10 * (i % 5), Y - 22 + 14 * (i // 5)); o("wait", 6)
+    o("wait", 60); never = [u(k) for k in (["squighogboy_standard_default", "beastboy_choppa_default", "deffkopta_rokkit_default"] if ork else ["outrider_standard_default", "gladiator_reaper_default"])]
+    for k in never: o("board", k, hull); o("wait", 120)
+    o.see("19_never"); o("list")
+    if os.environ.get("LOAD"):
+        o("load", "before"); o("wait", 200); o("look", X, Y); o("wait", 60); o("slots", "x"); o("select", hull); o.see("20_old_save")
+        o("board", sq[0], hull); o("wait", 200); o.see("21_old_save_nobody_in"); o("spawn", hull, X + 14, Y + 14); o("wait", 100)
+    return o
+
+
+def read(run):
+    log = open(f"{run}/factions/factions.log", errors="replace").read().replace("\r", "").splitlines()
+    for l in log:
+        if re.search(r"transport(s)?[ ,:]|player order FAIL|gave up|given up|FAILED", l): print(l[:260])
+
+
+if __name__ == "__main__":
+    what, a = sys.argv[1], sys.argv[2:]
+    if what == "id": print(Pack(a[0]).id)
+    elif what == "slot": p = Pack(a[0]); print(f"{SLOT[p.donor]}:{p.id}")
+    elif what == "last": print(Pack(a[0]).hulls()[-1][0])
+    elif what == "read": read(a[0])
+    else: print("|".join((hulls(a) if what == "hulls" else stock(what, a[0])).l))

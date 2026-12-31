@@ -79,6 +79,8 @@ namespace DoW4Factions
                 if (int.TryParse(k, out var fv)) FactionList.TestForeign.Add(fv);
             Hud.TestForeign = Config.Bind("Test", "HudForeign", false, "Test: plant three images of a made-up other mod under the in-game HUD and log whether the recolour left them alone.").Value;
             Resource.On = Config.Bind("Test", "Resources", true, "A pack's pack.json \"resource\" block is used: its own income rule for the donor's faction resource (Waaagh / command points), the donor's own income switched off for its slots when the block says so, its name on the meter's texts (docs/resources.md). false = every pack earns and reads as its donor does (for comparison runs; with Census the meters are still logged).").Value;
+            StockTransports.On = Config.Bind("General", "StockTransports", true, "In skirmish the game's own Space Marines and Orks have transports too: the Repulsor Executioner carries one squad, the Gunwagon two. false = both factions as the game has them. Online it counts only in a match with a faction pack, and has to be the same for every player.").Value;
+            StockTransports.TestFirst = Config.Bind("Test", "StockTransportsFirst", false, "Test: the transports of the game's own factions are put in and taken out again before the battle; with StockTransports=false the battle then has to be the same as without the plugin's doing.").Value;
             Paint.On = Config.Bind("General", "FactionColours", true, "Pack armies are drawn in the colour scheme chosen under [Colours]. false = always the first scheme.").Value;
             PainterTest.PackId = Config.Bind("Test", "Painter", "", "Test: pack id. Opens the Army Painter, picks that pack, walks through its schemes and sets one active, with pictures (debug/painter_*.png).").Value.Trim();
             PainterTest.Forced = Config.Bind("Test", "StageStandIn", false, "Test: the stand-in stage of the Army Painter even when the game has its own.").Value;
@@ -377,12 +379,12 @@ namespace DoW4Factions
         /// <summary>What could not be hooked, from the log lines that say so: on one PC only it is a reason for a match to go out of sync.</summary>
         internal static readonly List<string> NotHooked = new List<string>();
 
-        /// <summary>The [Test] settings that are not at their default: some of them change the battle.</summary>
+        /// <summary>The [Test] settings, and [General] StockTransports, that are not at their default: some of them change the battle.</summary>
         internal static string TestSettings()
         {
             var set = new List<string>();
             foreach (var kv in _self.Config)
-                if (kv.Key.Section == "Test" && !Equals(kv.Value.BoxedValue, kv.Value.DefaultValue)) set.Add(kv.Key.Key + "=" + kv.Value.GetSerializedValue());
+                if ((kv.Key.Section == "Test" || kv.Key.Key == "StockTransports") && !Equals(kv.Value.BoxedValue, kv.Value.DefaultValue)) set.Add(kv.Key.Key + "=" + kv.Value.GetSerializedValue());
             set.Sort(StringComparer.Ordinal);
             return string.Join(";", set);
         }
@@ -469,6 +471,7 @@ namespace DoW4Factions
             PlayerOrders.Tick();
             Pace.Tick();
             Cover.Tick();
+            Transports.Tick();
             Smoke.Tick();
             Muzzle.Tick();
             if (!Packs.AnySlots)
@@ -490,7 +493,6 @@ namespace DoW4Factions
                 Follow.Tick(UnityEngine.Time.deltaTime);
                 SelectShots.Tick(UnityEngine.Time.deltaTime);
                 Abilities.Tick(UnityEngine.Time.deltaTime);
-                Transports.Tick();
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
                 PanelRow.Tick();

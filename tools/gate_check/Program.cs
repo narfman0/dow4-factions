@@ -47,7 +47,7 @@ static class Program
         Case("older plugin", Mine, new[] { With("0.5.0;3F9A1C07", "0.4.6;00000000") }, State.Differs, "another version of the DoW4 Factions plugin: 0.4.6, you have 0.5.0", "Death Guard");
         Case("another build of the same version", Mine, new[] { With("3F9A1C07", "00000000") }, State.Differs, "another build");
         Case("a newer protocol", Mine, new[] { "2;something;else" }, State.Differs, "another version of the DoW4 Factions plugin than you");
-        Case("other test settings", Mine, new[] { With(";-;17", ";ABCD1234;17") }, State.Differs, "other [Test] settings");
+        Case("other test settings", Mine, new[] { With(";-;17", ";ABCD1234;17") }, State.Differs, "other settings (");
         Case("no plugin, just joined", Mine, new string[] { null }, State.Waiting, "Waiting for the answer of Alex's plugin.", late: false);
         Case("no plugin", Mine, new string[] { null }, State.Differs, "Alex does not have the DoW4 Factions plugin", "does not pass");
         Case("no plugin, or a server that keeps the line", Mine, new string[] { null }, State.Differs, "the game's server does not pass the check on", passes: false);

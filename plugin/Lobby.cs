@@ -125,7 +125,7 @@ namespace DoW4Factions
         }
 
         /// <summary>Game.SetupBattle prefix: find pack slots, hand them to their donor faction, swap commanders.</summary>
-        public static void SetupBattle(Game __instance, KingArt.BattleLib.Config.ScenarioConfig __1, BattleSetup __4, bool __5, bool __6)
+        public static void SetupBattle(Game __instance, KingArt.BattleLib.Config.ScenarioConfig __1, KingArt.BattleLib.Config.BattlePlanConfig __3, BattleSetup __4, bool __5, bool __6)
         {
             CurrentGame = __instance;
             Online.BattleBegins();
@@ -145,6 +145,7 @@ namespace DoW4Factions
             OrderLog.Reset(online);
             Abilities.Reset();
             Transports.Reset();
+            StockTransports.Undo();
             // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
             FaultWatch.Disarm();
             Gate.PretendScenario = __1?.Identifier;
@@ -252,6 +253,7 @@ namespace DoW4Factions
 
             // the scenario's per-slot whitelists know stock ids only: the pack slots' twins are added (Whitelists.cs)
             Whitelists.Apply(__1);
+            StockTransports.Begin(__1, __3, __4, __6);
             Saves.Made(online ? null : __4);
             // pack slots with a pack.json "resource" block: their income rule starts with the battle (Resource.cs)
             if (Packs.AnySlots) Resource.Begin(__6 && Saves.On);

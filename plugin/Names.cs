@@ -228,6 +228,12 @@ namespace DoW4Factions
 
             try
             {
+                if (StockTransports.Text(key, out var stock))
+                {
+                    __result = stock;
+                    return;
+                }
+
                 var own = Packs.OfKey(key);
                 if (own != null)
                 {

@@ -6,8 +6,8 @@
 
 The row is as wide as five buttons. The game fills it from the unit's upgrade slots, bought or not: one place each, two for a
 squad leader or a commander's weapon ("Loadout") and for two slots of one tag that share a button ("Double"), none for what a
-commander gives the squad he joins ("AttachBuff"). A pack adds slots with units.json "abilities" "give" (without "by") and
-"stealth", and takes some away with "drop". The plugin draws a row of more than five smaller (plugin/PanelRow.cs).
+commander gives the squad he joins ("AttachBuff"). A pack adds slots with units.json "abilities" "give" (without "by"),
+"transport" (the button "Unload") and "stealth", and takes some away with "drop". The plugin draws a row of more than five smaller (plugin/PanelRow.cs).
 """
 import json
 import os
@@ -65,6 +65,10 @@ def slots_of(doc, pid, donor, twin, own, table, extra=None):
         up = "upg_" + re.sub("^abi_", "", ident)
         given.add(up)
         slots.append((ident, "Single", up, False, []))
+    if (extra if extra is not None else stats_for(doc, donor)).get("transport"):  # plugin/Transports.cs AddRule, after the pack's own
+        up = f"upg_{pid}_unload"
+        given.add(up)
+        slots.append((f"abi_{pid}_unload", "Single", up, False, []))
     for prefix, gone in doc.get("drop", {}).items():
         if not isinstance(gone, list) or not (donor.startswith(prefix) or twin.startswith(prefix)):
             continue

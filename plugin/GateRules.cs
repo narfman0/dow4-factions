@@ -141,7 +141,7 @@ namespace DoW4Factions
                     continue;
                 }
 
-                if (l.Settings != mine.Settings) problems.Add($"{o.Name} has other [Test] settings for the DoW4 Factions plugin, or a part of it could not start there or here.");
+                if (l.Settings != mine.Settings) problems.Add($"{o.Name} has other settings ([General] StockTransports or [Test]) for the DoW4 Factions plugin, or a part of it could not start there or here.");
                 bool stale = false;
                 foreach (var e in mine.Play)
                 {

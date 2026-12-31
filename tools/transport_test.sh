@@ -6,6 +6,13 @@
 #       and Razorback made transports in a copy of the pack. reserve: slot 1 has one squad in the Teleportarium (Thunderhawk relay) and others in the Land
 #       Raider, by orders; what the reserve bar, the unit bar and the cards show. OldPassengers=true = before the filter. ai: computer players, a squad
 #       is put into slot 3's Land Raider while the slot's own reserve works. Read: grep -aE "transport|reserve|bars at" factions.log
+#   WHAT=hulls tools/transport_test.sh <pack repo> <out dir> [key=value...]     every hull of the pack that has "transport" in units.json, slot 1 by orders:
+#       filled to the last place, one squad too many, out again; whoever has "boards": false is sent too and stays outside. A pack on the Space Marine
+#       rules. OTHERS="<repo> ...": more packs, for slots 3 (Space Marine), 4 (Ork), 2 (Mechanicus) of the same match: their hulls are filled and emptied
+#       by the test. SWAP=<upgrade>: slot 1's last hull gets it with squads inside (another unit is made of it)
+#   WHAT=stock | stockork | stockoff tools/transport_test.sh <any pack repo> <out dir> [key=value...]   the game's own Space Marines / Orks in slot 1, no pack
+#       played: boarding, upgrade with squads inside, save and load, every kind of unit. stockoff: with the switch off, the pack in slot 3, and the game saved
+#       as <out>/factions/before.bytes; LOAD=<that file> WHAT=stock ...: loads it first
 # A squad boards (the order), the Chimera drives off, the button lets it out; the squad boards again by the click itself, a second one
 # finds no room, the Chimera is destroyed and throws it out; a squad with a commander attached goes in and out; cavalry stays outside; an Enginseer repairs the Chimera and does not climb in.
 # Read: grep -aE "transport|player order|attach at" <out>/factions/factions.log; <out>/factions/orders.tsv
@@ -54,6 +61,23 @@ EOF
   PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SHOT=60 SECS=${SECS:-1500} MAXREAL=${MAXREAL:-900} SLOT=1 \
     EXTRA="{\"scenario\": \"HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01\", $MORE \"difficulty\": {\"1\": ${L1:-0}, \"2\": ${L1:-0}, \"3\": 4, \"4\": ${L4:-0}, \"5\": ${L4:-0}, \"6\": ${L4:-0}}}" \
     tools/box_away.sh inq "$OUT" "LobbySlots=$LOBBY" "${KEYS[@]}" "PlayerOrders=$ORDERS" "$@"; exit
+fi
+if [ "${WHAT:-all}" = hulls ] || [[ "${WHAT:-all}" == stock* ]]; then
+  T=$(mktemp -d "${TMPDIR:-/tmp}/transport_test.XXXXXX"); trap 'rm -rf "$T"' EXIT
+  [ -z "${SWAP:-}" ] || { read -r _ BECOMES _ <<< "$(tools/swap_upgrades.py --becomes "$REPO" "$(/usr/bin/python3 tools/transport_orders.py last "$REPO")" "$SWAP")"; export SWAP BECOMES; }
+  ORDERS=$(/usr/bin/python3 tools/transport_orders.py "$WHAT" "$REPO" ${OTHERS:-}) || exit 2
+  MAP=HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01 ID=$(/usr/bin/python3 tools/transport_orders.py id "$REPO") LOBBY= KEYS=()
+  if [ "$WHAT" = hulls ]; then
+    LOBBY=1:$ID
+    for r in ${OTHERS:-}; do PACKS="$PACKS $(realpath "$r")"; LOBBY=$LOBBY,$(/usr/bin/python3 tools/transport_orders.py slot "$r"); done
+  elif [ "$WHAT" = stockork ]; then MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
+  elif [ "$WHAT" = stockoff ]; then KEYS=(General.StockTransports=false) LOBBY=3:$ID
+  elif [ -n "${LOAD:-}" ]; then
+    PACKS=$T/$(basename "$REPO"); mkdir "$PACKS"; cp -rL "$REPO/pack" "$PACKS/pack"; ln -s "$REPO/out" "$PACKS/out"; cp "$LOAD" "$PACKS/pack/before.bytes"
+  fi
+  PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SHOT=60 SECS=${SECS:-1500} MAXREAL=${MAXREAL:-900} SLOT=1 \
+    EXTRA="{\"scenario\": \"$MAP\", \"untilFinished\": false, \"difficulty\": {\"1\": 0, \"2\": 0, \"3\": 0, \"4\": 0, \"5\": 0, \"6\": 0}}" \
+    tools/box_away.sh "$ID" "$OUT" "LobbySlots=$LOBBY" HumanPlayer=true OrderLog=true AbilityLog=true "${KEYS[@]}" "PlayerOrders=$ORDERS" "$@"; exit
 fi
 C=unit_gua_chimera A=unit_gua_skivanguard_radium_default#2 B=unit_gua_skiranger_galvrifle_default H=unit_gua_castellan R=unit_gua_sicarian_blades_default D=unit_gua_datasmith_standard_default
 X=104 Y=-270

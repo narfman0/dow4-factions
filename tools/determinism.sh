@@ -23,13 +23,15 @@
 #      TICKS=3840     length of the recording, 16 ticks a second (240 s of play)
 #      ALL=true       sum all systems of the battle, false = only those the game itself compares online
 #      PACK1/2/3      pack ids for slots 1/2/3 (dke tau eld); the donors must be Ork, AdeptusMechanicus, SpaceMarine
+#      STOCK1=1       B, H: slot 1 plays the game's own faction (PACK1 is installed, nobody plays it)
 #      EXTRA=tyr      the extra pack of C              SEED=0   the battle's seed, 0 = the game picks one
 #      MAXREAL=900    real seconds a launch may take   MIN=1000 ticks needed for "same"
 #      ORDERS=...     H's orders, "tick verb arguments|..." (plugin/PlayerOrders.cs); the default is for PACK1=dke
 #      GRANT="20 grant 3000 2000"  H: money for slot 1 at that tick, in the recording and in the replay (it is no command, so the
 #                     recording alone would lack it); more orders behind a |, "100 spawn unit_gua_chimera 112 -290",
 #                     "480 gift 3 400 60" for a computer player's slot; a replay that ends early need not reach the last ones
-#      REC, REP       more [Test] lines for every recording / every replay, "StockMuzzles=true": the same battle with a feature off and on
+#      REC, REP       more [Test] lines for every recording / every replay, "StockMuzzles=true": the same battle with a feature off and on;
+#                     "General.StockTransports=false" sets a [General] line
 #      NEED, DONE     H: the commands the recording must hold, the orders that must be carried out
 #      MAP, DONORS    another map and the donors of its slots 1-3 (a Mechanicus pack on slot 1:
 #                     MAP=HiveCity_Manufactorum_Custom_AdmTest_6P DONORS="AdeptusMechanicus Ork SpaceMarine")
@@ -150,7 +152,9 @@ launch() (
     done
   done
   if [ "$replay" != - ]; then cp "${replay%%|*}" "$P/mp/replay.json"; case "$replay" in *"|"*) cp "${replay#*|}" "$P/mp/replay2.json" ;; esac; fi
-  { echo "[General]"; echo "Enabled = true"; echo "[Test]"; echo "Checksums = $mode"; echo "ChecksumAll = $ALL"; [ "$mode" != replay ] || set -- "$@" ${REP:-}; for kv in "$@"; do echo "${kv%%=*} = ${kv#*=}"; done; } > "$CFG"
+  [ "$mode" != replay ] || set -- "$@" ${REP:-}
+  { echo "[General]"; echo "Enabled = true"; for kv in "$@"; do case "$kv" in General.*) k=${kv%%=*}; echo "${k#General.} = ${kv#*=}" ;; esac; done
+    echo "[Test]"; echo "Checksums = $mode"; echo "ChecksumAll = $ALL"; for kv in "$@"; do case "$kv" in General.*) ;; *) echo "${kv%%=*} = ${kv#*=}" ;; esac; done; } > "$CFG"
 
   log "$name: launch"
   rm -rf "$o" "$HOME/dow4-test/runs/fx-mp-$name"; mkdir -p "$o"; cp "$CFG" "$o/config.cfg"
@@ -181,6 +185,7 @@ compare() { # <label> <recorded> <replayed> [the replay's file name]
 }
 
 BREC=$OUT/B-record/factions/mp_replay.json; SLOTS="1:$PACK1,2:$PACK2,3:$PACK3"
+[ "${STOCK1:-0}" = 0 ] || SLOTS="2:$PACK2,3:$PACK3"
 for s in $STEPS; do
   case $s in
     A)
@@ -189,11 +194,11 @@ for s in $STEPS; do
       launch A-replay replay "$OUT/A-record/factions/mp_replay.json" "$REP_REQ" "" "ChecksumTicks=$TICKS"
       compare A A-record A-replay ;;
     B)
-      record B "$PACK1 $PACK2 $PACK3" "Slots=1:$PACK1,2:$PACK2,3:$PACK3"
-      for x in "1 .* pack $PACK1" "2 .* pack $PACK2" "3 .* pack $PACK3"; do
+      record B "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS"
+      for x in $([ "${STOCK1:-0}" != 0 ] || echo "1.*pack.$PACK1") "2 .* pack $PACK2" "3 .* pack $PACK3"; do
         grep -qE "^# slot $x\$" "$OUT/B-record/factions/checksums.tsv" || die "B-record: a slot does not play its pack (wanted: slot $x; see the '# slot' lines)"
       done
-      launch B-replay replay "$OUT/B-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=1:$PACK1,2:$PACK2,3:$PACK3" "ChecksumTicks=$TICKS"
+      launch B-replay replay "$OUT/B-record/factions/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "ChecksumTicks=$TICKS"
       compare B B-record B-replay ;;
     C)
       [ -s "$OUT/B-record/factions/mp_replay.json" ] || die "C needs the recording of step B in $OUT"

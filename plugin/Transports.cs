@@ -16,6 +16,8 @@ namespace DoW4Factions
     ///   "transport": { "squads": 1 }    room for so many squads of the same player; the unit gets the button "Unload"
     ///   "boards": false                 this unit is never carried (cavalry and bikes: the game calls them infantry)
     ///
+    /// The game's own Space Marines and Orks have transports too, without tables: StockTransports.cs.
+    ///
     /// Orders are commands of the game, so they are in the recorded stream and reach every client the usual way:
     ///   boarding    MoveCommand with the carrier as its target entity. The stock game sends one like it for a building.
     ///   unloading   UseAbilityCommand of an ability without any effect of its own, "abi_&lt;pack&gt;_unload".
@@ -68,14 +70,18 @@ namespace DoW4Factions
         {
             if (!p.Carries) return;
             p.Names.TryAdd("tooltip_" + AbilityId(p) + "_title", "Unload");
-            p.Names.TryAdd("tooltip_" + AbilityId(p) + "_content", "The squad inside gets out. To board, select infantry and right-click the transport.");
+            p.Names.TryAdd("tooltip_" + AbilityId(p) + "_content", "Everybody inside gets out. To board, select infantry and right-click the transport.");
         }
 
-        /// <summary>What the pack's tables say about a unit; null = nothing.</summary>
+        /// <summary>The pack a slot plays, or what stands for it on a slot of the game's own Space Marines or Orks.</summary>
+        static Pack Side(int slot) => Packs.ForSlot(slot) ?? StockTransports.ForSlot(slot);
+
+        /// <summary>What the tables say about a unit; null = nothing.</summary>
         static Units.Spec SpecOf(int slot, string unit)
         {
             var p = Packs.ForSlot(slot);
-            if (p == null || unit == null) return null;
+            if (unit == null) return null;
+            if (p == null) return StockTransports.ForSlot(slot)?.SpecForDonor(unit);
             return p.Native.Extra.Find(x => x.Id == unit) ?? (Packs.ToDonor.TryGetValue(unit, out var donor) ? p.SpecForDonor(donor) : null);
         }
 
@@ -83,7 +89,6 @@ namespace DoW4Factions
 
         internal static void Install(Harmony h)
         {
-            if (!Packs.All.Exists(p => p.Carries)) return;
             bool Hook(Type t, string method, string prefix, string postfix)
             {
                 try
@@ -119,6 +124,8 @@ namespace DoW4Factions
         {
             Aboard.Clear();
             Seen.Clear();
+            Told.Clear();
+            Bare.Clear();
             Wants.Clear();
             Asked.Clear();
             Rejoin.Clear();
@@ -129,6 +136,7 @@ namespace DoW4Factions
             Added.Clear();
             Ringless.Clear();
             Stows.Clear();
+            Unstows.Clear();
             _planned = _reserve = null;
             _bar = null;
             _now = new State();
@@ -138,9 +146,10 @@ namespace DoW4Factions
 
         // ------------------------------------------------------------------------------------------ simulation thread
 
-        /// <summary>One unit of a slot, as far as it matters here. It does not change during its life.</summary>
+        /// <summary>One unit of a slot, as far as it matters here. It changes when an upgrade makes another unit of it (Falcon to Fire Prism).</summary>
         class Kind
         {
+            public string Id;
             public int Room;
             public bool Boards;
         }
@@ -190,6 +199,9 @@ namespace DoW4Factions
                 }
 
                 while (Stows.TryDequeue(out var s)) TestStow(s.slot, s.real);
+                while (Unstows.TryDequeue(out int from))
+                    foreach (var kv in Aboard)
+                        if (kv.Value.Slot == from) Asked.Add(kv.Key);
                 if (Rejoin.Count > 0) JoinAgain();
                 if (Battle.Instance.CurrentTick % Every == 0) Look();
             }
@@ -207,7 +219,7 @@ namespace DoW4Factions
                 var id = __0?.AbilityIdentifier;
                 if (id == null || !id.EndsWith("_unload", StringComparison.Ordinal)) return;
                 int e = __0.EntityId;
-                var p = Packs.ForSlot(SimRead.Slot(e));
+                var p = Side(SimRead.Slot(e));
                 if (p != null && id == AbilityId(p)) Asked.Add(e);
             }
             catch (Exception e)
@@ -227,20 +239,28 @@ namespace DoW4Factions
             l.Known = true;
         }
 
+        /// <summary>The unit ids the log has already named, with their class and what follows from it.</summary>
+        static readonly HashSet<string> Told = new HashSet<string>();
+        static readonly HashSet<int> Bare = new HashSet<int>();
+
         static Kind KindOf(int slot, int e)
         {
             if (Seen.TryGetValue(e, out var k)) return k;
             k = new Kind();
             if (!Battle.UnitSystem.TryGetUnitInfo(e, out _, out string id)) return k;
+            k.Id = id;
             var s = SpecOf(slot, id);
             k.Room = s?.Room ?? 0;
-            if (k.Room == 0 && s?.Boards != false && Battle.CombatSystem.TryGetDamageModelId(e, out var dm))
+            var tagName = "without a tag";
+            if (Battle.CombatSystem.TryGetDamageModelId(e, out var dm))
             {
                 var tag = Battle.CombatSystem.GetTag(dm);
-                k.Boards = tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.LightInfantry || tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.Infantry ||
-                           tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.HeavyInfantry || tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.Hero;
+                tagName = tag.ToString();
+                k.Boards = k.Room == 0 && s?.Boards != false && ( tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.LightInfantry || tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.Infantry ||
+                           tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.HeavyInfantry || tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.Hero);
             }
 
+            if (Told.Add(id)) Note($"{id} is {tagName}: {(k.Room > 0 ? $"room for {k.Room}" : k.Boards ? "boards" : s?.Boards == false ? "never carried, by the tables" : "never carried")}");
             return Seen[e] = k;
         }
 
@@ -250,20 +270,36 @@ namespace DoW4Factions
             var next = new State();
             for (int slot = 1; slot <= Slots; slot++)
             {
-                if (Packs.ForSlot(slot)?.Carries != true) continue;
+                var side = Side(slot);
+                if (side?.Carries != true) continue;
                 var units = SimRead.Units(slot);
+                foreach (int e in units)
+                {
+                    if (!Seen.TryGetValue(e, out var had) || !Battle.UnitSystem.TryGetUnitInfo(e, out _, out string id) || had.Id == id) continue;
+                    // an upgrade has made another unit of it; the entity stays, and with it whoever is inside
+                    Seen.Remove(e);
+                    int room = KindOf(slot, e).Room, inside = Aboard.TryGetValue(e, out var full) ? full.Squads.Count : 0;
+                    if (had.Room > 0) Note($"{had.Id} #{e} is {id} now, room for {room}, {inside} squads inside");
+                    if (inside > room) Asked.Add(e);
+                }
+
                 if (!units.Exists(e => KindOf(slot, e).Room > 0 || Aboard.Count > 0)) continue;
                 foreach (int e in units)
                     if (Battle.ReserveSystem.IsUnitInReserve(e)) ReadBack(slot, e);
                 foreach (int e in units)
                 {
                     var k = KindOf(slot, e);
-                    if (k.Room > 0 && Lives(e))
+                    // no button (a saved game from before the transports): nobody gets in, he would not get out again
+                    if (k.Room > 0 && Lives(e) && HasButton(side, e))
                     {
                         next.Carriers.Add(e);
                         int used = Aboard.TryGetValue(e, out var load) ? load.Squads.Count : 0;
                         if (used < k.Room) next.Open.Add(e);
                         Button(slot, e, used > 0);
+                    }
+                    else if (k.Room > 0)
+                    {
+                        if (Lives(e) && Bare.Add(e)) Note($"{SimRead.Name(e)} has no button to unload (a game saved without it): nobody gets in; its slots: {Slotted(e)}");
                     }
                     else if (k.Boards && People.Contains(slot) && !Battle.ReserveSystem.IsUnitInReserve(e))
                     {
@@ -328,10 +364,20 @@ namespace DoW4Factions
             return int.TryParse(a[0], out carrier) && (a.Length == 1 || int.TryParse(a[1], out with));
         }
 
+        static string Slotted(int e)
+        {
+            var l = new List<string>();
+            var s = Battle.UpgradeSystem.GetUpgradeSlots(e);
+            for (int i = 0; s != null && i < s.Length; i++) l.Add($"{s[i].SlotTag} {s[i].SlotState}");
+            return $"{l.Count} [{string.Join(", ", l)}]";
+        }
+
+        static bool HasButton(Pack side, int e) => Battle.AbilitySystem.HasAbility(AbilityType.MultiStep, e, AbilityId(side), out _, false);
+
         /// <summary>The button is grey while nobody is inside.</summary>
         static void Button(int slot, int e, bool on)
         {
-            var id = AbilityId(Packs.ForSlot(slot));
+            var id = AbilityId(Side(slot));
             var s = Battle.AbilitySystem;
             if (!s.HasAbility(AbilityType.MultiStep, e, id, out var aid, false) || s.IsAbilityEnabled(AbilityType.MultiStep, id, e) == on) return;
             // the clock of an ability that is switched off stands still: after an unloading the button would stay red
@@ -346,7 +392,7 @@ namespace DoW4Factions
             int to = b._moveTargetEntityId;
             // an ability walks its user to its target the same way (an Enginseer who repairs the carrier), but under another order or none
             bool ordered = Battle.OrderSystem.HasActiveOrder(e, out var order), move = ordered && Battle.OrderSystem.GetType(order) == KingArt.BattleLib.Entities.Control.GivenOrderType.Move;
-            if (move && to >= 0 && SimRead.Alive(to) && SimRead.Slot(to) == slot && KindOf(slot, to).Room > 0)
+            if (move && to >= 0 && SimRead.Alive(to) && SimRead.Slot(to) == slot && KindOf(slot, to).Room > 0 && HasButton(Side(slot), to))
             {
                 if (!Wants.TryGetValue(e, out int had) || had != to) Note($"{SimRead.Name(e)} is on its way to {SimRead.Name(to)}, {Reach(e, to):0.0} m between them");
                 Wants[e] = to;
@@ -763,6 +809,11 @@ namespace DoW4Factions
         /// <summary>[Test] order verb "stow slot": puts the slot's nearest squad straight into its first carrier with room, whoever plays the slot.</summary>
         /// <param name="real">Into the slot's real reserve instead, as a squad bought for a drop pod is: it takes a place there.</param>
         internal static void AskStow(int slot, bool real) => Stows.Enqueue((slot, real));
+
+        static readonly ConcurrentQueue<int> Unstows = new ConcurrentQueue<int>();
+
+        /// <summary>[Test] order verb "unstow slot": all its carriers unload, whoever plays the slot.</summary>
+        internal static void AskUnstow(int slot) => Unstows.Enqueue(slot);
 
         static void TestStow(int slot, bool real)
         {

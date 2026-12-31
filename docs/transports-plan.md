@@ -1,11 +1,12 @@
-# Transports: plan, steps 1 and 2 done
+# Transports: plan, steps 1 to 3 done
 
 **For 0.7.0 (the owner, 2026-12-31), all transports together.** 0.6.0 has none. The Chimera's entry was out of the Guard pack for that release
 (dow4-guard `8e67fb9`) and is back on its `main` since 2026-12-31, so `tools/transport_test.sh` runs with the pack as it is.
 
 Written 2026-12-29 from the game's code (Game Patch 2), DoW4 ModKit 0.5.0 (decompiled, read only) and the pack tables.
 **The Imperial Guard Chimera carries a squad since 2026-12-30: [result of step 1](#result-of-step-1-the-guard-chimera). Slots with a real reserve and saved games
-since 2026-12-31: [step 2](#result-of-step-2-the-reserve-filter).** Everything else here is still a plan. Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own
+since 2026-12-31: [step 2](#result-of-step-2-the-reserve-filter). Every hull that is built carries since 2026-12-31, the game's own Space Marines and Orks included:
+[step 3](#result-of-step-3-every-built-hull).** Still a plan: the Devilfish, the Rhinos, the computer player. Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own
 description, **[game]** seen in a run.
 
 **The owner's decision (2026-12-29):** go. The stock Space Marines and Orks get transports too, with a switch to turn that off,
@@ -91,13 +92,13 @@ strong when the owner plays. The Rhino is cheap, fast, lightly armed and availab
       run shows: squad walks over and boards, transport drives off, squad unloads, a loaded transport dies and throws it out.
 - [x] **Reserve filter, on one SpaceMarine-donor pack** (2026-12-31, Inquisition, [result](#result-of-step-2-the-reserve-filter))**.** Done when a passenger is missing from the reserve bar while another
       squad sits in the real reserve, and the AI's `DeployPlanner` leaves passengers alone.
-- [ ] **Pack tables.** `"transport": {"squads": N}` in `units.json` for every built hull in the table above.
-- [ ] **Stock Repulsor Executioner and Gunwagon**, with the switch.
-- [x] **Save and load** with passengers aboard (2026-12-31, Guard and Inquisition, same section).
-- [ ] **Balance.** Prices stay (decided 2026-12-30); simulator run for the new hulls only.
+- [x] **Pack tables** (2026-12-31, [result](#result-of-step-3-every-built-hull))**.** `"transport": {"squads": N}` in `units.json` for every built hull in the table above.
+- [x] **Stock Repulsor Executioner and Gunwagon**, with the switch (2026-12-31, same section).
+- [x] **Save and load** with passengers aboard (2026-12-31: Guard and Inquisition in step 2, both stock factions in step 3).
+- [x] **Balance.** Prices stay (decided 2026-12-30); simulator run 2026-12-31: no pack's strength changed.
 - [ ] **New art:** Devilfish, then Rhinos: model, card, build option (`extra` / `offers`, on branch `guard`).
 - [ ] **Computer player** loads and unloads squads: a proposal first, after all hulls carry.
-- [ ] **READMEs.** Each pack's unit table (Guard: done).
+- [x] **READMEs.** Each pack's unit table and a section "Transports", the same in this repository's README (2026-12-31).
 - [x] **Show who is inside** (2026-12-31): the squad's card stays in the unit bar, grey.
 
 ## Result of step 1: the Guard Chimera
@@ -198,3 +199,70 @@ the Teleportarium appeared late. At normal speed every tick has its frame.
 
 **Runs** (`out/runs/`, on `9900x` through `tools/box_away.sh`), first digits of the plugin's sha256: `tr2-r4` reserve, all steps and pictures, `49575569` = the
 committed code; `tr2-ai3` computer player, `243232d2` (before the repair of the rings); `tr2-save1` Guard save and load, `53e74d90`; `tr2-old` the plugin without the filter.
+
+## Result of step 3: every built hull
+
+Tables of eleven packs (the Guard had its entry), and `plugin/StockTransports.cs` for the game's own two factions.
+Test: `WHAT=hulls | stock | stockork | stockoff tools/transport_test.sh`, orders from `tools/transport_orders.py`.
+
+![Repulsor Executioner and Gunwagon: switch off, empty, full](img/transports-stock.jpg)
+
+**Every hull was filled to its last place in a match, the next squad was turned away, and everybody got out unhurt [game]:**
+
+| Faction | Hull (squads) | Filled by | Run |
+|---|---|---|---|
+| Space Marines (stock) | Repulsor Executioner (1), with either gun | orders, first the click itself | `tr3-spm5` |
+| Orks (stock) | Gunwagon (2), with either gun | orders, first the click itself | `tr3-ork5` |
+| Eldar | Wave Serpent (2), Falcon (1) | orders | `tr3-hulls1` |
+| Adeptus Custodes | Coronus (2) | test | `tr3-hulls1` |
+| Dark Eldar | Raider (1) | test | `tr3-hulls1` |
+| Votann | Hekaton (2), Sagitaur with either gun (1) | orders | `tr3-hulls2` |
+| Chaos | Land Raider (2) | test | `tr3-hulls2` |
+| Imperial Guard | Chimera (1) | test (orders in step 1) | `tr3-hulls2` |
+| Sisters | Immolator (1) | orders | `tr3-hulls3` |
+| World Eaters | Land Raider (2) | test | `tr3-hulls3` |
+| Death Guard | Land Raider (2) | orders | `tr3-hulls4` |
+| Thousand Sons | Land Raider (2) | test | `tr3-hulls4` |
+| Inquisition | Land Raider (2), Razorback (1) | orders | `tr3-hulls5` |
+| Emperor's Children | Land Raider (2) | test | `tr3-hulls5` |
+
+"Orders" = slot 1 is a person's slot: the squads walk over by a move order and come out by the button. "Test" = another slot of the same match, the squads put
+in and let out by the test (`stow`, `unstow`): the same code from there on, and the hull has to have room and squads that may board.
+
+**An upgrade that makes another unit of the hull.** The entity stays, and with it whoever is inside. When the new unit carries too, they stay in (Repulsor Executioner,
+Gunwagon). A Falcon that becomes a Fire Prism, an Immolator an Exorcist, a Razorback a Predator has no room any more: everybody gets out unhurt. [game, all five]
+
+**Who stays outside.** The game tags nearly everything that is not a tank or a walker as infantry, a Daemon Prince, Bloodcrushers and the squig rider too. So besides bikes,
+cavalry and beasts `"boards": false` stands on commanders who are no man on foot: Avatar of Khaine, Angron, Mortarion, Magnus, Fulgrim, the World Eaters'
+Daemon Prince, the Lord of Change, the Shield-Captain on Dawneagle Jetbike, the Trailmaster. That follows the rule "infantry and commanders on foot"; one word in a
+pack's `units.json` changes it for each. Commanders of a man's size may board, the Lion, Abaddon and the Phoenix Lord among them. The Arco-flagellants may too: they walk.
+
+**The stock factions.** `StockTransports` under `[General]`, on by default.
+
+- The button's place is put into the simulation's list of upgrade slots of the game's own unit when a battle begins, and taken out before the next one. A
+  map that lists a slot's upgrades (the skirmish maps do) needs it on that list too, or the place stays empty: seen in `tr3-spm2`.
+- Skirmish only. Campaign, crusade and Last Stand are left alone, and so is an online match without packs, for which every client has to have the game's own data. [code]
+- With a pack in an online match it counts, and has to be the same for everybody: the players' plugins compare it with the test settings.
+- The plugin hooks nothing while no pack is installed, so it takes at least one.
+- Switched off: no button, a squad sent to the tank stays outside (`tr3-off`).
+
+**Saved games.** Full transports of both stock factions load with everybody inside. A game saved without transports (switch off, a pack without the entry) loads too:
+its hulls have no button, and nobody gets into them, also not into one built after loading (`tr3-spm5`, end).
+
+**Balance.** `battle.py pack <id>` of dow4-balance with the new tables: every pack exactly as before, because carrying is nothing the simulator fights with. No price changed.
+The simulator knows the two new keys now.
+
+**Replays** (`tools/determinism.sh`, `tr3-det5`, all systems compared) [game]:
+
+- A person's stock Orks, played back from the recorded commands alone (step H, `STOCK1=1`): the Beast Boss alone climbs into the Gunwagon and gets out by the button, two
+  squads board, enemies shoot the Gunwagon to pieces and the squads are thrown out with 60 % of their health: the same in 3201 of 3201 ticks. The one replay step 2 still owed.
+- The change to the stock units leaves nothing behind (step B with the switch off; the replay puts everything in and takes it out again before the battle,
+  `[Test] StockTransportsFirst`): the same in 2401 of 2401 ticks. The entry on the map's upgrade list is not part of that test.
+
+**Not proven:** an online match. A click by hand: the tests send the right click through the game's own mouse mode, the button as its command. Nobody has played with it.
+
+**Runs** (`out/runs/`, not in the repository), first digits of the plugin's sha256: `tr3-spm5`, `tr3-ork5` and the replays `bc6bf552`; `tr3-hulls1` and `tr3-off` `7ae479c1`,
+`tr3-hulls2` `4fe00a3a`, `tr3-hulls3` to `5` `eb0be1f3`: later builds differ from these in the stock factions' part and in log lines only.
+After joining the day's other changes on `main` (teleporters, new squads on sale), one more match with the pushed code and tables: `tr3-final`, `434f5b1e`, Custodes by orders,
+Inquisition in slot 3, same results.
+In the `hulls` runs an empty hull dies with the unit beside it: the test kills with the game's `KillEntityWithDebugExplosion`.
