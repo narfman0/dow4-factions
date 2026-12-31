@@ -963,6 +963,21 @@ def test_blender_away(tmp):
           blender_away.not_visible(["-P", "/etc/hostname"]) == "/etc/hostname", "")
     check("blender_away: so does a result to be written where it would be lost",
           blender_away.not_visible(["--", "/var/not-there.png"]) == "/var/not-there.png", "")
+    os.environ["BLENDER_HOST"] = "one two:box\nlocal three"
+    try:
+        check("blender_away: several machines in their order, up to 'local'", blender_away.hosts() == ["one", "two:box"], blender_away.hosts())
+    finally:
+        os.environ.clear()
+        os.environ.update(old)
+    draws, uses, plain = (os.path.join(tmp, n) for n in ("draws_it.py", "uses_it.py", "bakes.py"))
+    for f, text in ((draws, "s.render.engine = 'BLENDER_WORKBENCH'\n"), (uses, "import bpy, sys\nfrom draws_it import x\n"), (plain, "s.render.engine = 'CYCLES'\n")):
+        with open(f, "w") as out:
+            out.write(text)
+    check("blender_away: a script that draws, itself or through its own module, and a render keep away from a box without a graphics card",
+          blender_away.needs_gpu(["--python", draws]) and blender_away.needs_gpu(["--python", uses]) and blender_away.needs_gpu(["x.blend", "-f", "1"]), "")
+    check("blender_away: baking does not", blender_away.needs_gpu(["-b", "--python", plain, "--", "-f"]) is None, "")
+    r = subprocess.run([tool, "-b", "--python", draws], env=dict(os.environ, BLENDER_LOCAL=fake, BLENDER_HOST="nosuchhost.invalid:box"), capture_output=True, text=True)
+    check("blender_away: such a job runs here at once", r.returncode == 7 and "no graphics card" in r.stderr, r.stderr)
 
 
 def blender_for_tests():

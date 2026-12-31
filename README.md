@@ -675,6 +675,10 @@ Linux machine in `~/.config/dow4/blender-host` and jobs run there while no game 
 one; a game started there sends its jobs back here. Without that file everything runs here, as before. What the other
 machine needs stands at the top of the script; `tools/blender_away.py --away-status` says where a job would go now.
 
+A server without a graphics card can help too: `tools/blender_worker/` is a docker container (`docker compose up -d --build`
+there) for the jobs that need the processor only, conversion and baking. List the machines in `~/.config/dow4/blender-hosts`,
+best first, one a line, the container as `server:blender-worker`. Finished models come out byte for byte the same as here.
+
 `UPSCALE=1 tools/pack_surface.py` first upscales the old pictures with Real-ESRGAN (`tools/upscale.py`; needs
 `upscale.py --setup` once and a graphics card with Vulkan). It is off because it made no visible difference in the game,
 at the game camera or close up, for about 60 % more texture data. `"upscale": true` in `"surface"` does it for one model.

@@ -1,0 +1,24 @@
+# Blender jobs from another machine (tools/blender_away.py there, with "<this server>:blender-worker" in blender-host).
+#   docker compose up -d --build        switch off for a while: docker exec blender-worker touch /work/off
+services:
+  blender-worker:
+    build: .
+    image: blender-worker:5.3.1
+    container_name: blender-worker
+    restart: unless-stopped
+    init: true
+    network_mode: none          # the files come over the ssh connection of the job
+    cap_add: [SYS_ADMIN]        # to mount them; Blender itself runs as the caller's user without any capability
+    devices: [/dev/fuse]
+    environment:
+      SLOTS: "4"                # jobs at a time
+    # limits of all jobs together; two of the six cores (0-5, twins 6-11) stay free for everything else
+    cpuset: "0-3,6-9"
+    cpu_shares: 128
+    mem_limit: 16g
+    memswap_limit: 16g
+    pids_limit: 2000
+    volumes:
+      - work:/work              # throwaway copies and Blender's user folder
+volumes:
+  work:

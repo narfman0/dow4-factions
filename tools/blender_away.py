@@ -18,10 +18,17 @@ results land here and nothing has to be copied. Its own Blender build is used, f
 (BLENDER_USER_RESOURCES or ~/.config/blender/<version>) goes along as a copy: what a job changes in there is lost.
 The job gets the lowest priority there. To keep jobs off that machine for a while: touch ~/.config/dow4/no-blender on it.
 
+Several machines: ~/.config/dow4/blender-hosts counts instead when it is there, one name a line, best first; a job goes to
+the first that takes it. "server:container" is a docker container on a server without a graphics card (its files:
+tools/blender_worker/). It takes jobs that need the processor only, so none whose script draws with Workbench or Eevee,
+and it reaches this machine by nothing but the connection the job came with: it sees box_shared() below for as long as
+the job runs, and has no network, no key and none of the server's files. There: docker exec <container> touch /work/off
+
 Other env: BLENDER_LOCAL  the real blender (default ~/.cache/campaign-shots/blender-5.3.1-linux-x64/blender)
            AWAY_SLOTS     jobs at a time there, all callers together (default 5)
 Exit code and output are Blender's own; lines of this script go to stderr and start with "away:".
 """
+import glob
 import json
 import os
 import re
@@ -220,6 +227,149 @@ else:
 os._exit(0)     # the listening thread still sits in a read
 '''
 
+# The same for a container (tools/blender_worker/): the files come over a second connection that this machine opens, see bridge()
+BOX = r'''
+import fcntl, json, os, re, shlex, shutil, signal, subprocess, sys, threading, time
+job = json.loads(sys.stdin.buffer.readline())
+HOME = job["home"]
+last = [time.time()]
+gone = [False]
+
+def say(what):
+    sys.stderr.flush()
+    os.write(2, ("\n@@away " + what + "\n").encode())
+
+def listen():
+    while sys.stdin.buffer.readline():
+        last[0] = time.time()
+    gone[0] = True
+
+def memory_free():
+    "GB this container may still take: its own limit, and what the server has left"
+    here = {k: int(v) for k, v in (l.split() for l in open("/sys/fs/cgroup/memory.stat"))}
+    top = open("/sys/fs/cgroup/memory.max").read().strip()
+    used = int(open("/sys/fs/cgroup/memory.current").read()) - here["inactive_file"] - here["active_file"]
+    server = int(re.search(r"MemAvailable:\s+(\d+)", open("/proc/meminfo").read()).group(1)) << 10
+    return min(server - (4 << 30), int(top) - used if top != "max" else server) / 2 ** 30
+
+def slot():
+    os.makedirs("/run/away", exist_ok=True)
+    for i in range(int(os.environ.get("SLOTS", "4"))):
+        f = open("/run/away/slot%d" % i, "w")
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return f
+        except OSError:
+            f.close()
+    return None
+
+prog = "/opt/" + os.path.basename(os.path.dirname(job["blender"]))
+no = held = None
+if os.path.exists("/work/off"):
+    no = "switched off there (/work/off)"
+elif not os.access(prog + "/blender", os.X_OK):
+    no = "no %s there" % prog
+elif memory_free() < 3:
+    no = "only %.1f GB of memory free there" % memory_free()
+else:
+    held = slot()
+    if not held:
+        no = "all slots there are taken"
+if no:
+    say("no " + no)
+    sys.exit(0)
+if job["ask"]:
+    say("yes")
+    sys.exit(0)
+
+name = "j-%d" % os.getpid()
+for d in set(os.listdir("/work") + os.listdir("/run/away")):       # left by a job that was cut off hard; numbers come again after a restart
+    if d.startswith("j-") and (d == name or not os.path.exists("/proc/" + d[2:])):
+        subprocess.run(["umount", "-l", "/run/away/" + d], stderr=subprocess.DEVNULL)
+        shutil.rmtree("/work/" + d, ignore_errors=True)
+        try:
+            os.rmdir("/run/away/" + d)
+        except OSError:
+            pass
+mnt, work = "/run/away/" + name, "/work/" + name
+for d in (mnt, work + "/user", work + "/tmp"):
+    os.makedirs(d)
+
+def clean():
+    for lazy in ([], [], [], ["-l"]):
+        if not os.path.ismount(mnt) or subprocess.run(["umount"] + lazy + [mnt], stderr=subprocess.DEVNULL).returncode == 0:
+            break
+        time.sleep(0.5)
+    shutil.rmtree(work, ignore_errors=True)
+    try:
+        os.rmdir(mnt)
+    except OSError:
+        pass
+
+def leave(what):
+    clean()          # writes everything back; only then is the result reported
+    say(what)
+    os._exit(0)      # the listening thread still sits in a read
+
+def mounted():
+    try:
+        return os.path.ismount(mnt) and bool(os.listdir(mnt))
+    except OSError:
+        return False
+
+threading.Thread(target=listen, daemon=True).start()
+say("mount " + mnt)
+t = time.time()
+while not mounted():
+    if gone[0] or time.time() - t > 20:
+        leave("no the files did not come over")
+    time.sleep(0.02)
+
+# Blender's user folder as a copy that is thrown away afterwards, see above
+ok = True
+if job["userdirs"] == ["."]:        # the standing folder is big: kept here and brought up to date
+    kept = "/work/user" + job["user"].replace("/", "-")
+    with open("/work/user.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        ok = subprocess.run(["rsync", "-a", "--delete", mnt + job["user"] + "/", kept + "/"]).returncode in (0, 24)
+        ok = ok and subprocess.run(["cp", "-a", "--reflink=auto", kept + "/.", work + "/user"]).returncode == 0
+elif job["user"]:
+    ok = subprocess.run(["cp", "-a"] + [mnt + job["user"] + "/" + d for d in job["userdirs"]] + [work + "/user"]).returncode == 0
+if gone[0] or not ok:
+    leave("no cannot copy Blender's user folder")
+for d in (work + "/user", work + "/tmp"):
+    subprocess.run(["chown", "-R", "%d:%d" % (job["uid"], job["gid"]), d])
+
+q = shlex.quote
+tmp, inside = HOME + "/.away-tmp", HOME + "/.away-user"
+sh = ["set -e", "mkdir -p " + q(HOME), "mount -t tmpfs -o mode=755 tmpfs " + q(HOME)]
+for p, to in [(mnt + p, p) for p in job["shared"] if os.path.isdir(mnt + p)] + [(work + "/tmp", tmp), (work + "/user", inside)]:
+    sh.append("mkdir -p %s; mount --bind %s %s" % (q(to), q(p), q(to)))
+at = os.path.dirname(job["blender"])
+sh += ["mkdir -p " + q(at), "mount --bind %s %s" % (q(prog), q(at)), "cd " + q(job["cwd"]),
+       "exec setpriv --reuid %d --regid %d --clear-groups --inh-caps=-all --bounding-set=-all --no-new-privs nice -n 19 \"$@\"" % (job["uid"], job["gid"])]
+env = dict(job["env"], HOME=HOME, TMPDIR=tmp, XDG_RUNTIME_DIR=tmp, BLENDER_USER_RESOURCES=inside)
+env.setdefault("PATH", "/usr/bin:/bin")
+say("start")
+p = subprocess.Popen(["unshare", "--mount", "--pid", "--fork", "--mount-proc", "sh", "-c", "\n".join(sh), "job", job["blender"]] + job["args"],
+                     env=env, stdin=subprocess.DEVNULL, start_new_session=True)
+stop = None
+while p.poll() is None and not stop:
+    time.sleep(0.1)
+    if gone[0]:
+        stop = "gone"
+    elif time.time() - last[0] > job["silence"]:
+        stop = "silence"
+if stop:
+    os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
+elif not mounted():
+    stop = "yield the files went away"
+elif p.returncode in (-9, 137):
+    stop = "yield it was killed, probably out of memory"
+leave(stop or "rc %d" % (p.returncode if p.returncode >= 0 else 128 - p.returncode))
+'''
+
 
 def log(text):
     print("away: " + text, file=sys.stderr, flush=True)
@@ -232,27 +382,61 @@ def here(args):
         sys.exit("away: cannot start %s: %s" % (BLENDER, e))
 
 
-def host():
+def hosts():
+    """The other machines, best first. "local" in the list ends it."""
     h = os.environ.get("BLENDER_HOST")
-    if h is None:
-        try:
-            h = open(HOME + "/.config/dow4/blender-host").read().strip()
-        except OSError:
-            h = ""
-    return "" if h in ("", "local", socket.gethostname().split(".")[0]) else h
+    for f in ("blender-hosts", "blender-host"):      # the second is what older checkouts of this script read: one name only
+        if h is None:
+            try:
+                h = open(HOME + "/.config/dow4/" + f).read()
+            except OSError:
+                pass
+    h = h or ""
+    names = h.split()
+    here = [i for i, n in enumerate(names) if n in ("local", socket.gethostname().split(".")[0])]
+    return names[:here[0]] if here else names
 
 
-def shared(path):
-    return any(path == s or path.startswith(s + "/") for s in SHARED)
+def box_shared():
+    """What a container gets to see of this machine: the mod's folders, not all of ~/workspace and ~/.cache."""
+    return [d for d in sorted(glob.glob(HOME + "/workspace/dow4-*") + glob.glob(HOME + "/.cache/dow4-*"))
+            + [HOME + "/.cache/campaign-shots", HOME + "/.hermes/cache/scratch", "/tmp"] if os.path.isdir(d)]
 
 
-def not_visible(args):
+def shared(path, folders=None):
+    return any(path == s or path.startswith(s + "/") for s in folders or SHARED)
+
+
+def needs_gpu(args):
+    """The reason why this job wants a graphics card, or None: a script that draws with Workbench or Eevee, itself or in
+    a module of ours that it imports, or a render started from the command line."""
+    if {"-a", "-f", "--render-anim", "--render-frame"} & set(args[:args.index("--")] if "--" in args else args):
+        return "a render"
+    todo, seen = [a for a in args if a.endswith(".py") and os.path.isfile(a)], set()
+    while todo:
+        f = os.path.realpath(todo.pop())
+        if f in seen:
+            continue
+        seen.add(f)
+        text = open(f, encoding="utf-8", errors="replace").read()
+        m = re.search(r"BLENDER_(WORKBENCH|EEVEE)|render\.opengl|^\s*import gpu\b", text, re.M)
+        if m:
+            return "%s has %s" % (os.path.basename(f), m.group(0).strip())
+        for line in re.findall(r"^\s*(?:import|from)\s+([\w, ]+)", text, re.M):
+            for name in re.findall(r"\w+", line):
+                for d in [os.path.dirname(f)] + os.environ.get("PYTHONPATH", "").split(":"):
+                    if d and os.path.isfile("%s/%s.py" % (d, name)):
+                        todo.append("%s/%s.py" % (d, name))
+    return None
+
+
+def not_visible(args, folders=None):
     """A path of this job which the other machine would not see (or would see its own version of), or None."""
     for a in [os.getcwd()] + args + os.environ.get("PYTHONPATH", "").split(":") + [os.environ.get("BLENDER_USER_RESOURCES", "")]:
         for p in {a, a.partition("=")[2]}:
             # a file still to be written counts too: over there it would be lost with the job
             if p.startswith("/") and os.path.exists(os.path.dirname(p)) and not p.startswith(("/usr/", "/dev/")):
-                if not (shared(p) and shared(os.path.realpath(p))):
+                if not (shared(p, folders) and shared(os.path.realpath(p), folders)):
                     return p
     return None
 
@@ -276,19 +460,48 @@ def user_folder():
     return (d if parts else ""), parts
 
 
+SSH = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=4", "-o", "ControlPath=none"]
+
+
+def bridge(where, box, mnt, user):
+    """Shows box_shared() to a container: a file server on this machine that is locked into those folders, and sshfs in the
+    container, joined by an ssh connection from here. When the two processes end, nothing can be written here any more."""
+    server = next((x for x in ("/usr/libexec/openssh/sftp-server", "/usr/lib/openssh/sftp-server", "/usr/lib/ssh/sftp-server") if os.path.exists(x)), "sftp-server")
+    jail = ["bwrap", "--die-with-parent", "--unshare-all", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc/passwd", "/etc/passwd", "--dev", "/dev"]
+    for d in ("/bin", "/sbin", "/lib", "/lib64"):
+        if os.path.islink(d):
+            jail += ["--symlink", os.readlink(d), d]
+        elif os.path.isdir(d):
+            jail += ["--ro-bind", d, d]
+    for d in box_shared():
+        jail += ["--bind", d, d]
+    if user and not shared(user, box_shared()):
+        jail += ["--ro-bind", user, user]
+    files = subprocess.Popen(jail + [server], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    opts = "passive,allow_other,no_contain_symlinks,uid=%d,gid=%d" % (os.getuid(), os.getgid())
+    link = subprocess.Popen(SSH + [where, "exec docker exec -i %s sshfs -f :/ %s -o %s" % (box, mnt, opts)], stdin=files.stdout, stdout=files.stdin)
+    files.stdin.close()
+    files.stdout.close()
+    return [link, files]
+
+
 def away(where, args, ask=False):
     """Runs the job on the other machine. Returns ("rc", code), ("no", reason) or ("lost", reason)."""
+    name = where
+    where, _, box = where.partition(":")
     user, userdirs = user_folder()
     job = {"user": user, "userdirs": userdirs, "args": args, "env": clean_env(), "cwd": os.getcwd(), "blender": BLENDER, "shared": SHARED, "ask": ask, "silence": SILENCE,
            "slots": int(os.environ.get("AWAY_SLOTS", "5")), "back": socket.gethostname().split(".")[0]}
-    far = FAR.encode()
+    if box:
+        job.update(home=HOME, uid=os.getuid(), gid=os.getgid(), shared=box_shared())
+    far = (BOX if box else FAR).encode()
     boot = "import sys;n=int(sys.stdin.buffer.readline());exec(compile(sys.stdin.buffer.read(n),'away','exec'))"
-    p = subprocess.Popen(["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=4",
-                          "-o", "ControlPath=none", where, 'exec /usr/bin/python3 -c "%s"' % boot],
+    p = subprocess.Popen(SSH + [where, "exec %s/usr/bin/python3 -c \"%s\"" % ("docker exec -i %s " % box if box else "", boot)],
                          stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    helpers = []
     # stopped from outside (timeout, Ctrl-C): closing the pipe is what stops the job there
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        signal.signal(s, lambda n, f: (p.kill(), os._exit(128 + n)))
+        signal.signal(s, lambda n, f: ([x.kill() for x in [p] + helpers], os._exit(128 + n)))
     state = {"started": False, "end": None, "ssh": ""}
 
     def errors():
@@ -300,7 +513,9 @@ def away(where, args, ask=False):
                 what = text[len(MARK):]
                 if what == "start":
                     state["started"] = True
-                    log("running on %s" % where)
+                    log("running on %s" % name)
+                elif box and what.startswith("mount "):
+                    helpers.extend(bridge(where, box, what[6:], user))
                 else:
                     state["end"] = what
                 continue
@@ -335,6 +550,9 @@ def away(where, args, ask=False):
     except BrokenPipeError:   # it never took the job
         pass
     t.join(5)
+    for x in helpers:      # from here on the container cannot write here any more
+        x.kill()
+        x.wait()
     end = state["end"] or ""
     word, _, rest = end.partition(" ")
     if word == "rc":
@@ -344,37 +562,45 @@ def away(where, args, ask=False):
     if word == "yield":
         return "yield", rest
     if not state["started"]:
-        return "no", "%s does not answer (%s)" % (where, state["ssh"] or "ssh exit %s" % p.returncode)
-    return "lost", "lost the connection to %s" % where
+        return "no", "%s does not answer (%s)" % (name, state["ssh"] or "ssh exit %s" % p.returncode)
+    return "lost", "lost the connection to %s" % name
 
 
 def main():
     args = sys.argv[1:]
-    where = host()
+    where = hosts()
     if args == ["--away-status"]:
         if not where:
             print("no other machine named: every job runs here")
-            return
-        word, why = away(where, [], ask=True)
-        print("%s: %s" % (where, "free, jobs go there" if word == "yes" else "jobs run here, " + why))
+        for w in where:
+            word, why = away(w, [], ask=True)
+            print("%s: %s" % (w, "free, jobs go there" if word == "yes" else "takes no job, " + why))
         return
-    if not where:
-        here(args)
-    hidden = not_visible(args)
-    if hidden:
-        log("running here: %s cannot be seen from %s" % (hidden, where))
-        here(args)
-    word, what = away(where, args)
-    if word == "rc":
-        sys.exit(what)
-    if word == "lost":
-        # the far side notices the silence and stops the job: only then is it safe to write the same files from here
-        log("%s, starting again here in %d s" % (what, SILENCE + 5))
-        time.sleep(SILENCE + 5)
-    else:
-        log("%s: %s" % ("stopped there and starting again here" if word == "yield" else "running here", what))
-    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        signal.signal(s, signal.SIG_DFL)
+    for w in where:
+        box = ":" in w
+        why = box and needs_gpu(args)
+        if why:
+            log("not on %s: it has no graphics card (%s)" % (w, why))
+            continue
+        hidden = not_visible(args, box_shared() if box else None)
+        if hidden:
+            log("not on %s: %s cannot be seen from there" % (w, hidden))
+            continue
+        word, what = away(w, args)
+        if word == "rc":
+            sys.exit(what)
+        if word == "lost" and not box:
+            # the far side notices the silence and stops the job: only then is it safe to write the same files from here
+            log("%s, starting again in %d s" % (what, SILENCE + 5))
+            time.sleep(SILENCE + 5)
+        elif word == "no":
+            log("not on %s: %s" % (w, what))
+        else:
+            log("stopped on %s and starting again: %s" % (w, what))
+        for x in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(x, signal.SIG_DFL)
+    if where:
+        log("running here")
     here(args)
 
 
