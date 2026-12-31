@@ -1,6 +1,7 @@
-# Commander, primarch, avatar: plan (steps 1, 1b, 2 and 3 done, the rest not started)
+# Commander, primarch, avatar: plan (steps 1, 1b, 2, 3 and the primarchs' price done, the rest not started)
 
-**Steps 4 to 8 are for 0.7.0 (the owner, 2026-12-31).** The primarchs' price, condition and purchase by computer players stay in 0.6.0.
+**Steps 4 to 8 are for 0.7.0 (the owner, 2026-12-31).** The primarchs' price, condition and purchase by computer players are for 0.6.0
+and done: [result](#result-the-primarchs-price-condition-and-computer-players).
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
 Steps 1 to 3 have run in the game on the same day ([step 1](#result-of-step-1), [step 1b](#result-of-step-1b-the-primarch-in-every-match),
@@ -117,11 +118,12 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 
 1. **Two heroes. Done 2026-12-29, [result](#result-of-step-1).** Commander and primarch out together in one match. Answers 1 and 3. *Done when: both seen fighting in one picture, and in the log.*
    **1b. The primarch in every match. Done 2026-12-29, [result](#result-of-step-1b-the-primarch-in-every-match).** Off the lobby's
-   commander list, bought beside the commander; persons only, computer players get him with step 5.
+   commander list, bought beside the commander; at first by persons only.
+   **1c. Price, condition, computer players. Done 2026-12-30, [result](#result-the-primarchs-price-condition-and-computer-players).**
 2. **Avatar as a plain purchase. Done 2026-12-29, [result](#result-of-steps-2-and-3-the-avatar-as-a-purchase).** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
 3. **Population and upkeep** as keys in `units.json`. **Done 2026-12-29, same result.** *Done when: read back in the battle, not only in the stats line.*
 4. **The building**, placeholder look. Answers 2. Then sacrifice, meter, spawn, loss when destroyed. Answers 5.
-5. **AI.** Primarch first, avatar when it can spare the squads. If it cannot manage sacrifices, its building fills with time instead.
+5. **AI.** The primarch is done (1c). The avatar when it can spare the squads. If it cannot manage sacrifices, its building fills with time instead.
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units.
 7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack.
 8. The other four packs, one at a time.
@@ -184,7 +186,7 @@ On `main` since 2026-12-29, in no release yet (the last one is 0.4.7).
   is replaced by that default.
 - `Lobby.SetupBattle` takes a marked hero out of every pack slot's hero list, puts the default commander in if nothing is left, and
   adds the primarch after the commander on slots a person plays.
-- **Computer players get a normal commander and no primarch** until step 5 (task "Avatars 4"). Before, one with a legion had its primarch.
+- **Computer players get a normal commander and no primarch** (since 2026-12-30 they do from Medium up, next section). Before, one with a legion had its primarch.
 - Who is a person comes from the battle's operator list, not from the slot: `Slot.AIType` says `Skirmish` for the player's own slot
   too [game]. Online the game makes that list from the server's list of players before `Game.SetupBattle` [code] and builds the battle
   from it, so every client gets the same. No online match has been played.
@@ -224,7 +226,87 @@ Not proven, or open:
 - Any online match; a recorded battle with a primarch played again.
 - The 7,897 lines `ManableStructureSystem: We have a unit that does not exist anymore!` in `av1b-dgu-ai` were not from this change: squads of
   nine on seven places behind low walls. Fixed 2026-12-30, [garrisons.md](garrisons.md).
-- Whether 700 requisition and 60 power is the right price for a hero everybody can now add to his commander: step 6.
+- ~~Whether 700 requisition and 60 power is the right price.~~ It is 1200 and 150 now, next section.
+
+## Result: the primarchs' price, condition and computer players
+
+2026-12-30, in no release yet (the last one is 0.5.0). For Mortarion, Angron, Magnus, Fulgrim and Abaddon, and for the Eldar's Phoenix Lord, the
+Sisters' Archangel and the Inquisition's Supreme Grand Master.
+
+![Mortarion's button grey with an empty base; still grey with a Daemon Pit that is not upgraded; lit after the upgrade; on sale again after his fall](img/primarch-condition.jpg)
+
+**The rule**
+
+- 1200 requisition and 150 power, 45 s, the same again after a fall. 20 population, and his upkeep is 90 requisition a minute. No number moved in the test fights.
+- Only with the **upgraded** third production building (`bdg_<pack>_production3_s2`: Daemon Pit, Vaul Portal, Holy Reliquary, Hall of Champions). Until then
+  the button is there but grey, and its text says "Requires an upgraded Daemon Pit". While he is in the army it is greyed out too, without a reason: the
+  game has no text for that.
+- In the packs it is one line of `offers` in `units.json`: `"price": [1200, 150], "time": 45, "needs": "bdg_spm_production3_s2"`. `needs` is the game's own
+  condition `HasStructure` on the build option (`Hive.Need`), so clicks, orders and the computer player's planning all obey it.
+- Friends cannot raise him where he fell, as they can a commander (10 s within 10 m): the donor's data say `RevivingAllowed` false [data], and a squad and the commander standing in his
+  ring for 40 s left him down [game, `prim-p5`, `order_4b_beside.png`]. So he always costs his price again.
+
+**Computer players** (`plugin/Primarch.cs`): from Medium up he is on the slot's hero list; Easy and Very Easy never get him.
+
+- The game's `HeroAgent` keeps one hero, the first on the list, and does nothing while he lives [code]. When it has no use for its turn, the plugin has it plan the
+  primarch with the same checks. After a fall the game's own cooldown between two heroes counts for him too.
+- That alone was not enough. The game buys the option worth most, and an option is worth less the longer the slot has to save for it, half at 40 s [code].
+  A hero of this price always lost to the next squad, which spent the money (`prim-g1`: allowed, never bought).
+- So the slot **saves**: with an army of at least the size its phase asks for, and him within three minutes' income, he comes before everything else, for four minutes
+  at most, then a pause of two. When the army shrinks below that size, squads come first again.
+
+| Run (`out/runs/`) | Level of slot 1 / slot 3 | Seen |
+|---|---|---|
+| `prim-a6` Chaos, no gifts | Very Hard / Very Hard | slot 1 saves from tick 12612, buys Abaddon at 15492 (16 min of battle), he charges and fights; slot 3 saves, loses squads, puts squads first. Match lost |
+| `prim-g2` Death Guard | Medium / Easy | Medium buys Mortarion; Easy: "is not for this slot" |
+| `prim-g4` World Eaters | Hard / Very Easy | Hard buys Angron: 7 charges, 5 battle cries; Very Easy not |
+| `prim-g5` Emperor's Children | Medium / Easy | Medium buys Fulgrim: 3 charges, 3 battle cries; Easy not |
+| `prim-g7` Thousand Sons, the build of the replay | Medium / Easy | Medium saves for Magnus from tick 10566, buys him at 11106, he charges; Easy not |
+
+The `g` runs give both slots 400 requisition and 60 power every 30 s, so that the upgrade comes before the match is over. In three more matches without gifts (`prim-a3`,
+`prim-a4`, `prim-a5`: Very Hard on slot 1, Easy on slot 3, 34,000 to 40,000 ticks) no slot with the pack ever upgraded the building, so none could buy him: slot 1 stayed in the game's
+phase 3 most of the time, short of income. **Whether a person meets a computer player's primarch depends on how well that computer player does.**
+
+**Test fights** (arena mode, real game, `tools/primarch_fights.py`, 160 fights with all eight, 2026-12-30). The other side is a random mixed army; its money is his price
+(1 power = 5 requisition, stock factions with the exchange rate of `dow4-balance`) times 0.5 to 2. Half with the sides changed. The table says at how much money the fight is even.
+
+| Fight | Fights | Even at | 95 % range | Won with 0.8 to 1.25 x his price against him |
+|---|---|---|---|---|
+| He alone against a mixed army | 96 | **0.97 x his price** | 0.88-1.08 | 23 of 48 |
+| He with an army of his faction against the same army plus a mixed one | 64 | 1.71 x his price | 1.42-2.66 | 22 of 24 |
+
+- Alone he is even with a mixed army of his price, which was the goal; so no number was changed and there was no second batch. By hero 0.83 (Supreme Grand Master) to 1.17 (Fulgrim),
+  12 fights each, too few to tell them apart.
+- **Beside an army he is worth clearly more than he costs.** His aura and battle cry help the squads, and he takes the fire. His upkeep and his 20 population are not in these
+  numbers, nor the building he needs. Raising the price by the quarter that is allowed would make him too weak alone; left as it is.
+- He used his charge and battle cry whenever they were ready, as a careful person would; the squads only used what the game uses by itself. Half of the fights ran
+  into the limit of 150 s and were judged by the health left.
+- An earlier batch (`prim-f1`) does not count: arena slots had no pack, so his aura, battle cry and charge were missing. Fixed in `Whitelists.cs` for the arena.
+
+**The replay from recorded commands matches** (`tools/determinism.sh`, step H, `prim-det3`, on `ai`): a match with a person's slot (Death Guard) and five Very Hard computer players
+was recorded and played again in a fresh game. In it the World Eaters' computer player saved for Angron and bought him by tick 6776, and the person's
+slot ordered Mortarion at tick 7268, by the same command the button sends (on the field at tick 8444). All 9,400 ticks of the replay are equal in every system (588 s of play), the
+8 commands and both heroes' arrival too. The recording is 10,001 ticks long; the replay ends 601 ticks earlier because `ai` ran out of memory and the game's process was
+killed, not because of a difference. Not in it: a move order for Mortarion, which came before he was on the field and was given up. The money for both slots was a gift, given at the same ticks in both runs.
+At tick 8068 the condition no longer held (the building had been set down beside an enemy base and was lost, as in `prim-m1`), and he arrived all the same: an order that is paid goes on.
+
+**Builds.** The pushed plugin code ran in `prim-m2` (commit `5e11724`, DLL sha256 `3f64ad0f`, Death Guard with the models and muzzles of 2026-12-30): a person's slot with the button grey, still grey
+with a Daemon Pit that is not upgraded, lit after the upgrade, 1200 and 150 paid, a game saved and loaded with him on the field, his fall, 1200 and 150 paid again; the Medium computer player in slot 3
+(gifts of 900 and 130 every 30 s) saved for him from tick 4311 and had bought him by 4801. No plugin fault. `prim-m1`, the run before it, set the pit down beside an enemy base:
+it was gone before the purchase, the button stayed grey and the order was not paid.
+The runs above are from before the merge: `prim-p5` (Death Guard, a person: grey button, both purchases), `prim-g7`, `prim-g6` (Sisters, won before
+Medium had the money) and the replay on `62287603`; `prim-p3` (the same for the Eldar) and `prim-a6` on `b6a62f7d`, with an empty line in the tooltip while
+he lives. Fights on `9084d745`. `prim-p1`, `prim-p2` on `54f719af`, `prim-g2` on `c0274a44`, `prim-g4` on `d0fc512e`, `prim-g5` on `4f927c0e`: earlier states of the computer player's saving,
+the same button. To repeat: `tools/primarch_test.sh player|ai|gifts ...`.
+Staged: money as a gift, the building set down by script (its upgrade is bought), orders by script through the calls the buttons make, his fall.
+
+Not proven, or open:
+
+- Clicking with a mouse, a person's whole match with him, an online match.
+- The headquarters' menu is filled on a selection, a purchase or a finished unit [code]: still selected when the upgrade is ready or he falls, the button may stay grey until something
+  else was selected. Not tried.
+- A computer player buying him a second time after a fall: allowed, not seen.
+- The tooltip's text was read in the game for the Death Guard and the Eldar; the other packs' building names come from the same code and their own tables.
 
 ## Result of steps 2 and 3: the avatar as a purchase
 
