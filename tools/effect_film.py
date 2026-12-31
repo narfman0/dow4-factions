@@ -28,7 +28,7 @@ def orders():
         o += [f'0 own {m}', '0 load x', '0 wait 4', f'0 look {X} {Y}', '0 select none', f'0 screen {2 * n} {m} {SECONDS}', '0 wait 10'] + foes(ORK) + ['0 wait 50']
         o += [f'0 ability unit_eld_{u}* {a} self' for u, a in (('intercessor_boltrifle_default', 'abi_eld_fleet_of_foot'), ('gladiator_reaper_default', 'abi_eld_holo_fields'), ('gladiator_valiant', 'abi_eld_holo_fields'),
                                                              ('dreadnoughtrdm_onsgatling_default', 'abi_eld_crushing_stride'))[:3]]
-        o += ['0 select none', '0 wait 40'] + foes(WAVE) + ['0 wait 100'] + foes(WAVE[:3]) + [f'0 shot {m}_a', '0 wait 20', '0 health unit_eld_gladiator_reaper_default 0.5', '0 health unit_eld_repulsorexec_lasdestroyer 0.25', '0 wait 150',
+        o += ['0 select none', '0 wait 40'] + foes(WAVE) + ['0 wait 100'] + foes(WAVE[:3]) + [f'0 shot {m}_a', '0 health unit_eld_gladiator_reaper_default 0.55', '0 health unit_eld_gladiator_valiant 0.28', '0 wait 150',
               '0 fell unit_eld_gladiator_valiant', '0 measured', '0 lookat bdg_eld_hq_s1', '0 health bdg_eld_hq_s1 0.4', f'0 screen {2 * n + 1} {m}base 8', '0 wait 40', '0 measured']
     print('|'.join(o))
 
