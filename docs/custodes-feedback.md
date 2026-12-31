@@ -53,14 +53,16 @@ down (7.7 to 7.0): the old value was too high for its clip, the new one is what 
 
 ## Step 2: hands and blows
 
-- **Hands:** Sentinels, Vigilators, their leaders and the Knight-Centura are mirrored whole (`art/figure.py mirror`): weapon in the right hand, as every donor holds
-  it. Their cards show it too. `tools/hand_check.py` finds the fault in any pack: it now names three Custodes with two-handed axes and no Sentinel.
+- **Hands:** Sentinels, Vigilators, their leaders and the Knight-Centura are mirrored whole (`art/figure.py mirror`): weapon in the right hand. Their cards show it too. That is
+  right for the Sentinels and the Knight-Centura, whose donors strike with the right. For the Vigilators it was a mistake: we believed that every donor does, theirs (Assault
+  Intercessors) strikes with the **left**, and in paired moves they held the sword still and swung the empty arm. **Repaired in task #75**, before any release showed it: the models stay as they are and
+  the plugin mirrors those moves (`"rightHanded": true`). `tools/blade_check.py custodes` says for each figure whether hand and donor fit.
 - **The same fault in other packs, not repaired here:** 99 of 341 figures with strikes of their own, nearly all from the old game's models, carry the longer weapon in the
   left hand (Sisters' Superiors and Canoness, World Eaters' Berzerkers, Thousand Sons' Terminators and Magnus, Votann Theyns ...). In paired moves their pistol
   hand does the cutting. Turning so many models is wrong; **done** in task #72: the paired
   move is mirrored for a left-handed model where the donor strikes with the right, 18 models. Not every donor does: assault intercessors, jump packs and
-  terminators strike with the left, so Berzerkers, Banshees and most of that list were right already, and the Vigilators, turned to the right hand here,
-  now cut with the wrong one. Measured, with what is open: [sync-kills.md](sync-kills.md) "Left-handed models".
+  terminators strike with the left, so Berzerkers, Banshees and most of that list were right already. Measured: [sync-kills.md](sync-kills.md) "Left-handed models" and
+  "Right-handed models".
 - **Blows (`plugin/CodiMoves.cs`, `Overlay.cs`):** the game's data says when a donor's blow lands (what throws bystanders about, what makes others flinch). A long action is now
   shown as that many blows of our own clips, each at 1.0 to 1.6 times its speed and landing when the donor's does; between them the figure stands. Where the data
   names no hit, whole clips fill the action, at 0.85 to 2.2 times their speed (seen: 0.96 to 2.14). `[Test] Blows=false` is the old way.
