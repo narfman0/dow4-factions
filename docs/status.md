@@ -134,24 +134,25 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
   and dying were only seen in Blender. The Windows build of that game was never read, only the Linux one.
 - `SlotLookups=all`.
 
-**5. What goes into which release (the owner, 2026-12-30)**
+**5. What goes into which release (the owner, 2026-12-30 and 2026-12-31)**
 
 - **Next release: 0.6.0.** All packs on GitHub, Tyranids included; no Tyranids on Nexus.
-- **0.7.0 for the Tyranids:** models and voices from Ultimate Apocalypse in place of the Tyranid Mod's. No other pack changes its art for it.
+- **0.7.0: transports and avatars.** With them the flamer squads on sale in ten packs and computer players that play each faction as a whole,
+  because computer players need both before they can use transports; also the rest of the Custodes feedback.
+- **0.8.0: Tyranids and new factions.** Tyranid models and voices from Ultimate Apocalypse in place of the Tyranid Mod's (no other pack changes its
+  art for it), Genestealer Cults, Death Korps of Krieg as a faction of its own.
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.
-- **Not in the next one, later:** flamer squads on sale in ten packs, computer players that play each faction as a whole.
-- **The one after:** transports, avatars, Genestealer Cults, Death Korps of Krieg as a faction of its own.
-- **Custodes after player feedback on 0.5.0** (task #65: sizes, walk, Sentinel hands, Contemptor swings, Sagittarum, infantry gunfire, Teleportarium): the one after. Sizes,
-  walk, Sentinel hands and Contemptor swings may go into the next one if they are finished and tested in time; it does not wait for them. The rest stays off `main` until the next one is out.
+- **Custodes after player feedback on 0.5.0** (task #65: sizes, walk, Sentinel hands, Contemptor swings, Sagittarum, infantry gunfire, Teleportarium): 0.7.0. Sizes,
+  walk, Sentinel hands and Contemptor swings may go into 0.6.0 if they are finished and tested in time; it does not wait for them. The rest stays off `main` until 0.6.0 is out.
 - So the Guard's Chimera carries nobody for now: dow4-guard `8e67fb9` took it out of the pack, the code stays in the plugin and does nothing without a pack that
   uses it. `git revert 8e67fb9` in dow4-guard brings it back, the first step of Transports 2.
 
 **6. Begun: transports**
 
 Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs, 12 of which have a hull already. The Imperial Guard
-Chimera did it on 2026-12-30, seen in the game, and is held back for the release after next (point 5); the others are open. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
+Chimera did it on 2026-12-30, seen in the game, and is held back for 0.7.0 (point 5); the others are open. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
 
 ## Rules that hold
 
