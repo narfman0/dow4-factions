@@ -221,6 +221,10 @@ turned off the shots; glow, damage and engines went on. Repaired since, and seen
 **Sizes.** An effect in another size is made the same way as one in another colour: a pool of its own, each one changed once when the pool makes it (size and speed of the
 particles, the place they come from). The scale of the object is no use, the game sets it at every start.
 
+**Forms** (`form`, for `glow`, `damage` and `engine`): `"size=0.42 speed=1.8 life=1.6 rate=0.6 grey=3 alpha=1 trail"`, each a factor on what the game's effect has: size and speed of
+the particles, how long they live, how many come, how bright and how thick they are. `trail` = they stay in the air where they were made while the vehicle drives on; without it a
+cloud moves with the vehicle as if glued to it.
+
 ### `pack/effects.json`
 
 | Key | Meaning |
@@ -233,7 +237,7 @@ particles, the place they come from). The scale of the object is no use, the gam
 | `hit`, `sound` | another weapon's; `false` = the gun's own |
 | `hitSize` | the hit so many times as large: `0.5` = half |
 | `beam` | `[shortest, longest]` seconds a beam stands |
-| `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow). The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
+| `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow), `form`. The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
 
 ## 4. The budget
 
@@ -301,7 +305,20 @@ and it blows up the Fire Prism at the end. The first film, which the owner appro
 - **The lances' hit** is half as large (`"hitSize": 0.5`), in every direction. It is no longer the brightest thing in the picture.
 - **Fire and smoke** sat too low because the height was counted from the ground under the hovering hull. It is now counted from the hull. The smoke is another of the game's
   effects (`Smoke_Damage_Building`, made smaller), chosen from twelve that were tried on the tanks. On a War Walker or Wraithlord, which are narrower, it hides part of the
-  upper body.
+  upper body. **Replaced the same day, below.**
+
+**The smoke, once more (2026-12-31, evening).** The dense smoke read as a round dark ball standing still over the vehicle. It is now two smaller ones out of step with each
+other: a pale cloud (`Smoke_Damage_Vehicle`, three times as bright) and a small dark one (`Smoke_Damage_Building`). Both rise faster, have a ragged edge and stay behind when the
+vehicle drives. The pale one shows on dark ground, the dark one on sand. On walkers they are half as large and start behind the shoulders, so the body stays visible. The jetbike (not filmed) has the pale one
+only.
+
+![Left before, right now: Falcon and Fire Prism with a War Walker beside them on dark ground, the same vehicles on sand](img/effects-eldar-smoke.jpg)
+
+- About 20 other variants were filmed on tanks and walkers in five launches (chimney, exhaust and building smoke of the game, thinner, stretched, brighter): the chimney smoke breaks into
+  beads when the vehicle drives, the dark ones vanish on dark ground, the pale ones alone are weak on sand.
+- Frame times (`fx2-smokecost`, plugin `cf3ea51e64a8074b`, on `ai`, five windows of 25 s each, six vehicles kept smoking): off 34.48 ms, everything 34.56 ms on average (**+0.08 ms**); 95 of
+  100 frames under 44.59 and 43.94 ms (**-0.65 ms**). Inside the limits of 1 and 2 ms.
+- Same battle with the old and the new smoke: `fx2-smokefilm/film/both.mp4`; on sand: `fx2-smoke5/film/desert.mp4`. The simulation is not touched by this, so no new replay was made for it.
 
 **Replay:** recorded with the effects on, played again with `OwnEffects = false`: 3841 ticks (240 s) with equal checksums (`vfx-det5`, plugin `52cf99977c8911b9`). While it was recorded 34 guns were
 drawn as others, 3405 sounds were asked for, and glow, hull lights, smoke and fire were playing; in the replay nothing of ours was started. The script damages the vehicles at the

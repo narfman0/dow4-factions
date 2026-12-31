@@ -2,7 +2,7 @@
 """Before and after (docs/effects-plan.md): one battle, saved as it begins, filmed from the game's own camera with the pack's own effects off, then on.
 
   tools/effect_film.py orders               PlayerOrders for the run (Eldar in slot 1 against Orks)
-  tools/effect_film.py make <run dir> <out dir> [names]   before.mp4, after.mp4, both.mp4 (one above the other) and a sheet of stills
+  tools/effect_film.py make <run dir> <out dir> [names]   before.mp4, after.mp4, both.mp4 (one above the other) and a sheet of stills; TITLES="a|b"
 
 /usr/bin/python3: needs Pillow; ffmpeg. Delete the run's factions/*.rgbz afterwards (2 to 5 GB)."""
 import glob, os, re, subprocess, sys, zlib
@@ -52,7 +52,8 @@ def make(run, out, names=('off', 'on')):
     os.makedirs(out, exist_ok=True)
     p = '/usr/share/fonts/open-sans/OpenSans-Bold.ttf'
     font = ImageFont.truetype(p, 30) if os.path.exists(p) else ImageFont.load_default(30)
-    title = {names[0]: 'Before (0.6.0)', names[-1]: 'After'}
+    a, b = os.environ.get('TITLES', 'Before (0.6.0)|After').split('|')
+    title = {names[0]: a, names[-1]: b}
     stills = {}
     for n in names:
         f = f'{out}/{"before" if n == names[0] else "after"}.mp4'

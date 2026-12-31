@@ -24,13 +24,14 @@ namespace DoW4Factions
         public Kinds Kind;
         public AssetReferenceGameObject What;
         public EffectColour.Tone Colour;
+        public EffectColour.Form Form;
         /// <summary>Glow: the abilities (of the pack or the donor); the others: the pack's models (mapping.json names) or bdg_ ids.</summary>
         public Regex[] For;
         public float Size = 1f, Below = 1f, Seconds = 8f, Pitch;
         /// <summary>Places on the model: metres to the right, share of its height, metres forward. Damage counts the height from the lowest point of the model (a skimmer's hull hangs in the air), the others from its ground.</summary>
         public Vector3[] At = { Vector3.zero };
         AssetReferenceGameObject _made;
-        public AssetReferenceGameObject Made => _made ??= EffectColour.Of(What, Colour);
+        public AssetReferenceGameObject Made => _made ??= EffectColour.Of(What, Colour, Form);
 
         internal static List<ExtraRule> Load(JsonElement l, Kinds kind)
         {
@@ -44,6 +45,7 @@ namespace DoW4Factions
                         case "for": e.For = p.Value.EnumerateArray().Select(y => Shots.Glob(y.GetString())).ToArray(); break;
                         case "effect": e.What = new AssetReferenceGameObject(p.Value.GetString()); break;
                         case "colour": e.Colour = EffectColour.Parse(p.Value.GetString()); break;
+                        case "form": e.Form = EffectColour.Form.Parse(p.Value.GetString()); break;
                         case "size": e.Size = p.Value.GetSingle(); break;
                         case "below": e.Below = p.Value.GetSingle(); break;
                         case "seconds": e.Seconds = p.Value.GetSingle(); break;
