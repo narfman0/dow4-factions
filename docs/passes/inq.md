@@ -190,7 +190,7 @@ the pack's `keep` list, because the check will look at this title from now on (C
 - **The Land Raider's** first gun is called Heavy Plasma Cannon and shoots plasma, but the model shows only heavy bolters and lascannons. Its source has no
   plasma cannon either. Not changed here.
 - **Looks:** the buffs on oneself show no effect of their own. Teleporting units are simply gone and there again, without a flash, unless a fitting stock
-  effect turns up. There is no smoke to see.
+  effect turns up. Smoke Launchers do show smoke now: [abilities-plan.md](../abilities-plan.md#smoke-30-december).
 - **Considered, left out:** a teleport for the Dreadknight (two squads have it already); Storm Troopers called by the Inquisitor (his abilities all fit
   him); Stealth taken off the Storm Troopers (the pack is weak enough); a sweep for the Purifiers (no place for a button).
 

@@ -225,12 +225,15 @@ Built the same day and not tested yet either: Adeptus Custodes (10 new, 8 swappe
   entry for that status, a blue mist. Now every man, rider and tank of the Guard has one, with two steam effects the game ships (`Steam_Pressurised_falling_wide`, on tanks
   also `Steam_Pressurised_Base`); the blue mist on Ogryns and others is out. *Smoke Launchers* give the tank the same status for their 8 s. Nothing new is shipped, no number changed.
 - **The mist's length:** the game shows its own for 20 s and protects for 15. The Guard's smoke lasts 15. The stock Mechanicus and the Tau keep their mist and its 20 s.
-- **Looked at and left:** ten other smokes of the game. The dark ones cannot be seen on dark ground, the white columns of `Smoke_Exhaust_adm_prod3` hide the squad.
-- **Seen** at the usual camera height, protection measured beside it (`damage taken` lines): Guard, `out/runs/smoke-gua3` (Cadians, Ogryns, Leman Russ, Chimera, one squad and
-  one tank moving: the smoke goes with them); Chaos Predator and Vindicator, `out/runs/smoke-csm4`. The pictures 1 to 2 s after the end show none.
-- **Cost:** 14.4 ms a frame with six units in smoke, 9.8 before and 12.7 after it (`smoke-gua2`, one match, 1080p medium, game speed 5).
-- **Not seen:** the other six packs (same tanks, same code, table checked by `tools/pack_check.py`); an ability broken off by a retreat (its smoke is told to stop too); low
-  settings; a saved game loaded while smoke stands (there the plugin does not know the slot's pack, an older gap); buildings inside a Smoke Barrage, which show nothing.
+- **Looked at and left:** more than a dozen other smokes of the game. The dark ones cannot be seen on dark ground, the white columns of `Smoke_Exhaust_adm_prod3` hide the squad.
+- **Seen** at the usual camera height, protection measured beside it (`damage taken` lines): Guard, `out/runs/smoke-gua3` and `smoke-gua4` (Cadians, Ogryns, Leman Russ,
+  Chimera; the smoke goes along with a moving squad and tank); Chaos Predator and Vindicator, `out/runs/smoke-csm4`.
+- **The end:** *Smoke Barrage* protects for 15 s; the picture 14.0 s after its start shows smoke on every unit, the one at 16.2 s none (`smoke-gua4`). *Smoke Launchers*
+  protect for 8 s; the first picture after the end shows none.
+- **Same battle on replay:** `out/runs/smoke-det3`, two Smoke Barrages, 1601 of 1601 ticks the same. No *Smoke Launchers* were ordered in it.
+- **Cost:** 14.5 ms a frame with six units in smoke, 10.0 before and 12.0 after it (`smoke-gua4`, one match, 1080p medium, game speed 5).
+- **Not seen:** the other six packs (same tanks, same code, tables checked by `tools/pack_check.py`); an ability broken off by a retreat (its smoke is told to stop too);
+  a saved game loaded while smoke stands; buildings inside a Smoke Barrage, which show nothing.
 
 ## 4. The next pack
 

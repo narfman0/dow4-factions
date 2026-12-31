@@ -182,7 +182,7 @@ Dark Sermon and the Lord's damage bonus (here Great Reaping).
 - **The numbers of decision 5** were tried in the simulator without the new abilities. The pack stays stronger early (+6 %) than late (0 %).
 - **Decision 4 on your machine:** your better Dreadnought from Space Marine 2 has no second gun. The pack's own model would stand beside it. The Chaos
   Space Marines' Defiler has the same fault with its flamer arm; it is mended in the same step.
-- **Looks:** the buffs on oneself show no effect of their own, there is no swarm of flies to see and no smoke. Poxwalkers called by the Herald simply
+- **Looks:** the buffs on oneself show no effect of their own, there is no swarm of flies to see. Smoke is there now: [abilities-plan.md](../abilities-plan.md#smoke-30-december). Poxwalkers called by the Herald simply
   appear.
 - **Considered, left out:** *The Dead Rise* free for every Poxwalker squad (the pack is strong enough); a healing passive for Plague Marines (it would
   work unasked and cost price); calling Plaguebearers instead of Poxwalkers (too much for free).

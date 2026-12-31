@@ -176,8 +176,8 @@ Reinforce, healing out of combat, retreat and joining a squad stay as they are o
 - **The computer player never builds** Castellan, Commissar, Chimera or Basilisk. The test puts them beside its base to see it use their
   abilities. Teaching it to buy them is a task of its own.
 - **Chimera:** the pack takes every upgrade off it, which would take the smoke off again. That entry has to name the upgrades instead.
-- **Looks:** the buffs on oneself show no effect of their own, so there is **no smoke to see** from the Smoke Launchers unless a fitting stock
-  effect turns up. The Basilisk's salvo may look like rockets.
+- **Looks:** the buffs on oneself show no effect of their own, except the Smoke Launchers: [abilities-plan.md](../abilities-plan.md#smoke-30-december).
+  The Basilisk's salvo may look like rockets.
 - **Outriders** hangs on an upgrade that belongs to Space Marine units as well; the same small plugin addition as for the Tau's Kroot.
 - **Considered, left out:** the campaign's Grenade Barrage for the Platoon's grenade launchers. It asks for the game's own model, and the pack
   uses a copy with other numbers.

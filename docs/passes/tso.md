@@ -62,7 +62,7 @@ of them). The pack on `main` has the same `pack/` folder as ebca3ae, the one `ts
   the Command alone: Khopesh Rubricae in Hollow Armour, tanks in smoke (both 35 % less, 8 s), and **hidden units** as long as they stay hidden: Cultists,
   Cabal Sorcerers and the Tzeentch Sorcerer (30 % less). The auras, Hollow Armour, smoke or hiding are wasted on them for that time; nobody becomes invulnerable. The
   Cabal Sorcerers were measured at x0.00 and lost their 10 %; for the others it follows from the numbers.
-- Hollow Armour, Warpfire Bolts, Braced Fire and Smoke Launchers show no effect on the unit.
+- Hollow Armour, Warpfire Bolts and Braced Fire show no effect on the unit.
 - Warp Discharge is a bright green flash and False Visions a red burst: stock effects, their colour cannot be changed.
 - Warp-Knit Flesh started when the Possessed were hurt to 28 %; how much it heals was measured only in the Chaos Space Marines' pass, same numbers
   (500 health in 10 s).
@@ -183,7 +183,7 @@ Lord's damage bonus (here Warp-Charged Blade).
 - **The Lord of Change** moves like a bike and only Heralds can join him, because his donor rides one. Here that fits.
 - **On your machine:** your better Terminator, Dreadnought and Aspiring Sorcerer from Space Marine 2 have no second weapon; the pack's own model
   would stand beside them. Your Herald is a sorcerer on a disc, and he would lead the Screamers.
-- **Looks:** the buffs on oneself show no effect of their own, there is no smoke to see, and False Visions shows the red ring of its stock ability,
+- **Looks:** the buffs on oneself show no effect of their own, except the Smoke Launchers ([abilities-plan.md](../abilities-plan.md#smoke-30-december)), and False Visions shows the red ring of its stock ability,
   no visions.
 - **Considered, left out:** calling Screamers through the Lord of Change (the Bolt fits him better, and the pack is strong enough); a healing or
   regrowing passive for the Rubrics (it would work unasked and cost price); a spell in place of the Tzeentch Sorcerer's Killing Shot.

@@ -206,7 +206,7 @@ Reinforce, healing out of combat, retreat and joining a squad stay as they are o
 - **Hand flamers** of the Superiors cannot be shown: their source models have none.
 - **The Immolator** shoots 55 m far with flamers, by its donor's gun. The tables cannot give it a shorter reach. Not changed here.
 - **The computer player** does not buy the Archangel, so the test has to put her on the field.
-- **Looks:** the buffs on oneself show no effect of their own, and there is no smoke to see.
+- **Looks:** the buffs on oneself show no effect of their own, except the Smoke Launchers: [abilities-plan.md](../abilities-plan.md#smoke-30-december).
 - **Considered, left out:** a squad called by the Confessor, as Chaos has it (the only one that suits him is the Arco-flagellants, too much for free);
   taking the Palatine's withdrawal away; a second ability for the Seraphim; healing for the Celestians (it would work unasked and cost price).
 

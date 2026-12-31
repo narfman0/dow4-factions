@@ -52,7 +52,7 @@ pack. Left what was seen before, whatever was bought, beside it the new ones.
   Smoke Launchers (damage taken x0.65, then x1.00 again; too late for the log's last `ability uses` summary); Run Them Down was on. No close picture of the
   Dreadnought's plasma cannon here: `f3` to `f6_dreadplasma.png` show the ordinary Dreadnought, the plasma one is in `guns1`. `icon_check.py --census`: 0 open.
 
-**Weak spots:** the buffs on oneself (Dark Bargain, Blood Rage, Braced Fire, Fire Frenzy, Smoke Launchers) show no effect on the unit. Wall of Noise is a red
+**Weak spots:** the buffs on oneself (Dark Bargain, Blood Rage, Braced Fire, Fire Frenzy) show no effect on the unit. Wall of Noise is a red
 burst: a stock effect, its colour cannot be changed. The better Terminator and Dreadnought a player converts from Space Marine 2 have no models for the
 bought guns: there the pack's own figure stands beside them. That Run Them Down adds its 50 % against retreating enemies is read from the game's tables, not
 measured. Dread Presence and Wall of Noise were not tried on the same enemies.
@@ -198,7 +198,7 @@ Reinforce, healing out of combat, retreat and joining a squad stay as they are o
   be the pack's own model beside them, until the same is done there.
 - **The Icon Bearer** moves like a bike and only Bikers can join him, because his donor rides one; our model walks. Not changed here.
 - **Champions of the squads** keep sword and pistol, whatever weapon was bought. The same conversion could cover their plasma pistol later.
-- **Looks:** the buffs on oneself show no effect of their own, and there is no smoke to see from the Smoke Launchers. Cultists called by the Icon
+- **Looks:** the buffs on oneself show no effect of their own, except the Smoke Launchers: [abilities-plan.md](../abilities-plan.md#smoke-30-december). Cultists called by the Icon
   Bearer simply appear.
 - **Considered, left out:** calling daemons (the pack has no daemon squad), Stealth for the Raptors, a second ability for the Land Raider.
 

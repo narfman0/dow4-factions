@@ -197,7 +197,7 @@ of Dark Sermon.
   you choose with the pictures.
 - **Noise Marines with Blastmasters** then look like the squad called Blastmasters. The unit card still tells them apart.
 - **Shrouding Rites**, the research for units with Stealth, helps only the Cultists after decision 1. It stays, with its text.
-- **Looks:** the buffs on oneself show no effect of their own, and there is no smoke to see.
+- **Looks:** the buffs on oneself show no effect of their own, except the Smoke Launchers: [abilities-plan.md](../abilities-plan.md#smoke-30-december).
 - **The computer player** does not buy Fulgrim, so the test has to put him on the field.
 - **Considered, left out:** Daemonettes called by the Herald (a good squad for free is too much); sonic weapons on the Terminators (their source has
   them, but autocannon and flamer have firing clips of their own); Combat Drugs on the Legionaries (that is the Wyches').
