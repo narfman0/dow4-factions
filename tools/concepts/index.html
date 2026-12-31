@@ -34,6 +34,8 @@ main { overflow:auto; padding:12px 14px 60px; }
 .edit select { background:#12141a; border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
 .note { color:var(--dim); font-size:12px; }
 .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+.grid.wide { grid-template-columns:repeat(auto-fill, minmax(430px, 1fr)); }
+.grid.wide .card img.main { aspect-ratio:16/9; }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; flex-direction:column; }
 .card.focus { outline:2px solid var(--acc); }
 .card img.main { width:100%; aspect-ratio:7/9; object-fit:contain; background:#fff; cursor:zoom-in; display:block; }
@@ -151,6 +153,7 @@ function draw() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
 
   const now = cands.map(c => c.id + c.status + (c.views_state || '') + Object.keys(c.views || {}).length + (c.vary_queued || 0)).join('|') + tab + unit;
+  $('#grid').classList.toggle('wide', tab === 'approved');
   if (now !== sig) { sig = now; drawGrid(); }
   focus = Math.max(0, Math.min(focus, cands.length - 1));
   document.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('focus', i === focus && tab === 'pending'));
