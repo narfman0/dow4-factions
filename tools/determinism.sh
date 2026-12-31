@@ -35,6 +35,7 @@
 #      NEED, DONE     H: the commands the recording must hold, the orders that must be carried out
 #      MAP, DONORS    another map and the donors of its slots 1-3 (a Mechanicus pack on slot 1:
 #                     MAP=HiveCity_Manufactorum_Custom_AdmTest_6P DONORS="AdeptusMechanicus Ork SpaceMarine")
+#      PICTURE        "1920x1080 medium", as in boxmatch.sh: at the usual low quality the packs' own effects are off
 #      PACKS_FROM     folder with the pack repositories (default: the siblings of this checkout)
 #      DOW4_BOX, DOW4_MODS  as in boxmatch.sh          DRY=1    print the plan, run nothing
 #
@@ -158,6 +159,7 @@ launch() (
 
   log "$name: launch"
   rm -rf "$o" "$HOME/dow4-test/runs/fx-mp-$name"; mkdir -p "$o"; cp "$CFG" "$o/config.cfg"
+  if [ -n "${PICTURE:-}" ]; then printf 'RES=%s\nQUALITY=%s\n' $PICTURE > "$BOX/picture"; fi
   rc=0; "$MODS/tools/boxrun.sh" "fx-mp-$name" "$req" > "$o/boxrun.log" 2>&1 || rc=$?
   rsync -a "$HOME/dow4-test/runs/fx-mp-$name/" "$o/" || true
   rsync -a "$P/debug/" "$o/factions/" || true
