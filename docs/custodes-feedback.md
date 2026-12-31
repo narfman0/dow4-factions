@@ -89,7 +89,8 @@ down (7.7 to 7.0): the old value was too high for its clip, the new one is what 
   Marine commander has the data for entering), not changed here.
 - The computer player still builds it (`cus65-ai`, slot 3, 239 s). It never sends squads in: the game's own computer player does not use the relay that way, it wants the
   reserve places.
-@@DET@@
+- **Replay check** (`cus65-det2`, three packs, plugin `d02c1bf3`): the squad goes in and comes back twice; recording and replay are equal in all 2601 ticks. The tool's two lines
+  "NOT CARRIED OUT: enter, deploy" are no fault: its order log has no such line for these two orders; the squad's arrival is logged both times.
 
 ## Larger models against the unchanged footprint
 
@@ -118,6 +119,7 @@ Looked at in `cus65-fit` and `cus65-fit2`, usual camera:
 | `cus65-tele3` | Teleportarium by a player's orders, also with a full reserve |
 | `cus65-fit`, `cus65-fit2` | rings, crowding, barracks, wall, garrison, a commander at the Teleportarium |
 | `cus65-ai` | a whole match, computer players on slots 1 and 3, won |
+| `cus65-det2` | the Teleportarium in recording and replay |
 
 `cus65-ach3`, `-csm3`, `-tele3`, `-ai` and `-pics` ran the plugin that went to `main` (`d02c1bf3`), `cus65-beside3`, `-ach2`, `-fire2` and `-fit2` the one before the
 merge with Transports 2, `cus65-fit` one build earlier. No plugin fault in any of them.
