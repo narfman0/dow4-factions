@@ -31,8 +31,10 @@ namespace DoW4Factions
             public string Structure, Like, Unit;
             /// <summary>"needs": donor id of a building the slot has to own, finished; null = none.</summary>
             public string Needs;
-            /// <summary>"commanders": those who may join the "like" unit may join this one too.</summary>
-            public bool Commanders;
+            /// <summary>"marks": the unit takes the "like" unit's marks: which commanders may join it, and that it can bleed.</summary>
+            public bool Marks;
+            /// <summary>"rating": what a computer player weighs the unit by, as written (the stats have been applied by then); for units the game gave none. 0 = leave.</summary>
+            public int Rating;
             public float[] Price;
             public float Time;
         }
@@ -128,7 +130,8 @@ namespace DoW4Factions
                         Time = e.TryGetProperty("time", out var t) ? t.GetSingle() : 0f
                     };
                     if (e.TryGetProperty("needs", out var ne)) o.Needs = ne.GetString();
-                    if (e.TryGetProperty("commanders", out var co)) o.Commanders = co.GetBoolean();
+                    if (e.TryGetProperty("marks", out var ma)) o.Marks = ma.GetBoolean();
+                    if (e.TryGetProperty("rating", out var ra)) o.Rating = ra.GetInt32();
                     if (e.TryGetProperty("price", out var pr)) o.Price = pr.EnumerateArray().Select(x => x.GetSingle()).ToArray();
                     n.Offers.Add(o);
                 }
@@ -249,8 +252,9 @@ namespace DoW4Factions
             }
         }
 
-        /// <summary>The marks that say which commanders may join a squad (Tag+Attach_...), copied from another unit. Returns the new ones.</summary>
-        internal static List<string> JoinTags(UnitData from, UnitData to)
+        /// <summary>The marks that say which commanders may join a squad (Tag+Attach_...), copied from another unit; with bleeds also Flag_Biological
+        /// (the bleeding wounds of a Skorpekh Lord and the squig's bite ask for it). Returns the new ones.</summary>
+        internal static List<string> JoinTags(UnitData from, UnitData to, bool bleeds = false)
         {
             var added = new List<string>();
             if (from?.GameplayTags == null || to?.GameplayTags == null) return added;
@@ -259,7 +263,7 @@ namespace DoW4Factions
             foreach (var t in from.GameplayTags)
             {
                 var name = t?.Type?.Name;
-                if (name == null || !name.StartsWith("Attach_", StringComparison.Ordinal) || !has.Add(name)) continue;
+                if (name == null || !(name.StartsWith("Attach_", StringComparison.Ordinal) || (bleeds && name == "Flag_Biological")) || !has.Add(name)) continue;
                 to.GameplayTags.Add(t);
                 added.Add(name);
             }

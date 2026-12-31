@@ -491,10 +491,27 @@ namespace DoW4Factions
                 }
 
                 var data = (UnitData)unit.Clone;
-                if (offer.Commanders)
+                if (offer.Marks)
                 {
-                    var tags = Native.JoinTags(items.FirstOrDefault(x => x.Kind == "unit" && x.Extra == null && x.Donor == offer.Like)?.Src as UnitData, data);
-                    if (tags.Count > 0) Plugin.Note($"hive {pack.Id}: {unit.Twin} can be joined like {likeId}: {string.Join(", ", tags)}");
+                    var tags = Native.JoinTags(items.FirstOrDefault(x => x.Kind == "unit" && x.Extra == null && x.Donor == offer.Like)?.Src as UnitData, data, true);
+                    if (tags.Count > 0) Plugin.Note($"hive {pack.Id}: {unit.Twin} takes the marks of {likeId}: {string.Join(", ", tags)}");
+                }
+
+                // a unit no building of the game makes can lack its base unit ("" on the flamer squad): the paid squad then never comes out,
+                // because ProductionSystem.FinishProduction throws on every tick and takes the rest of the tick with it. The game's own units without a base name themselves.
+                if (string.IsNullOrEmpty(data.BaseUnitIdentifier))
+                {
+                    data.BaseUnitIdentifier = unit.Twin;
+                    if (data.SimulationData != null) data.SimulationData.BaseUnitIdentifier = unit.Twin;
+                    Plugin.Note($"hive {pack.Id}: {unit.Twin} had no base unit, it is its own now");
+                }
+
+                if (offer.Rating > 0 && data.SimulationData != null)
+                {
+                    int r = data.SimulationData._rating;
+                    Units.SetI(data.SimulationData._skirmishOverrides, "OVERRIDE_KEY_Rating", "rating", ref r, offer.Rating);
+                    data.SimulationData._rating = r;
+                    Plugin.Note($"hive {pack.Id}: {unit.Twin} is worth {data.SimulationData.Rating} to a computer player");
                 }
 
                 var spare = (StructureData)Graph.Runtime(U.Instantiate(src));

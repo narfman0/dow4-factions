@@ -1502,6 +1502,14 @@ namespace DoW4Factions
             return old == field && ov == null ? null : $"{label} {old}->{field}{ov}";
         }
 
+        internal static string SetI(SkirmishOverrideCollection c, string key, string label, ref int field, int value)
+        {
+            if (c != null && c.TryGetIntOverride(key, out _)) c.SetIntOverride(key, value);
+            int old = field;
+            field = value;
+            return old == value ? null : $"{label} {old}->{value}";
+        }
+
         /// <summary>Set a float field and its override (if it has one); a log entry when it changed.</summary>
         internal static string SetF(SkirmishOverrideCollection c, string key, string label, ref float field, float value)
         {
