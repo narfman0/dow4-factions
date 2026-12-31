@@ -179,7 +179,7 @@ namespace DoW4Factions
         }
 
         /// <summary>Tables that only say how a pack looks and sounds: other ones there do not change a match.</summary>
-        static readonly string[] Outside = { "voices.json", "icons.json", "schemes.json" };
+        static readonly string[] Outside = { "voices.json", "icons.json", "schemes.json", "effects.json" };
 
         internal static string RulesHash(Pack p) => Determinism.FilesHash(p, Outside);
 
