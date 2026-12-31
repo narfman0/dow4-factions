@@ -10,6 +10,7 @@ using KingArt.BattleLib.Control.Actions;
 using KingArt.BattleLib.Data;
 using KingArt.BattleLib.Data.Conditions;
 using KingArt.BattleLib.Entities;
+using KingArt.BattleLib.Entities.Control;
 using KingArt.BattleLib.Factions;
 using KingArt.BattleLib.Production;
 using KingArt.BattleLib.Resources;
@@ -197,7 +198,8 @@ namespace DoW4Factions
     {
         const int Every = 4;      // ticks between two looks (16 ticks a second)
         const int Ticks = 4;      // ticks of progress to one point: whole points can be told from the tick the game adds
-        const float Gap = 5f;     // metres between the outlines at which a squad is taken in
+        const float Gap = 5f;     // metres between the outlines at which a squad is taken in while it still walks
+        const float End = 12f;    // the same for one that has got as near as its path leads
         const int Slots = 8, MarkIds = 7300000;
         const string Picture = "ScriptingMiniMapSpriteAtlas$$quest_marker_gold";
 
@@ -207,7 +209,8 @@ namespace DoW4Factions
             public Pack Pack;
             public Altar Rule;
             public Vector2D At;
-            public bool Finished, Tolling;
+            /// <summary>Open = finished, not full, a person's: squads may go in.</summary>
+            public bool Finished, Tolling, Open;
             public int Given;
             public readonly List<BeaconSpot> Lights = new List<BeaconSpot>();
         }
@@ -218,9 +221,16 @@ namespace DoW4Factions
             public int Slot;
         }
 
+        sealed class Way
+        {
+            public int Altar, Since;
+            /// <summary>Its path was nearly at its end when last seen walking.</summary>
+            public bool Near;
+        }
+
         static readonly SortedDictionary<int, Tower> Towers = new SortedDictionary<int, Tower>();
         /// <summary>Squad -> the altar it was sent to, while it has no other order.</summary>
-        static readonly SortedDictionary<int, int> Wants = new SortedDictionary<int, int>();
+        static readonly SortedDictionary<int, Way> Wants = new SortedDictionary<int, Way>();
         static readonly Dictionary<string, float> Prices = new Dictionary<string, float>(StringComparer.Ordinal);
         static bool _first, _any;
         static int _errors;
@@ -271,6 +281,7 @@ namespace DoW4Factions
             }
 
             _ = Hook(typeof(KingArt.BattleLib.Control.CancelProductionCommandExecutor), "Execute", nameof(NoCancel), null)
+                && Hook(typeof(KingArt.BattleLib.Control.MoveCommandExecutor), "Execute", null, nameof(Sent))
                 && Hook(typeof(KingArt.BattleLib.Control.ActionLauncher), "Process", null, nameof(EachTick))
                 && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "RightMouseButton", nameof(RightClick), null)
                 && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "UpdateCursorState", null, nameof(Cursor))
@@ -309,6 +320,8 @@ namespace DoW4Factions
             {
                 foreach (var t in Towers.Values) Hold(t);
                 if (Battle.Instance.CurrentTick % Every == 0) Look();
+                foreach (var t in Towers.Values)
+                    if (t.Open && SimRead.Alive(t.Entity)) Walkers(t);
             }
             catch (Exception e)
             {
@@ -384,6 +397,7 @@ namespace DoW4Factions
                 bool finished = Battle.StructureSystem.GetCurrentPhase(sid) == KingArt.BattleLib.Systems.StructurePhase.FinishedStructure;
                 if (finished && !t.Finished) Note($"{SimRead.Name(t.Entity)} stands, health {SpawnTest.Health(t.Entity)}");
                 t.Finished = finished;
+                t.Open = finished && !t.Tolling && Transports.People.Contains(t.Slot);
                 var units = SimRead.Units(t.Slot);
                 bool lives = units.Exists(e => SimRead.Id(e) == t.Rule.Unit);
                 if (finished && lives && Progress(t.Entity, t.Rule.Unit) == null)
@@ -398,14 +412,10 @@ namespace DoW4Factions
 
                 if (finished && !t.Tolling && Progress(t.Entity, t.Rule.Unit, out int running) != null) next.Meters[running] = $"{100 * t.Given / t.Rule.Full}%";
                 next.Known[t.Entity] = (t.Given, t.Rule.Full, t.Finished, Names.Of(t.Pack, t.Rule.Id));
-                if (!finished || t.Tolling || !Transports.People.Contains(t.Slot)) continue;
+                if (!t.Open) continue;
                 next.Open.Add(t.Entity);
                 foreach (int e in units)
-                    if (May(t.Pack, e))
-                    {
-                        next.Givers.Add(e);
-                        Follow(t, e);
-                    }
+                    if (May(t.Pack, e)) next.Givers.Add(e);
             }
 
             _now = next;
@@ -416,7 +426,7 @@ namespace DoW4Factions
             var t = new Tower { Slot = slot, Entity = e, Pack = p, Rule = rule };
             if (!Battle.SpatialSystem.TryGetPositionAndRadius(e, out t.At, out float radius)) return;
             // The build menu is grey while a condition fails, the order itself is carried out all the same; and two orders in one tick both
-            // find that there is none yet. So what may not stand goes again, for its price.
+            // find that there is none yet. So what may not stand goes again, for all that was paid.
             string wrong = null;
             if (!_first)
             {
@@ -428,10 +438,22 @@ namespace DoW4Factions
 
             if (wrong != null)
             {
-                Note($"{SimRead.Name(e)} is taken away, price back: {wrong}");
+                var rs = Battle.ResourceSystem;
+                string Money() => FormattableString.Invariant($"{rs.GetResource((BattleSlotId)slot, ResourceType.Requisition):0.0} / {rs.GetResource((BattleSlotId)slot, ResourceType.Power):0.0}");
+                string before = Money(), name = SimRead.Name(e);
+                // RemoveStructureAction itself pays back a share for a building site and everything before that phase; here comes the rest, of
+                // what was really paid (the structure remembers it).
+                if (Battle.StructureSystem.IsStructure(e, out var site))
+                {
+                    var phase = Battle.StructureSystem.GetCurrentPhase(site);
+                    float share = phase == KingArt.BattleLib.Systems.StructurePhase.ConstructionSite ? Configs.Configurations.GameConfiguration.MainGameConfig.ConstructionSiteRemovedRefundPercentage
+                        : phase == KingArt.BattleLib.Systems.StructurePhase.GhostPreview || phase == KingArt.BattleLib.Systems.StructurePhase.ConstructionMarker ? 1f : 0f;
+                    if (share < 1f) Battle.StructureSystem.RefundConstructionCost(site, 1f - share);
+                    name += FormattableString.Invariant($" ({phase}, the game itself pays {share:0.##} of it back)");
+                }
+
                 new RemoveStructureAction(e, EntityRemovalType.Remove, null, KingArt.BattleLib.Control.OriginType.Default, false).Execute();
-                for (int i = 0; i < 2; i++)
-                    Battle.ResourceSystem.GrantResource((BattleSlotId)slot, (ResourceType)i, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Refund, rule.Cost[i], false, -1, default);
+                Note($"{name} is taken away, price back: {wrong}; requisition / power {before} -> {Money()}");
                 return;
             }
 
@@ -492,26 +514,85 @@ namespace DoW4Factions
                     tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.HeavyInfantry) && !Battle.UnitSystem.IsUnitAttachedToAnotherUnit(e, out _, out _);
         }
 
-        /// <summary>A squad that may be on its way: the same rule as for a transport (Transports.Follow).</summary>
-        static void Follow(Tower t, int e)
+        /// <summary>
+        /// The player's order itself. A squad that already stands where its path to the altar ends has done with the order in the very tick it gets it:
+        /// nothing of it is to be seen afterwards. The command begins with 20 bytes without a jump.
+        /// </summary>
+        public static void Sent(KingArt.BattleLib.Control.Commands.MoveCommand __0)
         {
-            if (!Battle.BehaviourSystem.HasBehaviour(e, out var b) || b == null) return;
+            try
+            {
+                if (!_any || __0 == null || __0._isQueuedOrder || !Towers.TryGetValue(__0._targetEntityId, out var t) || !t.Open) return;
+                var l = Battle.BattleParticipantSystem.GetOperator(__0._operatorId)?._selection?._selectedEntityIds;
+                for (int i = 0; l != null && i < l.Count; i++)
+                    if (SimRead.Slot(l[i]) == t.Slot && Battle.UnitSystem.IsUnit(l[i]) && May(t.Pack, l[i])) Start(t, l[i]);
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+            }
+        }
+
+        static Way Start(Tower t, int e)
+        {
+            var way = new Way { Altar = t.Entity, Since = Battle.Instance.CurrentTick };
+            Wants[e] = way;
+            Note($"{SimRead.Name(e)} is on its way to {SimRead.Name(t.Entity)}, {Transports.Reach(e, t.Entity):0.0} m between them");
+            return way;
+        }
+
+        /// <summary>Every tick: a short walk can be over between two looks.</summary>
+        static void Walkers(Tower t)
+        {
+            foreach (int e in SimRead.Units(t.Slot))
+            {
+                if (t.Tolling) return;
+                if (!Battle.BehaviourSystem.HasBehaviour(e, out var b) || b == null) continue;
+                if ((b._moveTargetEntityId == t.Entity || (Wants.TryGetValue(e, out var w) && w.Altar == t.Entity)) && May(t.Pack, e)) Follow(t, e, b);
+            }
+        }
+
+        /// <summary>
+        /// A squad that is or was on its way. It goes in when it is near enough, or when it has arrived: the game ends the order where the path ends,
+        /// about 4.5 m from the outline, and then gives the squad the order of its stance (Defensive for most), which is no order of the player's.
+        /// </summary>
+        static void Follow(Tower t, int e, UnitBehaviour b)
+        {
+            int tick = Battle.Instance.CurrentTick;
             bool ordered = Battle.OrderSystem.HasActiveOrder(e, out var order), move = ordered && Battle.OrderSystem.GetType(order) == KingArt.BattleLib.Entities.Control.GivenOrderType.Move;
+            bool known = Wants.TryGetValue(e, out var way) && way.Altar == t.Entity, arrived = false;
             if (move && b._moveTargetEntityId == t.Entity)
             {
-                if (!Wants.TryGetValue(e, out int had) || had != t.Entity) Note($"{SimRead.Name(e)} is on its way to {SimRead.Name(t.Entity)}, {Transports.Reach(e, t.Entity):0.0} m between them");
-                Wants[e] = t.Entity;
+                if (!known) way = Start(t, e);   // one of a row of orders
+                way.Near |= Battle.UnitSystem.TryGetUnitId(e, out var uid) && Battle.UnitSystem.IsMoveTargetReached(uid, 2.5f);
             }
-            else if (!Wants.TryGetValue(e, out int to) || to != t.Entity) return;
-            else if (ordered || (Battle.BehaviourSystem.TryGetActiveOrder(e, out var o) && o != KingArt.BattleLib.Entities.Control.UnitOrderType.Stationary))
+            else if (!known) return;
+            else if (tick - way.Since < 2) return;   // the command is carried out in its tick, the order may start in the next
+            else
             {
+                var now = b.ActiveOrder;
+                bool idle = now == UnitOrderType.Stationary || now == UnitOrderType.Defensive || now == UnitOrderType.Aggressive;
+                // stopped half way by the player: it had more path before it
+                arrived = !ordered && idle && b._moveTargetEntityId == t.Entity && (way.Near || tick - way.Since <= 3);
+                if (!arrived)
+                {
+                    Wants.Remove(e);
+                    Note($"{SimRead.Name(e)} does not go to #{t.Entity} any more: {(ordered ? "ordered to " + Battle.OrderSystem.GetType(order) : "no order")}, {now}, {Transports.Reach(e, t.Entity):0.0} m between them");
+                    return;
+                }
+            }
+
+            float gap = Transports.Reach(e, t.Entity);
+            if (gap > (arrived ? End : Gap))
+            {
+                if (!arrived) return;
                 Wants.Remove(e);
-                Note($"{SimRead.Name(e)} does not go to #{t.Entity} any more");
+                Note($"{SimRead.Name(e)} cannot come nearer to #{t.Entity} than {gap:0.0} m: not taken");
                 return;
             }
 
-            if (Transports.Reach(e, t.Entity) > Gap) return;
             Wants.Remove(e);
+            if (arrived) Note($"{SimRead.Name(e)} has arrived at #{t.Entity}, {b.ActiveOrder}, {gap:0.0} m between them");
             Take(t, e);
         }
 
@@ -521,7 +602,9 @@ namespace DoW4Factions
             var m = Progress(t.Entity, t.Rule.Unit);
             if (m != null && m._ProductionProgress_k__BackingField >= t.Rule.Full * Ticks) return;   // another one filled it in this very tick
             var id = SimRead.Id(e);
-            int alive = SimRead.Members(e).Count, most = Battle.UnitSystem.TryGetMaxMemberCount(e, out int c) && c > 0 ? c : alive;
+            // MainOnly on both sides: a commander with the squad is no man of it
+            int alive = SimRead.Members(e).Count, most = Battle.UnitSystem.TryGetUnitId(e, out var squad) ? Battle.UnitSystem.GetMaxMemberCount(squad, KingArt.BattleLib.Combat.UnitAttachmentTargeting.MainOnly) : alive;
+            if (most < alive) most = alive;
             float price = PriceOf(t, id);
             int worth = (int)Math.Round(price * Math.Min(1f, most == 0 ? 0f : (float)alive / most));
             if (worth <= 0)

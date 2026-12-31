@@ -2,17 +2,18 @@
 # Avatars 3 (docs/avatars-plan.md, step 4): the Rotting Belfry on the player's own slot, in a test copy of the Death Guard (avatar_pack.py --belfry).
 # One unattended run through box_away.sh each.
 #   tools/altar_test.sh <death guard repo with built out/> <out dir> [key=value...]
-#   WHAT=all    (default) the build menu's conditions; two orders in one tick; the site; squads go in (order, right click, with a commander, wounded, drones
+#   WHAT=all    (default) the build menu's conditions; two orders in one tick; what a refused order costs (nothing); the site; squads go in (order, right click, with a commander, wounded, drones
 #               that may not); the queue's cancel button; full, the bell, he comes, the belfry is used up; no second one while he lives; after his fall
-#               another one is built, fed and destroyed
+#               another one is built, fed (a squad with losses under a commander, one set down close by, one that is sent away first) and destroyed
+#   WHAT=near   squads set down close to the belfry, on several sides: one order each has to be enough
 #   WHAT=bell   the belfry is destroyed while the bell tolls
 #   WHAT=save   saved and loaded with the meter half full, then filled
 #   WHAT=load   SAVE=<out dir of WHAT=save>/factions/altar.bytes: a fresh start of the game, loaded from the main menu, then filled
 #   WHAT=enemy  a computer player's slot (2, also Death Guard) has one: what the player sees of it
-# Read: grep -aE "altar|player order|PAID|site at|unit at" <out>/factions/factions.log; <out>/factions/orders.tsv; pictures <out>/factions/order_*.png
+# Read: grep -aE "altar|player order|slots at .*: 1 |PAID|site at|unit at" <out>/factions/factions.log; <out>/factions/orders.tsv; pictures <out>/factions/order_*.png
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,14p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,15p' "$0"; exit 2; }
 REPO=$(realpath "$1") OUT=$2; shift 2
 COPY=${ALTAR_COPY:-$HOME/.cache/dow4-build/altar-pack-$(basename "$OUT")/dow4-death-guard}
 /usr/bin/python3 tools/avatar_pack.py --belfry "$REPO" "$COPY"
@@ -25,20 +26,32 @@ o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); [ "$1" != wait ] || W=$((
 long() { local n=$1; while [ "$n" -gt 0 ]; do o wait $((n > 700 ? 700 : n)); n=$((n - 700)); done; }     # an order is given up after 800 ticks
 pit() { o grant 9000 1500; o raise ${P3}_s1 -31.8 227.2; o wait 60; o site $C; o upgrade ${P3}_s1 upg_dgu_production3_upgrade1; long 800; o site $C; }
 tower() { o build $C $X $Y 0; o wait 20; o unit $A; long 1040; o site $C; }
+refused() { o slots x; o build $C $X $Y 0; o wait 20; o slots x; }      # the money before and after
 give() { o spawn "$1" 40 200; o wait 30; o board "$1" $T; o wait "${2:-160}"; }
 LOBBY=1:dgu
 case "${WHAT:-all}" in
 all)
-  o look 40 210; o site con_dgu_production3_s1; o site $C; o grant 9000 1500; o build $C $X $Y 0; o wait 20; o wait 40; o shot 00_build_menu_grey; o tips 00_grey; pit; o look 55 215
+  o look 40 210; o site con_dgu_production3_s1; o site $C; o grant 9000 1500; refused; o wait 40; o shot 00_build_menu_grey; o tips 00_grey; pit; o look 55 215
   o wait 40; o shot 01_build_menu; o tips 01_lit
-  o build $C $X $Y 0; o build $C 52 149.5 210; o wait 24; o shot 02_site; o list; o site $C; o wait 500; o shot 03_half_built; long 560; o select $T; o wait 30; o shot 04_stands; o site $C; o unit $A
+  o slots x; o build $C $X $Y 0; o build $C 52 149.5 210; o wait 24; o slots x; o shot 02_site; o list; o site $C; o wait 500; o shot 03_half_built; long 560; o select $T; o wait 30; o shot 04_stands; o site $C; o unit $A
   o spawn $DRONE 40 190; o spawn $POX 40 200; o wait 40; o board $DRONE $T; o board $POX $T; o wait 60; o shot 05_on_the_way; o wait 120; o select $T; o wait 30; o shot 06_one_in; o unit $A
   o cancel $A; o wait 20; o unit $A
   o spawn $PM 40 200; o spawn $LORD 36 200; o wait 40; o attach $LORD $PM; o wait 20; o rightclick $PM $T; o wait 200; o select $T; o wait 30; o shot 07_with_commander; o unit $LORD
   o spawn $BL 40 200; o wait 40; o hurt $BL 0.5; o wait 40; o board $BL $T; o wait 200; o select $T; o wait 30; o shot 08_wounded; o unit $A
   give $BL; o wait 40; o select $T; o wait 30; o shot 09_bell; o spawn $POX 40 200; o wait 20; o board $POX $T; o wait 420; o look 55 210; o wait 30; o shot 10_he_comes; o wait 30; o shot 11_he_is_here; o site $C; o unit $A; o select $A; o wait 30; o shot 12_avatar
-  o build $C $X $Y 0; o wait 60
-  o fell $A; o wait 160; o site $C; o unit $A; tower; o select $T; o wait 30; give $PM; o unit $A; o shot 13_second; o raze $T; o wait 24; o shot 14_falls; o wait 100; o unit $A; o site $C; o shot 15_gone ;;
+  refused; o wait 40
+  o fell $A; o wait 160; o site $C; o unit $A; tower; o select $T; o wait 30
+  # men lost and led by the commander who stayed outside; set down 6 m from the outline, where the path ends before the squad is near enough while it walks;
+  # sent in, sent away again, sent in
+  o spawn $PM 40 200; o wait 40; o hurt $PM 0.2; o wait 40; o attach $LORD $PM; o wait 20; o board $PM $T; o wait 200; o spawn $BL 56 204; o wait 30; o board $BL $T; o wait 100
+  o spawn $PM 84 206; o wait 30; o board $PM $T; o wait 10; o move $PM 84 188; o wait 60; o board $PM $T; o wait 200; o unit $A; o shot 13_second; o raze $T; o wait 24; o shot 14_falls; o wait 100; o unit $A; o site $C; o shot 15_gone ;;
+near)
+  o grant 9000 1500; o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 20
+  for u in "$BL 56.6 206.2 30 $PM 56.8 206.7 30" "$BL 56 204 30 $PM 40 226 30" "$BL 56 204 160 $PM 56 204 30" "$BL 84 206 30 $PM 62 203 160" "$POX 56 204 30 $PM 46 214 30"; do
+    read -ra q <<< "$u"; o raise $T $X $Y; o wait 40
+    for ((i = 0; i < ${#q[@]}; i += 4)); do o spawn "${q[i]}" "${q[i+1]}" "${q[i+2]}"; o wait "${q[i+3]}"; o board "${q[i]}" $T; o wait 120; done
+    o shot near_$N; o raze $T; o wait 60
+  done ;;
 bell)
   pit; o look 55 215; tower; for u in $BL $BL $PM; do give $u; done; o unit $A; o wait 60; o select $T; o wait 20; o shot 1_bell; o raze $T; o wait 30; o shot 2_falls; long 700; o unit $A; o site $C ;;
 save)
@@ -51,7 +64,7 @@ load)
   cp "$SAVE" "$COPY/pack/save.bytes"; LOBBY=
   o wait 300; o slots x; o look 55 215; o unit $A; o site $C; o select $T; o wait 30; o wait 700; o shot 1_loaded   # black for some seconds after a load
   give $PM; give $BL; o unit $A; o wait 480; o unit $A; o select $A; o wait 30; o shot 2_avatar; o site $C ;;
-*) echo "all, bell, save, load or enemy, not '$WHAT'" >&2; exit 2 ;;
+*) echo "all, near, bell, save, load or enemy, not '$WHAT'" >&2; exit 2 ;;
 esac
 export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1000} SHOT=60 SLOT=1
 if [ "${WHAT:-all}" = load ]; then EXTRA='{"scenario": "", "untilFinished": false}'; set -- LoadSave=true "$@"
