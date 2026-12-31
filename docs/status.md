@@ -149,13 +149,12 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - **Custodes after player feedback on 0.5.0** (task #65: sizes, walk, Sentinel hands, Contemptor swings, Sagittarum, infantry gunfire, Teleportarium): 0.7.0. Sizes,
   walk, Sentinel hands and Contemptor swings are on `main` since 2026-12-31, tested ([custodes-feedback.md](custodes-feedback.md)), after 0.6.0 was packed. The rest is on the branch `cus65-steps-3-5`
   and stays off `main` until 0.6.0 is out.
-- So the Guard's Chimera carries nobody for now: dow4-guard `8e67fb9` took it out of the pack, the code stays in the plugin and does nothing without a pack that
-  uses it. `git revert 8e67fb9` in dow4-guard brings it back, the first step of Transports 2.
+- So the Guard's Chimera carries nobody in 0.6.0. On `main` it carries a squad again since 2026-12-31 (Transports 2), for 0.7.0.
 
 **6. Begun: transports**
 
 Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs, 12 of which have a hull already. The Imperial Guard
-Chimera did it on 2026-12-30, seen in the game, and is held back for 0.7.0 (point 5); the others are open. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
+Chimera does it, seen in the game, on `main` for 0.7.0 (point 5); passengers stay off the reserve bar of factions that have one; the other hulls are open. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
 
 ## Rules that hold
 

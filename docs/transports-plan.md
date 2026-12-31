@@ -1,7 +1,7 @@
 # Transports: plan, steps 1 and 2 done
 
-**Held back for 0.7.0 (the owner, 2026-12-31), all transports together.** The Chimera's entry is out of the Guard pack since dow4-guard `8e67fb9`;
-its branch `transports-0.7.0` brings it back (`git revert 8e67fb9`). `tools/transport_test.sh` needs a pack copy with it.
+**For 0.7.0 (the owner, 2026-12-31), all transports together.** 0.6.0 has none. The Chimera's entry was out of the Guard pack for that release
+(dow4-guard `8e67fb9`) and is back on its `main` since 2026-12-31, so `tools/transport_test.sh` runs with the pack as it is.
 
 Written 2026-12-29 from the game's code (Game Patch 2), DoW4 ModKit 0.5.0 (decompiled, read only) and the pack tables.
 **The Imperial Guard Chimera carries a squad since 2026-12-30: [result of step 1](#result-of-step-1-the-guard-chimera). Slots with a real reserve and saved games
@@ -172,7 +172,7 @@ Land Raider (2 squads) and Razorback (1) carriers in a copy. Test: `WHAT=reserve
 | The real reserve goes on | the squad is sent for out of the Teleportarium and goes in again while the two others sit in the Land Raider |
 | Who is inside | the card stays in the unit bar, grey, and is normal again after getting out. A commander who is with the squad has no card, as outside |
 | Click on a grey card | selects the transport, so that "Unload" is at hand. A squad inside cannot be selected; it stays inside when an order reaches it all the same |
-| Computer player | slot 3 with two squads in its Land Raider, put there by the test, and squads in its real reserve: in 17 of 17 changes of its list of squads to send there is no passenger, while it sent the real ones by drop pod, six times. The passengers were still inside at the end, 11,000 ticks later |
+| Computer player | slot 3 with two squads in its Land Raider, put there by the test, and squads in its real reserve: in 17 of 17 changes of its list of squads to send there is no passenger, while it sent the real ones by drop pod, seven times. The passengers were still inside at the end, 11,000 ticks later |
 | Two squads, one with a commander | board, get out unhurt, are thrown out with 60 % of their health (1610 -> 966, 2640 -> 1584, commander 2000 -> 1200), commander and squad together again |
 | Save and load | Inquisition (two squads, a commander, one squad in the Teleportarium) and Guard (squad with commander, twice in a row): everybody is still inside, the card is grey, "Unload" and destruction work as before |
 
