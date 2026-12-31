@@ -33,7 +33,7 @@ Late army, one of these by chance at the start of the match:
 
 22 computer players, 200 minutes of play (with the roster before 0.7.0).
 
-Made: Hormagaunts 112, Termagants 40, Raveners 31, Rippers 21, Tyranid Warrior Brood 16, Carnifex 15, Spore Mines 15, Hive Tyrant 14, Genestealers 13, Retired brood 8, Broodlord 8, Tyranid Warriors 6, Lictor 6, Zoanthropes 3, Barbed Strangler Carnifex 3, Neurothrope 3, Swarmlord 3, Hormagaunts 2, gargoyle 2, Ravener Alpha 2.
+Made: Hormagaunts 112, Termagants 40, Raveners 31, Rippers 21, Tyranid Warrior Brood 16, Carnifex 15, Spore Mines 15, Hive Tyrant 14, Genestealers 13, Gargoyles 8, Broodlord 8, Tyranid Warriors 6, Lictor 6, Zoanthropes 3, Barbed Strangler Carnifex 3, Neurothrope 3, Swarmlord 3, Hormagaunts 2, gargoyle 2, Ravener Alpha 2.
 
 Never: none, it made every unit of its lists.
 

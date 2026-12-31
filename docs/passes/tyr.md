@@ -4,6 +4,9 @@
 ([abilities-plan.md](../abilities-plan.md)), so were the icons of upgrades, research, stratagems and buildings
 ([icons-plan.md](../icons-plan.md)). This page is only about the pictures on the ability buttons.
 
+**Since 0.7.0** the roster is another one: Gargoyles and Harpy are gone, and Trygon, Biovore and Norn are now Ravener Alpha, Barbed Strangler Carnifex and
+Tyrant Guard. The tables below use the names of that day.
+
 ## Summary
 
 - **All 28 abilities have a picture of the pack's own**, 15 on units and 13 on commanders; so have the upgrades that bring them. Before, none had.
