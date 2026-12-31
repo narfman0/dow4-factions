@@ -2,6 +2,7 @@
 # Avatars 5 (docs/avatars-plan.md, step 7): films of the finished avatar and his building, in a test copy of the pack (avatar_pack.py --belfry).
 #   tools/avatar_film.sh <death guard repo whose out/ has the art (tools/avatar_art.py)> <out dir> [key=value...]
 #   WHAT=all (default)  built, squads go in, the water rises, the bell, he comes, walks, fights, Death Knell, falls; a second belfry is destroyed
+#   WHAT=fall           only the belfry, destroyed
 #   WHAT=look           both only stand there, from several sides: a short run to judge size, light and colours
 # Then: tools/stage_film.py <out dir> puts the films together. Read: grep -aE "stages|film|altar|player order" <out>/factions/factions.log
 set -euo pipefail
@@ -33,7 +34,9 @@ look)      # he comes last: a living avatar uses the belfry up
   o grant 9000 1500; o look 55 210; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o spawn $MO 26 200; o spawn $PM 30 190; o wait 300; o shot 1_game
   for h in 0 90 180 270; do o film tower-$h 2 $X,$Y 40 18 $h 6; o wait 40; done
   o spawn $A 40 200; o wait 30; for h in 0 90 180 270; do o film avatar-$h 2 $A 34 12 $h 5; o wait 40; done; o shot 2_game ;;
-*) echo "all or look, not '$WHAT'" >&2; exit 2 ;;
+fall)
+  o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o wait 60; o film stands 2 $X,$Y 34 17 $HEAD 6; o wait 34; o film destroyed 16 $X,$Y 34 17 $HEAD 6; o wait 24; o raze $T; o wait 260 ;;
+*) echo "all, look or fall, not '$WHAT'" >&2; exit 2 ;;
 esac
 export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1200} SHOT=60 SLOT=1
 export EXTRA='{"scenario": "HiveCity_HighStratum_mp_2p_01", "untilFinished": false, "difficulty": {"1": 0, "2": 0}}'

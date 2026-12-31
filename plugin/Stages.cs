@@ -219,6 +219,43 @@ namespace DoW4Factions
             return build;
         }
 
+        static readonly HashSet<string> Told = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>The donor building's lamps shine on our model, a flare hangs where its fire was: off, until the donor is given back.</summary>
+        internal static void HideLights(Instance inst)
+        {
+            void Off(Behaviour b)
+            {
+                if (b == null || !b.enabled) return;
+                b.enabled = false;
+                inst.HiddenLights.Add(b);
+            }
+
+            foreach (var l in inst.Root.GetComponentsInChildren<Light>(true)) Off(l);
+            foreach (var l in inst.Root.GetComponentsInChildren<UnityEngine.Rendering.LensFlareComponentSRP>(true)) Off(l);
+            if (!Plugin.CensusOn || !Told.Add(inst.Donor.name)) return;
+            var parts = new List<string>();
+            foreach (var r in inst.Root.GetComponentsInChildren<Renderer>(true))
+                if (r.TryCast<MeshRenderer>() == null && r.TryCast<SkinnedMeshRenderer>() == null) parts.Add(r.transform.parent?.name + "/" + r.name + ":" + r.GetIl2CppType().Name);
+            Plugin.Note($"stages: {inst.Donor.name}: {inst.HiddenLights.Count} lamps and flares off; effects under it: {string.Join(", ", parts)}{(inst.Collapse != null ? $"; it lasts {inst.CollapseLeft:0.0} s" : "")}");
+        }
+
+        internal static void ShowLights(Instance inst)
+        {
+            foreach (var b in inst.HiddenLights)
+            {
+                try
+                {
+                    if (b != null) b.enabled = true;
+                }
+                catch
+                {
+                }
+            }
+
+            inst.HiddenLights.Clear();
+        }
+
         static float Sinking(Instance inst) => Math.Min(SinkSeconds, inst.CollapseLeft * 0.35f);
 
         /// <summary>How far the rubble has gone down, 0 to 1: only at the end of the time the game gives the collapse.</summary>

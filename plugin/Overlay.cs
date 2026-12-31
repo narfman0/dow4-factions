@@ -43,6 +43,8 @@ namespace DoW4Factions
         /// <summary>Set when Smoke.cs put its entries into the donor's effect list for this overlay: whose list, and what stood there.</summary>
         public KingArt.Dow.Pool.ModelInstanceVfxController Smoke;
         public List<KingArt.VFX.VisualEffectConfiguration> SmokeWas;
+        /// <summary>Lamps, their flares and fires of a donor building that is shown in stages (Stages.HideLights).</summary>
+        public readonly List<Behaviour> HiddenLights = new List<Behaviour>();
         public readonly List<UnityEngine.VFX.VisualEffect> HiddenVfx = new List<UnityEngine.VFX.VisualEffect>();
         public float NextScan;
         public Anim State = (Anim)(-1);
@@ -1131,6 +1133,7 @@ namespace DoW4Factions
                 inst.Hidden.Add(r);
             }
 
+            if (inst.Spec.Stages != null && IsBuilding(inst.Id)) Stages.HideLights(inst);
             if (inst.Collapse != null) return;
             // vehicle VFX graphs (exhaust, tyre skid marks: their decal output ignores forceRenderingOff and drew white quads)
             foreach (var ve in inst.Root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))
@@ -1193,6 +1196,7 @@ namespace DoW4Factions
             }
 
             inst.HiddenVfx.Clear();
+            Stages.ShowLights(inst);
         }
 
         /// <summary>Stops drawing over a donor. If its entity died, the model stays behind as a dying ghost.</summary>
