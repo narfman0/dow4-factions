@@ -75,6 +75,7 @@ namespace DoW4Factions
     ///   store units                          (into the reserve, a place each, ready at once)
     ///   raise structure-id x y [slot]        (a finished building for slot 1, or for that slot)
     ///   raze structure-id                    (it is destroyed; "4:id" = one of slot 4)
+    ///   colours scheme-id                    (what slot 1 gets from now on is drawn in this scheme of its pack; what stands there keeps its colours)
     ///   hurt unit share                      (sets its health to this share, 0-1)
     ///   hit units damage [ap]                (one blow through the game's own damage rules, armour and bonuses included, only the save left out: the log has the health before and after)
     ///   rightclick units carrier             the click itself: these units selected, the mouse said to rest on the carrier
@@ -626,6 +627,9 @@ namespace DoW4Factions
                     why = "not in production";
                     return null;
                 }
+
+                case "colours":
+                    return () => Paint.Force[(int)Me] = w[2];
 
                 case "hurt":
                 {

@@ -91,8 +91,9 @@ namespace DoW4Factions
                 float half = i.Height * 0.55f, x = Vector3.Dot(p, right);
                 x0 = Math.Min(x0, x - half);
                 x1 = Math.Max(x1, x + half);
-                floor = Math.Min(floor, p.y);
-                top = Math.Max(top, p.y + i.Height);
+                float up = Math.Max(0f, i.M.BMin.y * i.Height / Math.Max(0.01f, i.M.Height));   // some flyers are modelled in the air
+                floor = Math.Min(floor, p.y + up);
+                top = Math.Max(top, p.y + up + i.Height);
                 near = Math.Max(near, Vector3.Dot(p, dir));
             }
 

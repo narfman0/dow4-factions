@@ -229,7 +229,7 @@ namespace DoW4Factions
                 var c = Painter.ColoursOf(d);
                 var hex = Paint.Hex(c);
                 if (hex == _colours) return;
-                var mats = Paint.Live(_inst.M, p, c, out var pic);
+                var mats = Paint.Live(_inst.Spec, p, c, out var pic);
                 _inst.Smr.sharedMaterials = mats ?? _inst.M.Materials;
                 DropPaint();
                 _mats = mats;

@@ -834,7 +834,7 @@ namespace DoW4Factions
                 Plugin.Note("overlay: smoke: " + e.Message);
             }
 
-            Skin(inst, go, () => Paint.For(m, Packs.ForSlot(slot), slot));
+            Skin(inst, go, () => Paint.For(spec, Packs.ForSlot(slot), slot));
             var gn = go.name;
             // (an upgraded tier's "_buildup" object is the building itself: nothing to grow)
             if (id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_preview") || (gn.Contains("_buildup") && !OnePhaseObject(id))))

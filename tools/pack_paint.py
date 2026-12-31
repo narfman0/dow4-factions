@@ -12,7 +12,9 @@
 
        F + red * (primary - primary0) + green * (secondary - secondary0) + blue * (trim - trim0)
 
-   so the first scheme is the model as it is, to the bit, and no picture is made for it.
+   so the first scheme is the model as it is, to the bit, and no picture is made for it. A model converted in colours of its
+   own (sources.json, the model's "teamcolour") names them in pack/mapping.json, "paintedIn": [nine numbers]; they are then its
+   primary0, secondary0, trim0. This tool checks the entry and says when it is missing.
 
 Where the shares come from
   converted model   the source adds up, per point, a fixed part and a share of each team colour (blender_dow's
@@ -198,6 +200,19 @@ def recipe(repo, name, lists):
     raise RuntimeError("in neither pack/art.tsv nor tools/convert_all.sh: not a model this tool can measure")
 
 
+def painted_in(row, spec, first):
+    """The three colours a model was converted in, 0..1. They must be the ones the plugin counts its schemes from: the first scheme's,
+    or the "paintedIn" of the model's mapping.json entry."""
+    own, said = first, spec.get("paintedIn")
+    if row and row[2]:
+        own = tc_read(tc_file(row[2]))[1]
+        own = np.array([own[c] for c in KEYS], np.float32) / 255
+    want = [int(round(float(x) * 255)) for x in own.ravel()]
+    if said is not None and list(said) != want:
+        raise RuntimeError(f'"paintedIn" in pack/mapping.json is {said}, but the model was converted in {want}')
+    return own, want if said is None and not np.allclose(own, first, atol=1e-3) else None
+
+
 def matches(base, glbs, full, black, now, own):
     """Do the two measuring conversions (full: pure colours, black) belong to the model? They must have its layout, and the fixed
     part + shares x the colours it was converted in (own) must give its picture (now; all three moved into the finished layout).
@@ -219,14 +234,11 @@ def matches(base, glbs, full, black, now, own):
     return off
 
 
-def converted(repo, name, lists, tc, tmp, bres, first):
+def converted(repo, name, lists, tc, tmp, bres, own):
     """Shares of a converted model."""
     row = recipe(repo, name, lists)
-    own = first
     if row[2]:  # a model may have a team colour file of its own (sources.json): its other colours, weapons and eyes, are in the
         tc = tc_file(row[2])  # fixed part, and its light is measured against its own first look
-        own = tc_read(tc)[1]
-        own = np.array([own[c] for c in KEYS], np.float32) / 255
     whm, opts = row[1], (row[3] if len(row) > 3 else "").split()
     args, it = [], iter(opts)
     for o in it:
@@ -292,7 +304,7 @@ def shares_in(path):
     return np.asarray(Image.open(io.BytesIO(b[8:])).convert("RGB"), np.float32) / 255
 
 
-def differs(old, new, table):
+def differs(old, new, table, own):
     """How far two shares pictures of a model lie apart in the game: the largest difference any scheme shows, as the mean over
     the picture and the share of it that is off by more than 16 of 255."""
     a, b = shares_in(old), shares_in(new)
@@ -300,7 +312,7 @@ def differs(old, new, table):
         return 1., 1., f"size {a.shape[1]} -> {b.shape[1]}"
     c = np.array([[t[x] for x in ("primary", "secondary", "trim")] for t in table], np.float32) / 255
     worst = max(((float(d.mean()), float((d > 16 / 255).mean()), t["id"]) for t, d in
-                 ((t, np.abs((b - a) @ (m - c[0])).max(-1)) for t, m in zip(table[1:], c[1:]))), default=(0., 0., ""))
+                 ((t, np.abs((b - a) @ (m - own)).max(-1)) for t, m in zip(table[1:], c[1:]))), default=(0., 0., ""))
     return worst
 
 
@@ -309,6 +321,9 @@ def building(repo, name, glb, cfg, tmp, first):
     zones = os.path.join(tmp, "zones.json")
     json.dump({k: v for k, v in dict(cfg["buildings"], **cfg.get("only", {}).get(name, {})).items() if v is not None}, open(zones, "w"))
     F, glow = picture(glb)
+    if F.shape[0] != F.shape[1]:
+        raise RuntimeError(f"made by the pack's own tool, which put parts of its own beside the building's picture ({F.shape[1]} x {F.shape[0]}): "
+                           "its shares cannot be measured here, the ones it has stay")
     png, log = os.path.join(tmp, "zones.png"), os.path.join(tmp, "log.txt")
     blend = os.path.join(os.path.dirname(glb), name + ".blend")
     run([BLENDER, "-b", "--factory-startup", blend, "--python", os.path.join(HERE, "paint_zones.py"), "--", png, str(F.shape[0]), zones], log,
@@ -366,17 +381,18 @@ def main():
             continue
         try:
             row = [] if glb else recipe(repo, s, lists)
+            colours = painted_in(row, spec, first)
         except RuntimeError as e:
             bad.append((name, str(e)))
             continue
         st = os.stat(look)
-        own = json.dumps([2, cfg.get("buildings"), cfg.get("only", {}).get(name)]) if glb else hashlib.sha1("\t".join(row).encode()).hexdigest()
-        want = json.dumps({"paint": PAINT_VERSION, "glb": [st.st_size, st.st_mtime_ns], "job": own, "first": first.tolist()}, sort_keys=True)
+        made = json.dumps([2, cfg.get("buildings"), cfg.get("only", {}).get(name)]) if glb else hashlib.sha1("\t".join(row).encode()).hexdigest()
+        want = json.dumps({"paint": PAINT_VERSION, "glb": [st.st_size, st.st_mtime_ns], "job": made, "first": first.tolist()}, sort_keys=True)
         stamp = os.path.join(out, name + ".stamp")
         if not force and os.path.exists(dst) and os.path.exists(stamp) and open(stamp).read() == want:
             fresh += 1
             continue
-        todo.append((name, s, glb, dst, stamp, want))
+        todo.append((name, s, glb, dst, stamp, want, colours))
     for name, err in bad:
         print(f"FAILED {name}: {err}", flush=True)
     n = max(1, int(os.environ.get("JOBS", "4")))
@@ -384,7 +400,7 @@ def main():
     spare = [os.path.join(work, f"bres{i}") for i in range(n)]
 
     def one(job):
-        (name, s, glb, dst, stamp, want), off = job, None
+        (name, s, glb, dst, stamp, want, (own, missing)), off = job, None
         live = dst
         if apart:
             dst = os.path.join(out, name + ".paint")
@@ -401,7 +417,7 @@ def main():
                 try:
                     if not os.path.exists(b):
                         shutil.copytree(os.path.join(SCR, "bres"), b, symlinks=True)
-                    F, share, glow, off = converted(repo, s, lists, tc, tmp, b, first)
+                    F, share, glow, off = converted(repo, s, lists, tc, tmp, b, own)
                 finally:
                     spare.append(b)
             if glow is not None:  # what shines by itself keeps its colour
@@ -410,13 +426,15 @@ def main():
             write(dst, share)
             if not apart:
                 open(stamp, "w").write(want)
-            sheet(os.path.join(out, name + ".jpg"), F, share, table)
+            sheet(os.path.join(out, name + ".jpg"), F, share, table, own)
             shutil.rmtree(tmp, ignore_errors=True)
             line = "ok   %s: painted %s, %.1f MB" % (name, " ".join(f"{int((share[..., i] > .1).mean() * 100)}%" for i in range(3)), os.path.getsize(dst) / 1e6)
             if off is not None:
                 line += f", {off:.1%} off"
+            if missing and (share.max(-1) > .1).mean() > .001:
+                line += f'. It was converted in colours of its own: its entry in pack/mapping.json needs "paintedIn": {missing}'
             if apart:
-                m, much, where = differs(live, dst, table) if os.path.exists(live) else (1., 1., "the pack has none")
+                m, much, where = differs(live, dst, table, own) if os.path.exists(live) else (1., 1., "the pack has none")
                 line = f"{'same   ' if m * 255 < 1 and much < .01 else 'DIFFERS'} {name}: {m * 255:.1f} of 255, {much:.1%} of the picture ({where})" + line[line.index(":") + 1:]
             return name, line, None
         except Exception as e:  # noqa: BLE001 one model must not end the run
@@ -433,9 +451,12 @@ def main():
     sys.exit(1 if bad else 0)
 
 
-def recolour(F, share, table, k):
+def recolour(F, share, table, k, own=None):
+    """The model in scheme k. own: the colours it was converted in, when they are not the first scheme's."""
+    if k == 0:
+        return F
     c = np.array([[t[x] for x in ("primary", "secondary", "trim")] for t in (table[0], table[k])], np.float32) / 255
-    return np.clip(knee(F + share @ (c[1] - c[0]), F), 0, 1)
+    return np.clip(knee(F + share @ (c[1] - (c[0] if own is None else own)), F), 0, 1)
 
 
 def knee(v, F):
@@ -445,10 +466,10 @@ def knee(v, F):
     return np.where(top > lim, v * (lim + (1 - lim) * .5 * (1 - np.exp(-(top - lim) / ((1 - lim) * .5 + 1e-3)))) / np.maximum(top, 1e-3), v)
 
 
-def sheet(path, F, share, table):
+def sheet(path, F, share, table, own=None):
     small = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).resize((384, 384), Image.BOX), np.float32) / 255
     f, s = small(F), small(share)
-    im = [f, s] + [recolour(f, s, table, k) for k in range(1, min(len(table), 8))]
+    im = [f, s] + [recolour(f, s, table, k, own) for k in range(1, min(len(table), 8))]
     Image.fromarray((np.concatenate(im, 1) * 255).astype(np.uint8)).save(path, quality=88)
 
 

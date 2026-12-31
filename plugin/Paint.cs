@@ -22,6 +22,8 @@ namespace DoW4Factions
     /// A .paint file beside a .tyrm (tools/pack_paint.py) holds, per point, the share each of the three colours has in the
     /// model's colour picture; another scheme is that picture plus share x colour difference, mixed once per model and
     /// scheme when it is first drawn. The first scheme is the model's own picture, untouched.
+    /// The difference is counted from the colours the model was converted in. Those are the first scheme's, unless its
+    /// mapping.json entry names others ("paintedIn": the daemons of the Chaos legions, made in their god's colours).
     /// </summary>
     internal static class Paint
     {
@@ -122,11 +124,12 @@ namespace DoW4Factions
 
         /// <summary>Colours being edited: materials and picture that the caller destroys when the next ones are made.
         /// Null when the model has nothing to recolour or these are its own colours.</summary>
-        internal static Material[] Live(TyrModel m, Pack p, float[] c, out Texture2D pic)
+        internal static Material[] Live(ModelSpec spec, Pack p, float[] c, out Texture2D pic)
         {
+            var m = spec.Model;
             pic = null;
             if (m.PaintFile == null || Hex(c) == Hex(p.Schemes[0].C)) return null;
-            pic = Mix(m, p.Schemes[0], new Scheme { Id = "live", Name = "live", C = c });
+            pic = Mix(m, spec.PaintedIn ?? p.Schemes[0].C, new Scheme { Id = "live", Name = "live", C = c });
             return With(m, pic);
         }
 
@@ -157,8 +160,9 @@ namespace DoW4Factions
         }
 
         /// <summary>The materials for this model in the colours of its slot, or null: its own.</summary>
-        public static Material[] For(TyrModel m, Pack p, int slot)
+        public static Material[] For(ModelSpec spec, Pack p, int slot)
         {
+            var m = spec.Model;
             if (!On || p == null || p.Schemes.Count == 0 || m.Materials == null) return null;
             try
             {
@@ -176,9 +180,9 @@ namespace DoW4Factions
                 if (!Pictures.TryGetValue(key, out var pic) || pic == null)
                 {
                     var t0 = System.Diagnostics.Stopwatch.StartNew();
-                    pic = Mix(m, p.Schemes[0], s);
+                    pic = Mix(m, spec.PaintedIn ?? p.Schemes[0].C, s);
                     Pictures[key] = pic;
-                    Plugin.Note($"paint: {p.Id}/{m.Name} in {s.Name}: {pic.width} px, {t0.ElapsedMilliseconds} ms");
+                    Plugin.Note($"paint: {p.Id}/{m.Name} in {s.Name}: {pic.width} px, {t0.ElapsedMilliseconds} ms{(spec.PaintedIn == null ? "" : ", made in " + Hex(spec.PaintedIn))}");
                 }
 
                 var mats = With(m, pic);
@@ -192,7 +196,7 @@ namespace DoW4Factions
             }
         }
 
-        static Texture2D Mix(TyrModel m, Scheme from, Scheme to)
+        static Texture2D Mix(TyrModel m, float[] from, Scheme to)
         {
             byte[] share;
             using (var fs = File.OpenRead(m.PaintFile))
@@ -207,7 +211,7 @@ namespace DoW4Factions
             }
 
             var d = new float[9];
-            for (int i = 0; i < 9; i++) d[i] = to.C[i] - from.C[i];
+            for (int i = 0; i < 9; i++) d[i] = to.C[i] - from[i];
             var name = TyrModel.PictureBytes(m.FilePath, m.Subs[0].tex, out var pic);
             var t = TyrModel.Picture(Recolour.Mix(pic, share, d), false);
             t.name = "fac_" + name + "_" + to.Id;

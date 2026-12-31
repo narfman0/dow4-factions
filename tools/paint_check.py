@@ -20,6 +20,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from pack_models import load_jsonc  # noqa: E402
 from pack_paint import recolour  # noqa: E402
 
 NET = os.path.join(os.environ.get("DOW4_SCRATCH", os.path.expanduser("~/.hermes/cache/scratch")), "dotnet9")
@@ -43,6 +44,7 @@ def look(b):
 
 def main():
     repo = os.path.abspath(sys.argv[1])
+    made = {s.get("file", n + ".tyrm")[:-5]: s.get("paintedIn") for n, s in load_jsonc(f"{repo}/pack/mapping.json")["models"].items()}
     names = sys.argv[2:] or sorted(f[:-6] for f in os.listdir(f"{repo}/out/models") if f.endswith(".paint"))[:3]
     table = json.load(open(f"{repo}/pack/schemes.json", encoding="utf-8"))
     env = dict(os.environ, DOTNET_ROOT=NET, PATH=NET + ":" + os.environ["PATH"], DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
@@ -57,13 +59,13 @@ def main():
             open(t + "/p", "wb").write(p)
             open(t + "/s", "wb").write(s)
             F, k = look(p), look(s)
-            row = [F]
+            row, own = [F], made.get(m) or [x for q in ("primary", "secondary", "trim") for x in table[0][q]]
             for i in range(1, len(table)):
-                d = [(b - a) / 255 for q in ("primary", "secondary", "trim") for a, b in zip(table[0][q], table[i][q])]
+                d = [(b - a) / 255 for a, b in zip(own, [x for q in ("primary", "secondary", "trim") for x in table[i][q]])]
                 r = subprocess.run([t + "/bin/paint_check", t + "/p", t + "/s", t + "/o"] + [repr(x) for x in d], env=env, capture_output=True, text=True)
                 if r.returncode:
                     sys.exit(m + ": " + r.stderr[-800:])
-                got, want = look(open(t + "/o", "rb").read()), recolour(F, k, table, i)
+                got, want = look(open(t + "/o", "rb").read()), recolour(F, k, table, i, np.array(own, np.float32).reshape(3, 3) / 255)
                 e = np.abs(got - want).max(-1) * 255
                 still = np.abs(got - F).max(-1)[k.max(-1) == 0]
                 mean, worst, moved = float(e.mean()), float(np.percentile(e, 99)), float((still * 255 > 24).mean()) if still.size else 0.0

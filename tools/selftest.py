@@ -1689,6 +1689,33 @@ def test_paint(tmp):
           and np.allclose(out[0, 1], .4), str(out))
     check("paint: the first scheme changes nothing", np.array_equal(pack_paint.recolour(F, k, table, 0), F))
 
+    # a model converted in colours of its own (the Chaos legions' daemons)
+    made = [20, 50, 60, 0, 0, 0, 0, 0, 0]
+    out = pack_paint.recolour(F, k, table, 1, np.array(made, np.float32).reshape(3, 3) / 255)
+    check("paint: a model made in other colours is counted from those", np.allclose(out[0, 0], [.4 - 10 / 255, .4, .4 + 20 / 255], atol=1e-3), str(out[0, 0]))
+    first = np.array([[100, 50, 0], [0, 0, 0], [0, 0, 0]], np.float32) / 255
+    god = os.path.join(tmp, "god.teamcolour")
+    open(god, "w", newline="").write(one % ("Primary", 60, 50, 20) + one % ("Trim", 0, 0, 0) + one % ("Secondary", 0, 0, 0))
+    row = ["fiend", "/x/fiend.whm", god, ""]
+    own, missing = pack_paint.painted_in(row, {"paintedIn": made}, first)
+    check("paint: \"paintedIn\" that names the model's own colour file is accepted", missing is None and np.allclose(own.ravel() * 255, made, atol=1e-3), str((own, missing)))
+    check("paint: a missing \"paintedIn\" is told", pack_paint.painted_in(row, {}, first)[1] == made)
+    check("paint: a model in the first scheme's colours needs none", pack_paint.painted_in([], {}, first)[1] is None)
+    try:
+        said = str(pack_paint.painted_in(row, {"paintedIn": [1] * 9}, first))
+    except RuntimeError as e:
+        said = str(e)
+    check("paint: a wrong \"paintedIn\" is refused", "was converted in [20, 50, 60" in said, said)
+
+    # a building whose picture the pack's own tool has made wider (Custodes headquarters)
+    real, pack_paint.picture = pack_paint.picture, lambda glb: (np.zeros((4, 8, 3), np.float32), None)
+    try:
+        said = str(pack_paint.building(tmp, "bld_hq", os.path.join(tmp, "bld_hq.glb"), {"buildings": {}}, tmp, first))
+    except Exception as e:  # noqa: BLE001 the kind of error is what is tested
+        said = f"{type(e).__name__}: {e}"
+    pack_paint.picture = real
+    check("paint: a building the pack's own tool put together is refused in words", said.startswith("RuntimeError: made by the pack's own tool") and "8 x 4" in said, said)
+
     # which converter made a model: a generated art.tsv beside the models of an older converter must not change the answer
     repo = os.path.join(tmp, "paint_repo")
     for d in ("pack", "tools", "out/glb"):

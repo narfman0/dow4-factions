@@ -26,6 +26,8 @@ namespace DoW4Factions
         public string[] Die = Array.Empty<string>();
         public AimPart[] Aim = Array.Empty<AimPart>(); // guns that follow the target ("aim")
         public MuzzleSpot[] Muzzle = Array.Empty<MuzzleSpot>(); // the ends of its barrels, by the donor's effect bone ("muzzle")
+        /// <summary>The nine colour numbers the model was converted in ("paintedIn"), 0..1, when they are not those of the pack's first scheme; else null.</summary>
+        public float[] PaintedIn;
         public TyrModel Model;
         public bool Failed;
         /// <summary>Set on a local override (models/override/): the packaged model it stands in for.</summary>
@@ -109,6 +111,17 @@ namespace DoW4Factions
             if (v.TryGetProperty("moveSpeed", out var ms)) s.MoveSpeed = ms.GetSingle();
             if (v.TryGetProperty("runSpeed", out var rs)) s.RunSpeed = rs.GetSingle();
             if (v.TryGetProperty("maxRate", out var mr)) s.MaxRate = Math.Max(0.6f, mr.GetSingle());
+            // "paintedIn": [primary r, g, b, secondary r, g, b, trim r, g, b], 0-255 (Paint.cs)
+            if (v.TryGetProperty("paintedIn", out var pi))
+            {
+                if (pi.ValueKind != JsonValueKind.Array || pi.GetArrayLength() != 9) Plugin.Note($"{s.Name}: \"paintedIn\" needs nine numbers, not used");
+                else
+                {
+                    s.PaintedIn = new float[9];
+                    for (int i = 0; i < 9; i++) s.PaintedIn[i] = Math.Clamp(pi[i].GetSingle(), 0f, 255f) / 255f;
+                }
+            }
+
             Arr(v, "run", ref s.Run);
             Arr(v, "idle", ref s.Idle);
             Arr(v, "move", ref s.Move);
@@ -177,6 +190,7 @@ namespace DoW4Factions
                 o.IsOverride = true;
                 o.Absent = false;
                 o.Muzzle = Array.Empty<MuzzleSpot>(); // another model, other barrels: its own .json names them, or the donor's bones stay
+                o.PaintedIn = null;                   // and other colours
                 var json = Path.ChangeExtension(path, ".json");
                 try
                 {
