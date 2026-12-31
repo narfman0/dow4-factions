@@ -78,7 +78,20 @@ def main():
                 p = os.path.join(repo, "out", folder, model + ".png")
                 if os.path.islink(p):
                     os.unlink(p)
+        # pack_cards.sh draws two portraits but writes every card again from the portraits it finds, over cards that were made another way (Mortarion's)
+        kept = {}
+        for p in glob.glob(os.path.join(repo, "out", "cards", "**", "*.png"), recursive=True):
+            if os.path.basename(p)[:-4] not in names:
+                with open(p, "rb") as f:
+                    kept[p] = f.read(), os.stat(p).st_mtime
         subprocess.run([os.path.join(HERE, "pack_cards.sh"), repo, *names], check=True, env=dict(os.environ, TINT=tint))
+        for p, (data, at) in kept.items():
+            with open(p, "rb") as f:
+                same = f.read() == data
+            if not same:
+                with open(p, "wb") as f:
+                    f.write(data)
+            os.utime(p, (at, at))
 
 
 if __name__ == "__main__":
