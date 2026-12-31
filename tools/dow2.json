@@ -276,7 +276,7 @@
     "meshes": [
      "race_tyranid/troops_wargear/armour/ravener_armour_epic"
     ],
-    "scale": 1.28,
+    "scale": 1.8,
     "idle": [
      "melee_talons_talons/fb_idle_stand_01",
      "melee_talons_talons/fb_idle_stand_02",
@@ -295,7 +295,7 @@
      "melee_talons_talons/fb_die_normal_b",
      "melee_talons_talons/fb_die_normal_f"
     ],
-    "moveSpeed": 5.0
+    "moveSpeed": 7.03
    },
    "carnifex": {
     "skeleton": "race_tyranid/troops/carnifex",
@@ -508,14 +508,13 @@
     "gain": 0.75
    },
    "bld_warriorhive": {
-    "skeleton": "race_tyranid/structures/hive_node",
+    "skeleton": "race_tyranid/structures/tyr_planetport",
     "meshes": [
-     "race_tyranid/structures/hive_node"
+     "race_tyranid/structures/tyr_planetport"
     ],
-    "scale": 2.1,
-    "idle": [
-     "base/idle"
-    ],
+    "hide": ["merged material-[tyr_planetport,relic.material.water obj]"],
+    "scale": 0.7,
+    "idle": ["base/idle"],
     "move": [],
     "melee": [],
     "fire": [],
@@ -551,14 +550,12 @@
     "die": []
    },
    "bld_capillary_vein": {
-    "skeleton": "world_objects/tyranid/capillary_tower_huge",
+    "skeleton": "world_objects/tyranid/capillary_tower_epic",
     "meshes": [
-     "world_objects/tyranid/capillary_tower_huge"
+     "world_objects/tyranid/capillary_tower_epic"
     ],
-    "scale": 0.6,
-    "idle": [
-     "base/idle_2"
-    ],
+    "scale": 0.03,
+    "idle": [],
     "move": [],
     "melee": [],
     "fire": [],
@@ -566,11 +563,11 @@
     "gain": 0.75
    },
    "bld_sporechimney": {
-    "skeleton": "race_tyranid/structures/mycetic_spore_land",
+    "skeleton": "race_tyranid/structures/mycetic_spore_air",
     "meshes": [
-     "race_tyranid/structures/mycetic_spore_land"
+     "race_tyranid/structures/mycetic_spore_air"
     ],
-    "scale": 1.4,
+    "scale": 1.1,
     "idle": [],
     "move": [],
     "melee": [],
@@ -592,11 +589,11 @@
     "die": []
    },
    "bld_elitehive": {
-    "skeleton": "world_objects/tyranid/tyranid_burrow_01",
+    "skeleton": "world_objects/tyranid/capillary_vein_02",
     "meshes": [
-     "world_objects/tyranid/tyranid_burrow_01"
+     "world_objects/tyranid/capillary_vein_02"
     ],
-    "scale": 1.3,
+    "scale": 1.6,
     "idle": [],
     "move": [],
     "melee": [],

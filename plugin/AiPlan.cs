@@ -274,7 +274,8 @@ namespace DoW4Factions
             int wanted = 0;
             if (gear != null)
             {
-                var ids = gear.Select(Id).Where(x => x != null).ToList();
+                // with the pack's own copies of an upgrade (a leader who brings an ability): the squad offers those, not the twin
+                var ids = gear.SelectMany(x => new[] { Id(x) }.Concat(Ai.Copies(pack, x))).Where(x => x != null).Distinct().ToList();
                 wanted = ids.Count;
                 c.RequiredUnitUpgrades = Strings(ids);
                 var l = Read(c.OptionalUnitUpgrades).Where(x => !ids.Contains(x.id)).ToList();

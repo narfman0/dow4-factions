@@ -229,14 +229,17 @@ namespace DoW4Factions
             {
                 var s = sys.GetStratagem(all[i]);
                 Say("  " + State(s));
-                if (!Told.Add(s.Identifier)) continue;
                 var what = new List<string>();
                 Graph.Walk(s.Data, new Graph.Visitor { Seen = (p, x) => { if (x.Length > 0) what.Add($"{p.TrimStart('.')}={x}"); }, Value = (p, x) => what.Add($"{p.TrimStart('.')}={x}"), MaxDepth = 12 });
-                Say($"  {s.Identifier} does: {string.Join(" ", what)}");
+                // again only when it changed: the first use takes the squads a slot may not have out of a random drop
+                var does = string.Join(" ", what);
+                if (Told.TryGetValue(s.Identifier, out var told) && told == does) continue;
+                Told[s.Identifier] = does;
+                Say($"  {s.Identifier} does: {does}");
             }
         }
 
-        static readonly HashSet<string> Told = new HashSet<string>();
+        static readonly Dictionary<string, string> Told = new Dictionary<string, string>();
 
         class Watch
         {

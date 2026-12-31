@@ -43,6 +43,7 @@ namespace DoW4Factions
         public HudSkin Hud;
         /// <summary>"hud": {"word"}: what the Ork meter spells for this pack. The letters are pictures (tools/make_hud.py); the plugin only says when they are missing.</summary>
         public string HudWord;
+        internal static readonly HashSet<string> ArtFiles = new HashSet<string> { ".tyrm", ".paint", ".png", ".ogg", ".wav", ".json" };
         /// <summary>pack.json "resource": the pack's own name and income rule for the donor's faction resource
         /// (Resource.cs; null = the donor's resource as it is).</summary>
         public ResourceRule Resource;
@@ -295,11 +296,13 @@ namespace DoW4Factions
                             var path = Path.Combine(d, folder);
                             if (!Directory.Exists(path)) continue;
                             foreach (var entry in Directory.EnumerateFileSystemEntries(path))
-                                if (Path.GetFileName(entry) != "override") complete = false;
+                                // only art counts: Thumbs.db, desktop.ini or .directory of a file manager are no old models
+                                if (Path.GetFileName(entry) != "override" && (Directory.Exists(entry) || Pack.ArtFiles.Contains(Path.GetExtension(entry).ToLowerInvariant()))) complete = false;
                         }
                         if (!complete)
                         {
                             Plugin.Note($"pack {p.Id}: incomplete Retribution conversion or old art present; run better_models.py before playing");
+                            NeedsPlugin.NoArt(p);
                             continue;
                         }
                     }

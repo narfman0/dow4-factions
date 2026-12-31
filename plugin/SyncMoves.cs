@@ -1563,6 +1563,8 @@ namespace DoW4Factions
             Sides("hmc_pelvis,hmc_spine_1,,hmc_spine_2,hmc_neck,hmc_head", "hmc_shoulder_#,hmc_upperarm_#,hmc_lowerarm_#,hmc_hand_#,hmc_upperleg_#,hmc_lowerleg_#,hmc_foot_#,hmc_toe_#", "l", "r"),
             // Tyranid Warrior
             Sides("warrior_pelvis,warrior_spine 01,,warrior_spine 02,warrior_neck,warrior_head", ",warrior_armmain# 01,warrior_armmain# 02,warrior_armmain# 03,warrior_leg# 01,warrior_leg# 02,warrior_leg# foot,", "l", "r"),
+            // Dawn of War II's Tyranid Warrior: of its two pairs of arms the upper one with the talons fights, the other holds the gun
+            Sides("bip01 pelvis,bip01 spine,bip01 spine1,bip01 spine3,bip01 neck,bip01 head", "bip01 u# clavicle,bip01 u# upperarm,bip01 u# lowerarm,bip01 u# hand,bip01 # thigh,bip01 # calf,bip01 # foot,bip01 # toe0", "l", "r"),
             // the Seraphim Superior stand-in
             Sides("ads_zph_rootshjnt,ads_zph_spine1_m,ads_zph_spine1part1_m,ads_zph_spine_02shjnt,ads_zph_neck_m,ads_zph_head_m",
                 "ads_zph_scapula_#,ads_zph_shoulder_#,ads_zph_elbow_#,ads_zph_wrist_#,ads_zph_hip_#,ads_zph_knee_#,ads_zph_ankle_#,ads_zph_toes_#", "l", "r"),
@@ -1601,6 +1603,8 @@ namespace DoW4Factions
                 foreach (var r in Must) ok &= have[r];
                 // these names are also those of a Helbrute without hands and of a Lord of Change with a neck of five bones
                 if (f[Pelvis] == "centre") ok &= have[Neck] && have[LHand] && have[RHand];
+                // and these also those of the Lictor, the Carnifex and the Hive Tyrant, who fight with clips of their own
+                if (f[LForearm] == "bip01 ul lowerarm") ok &= Array.Exists(m.JointNames, n => n.Equals("bip01 ven chain01", StringComparison.OrdinalIgnoreCase));
                 if (!ok) continue;
                 role = got;
                 break;

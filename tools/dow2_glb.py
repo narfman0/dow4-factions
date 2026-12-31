@@ -31,6 +31,7 @@ import dow3_glb as dg  # noqa: E402
 from battlesector2glb import png, shrink, srgb_to_linear  # noqa: E402
 
 GAIN = 0.9  # judged on photos from the game: 1.5 burns bone colours out to white there
+PLANETPORT = ("cap_tower_roots_01_dif1a",)
 
 
 def painted_in(tint):
@@ -180,8 +181,9 @@ class Unit(dg.Unit):
             # Only these scenery textures have no teamtex in Retribution. Use
             # their own diffuse: red membranes vs olive plates; the burrow is
             # a dirt splat, so restrict it to its visible, alpha-masked rim.
-            if name not in ("capillary_tower_medium_dif", "capillary_vein_cap_dif", "capillary_vein_01_dif",
-                            "tyranid_burrow_02_dif") or var.get("teamtex"):
+            # The planetport's roots name one that the game does not have.
+            if name not in ("capillary_tower_medium_dif", "capillary_tower_epic_dif", "capillary_vein_cap_dif", "capillary_vein_01_dif",
+                            "capillary_vein_02_dif", "tyranid_burrow_02_dif") + PLANETPORT or var.get("teamtex") and name not in PLANETPORT:
                 raise ValueError(f"{name}: missing teamtex {var.get('teamtex')}")
             print(f"paint: {name}: no teamtex in Retribution; deriving zones from diffuse")
             red, green, _, alpha = np.moveaxis(table(colour), -1, 0)

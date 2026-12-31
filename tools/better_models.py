@@ -359,11 +359,22 @@ def main():
         import retribution
         from pathlib import Path
         roots = [Path(t).parents[1] for t in targets]
-        if a.remove:
-            for root in roots:
-                if ask(f'Archive all art under {root}, including overrides, and disable this pack?', a):
-                    retribution.install(root, None, True)
-            return 0
+        try:
+            if a.remove:
+                if not any((r/k).exists() for r in roots for k in retribution.KINDS):
+                    print(f'{name}: no art installed in Dawn of War IV, nothing to remove.')
+                    return 0
+                for root in roots:
+                    if ask(f'Archive all art under {root}, including overrides, and disable this pack?', a):
+                        retribution.install(root, None, True)
+                return 0
+            if not a.build_only:  # before minutes of converting, not after
+                for root in roots:
+                    retribution.ready(root, a.force)
+        except (OSError, ValueError) as e:
+            if not a.check:
+                sys.exit(str(e))
+            print(f'  Not ready: {e}')
     if a.remove:
         if not targets:
             print(f"{name}: not installed in Dawn of War IV, nothing to remove.")

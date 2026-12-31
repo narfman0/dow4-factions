@@ -169,7 +169,7 @@ namespace DoW4Factions
         static void One(BattleSlotConfig cfg, int id, Pack pack)
         {
             int c = 0, p = 0, r = 0, u = 0;
-            int cn = 0, pn = 0, rn = 0, un = 0;
+            int cn = 0, pn = 0, rn = 0, un = 0, retired = 0;
             try
             {
                 var l = cfg.ConstructionWhitelist;
@@ -191,6 +191,13 @@ namespace DoW4Factions
                 pn = l == null ? -1 : l.Count;
                 foreach (var (twin, at) in Missing(pack, l, (x, k) => x[k]?.Identifier))
                 {
+                    // a unit the pack retired (units.json "dropUnits"): a stratagem that drops a random squad leaves out what is not on this list
+                    if (pack.Native.DropUnits.Exists(x => pack.ToTwin.TryGetValue(x, out var gone) && gone == twin))
+                    {
+                        retired++;
+                        continue;
+                    }
+
                     l.Add(new ProductionWhitelistEntry(twin, l[at].Status));
                     p++;
                 }
@@ -266,6 +273,7 @@ namespace DoW4Factions
             Added += c + p + r + u;
             Plugin.Note($"whitelists: slot {id} ({pack.Id}): the scenario lists {cn} constructions, {pn} units, {rn} research, {un} upgrades; " +
                         $"added for the pack's twins: {c} constructions, {p} units, {r} research, {u} upgrades" +
+                        (retired > 0 ? $"; {retired} retired units left out" : "") +
                         (un == 0 ? " (no upgrade list: the game registers every upgrade of the faction, twins included)" : ""));
         }
 

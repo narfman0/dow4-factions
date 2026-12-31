@@ -33,7 +33,7 @@ def roles(J):
         d = {}
         for j, x in enumerate(low):
             if x and x in f: d[f.index(x)] = j
-        if all(r in d for r in MUST) and (f[0] != 'centre' or all(r in d for r in (4, 9, 17))): return d
+        if all(r in d for r in MUST) and (f[0] != 'centre' or all(r in d for r in (4, 9, 17))) and (f[8] != 'bip01 ul lowerarm' or 'bip01 ven chain01' in low): return d
     n = ['_' + x.split(':')[-1] for x in low]; d = {}; used = set()
     def put(j, r):
         if j is not None and r not in d and j not in used: d[r] = j; used.add(j)

@@ -244,7 +244,7 @@ namespace DoW4Factions
         }
 
         /// <summary>The pack's own copies of a donor upgrade (units.json "abilities", "by", and "leaders"): wanted wherever that one is.</summary>
-        static IEnumerable<string> Copies(Pack pack, string donor)
+        internal static IEnumerable<string> Copies(Pack pack, string donor)
         {
             foreach (var r in pack.Abilities)
                 if (r.By != null && r.By == donor && r.Carrier != null) yield return r.CarrierId;

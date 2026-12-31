@@ -70,15 +70,21 @@ def validate(src):
             raise ValueError(f'{folder}: unexpected or missing files: {sorted(got ^ wanted)[:10]}')
 
 
-def install(root, src, replace):
-    """Only touch the four art folders of the new pack. Keep a reversible backup outside plugin discovery."""
-    root = root.resolve()
+def ready(root, replace):
+    """Raises what would stop install() later. -> the folders of art there now"""
     cfg = read(root/'pack.json')
     if root.name != 'tyr' or root.parent.name != 'packs' or cfg.get('id') != 'tyr' or cfg.get('localArt') != 'retribution':
         raise ValueError(f'{root}: install the Retribution-only Tyranids tables first')
     old = [k for k in KINDS if (root/k).exists() or (root/k).is_symlink()]
     if old and not replace:
         raise ValueError('Existing art or custom overrides found. Use --force to archive them before replacement.')
+    return old
+
+
+def install(root, src, replace):
+    """Only touch the four art folders of the new pack. Keep a reversible backup outside plugin discovery."""
+    root = root.resolve()
+    old = ready(root, replace)
     if src is not None:
         validate(src)
     archive = root.parents[3]/'DoW4-art-backups'

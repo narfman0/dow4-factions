@@ -17,7 +17,7 @@ namespace DoW4Factions
     internal static class NeedsPlugin
     {
         internal const string FileName = "needs-plugin.txt";
-        static readonly List<string> Behind = new List<string>();
+        static readonly List<string> Behind = new List<string>(), Unbuilt = new List<string>();
         static float _since = -1f, _next;
         static bool _done;
 
@@ -36,10 +36,13 @@ namespace DoW4Factions
             Plugin.Note($"pack {p.Id}: made for plugin {needs} or newer, this is {Plugin.Version}: update DoW4 Factions");
         }
 
+        /// <summary>A pack left out because its art was not converted, or only partly, or lies on top of an older pack's.</summary>
+        internal static void NoArt(Pack p) => Unbuilt.Add(p.Name);
+
         /// <summary>Main thread, in the menus: one popup, the first time a lobby is open.</summary>
         internal static void Tick()
         {
-            if (_done || Behind.Count == 0 || Lobby.CurrentGame != null) return;
+            if (_done || Behind.Count + Unbuilt.Count == 0 || Lobby.CurrentGame != null) return;
             float now = UnityEngine.Time.realtimeSinceStartup;
             if (now < _next) return;
             _next = now + 0.25f;
@@ -56,8 +59,14 @@ namespace DoW4Factions
                 var ui = ServiceLocator.GetService<IPopUpManager>();
                 if (ui == null || ui.HasOpenPopUp()) return;
                 _done = true;
-                var payload = new PopUpPayload("Update DoW4 Factions", $"These factions were made for a newer version of the DoW4 Factions plugin than yours ({Plugin.Version}):\n\n" +
-                                                                       string.Join("\n", Behind) + "\n\nThey may be missing features or misbehave. Please update the plugin and restart the game.", null);
+                var parts = new List<string>();
+                if (Behind.Count > 0)
+                    parts.Add($"These factions were made for a newer version of the DoW4 Factions plugin than yours ({Plugin.Version}):\n\n" +
+                              string.Join("\n", Behind) + "\n\nThey may be missing features or misbehave. Please update the plugin and restart the game.");
+                if (Unbuilt.Count > 0)
+                    parts.Add("Not in the lobby, because models, pictures or sounds are missing or belong to an older version:\n\n" +
+                              string.Join("\n", Unbuilt) + "\n\nSee the installation steps in the faction's README, then restart the game.");
+                var payload = new PopUpPayload(Behind.Count > 0 ? "Update DoW4 Factions" : "DoW4 Factions", string.Join("\n\n", parts), null);
                 ui.Show<BasePopUpViewModel>(new KingArt.Ui.Public.States.IStatePayload(payload.Pointer), false, null);
                 Plugin.Note("needs-plugin: popup shown");
             }
