@@ -103,6 +103,25 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 - The towers are drawn 15 m high. Nobody has decided that number; the headquarters has 16.5, the Daemon Pit 12.
 - The water stands above the ground inside a stone rim, because a building cannot dig into the map [inferred].
 
+### Drafts for the other four packs, 2026-12-31
+
+Three avatars and three buildings each, to choose from. **The owner has not chosen yet.** Not for 0.7.0. Scripts: [`art/avatars/`](../art/avatars/README.md).
+
+| Pack | Avatars | Suggested | Buildings | Suggested |
+|---|---|---|---|---|
+| [World Eaters](img/avatars-drafts-we.jpg) | A The Stoker, B The Walking Gate, C The Crucible | C | 1 The Ring of Chimneys, 2 The Iron Maw, 3 The Closed Fist | 2 |
+| [Thousand Sons](img/avatars-drafts-ts.jpg) | A The Hollow Pilgrim, B The Risen Sun, C The Open Eye | C | 1 The Nine, 2 The Broken Needle, 3 The Winding Stair | 1 |
+| [Emperor's Children](img/avatars-drafts-ec.jpg) | A The Soprano, B The Trio, C The Last Bow | C | 1 The Shell, 2 The Hall of Mirrors, 3 The Grand Proscenium | 2 |
+| [Black Legion](img/avatars-drafts-bl.jpg) | A The Pillar King, B The Hollow Crown, C The Quartered Lord | B | 1 The Four Stairs, 2 The Crossing, 3 The Four Horns | 1 |
+
+- These names are only labels for choosing. The names of avatars and buildings stay as decided above.
+- Judged from the game's camera, from the front and from behind. The camera is measured now, from `out/runs/av7-both2`: 105 m away, 78 m across the picture, about 45 degrees down.
+- Every avatar is 12 m high. The buildings are 9 to 17 m high and 14 to 20 m wide; those heights are proposals. The Daemon Pit is 19 by 20 m, so they should fit its places [inferred].
+- Widths of the avatars: 11 to 18 m. The narrowest passages are 14 m. The path does not care, but arms, ring or wings can stand in a wall there. Of the suggested ones the Thousand Sons'
+  ring (15.5 m) and the Emperor's Children's fan (14.5 m) are over it.
+- **Not proven:** the pictures are Blender's, not the game's. Rough shapes without skeleton, clips or textures, in no pack, in no match. Mirrors show little but the sky in the game [inferred
+  from the belfry's water], so the drafts have pearly glass instead of a true mirror.
+
 ## What the game and plugin offer
 
 | Need | Found | State |
@@ -140,7 +159,7 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units. **Done 2026-12-31, same result; the last part holds only narrowly.**
 7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack. **Models finished 2026-12-31,
    [result](#result-of-step-7-the-models), approved by the owner the same day and on sale in the Death Guard pack.**
-8. The other four packs, one at a time.
+8. The other four packs, one at a time. **Drafts are done, the owner's choice is open: [sheets](#drafts-for-the-other-four-packs-2026-12-31).**
 
 ## Result of step 1
 
