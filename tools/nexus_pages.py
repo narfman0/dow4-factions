@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The Nexus Mods set: one folder per page with zip, description (BBCode), short text, settings and pictures, and START-HERE.html with copy buttons.
 
-    nexus_pages.py <folder of package_pack.py --split> <out folder> [--notes notes.json]
+    nexus_pages.py <folder of package_pack.py --split> <out folder> [--notes notes.json] [--changelog changelog.json] [--without tyranids,...]
 
 Unit, building and commander names, colours and pictures come from the pack repositories (README tables, pack.json, schemes.json, docs/); what no table
 says stands in PAGES below. notes.json: {page: [lines]} shown in START-HERE.html only (reminders for the uploader), "*" = on top of the page.
+changelog.json: {zip name without version: [lines]}, for the page's changelog of this version. --without: factions that get no page.
 """
 import argparse
 import hashlib
@@ -38,19 +39,19 @@ PAGES = {
                     "The Ironkin Steeljacks and all buildings are this project's own",
                     "Voices: this project's own lines, spoken by [url=https://github.com/QwenLM/Qwen3-TTS]Qwen3-TTS[/url]. No actor was recorded or imitated"],
         "ai": "The voices are synthetic (Qwen3-TTS).",
-        "known": ["Muzzle flashes sit where the Space Marine unit's gun would be; on the Steeljacks that is about a metre beside the barrel.", "There is no advisor voice."]},
+        "known": ["There is no advisor voice.", "The Iron-master's Field Repair does nothing while he has joined a squad."]},
     "tyranids": {
         "intro": "The swarm as a faction of its own: big, frail broods that live on what they kill.",
         "summary": "Adds the Tyranids to skirmish, for you or the AI: Hive Tyrant, Broodlord, Swarmlord and Neurothrope, 15 kinds of creatures from Rippers to the Norn, own abilities and icons, a Biomass meter, living buildings, voices and a purple interface. Needs the DoW4 Factions plugin.",
         "units": ["Termagants", "Hormagaunts", "Rippers", "Genestealers", "Tyranid Warriors", "Gargoyles", "Raveners", "Zoanthropes", "Lictor", "Biovore", "Spore Mines", "Harpy", "Trygon", "Carnifex", "Old One Eye", "Norn"],
         "buildings": ["Hive Node", "Spawning Pool", "Brood Nest", "Hive Cyst", "Evolution Chamber", "Ripper Burrow", "Synapse Spire", "Capillary Tower", "Bio-Artillery Node", "Regeneration Sac", "Trygon Tunnel"],
-        "extra": ["[b]Abilities of their own:[/b] Synaptic Web, Leaping Assault, Burrow, Mind Lance, Battering Charge, Birth Spore Mines and more. They are built from abilities the game already has, with their names, targets and units changed.",
-                  "[b]Own icons[/b] for upgrades, research and stratagems."],
+        "extra": ["Among the abilities: Synaptic Web, Leaping Assault, Burrow, Mind Lance, Battering Charge, Birth Spore Mines.",
+                  ],
         "resource": "fills from enemies killed (soldiers, vehicles, buildings, heroes) and from nothing else.",
-        "credits": [UA.format("models, animations, unit pictures and voices, except the sculpts below"),
+        "credits": ["[b]Tyranid Mod[/b] team, v0.5b3: most units, and voices ([url=https://www.moddb.com/mods/tyranid-mod]ModDB[/url])", UA.format("the other models, unit pictures and voices, except the sculpts below"),
                     "[b]VOD[/b]: the 3D-print sculpts of the Zoanthrope / Neurothrope, Swarmlord and Old One Eye", "[b]Kaitech[/b]: the 3D-print sculpt of the Norn",
                     HUDPICS],
-        "known": ["Weapon and impact sounds and effects are still Ork. The ability icons are those of the stock abilities they come from.", "Synaptic Surge works, but shows no effect on your units.",
+        "known": ["Weapon and impact sounds and effects are still Ork.", "Synaptic Surge works, but shows no effect on your units.",
                   "Do you still have the old standalone plugin (BepInEx/plugins/DoW4Tyranids)? Delete it first, the two clash."]},
     "eldar": {
         "intro": "The craftworlds as a faction of their own: guided by seers, supplied through the webway.",
@@ -78,20 +79,20 @@ PAGES = {
         "known": ["One building, the Star Gateway, has not been seen standing in the game."]},
     "world-eaters": {
         "intro": "Khorne's legion as a faction of its own: every death pays the Blood Tithe, their own as well.",
-        "summary": "Adds the World Eaters to skirmish, for you or the AI: Jakhals, Berzerkers, Red Butchers, Bloodcrushers and Blood Slaughterers, four commanders, and Angron to buy in the match, with own models, buildings, voices and ten colour schemes. Needs the DoW4 Factions plugin.",
+        "summary": "Adds the World Eaters to skirmish, for you or the AI: Jakhals, Berzerkers, Red Butchers, Bloodcrushers and Blood Slaughterers, four commanders, and Angron to buy in the match, with own models, buildings, voices and nine colour schemes. Needs the DoW4 Factions plugin.",
         "credits": LEGION_UA + ["Angron is Ultimate Apocalypse's own model"], "known": []},
     "death-guard": {
         "intro": "Nurgle's legion as a faction of its own: its contagion spreads with time and with every point held.",
-        "summary": "Adds the Death Guard to skirmish, for you or the AI: Poxwalkers, Plague Marines, Blightlord Terminators, Plaguebearers, Blight Drones and the Plague Hulk, four commanders, and Mortarion to buy in the match, with own models, buildings, voices and ten colour schemes. Needs the DoW4 Factions plugin.",
+        "summary": "Adds the Death Guard to skirmish, for you or the AI: Poxwalkers, Plague Marines, Blightlord Terminators, Plaguebearers, Blight Drones and the Plague Hulk, four commanders, and Mortarion to buy in the match, with own models, buildings, voices and nine colour schemes. Needs the DoW4 Factions plugin.",
         "credits": LEGION_UA + ["[b]loveofthegame[/b]: the 3D-print sculpt of Mortarion, \"Smelly moth man\" ([url=https://cults3d.com/en/3d-model/game/smelly-moth-man]Cults3D[/url]); reduced, coloured, rigged and animated for this mod"], "known": []},
     "thousand-sons": {
         "intro": "Tzeentch's legion as a faction of its own: power gathered by time and study.",
-        "summary": "Adds the Thousand Sons to skirmish, for you or the AI: Rubric Marines, Scarab Occult Terminators, Cabal Sorcerers, Pink Horrors and Screamers, four commanders, and Magnus the Red to buy in the match, with own models, buildings, voices and ten colour schemes. Needs the DoW4 Factions plugin.",
+        "summary": "Adds the Thousand Sons to skirmish, for you or the AI: Rubric Marines, Scarab Occult Terminators, Cabal Sorcerers, Pink Horrors and Screamers, four commanders, and Magnus the Red to buy in the match, with own models, buildings, voices and nine colour schemes. Needs the DoW4 Factions plugin.",
         "credits": LEGION_UA + ["[b]SebTheis[/b]: the 3D-print sculpt of Magnus, \"Offering to the Emperor for 1000th follower milestone (28mm)\" ([url=https://www.thingiverse.com/thing:3102374]Thingiverse[/url]), " + CC.format("3.0") +
                                 "; put together without its base, reduced, coloured, rigged and animated for this mod. The changed model and his pictures are under the same licence"], "known": []},
     "emperors-children": {
         "intro": "Slaanesh's legion as a faction of its own: it feeds on every kill and every place taken.",
-        "summary": "Adds the Emperor's Children to skirmish, for you or the AI: Noise Marines, Blastmasters, Flawless Blades, Tormentors, Daemonettes and Fiends, four commanders, and Fulgrim to buy in the match, with own models, buildings, voices and ten colour schemes. Needs the DoW4 Factions plugin.",
+        "summary": "Adds the Emperor's Children to skirmish, for you or the AI: Noise Marines, Blastmasters, Flawless Blades, Tormentors, Daemonettes and Fiends, four commanders, and Fulgrim to buy in the match, with own models, buildings, voices and nine colour schemes. Needs the DoW4 Factions plugin.",
         "credits": LEGION_UA + ["[b]terxpl[/b]: the 3D-print sculpt of Fulgrim, \"Snakey prince full of grim\" ([url=https://cults3d.com/en/3d-model/game/snakey-prince-full-of-grim]Cults3D[/url]); reduced, coloured, rigged and animated for this mod"], "known": []},
     "custodes": {
         "intro": "The Ten Thousand and the Sisters of Silence as a faction of their own: few, tough and expensive.",
@@ -165,6 +166,7 @@ def faction(key):
     res = pack["resource"]
     has = [f"[b]{name} in the lobby's faction list[/b], for you and for computer players, beside any other faction pack in the same match.",
            "[b]Own models, animations, unit cards and voices[/b], and the interface in the faction's colours.",
+           "[b]Abilities that fit the faction[/b] for its units and commanders, with names, texts and icons of their own. They are built from abilities the game already has, so effects and sounds are the game's.",
            f"[b]{res['name']}[/b], a resource of its own: " + (d.get("resource") or res["blurb"][0].lower() + res["blurb"][1:])] + d.get("extra", []) + [
            f"[b]{len(schemes)} colour schemes:[/b] {', '.join(schemes)}. The game's Army Painter lists the faction too, so you can make your own.",
            f"Underneath it plays on the {rules} rules: the same shape of tech tree, research and weapons, with the faction's own numbers for squad size, health, speed, damage and cost."]
@@ -173,17 +175,18 @@ def faction(key):
          "[size=4][b]What you get[/b][/size]", lst(has), "[size=4][b]Commanders[/b][/size]", lst(heroes)]
     if prim:
         h = prim[0]
-        t += [f"[b]{h['name']}[/b] ({blurb(h)}) is not on the lobby's list. You buy him at your headquarters during the match and can field him beside your commander. Computer players do not get him yet.", ""]
+        s, o = ("She", "her") if key == "eldar" else ("He", "him")
+        t += [f"[b]{h['name']}[/b] ({blurb(h)}) is not on the lobby's list. You buy {o} at your headquarters during the match, for 1200 requisition and 150 power, once you own the upgraded third production building, and field {o} beside your commander. "
+              f"{s} takes 20 population and 90 requisition a minute. Computer players from Medium up buy {o} too, when they get far enough.", ""]
     t += ["[size=4][b]Units[/b][/size]", ", ".join(units) + ".", "", "[size=4][b]Buildings[/b][/size]", ", ".join(builds) + ".", "", "[size=4][b]Install[/b][/size]",
           f"[list=1]\n[*]Install the [url={BEPINEX}]DoW4 BepInEx Pack[/url] and start the game once.\n[*]Install [b]DoW4 Factions[/b].\n[*]Unpack this zip into the game folder, next to DawnOfWar4.exe. "
           f"It adds BepInEx/plugins/DoW4Factions/packs/{pid}/.\n[*]Pick {name} in the skirmish lobby.\n[/list]",
           "Linux/Proton: the BepInEx pack needs the launch option WINEDLLOVERRIDES=\"winhttp=n,b\" %command%", f"To uninstall, delete BepInEx/plugins/DoW4Factions/packs/{pid}/.", "",
           "[size=4][b]Good to know[/b][/size]", TESTED]
     known = list(d["known"])
-    if pack["donor"] != "AdeptusMechanicus":
-        known.append("Some squads cannot buy some of their weapon upgrades: the button stays grey. A fix is being worked on.")
-    known += [("" if key == "tyranids" else "Many ability, upgrade and stratagem icons are the " + rules + " ones. ") + ("" if pack["donor"] == "Ork" else f"Some ability and stratagem texts may still be the {rules} ones."),
-              "Balance is a first pass. Saving and loading a match has not been tested, nor running it beside factions made with the DoW4 ModKit.",
+    known += ["No vehicle carries squads yet.",
+              "Muzzle flashes of infantry sit where the stock unit's gun would be; vehicles fire from their own barrels.",
+              "Balance is a first pass. Running it beside factions made with the DoW4 ModKit has not been tested.",
               "Private multiplayer lobbies are experimental and nobody has played a match in one yet. Read the plugin's page first."]
     t += [lst(x.strip() for x in known if x.strip()), "Reports are very welcome.", "", "[size=4][b]Credits[/b][/size]", lst(d["credits"])]
     if d.get("sculpts"):
@@ -212,12 +215,12 @@ def plugin(names):
          "Did you take a faction from GitHub before? Those zips bring their own copy of this plugin: unpack this one last. An old BepInEx/plugins/DoW4Tyranids folder has to go.",
          "To uninstall, delete BepInEx/plugins/DoW4Factions/ (this removes the factions too).", "", "[size=4][b]Good to know[/b][/size]", TESTED,
          lst(["The factions play on the rules of a stock faction (Space Marines, Orks or Adeptus Mechanicus): the same shape of tech tree, research and weapons, with their own numbers.",
-              "Balance is a first pass, and saving and loading a match has not been tested.", "Campaign, Last Stand, matchmaking and public lobbies are left alone.",
+              "Balance is a first pass. Skirmish battles with factions in them can be saved and loaded.", "Campaign, Last Stand, matchmaking and public lobbies are left alone.",
               "It is not built on the DoW4 ModKit and has not been tried beside factions made with it. If another mod already uses a faction number, the packs move to a free one.",
               "A game update can break it until the plugin is updated."]),
          "[size=4][b]Multiplayer: experimental[/b][/size]",
-         "Packs can be picked in [b]private[/b] lobbies only. Nobody has played an online match with them yet, so expect it to go out of sync and end at any time. Play only with people who agreed to it. Everybody needs the same version of this plugin and of each pack played: "
-         "compare the code behind the faction's name, like Eldar [4F2A]. Everybody should restart the game first. To switch it off: Packs = false under [Multiplayer] in BepInEx/config/narfman0.dow4.factions.cfg.", "",
+         "Packs can be picked in [b]private[/b] lobbies only. Nobody has played an online match with them yet, so expect it to go out of sync and end at any time. Play only with people who agreed to it. Everybody needs the same version of this plugin and of each pack played; the plugins compare them and warn. "
+         "Compare the code too, it stands behind the faction's name, like Eldar [4F2A]. Everybody should restart the game first. To switch it off: Packs = false under [Multiplayer] in BepInEx/config/narfman0.dow4.factions.cfg.", "",
          "[size=4][b]Make your own[/b][/size]", "A faction is a folder of JSON tables, models, pictures and sounds. Format, source code and tools: https://github.com/narfman0/dow4-factions", "",
          "[size=4][b]Credits[/b][/size]", lst(["This download holds code only, and [url=https://github.com/NVorbis/NVorbis]NVorbis[/url] (MIT) to play the voices. Who made the art of a faction stands on that faction's page.",
                                                "[b]ToasterOven0714[/b]: the DoW4 BepInEx Pack, and the DoW4 ModKit, whose one-folder-per-pack idea this follows",
@@ -231,7 +234,7 @@ def collage(out, names):
     font = ImageFont.truetype(next(p for p in ("/usr/share/fonts/open-sans/OpenSans-Bold.ttf", "/usr/share/fonts/google-noto/NotoSans-Bold.ttf", "/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf",
                                                "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf", "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf") if os.path.exists(p)), 26)
     w, h = 640, 360
-    im = Image.new("RGB", (w * 3, h * 5))
+    im = Image.new("RGB", (w * 3, h * ((len(names) + 2) // 3)))
     d = ImageDraw.Draw(im)
     for i, key in enumerate(ORDER):
         p = Image.open(os.path.join(WS, "dow4-" + key, "docs", "base.jpg")).convert("RGB")
@@ -257,8 +260,12 @@ def main():
     ap.add_argument("zips")
     ap.add_argument("out")
     ap.add_argument("--notes")
+    ap.add_argument("--changelog")
+    ap.add_argument("--without", default="")
     a = ap.parse_args()
     notes = json.load(open(a.notes)) if a.notes else {}
+    changes = json.load(open(a.changelog)) if a.changelog else {}
+    ORDER[:] = [k for k in ORDER if k not in a.without.split(",")]
     pages, facts = [], {k: faction(k) for k in ORDER}
     names = [facts[k][0] for k in ORDER]
     if os.path.exists(a.out):
@@ -266,12 +273,12 @@ def main():
     os.makedirs(a.out)
     col = os.path.join(a.out, "collage.jpg")
     collage(col, names)
-    psum = (f"The plugin behind {len(names)} new skirmish factions, from Tyranids, Eldar and Tau to Custodes and Votann. Install it once, then add the factions you want: each is a download of its own. "
+    psum = (f"The plugin behind {len(names)} new skirmish factions, from Eldar and Tau to Custodes and Votann. Install it once, then add the factions you want: each is a download of its own. "
             "By itself it adds no faction. Models, voices, colours, computer players and the Army Painter included.")
     pages.append(("DoW4 Factions", "DoW4Factions", "DoW4 Factions", plugin(names), psum, [("The factions", col)], ["DoW4 BepInEx Pack (mod 2)"]))
     for k in ORDER:
         n, desc, summ, pics = facts[k]
-        pages.append((n, "DoW4" + "".join(w.capitalize() for w in k.split("-")), f"{n} - Playable Faction", desc, summ, pics, ["DoW4 BepInEx Pack (mod 2)", "DoW4 Factions"]))
+        pages.append((n, "DoW4" + "".join(w.capitalize() for w in k.split("-")), f"{n} Faction", desc, summ, pics, ["DoW4 BepInEx Pack (mod 2)", "DoW4 Factions"]))
     H = [f"<!doctype html><meta charset=utf-8><title>Nexus uploads {VERSION}</title><style>{CSS}</style><script>{JS}</script><h1>DoW4 Factions on Nexus, version {VERSION}</h1>"]
     H += [f"<div class=note>{x}</div>" for x in notes.get("*", [])]
     H.append("<table><tr><th>#<th>Page<th>Zip<th>MB</tr>")
@@ -286,11 +293,14 @@ def main():
         shutil.copy2(os.path.join(a.zips, zn), zp)
         sha = hashlib.sha256(open(zp, "rb").read()).hexdigest()
         ai = ["AI-Generated Content", "AI Media (the page text)"]
-        settings = [("Name", title), ("Version", VERSION), ("Category", "Gameplay"), ("Requirements", ", ".join(req)), ("AI tags", ", ".join(ai)),
+        settings = [("Name", title), ("Version", VERSION), ("Category", "Customisation"), ("Tags", "Gameplay, AI-Generated Content"), ("File name", f"{z} {VERSION}"), ("Requirements", ", ".join(req)), ("AI tags", ", ".join(ai)),
                     ("Permissions", "Others may not reuse or convert the assets; AI training and forks: no" if i else "MIT code: reuse with credit is fine"),
                     ("Donation Points", "off: parts of the art are non-commercial" if i else "your choice"), ("Main file", zn), ("SHA-256", sha)]
         open(os.path.join(a.out, folder, "description.txt"), "w").write(desc + "\n")
         open(os.path.join(a.out, folder, "summary.txt"), "w").write(summ + "\n")
+        log = "\n".join(changes.get(z, []))
+        if log:
+            open(os.path.join(a.out, folder, "changelog.txt"), "w").write(log + "\n")
         open(os.path.join(a.out, folder, "settings.txt"), "w").write("\n".join(f"{k}: {v}" for k, v in settings) + "\n")
         img = []
         for j, (cap, p) in enumerate(pics):
@@ -300,8 +310,8 @@ def main():
         mb = os.path.getsize(zp) / 1e6
         H.append(f'<tr><td>{i}<td><a href="#p{i}">{html.escape(n)}</a><td>{zn}<td>{mb:.1f}</tr>')
         body.append(f'<h2 id=p{i}>{i}. {html.escape(n)}</h2>' + "".join(f"<div class=note>{x}</div>" for x in notes.get(z, [])) +
-                    f'<button onclick="cp(this,\'n{i}\')">Copy name</button><button onclick="cp(this,\'s{i}\')">Copy short text</button><button onclick="cp(this,\'d{i}\')">Copy description</button>'
-                    f'<div><textarea id=n{i} style="height:28px">{html.escape(title)}</textarea><textarea id=s{i} style="height:62px">{html.escape(summ)}</textarea><textarea id=d{i}>{html.escape(desc)}</textarea></div>'
+                    f'<button onclick="cp(this,\'n{i}\')">Copy name</button><button onclick="cp(this,\'s{i}\')">Copy short text</button><button onclick="cp(this,\'d{i}\')">Copy description</button>' + (f'<button onclick="cp(this,\'c{i}\')">Copy changelog</button>' if log else "") +
+                    f'<div><textarea id=n{i} style="height:28px">{html.escape(title)}</textarea><textarea id=s{i} style="height:62px">{html.escape(summ)}</textarea><textarea id=d{i}>{html.escape(desc)}</textarea>' + (f'<textarea id=c{i} style="height:110px">{html.escape(log)}</textarea>' if log else "") + '</div>'
                     "<table>" + "".join(f"<tr><th>{k}<td>{html.escape(v)}</tr>" for k, v in settings) + f'</table><div class=pics>{"".join(img)}</div>')
     os.remove(col)
     H.append("</table>")
