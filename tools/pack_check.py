@@ -224,7 +224,7 @@ def stat_problems(where, entry, extra=()):
             elif v and entry.get("style") == "ranged" and v is True:
                 out.append(f"{where}: silent true and style 'ranged': the squad keeps its distance and never fires")
         elif k in ("sweep", "fall"):
-            need, may = (("radius", "damage"), ("every", "ap", "buildings")) if k == "sweep" else (("radius", "seconds", "damage"), ("ap",))
+            need, may = (("radius", "damage"), ("every", "ap", "buildings", "heavy")) if k == "sweep" else (("radius", "seconds", "damage"), ("ap",))
             if not (isinstance(v, dict) and all(is_num(v.get(x)) and v[x] > 0 for x in need) and all(x in need + may and is_num(y) for x, y in v.items()) and v.get("every", 1.5) >= 0.25):
                 out.append(f"{where}: {k} {v!r} must be an object of numbers: {', '.join(need)}, and if wanted {', '.join(may)}")
         else:

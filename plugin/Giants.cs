@@ -21,8 +21,9 @@ namespace DoW4Factions
     /// <summary>
     /// What an avatar does that no weapon and no ability of the game does (docs/avatars-plan.md, step 6). Keys of a unit in units.json:
     ///
-    ///   "sweep": { "radius": 9, "damage": 120, "every": 1.5, "ap": 6, "buildings": 4 }
-    ///        while he strikes, every so many seconds each enemy fighter within the radius takes that damage; a building takes it that many times
+    ///   "sweep": { "radius": 9, "damage": 120, "every": 1.5, "ap": 6, "buildings": 4, "heavy": 0.2 }
+    ///        while he strikes, every so many seconds each enemy fighter within the radius takes that damage; a building takes it that many times,
+    ///        heavy infantry, vehicles, monsters and heroes that share
     ///   "fall":  { "radius": 20, "seconds": 30, "damage": 12, "ap": 4 }
     ///        where he dies the ground hurts everybody, his own side too: damage a second to each fighter
     ///
@@ -32,7 +33,7 @@ namespace DoW4Factions
     /// </summary>
     internal sealed class Giant
     {
-        public float SweepRadius, SweepDamage, Every = 1.5f, Buildings = 1f, FallRadius, FallSeconds, FallDamage;
+        public float SweepRadius, SweepDamage, Every = 1.5f, Buildings = 1f, Heavy = 1f, FallRadius, FallSeconds, FallDamage;
         public int SweepAp, FallAp;
         public string SweepId, FallId;
 
@@ -43,11 +44,11 @@ namespace DoW4Factions
             float N(JsonElement o, string k, float or) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetSingle() : or;
             if (e.TryGetProperty("sweep", out var s))
             {
-                if (s.ValueKind == JsonValueKind.Object && N(s, "radius", 0) > 0 && N(s, "damage", 0) > 0 && N(s, "every", 1.5f) >= 0.25f && N(s, "buildings", 1) > 0)
+                if (s.ValueKind == JsonValueKind.Object && N(s, "radius", 0) > 0 && N(s, "damage", 0) > 0 && N(s, "every", 1.5f) >= 0.25f && N(s, "buildings", 1) > 0 && N(s, "heavy", 1) > 0)
                 {
-                    g = new Giant { SweepRadius = N(s, "radius", 0), SweepDamage = N(s, "damage", 0), Every = N(s, "every", 1.5f), SweepAp = (int)N(s, "ap", 0), Buildings = N(s, "buildings", 1) };
+                    g = new Giant { SweepRadius = N(s, "radius", 0), SweepDamage = N(s, "damage", 0), Every = N(s, "every", 1.5f), SweepAp = (int)N(s, "ap", 0), Buildings = N(s, "buildings", 1), Heavy = N(s, "heavy", 1) };
                 }
-                else bad("sweep", "must be { \"radius\": metres, \"damage\": a blow, \"every\": seconds (0.25 or more), \"ap\": n, \"buildings\": times }");
+                else bad("sweep", "must be { \"radius\": metres, \"damage\": a blow, \"every\": seconds (0.25 or more), \"ap\": n, \"buildings\": times, \"heavy\": times }");
             }
 
             if (e.TryGetProperty("fall", out var f))
@@ -78,7 +79,7 @@ namespace DoW4Factions
             public int Slot, Next;
             public Giant Rule;
             public string Unit;
-            public bool Fallen;
+            public bool Fallen, Strikes;
         }
 
         static readonly Dictionary<string, Giant> Rules = new Dictionary<string, Giant>(StringComparer.Ordinal);
@@ -101,21 +102,21 @@ namespace DoW4Factions
             var short_ = unit.StartsWith("unit_", StringComparison.Ordinal) ? unit.Substring(5) : unit;
             if (g.SweepRadius > 0f)
             {
-                g.SweepId = Area(like, "aed_" + short_ + "_sweep", g.SweepRadius, g.SweepDamage, g.SweepAp, 0f, CombatAreaOfEffect.AffiliationType.Enemies, g.Buildings);
-                log.Add($"sweeps {g.SweepRadius:0.#} m for {g.SweepDamage:0.#} (AP {g.SweepAp}) every {g.Every:0.##} s, buildings x{g.Buildings:0.#}");
+                g.SweepId = Area(like, "aed_" + short_ + "_sweep", g.SweepRadius, g.SweepDamage, g.SweepAp, 0f, CombatAreaOfEffect.AffiliationType.Enemies, g.Buildings, g.Heavy);
+                log.Add($"sweeps {g.SweepRadius:0.#} m for {g.SweepDamage:0.#} (AP {g.SweepAp}) every {g.Every:0.##} s, buildings x{g.Buildings:0.##}, heavy infantry and vehicles x{g.Heavy:0.##}");
             }
 
             if (g.FallRadius > 0f)
             {
                 // an area that lasts deals its whole damage in every tick
-                g.FallId = Area(like, "aed_" + short_ + "_fall", g.FallRadius, g.FallDamage / PerSecond, g.FallAp, g.FallSeconds, CombatAreaOfEffect.AffiliationType.All, 1f);
+                g.FallId = Area(like, "aed_" + short_ + "_fall", g.FallRadius, g.FallDamage / PerSecond, g.FallAp, g.FallSeconds, CombatAreaOfEffect.AffiliationType.All, 1f, 1f);
                 log.Add($"leaves {g.FallRadius:0.#} m of blight for {g.FallSeconds:0.#} s, {g.FallDamage:0.#} a second (AP {g.FallAp}) to everybody");
             }
 
             Rules[unit] = g;
         }
 
-        static string Area(AreaEffectData like, string id, float radius, float damage, int ap, float seconds, CombatAreaOfEffect.AffiliationType whom, float buildings)
+        static string Area(AreaEffectData like, string id, float radius, float damage, int ap, float seconds, CombatAreaOfEffect.AffiliationType whom, float buildings, float heavy)
         {
             var c = (AreaEffectData)Graph.Runtime(UnityEngine.Object.Instantiate(like));
             var s = c.SimulationData;
@@ -139,6 +140,9 @@ namespace DoW4Factions
             s.DisableDuration = 0f;
             var eff = new Il2CppSystem.Collections.Generic.List<DamageEfficiencyEntry>();
             if (buildings != 1f) eff.Add(new DamageEfficiencyEntry(DamageModel.DamageModelTag.Structure, buildings));
+            if (heavy != 1f)
+                foreach (var tag in new[] { DamageModel.DamageModelTag.HeavyInfantry, DamageModel.DamageModelTag.LightVehicle, DamageModel.DamageModelTag.Vehicle, DamageModel.DamageModelTag.HeavyVehicle,
+                    DamageModel.DamageModelTag.Monster, DamageModel.DamageModelTag.Hero }) eff.Add(new DamageEfficiencyEntry(tag, heavy));
             s._damageEfficiencies = eff;
             s._cachedCombinedDamageEfficiencies = null;
             c.Register();
@@ -151,7 +155,8 @@ namespace DoW4Factions
             try
             {
                 h.Patch(AccessTools.Method(typeof(KingArt.BattleLib.Control.ActionLauncher), "Process"), postfix: new HarmonyMethod(typeof(Giants), nameof(EachTick)));
-                Plugin.Note("hooked ActionLauncher.Process (giants)");
+                h.Patch(AccessTools.Method(typeof(CombatSystem), nameof(CombatSystem.FinalizeTick)), postfix: new HarmonyMethod(typeof(Giants), nameof(Fought)));
+                Plugin.Note("hooked ActionLauncher.Process and CombatSystem.FinalizeTick (giants)");
             }
             catch (Exception e)
             {
@@ -209,7 +214,7 @@ namespace DoW4Factions
                         continue;
                     }
 
-                    if (o.Rule.SweepId == null || now < o.Next || !Strikes(e)) continue;
+                    if (o.Rule.SweepId == null || now < o.Next || !o.Strikes) continue;
                     if (o.Next == 0) Note($"{SimRead.Name(e)} of slot {o.Slot} strikes for the first time");
                     o.Next = now + (int)Math.Round(o.Rule.Every * PerSecond);
                     Battle.CombatSystem.CreateAreaOfEffect(e, o.Rule.SweepId, at, new Vector2D(1f, 0f), (BattleSlotId)o.Slot);
@@ -225,6 +230,21 @@ namespace DoW4Factions
         }
 
         static bool Dead(int e) => Battle.CombatSystem.TryGetDamageModelId(e, out var dm) && Battle.CombatSystem.IsDead(dm, UnitAttachmentTargeting.Both);
+
+        /// <summary>CombatSystem.FinalizeTick postfix, the tick's blows are done: who has struck? By the next tick's actions the targets are cleared again.</summary>
+        public static void Fought()
+        {
+            if (Alive.Count == 0) return;
+            try
+            {
+                foreach (var kv in Alive)
+                    if (kv.Value.Rule.SweepId != null) kv.Value.Strikes = !kv.Value.Fallen && SimRead.Alive(kv.Key) && Strikes(kv.Key);
+            }
+            catch (Exception x)
+            {
+                if (_errors++ < 10) Views.Enqueue(("giant FAILED: " + x, -1, default, 0f, 0f));
+            }
+        }
 
         /// <summary>Has a melee weapon of his somebody in reach? (Its state says nothing: a walker's blows are led by the game's combat director and the weapon
         /// stays Idle. A melee weapon keeps every squad and building in reach as a target.)</summary>

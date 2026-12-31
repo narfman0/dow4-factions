@@ -3,7 +3,8 @@
 #   tools/avatar_rules.sh rules <death guard repo with built out/> <out dir> [key=value...]   by script on a person's slot: Creeping Rot, Death Knell, his
 #                       blows on several squads and on a building, no retreat, the blighted ground under friend and foe
 #   tools/avatar_rules.sh ai <repo> <out dir> [key=value...]   a whole match, computer players only, the pack on slots 1 and 3; LEVELS="3 2 2" = how good
-#                       slots 1, 3 and all others are (0 very easy ... 4 very hard); both get 400 requisition and 60 power every 30 s, GIFTS=0 nothing
+#                       slots 1, 3 and all others are (0 very easy ... 4 very hard); slot 1 gets 400 requisition and 60 power every 30 s,
+#                       GIFT="800 120" another sum, GIFTS=0 nothing; PIT=1 the building the altar needs stands from the start
 # Read: grep -aE "altar|giant|primarch|ability log|track|hit at" <out>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -32,7 +33,8 @@ rules)
   exec tools/box_away.sh dgu "$OUT" LobbySlots=1:dgu HumanPlayer=true OrderLog=true AbilityLog=true "PlayerOrders=$ORDERS" "$@" ;;
 ai)
   read -r L1 L3 LX <<< "${LEVELS:-3 2 2}"; ORDERS=
-  for t in $(seq 1 "${GIFTS:-70}"); do ORDERS="$ORDERS|$((t * 480)) gift 1 400 60|$((t * 480)) gift 3 400 60"; done
+  for t in $(seq 1 "${GIFTS:-70}"); do ORDERS="$ORDERS|$((t * 480)) gift 1 ${GIFT:-400 60}"; done
+  [ "${PIT:-0}" != 1 ] || ORDERS="|300 raise bdg_dgu_production3_s2 -184 130 1$ORDERS"
   EXTRA="{\"scenario\": \"HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01\", \"difficulty\": {\"1\": $L1, \"3\": $L3, \"2\": $LX, \"4\": $LX, \"5\": $LX, \"6\": $LX}}"
   export EXTRA SECS=${SECS:-2400} MAXREAL=${MAXREAL:-1000} PICTURE="${PICTURE:-1280x720 low}"
   exec tools/box_away.sh dgu "$OUT" LobbySlots=1:dgu,3:dgu AbilityLog=true "PlayerOrders=${ORDERS#|}" "$@" ;;

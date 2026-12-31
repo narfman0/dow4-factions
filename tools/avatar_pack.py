@@ -20,10 +20,10 @@ ID = "unit_dgu_avatar"
 BODY = "plague_hulk"
 DONOR = "wpn_spm_dreadnoughtrdm_onsgatling_"
 # step 6: he strikes with his bell's clapper, no guns, no charge; every blow hits all around him and buildings harder; where he falls the ground is blighted
-AVATAR = {"donor": "unit_spm_dreadnoughtrdm_onsgatling_default", "card": BODY, "hp": 2.5, "damage": 1.0, "speed": 0.8,
+AVATAR = {"donor": "unit_spm_dreadnoughtrdm_onsgatling_default", "card": BODY, "hp": 4.3, "damage": 0.4, "speed": 0.8,
           "population": 40, "upkeep": [150, 6], "limit": 1, "style": "melee",
           "silent": [DONOR + "hvyonslaughtgatling", DONOR + "hvyflamer", DONOR + "fragstormgrenadelauncher", DONOR + "charge"],
-          "sweep": {"radius": 9, "damage": 60, "every": 1.5, "ap": 6, "buildings": 6},
+          "sweep": {"radius": 9, "damage": 600, "every": 1.5, "ap": 6, "buildings": 0.4, "heavy": 0.05},
           "fall": {"radius": 20, "seconds": 30, "damage": 10, "ap": 4}}
 UNITS = {
     "extra": {ID: AVATAR},

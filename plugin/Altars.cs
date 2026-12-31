@@ -560,15 +560,6 @@ namespace DoW4Factions
         internal static bool Stands(int slot, string id) => SimRead.Structures(slot).Exists(e => SimRead.Id(e) == id && Battle.StructureSystem.IsStructure(e, out var s)
             && Battle.StructureSystem.GetCurrentPhase(s) == KingArt.BattleLib.Systems.StructurePhase.FinishedStructure);
 
-        /// <summary>The donor's building behind an altar's id, or null.</summary>
-        internal static string DonorOf(string id)
-        {
-            foreach (var p in Packs.All)
-                foreach (var a in p.Native.Altars)
-                    if (a.Id == id) return a.Donor;
-            return null;
-        }
-
         const int Longest = 90 * 16, AtOnce = 2;   // ticks a computer player keeps sending the same squad; squads on their way together
 
         /// <summary>

@@ -992,9 +992,8 @@ namespace DoW4Factions
         {
             try
             {
-                if (__1 == null || !Hive.Ready) return;
-                if (Packs.ToDonor.TryGetValue(__1, out var donor)) __1 = donor;
-                else if (Altars.DonorOf(__1) is string like) __1 = like;
+                // an altar keeps its own id: under that one the game remembers the places it found illegal, else the slot would try the same one for ever
+                if (__1 != null && Hive.Ready && Packs.ToDonor.TryGetValue(__1, out var donor)) __1 = donor;
             }
             catch
             {

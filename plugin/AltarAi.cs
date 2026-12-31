@@ -79,7 +79,8 @@ namespace DoW4Factions
             h.Patch(AccessTools.Method(typeof(ProductionBuildingAgent), "WantToBuild"), prefix: new HarmonyMethod(typeof(AltarAi), nameof(Want)));
             h.Patch(AccessTools.Method(typeof(ProductionBuildingAgent), "GetOptionUtilityValue"), prefix: new HarmonyMethod(typeof(AltarAi), nameof(Worth)));
             h.Patch(AccessTools.Method(typeof(AbstractBuildingAgent), "Plan"), postfix: new HarmonyMethod(typeof(AltarAi), nameof(Planned)));
-            Plugin.Note("hooked ProductionBuildingAgent.WantToBuild and GetOptionUtilityValue, AbstractBuildingAgent.Plan (altars)");
+            h.Patch(AccessTools.Method(typeof(ProductionBuildingAgent), "NarrowDownOptions"), postfix: new HarmonyMethod(typeof(AltarAi), nameof(Narrowed)));
+            Plugin.Note("hooked ProductionBuildingAgent.WantToBuild, GetOptionUtilityValue and NarrowDownOptions, AbstractBuildingAgent.Plan (altars)");
         }
 
         /// <summary>The slot's building places: wherever the altar's donor may stand, the altar may too.</summary>
@@ -155,6 +156,27 @@ namespace DoW4Factions
             {
                 Fail(e);
                 return true;
+            }
+        }
+
+        /// <summary>
+        /// ProductionBuildingAgent.NarrowDownOptions postfix. The game keeps only what the phase lists as its next building, and no phase lists an altar: without
+        /// this the agent never has a best option for it. While the slot saves, all options go on, and the altar is worth the most of them (Worth).
+        /// </summary>
+        public static void Narrowed(ProductionBuildingAgent __instance, Il2CppSystem.Collections.Generic.List<PurchaseOption<KingArt.BattleLib.Construction.ConstructionOptionId>> __0,
+            Il2CppSystem.Collections.Generic.List<PurchaseOption<KingArt.BattleLib.Construction.ConstructionOptionId>> __1)
+        {
+            if (BySlot.Count == 0) return;
+            try
+            {
+                var p = Of(__instance, out _);
+                if (p == null || !p.Wants || p.Asked != Battle.Instance.CurrentTick) return;
+                __1.Clear();
+                __1.AddRange(new Il2CppSystem.Collections.Generic.IEnumerable<PurchaseOption<KingArt.BattleLib.Construction.ConstructionOptionId>>(__0.Pointer));
+            }
+            catch (Exception e)
+            {
+                Fail(e);
             }
         }
 
