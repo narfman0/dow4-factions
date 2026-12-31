@@ -43,17 +43,17 @@ Abilities of its own it used: Braced Fire 5, Diving Strike 9, Hit and Run 3, Jet
 
 ## In matches with its own build order
 
-22 computer players, 415 minutes of play, most of them with earlier versions of the table.
+25 computer players, 455 minutes of play, most of them with earlier versions of the table.
 
-Made: Fire Warrior Strike Team 250, Pathfinders 157, Kroot Carnivores 112, Broadside Battlesuits 92, Krootox Riders 66, Sky Ray 34, Tau Commander 26, Hammerhead 23, Riptide 21, Vespid Stingwings 17, Piranha 15, Crisis Battlesuits 9.
+Made: Fire Warrior Strike Team 292, Pathfinders 186, Kroot Carnivores 125, Broadside Battlesuits 116, Krootox Riders 74, Sky Ray 34, Tau Commander 30, Hammerhead 23, Riptide 22, Vespid Stingwings 21, Piranha 19, Crisis Battlesuits 10.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Braced Fire 227, Diving Strike 102, Hit and Run 58, Jet Pack Jump 13, Markerlights 475, Missile Salvo 79, Photon Grenades 628, Trample 133. That is all of them.
+Abilities of its own it used: Braced Fire 277, Diving Strike 114, Hit and Run 62, Jet Pack Jump 15, Markerlights 530, Missile Salvo 79, Photon Grenades 691, Trample 142. That is all of them.
 
 ## In matches it falls more often
 
-In matches in which everybody is given money, on hard, this faction still loses its headquarters more often than the others: five of ten slots between minute 11 and 20 after the repair of 31 December, seven of nine before it. Without gifts none of two slots did within 20 minutes. Two reasons that are not repaired: a computer player buys one thing a round however rich it is, and this faction's squads are cheap and take several purchases each; and its buildings need a builder on the spot. The simulator knows neither: at minute 10 it gives this faction about a third more army than a match does (101 against 80). Its share of wins below is therefore too high; by how much is not measured.
+In matches in which everybody is given money, on hard, this faction still loses its headquarters more often than the others: six of thirteen slots between minute 10 and 20 after the repair of 31 December, seven of nine before it. Without gifts none of two slots did within 20 minutes. Two reasons that are not repaired: a computer player buys one thing a round however rich it is, and this faction's squads are cheap and take several purchases each; and its buildings need a builder on the spot. The simulator knows neither: at minute 10 it gives this faction about a third more army than a match does (101 against 80). Its share of wins below is therefore too high; by how much is not measured.
 
 ## Strength, in the simulator
 

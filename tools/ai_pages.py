@@ -15,11 +15,11 @@ DONOR = {"SpaceMarine": ("spm", "Space Marine"), "Ork": ("ork", "Ork"), "Adeptus
 BUILD = {"production1_s1": "first production building", "production2_s1": "second production building", "production3_s1": "third production building", "production4_s1": "fourth production building",
          "researchcenter_s1": "research building", "production1_upgrade1": "first production building", "production2_upgrade1": "second production building", "production3_upgrade1": "third production building"}
 # what the matches showed that the tables cannot (docs/ai/README.md has the whole story)
-_MECH = ("In matches in which everybody is given money, on hard, this faction still loses its headquarters more often than the others: {after} slots between minute 11 and 20 "
+_MECH = ("In matches in which everybody is given money, on hard, this faction still loses its headquarters more often than the others: {after} slots between minute 10 and 20 "
          "after the repair of 31 December, {before} before it. {free} Two reasons that are not repaired: a computer player buys one thing a round however rich it is, and this faction's squads are cheap and take several "
          "purchases each; and its buildings need a builder on the spot. The simulator knows neither: at minute 10 it gives this faction about a third more army than a match does ({log}). Its share of wins below is therefore too high; by how much is not measured.")
-NOTES = {"gua": _MECH.format(before="eight of eight", after="six of ten", free="Without gifts one of six slots lost it, at minute 18.", log="110 against 81"),
-         "tau": _MECH.format(before="seven of nine", after="five of ten", free="Without gifts none of two slots did within 20 minutes.", log="101 against 80")}
+NOTES = {"gua": _MECH.format(before="eight of eight", after="six of thirteen", free="Without gifts one of six slots lost it, at minute 18.", log="110 against 81"),
+         "tau": _MECH.format(before="seven of nine", after="six of thirteen", free="Without gifts none of two slots did within 20 minutes.", log="101 against 80")}
 SKIP = re.compile("gretchin|datasmith|squighut|droppod|slaveskull")
 
 
@@ -85,7 +85,7 @@ def main():
             for r, s, e in S:
                 us = [p.own(ai_log.norm(u, e)) for _, u in e["units"] if not SKIP.search(u)]; c.update(us); inn.update(set(us))
                 for x, n in e["abilities"].items(): ab[x.split()[1]] += n
-            say(f"{len(S)} computer players, {sum(r['seconds'] for r, _, _ in S) / 60:.0f} minutes of play" + (", most of them with earlier versions of the table" if k == "after" else "") + ".\n"); tot = sum(c.values()) or 1
+            say(f"{len(S)} computer players, {sum(r['seconds'] for r, _, _ in S) / 60:.0f} minutes of play" + ((", most of them with earlier versions of the table" if p.id != "tyr" else "") if k == "after" else " (with the roster before 0.7.0)" if p.id == "tyr" else "") + ".\n"); tot = sum(c.values()) or 1
             say("Made: " + ", ".join(f"{p.name(u)} {n}" for u, n in c.most_common()) + ".\n"); no = [u for u in kinds if not c[u]]; row[k] = len(kinds) - len(no); row["kinds"] = len(kinds)
             say("Never: " + (", ".join(p.name(u) for u in no) or "none, it made every unit of its lists") + ".")
             if own and sum(ab.values()):

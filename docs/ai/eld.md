@@ -45,13 +45,13 @@ Abilities of its own it used: Banshee Howl 8, Crushing Stride 3, Fleet of Foot 4
 
 ## In matches with its own build order
 
-5 computer players, 90 minutes of play, most of them with earlier versions of the table.
+6 computer players, 100 minutes of play, most of them with earlier versions of the table.
 
-Made: Guardian Defenders 30, Fire Dragons 28, Wraithlord 23, Striking Scorpions 22, Howling Banshees 19, Rangers 17, Storm Guardians 15, Wave Serpent 11, Falcon 11, Farseer 10, Wraithguard 9, Jetbike Squadron 9, Dark Reapers 7, Phoenix Lord 5, War Walker 4.
+Made: Fire Dragons 36, Guardian Defenders 34, Wraithlord 25, Howling Banshees 24, Striking Scorpions 22, Rangers 18, Storm Guardians 15, Wave Serpent 12, Falcon 12, Farseer 11, Dark Reapers 9, Wraithguard 9, Jetbike Squadron 9, Phoenix Lord 6, War Walker 4.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Banshee Howl 67, Crushing Stride 59, Fleet of Foot 143, Hit and Run 6, Hollow Armour 12, Holo-fields 15, Living Legend 5, Missile Salvo 20, Run Them Down 9. That is all of them.
+Abilities of its own it used: Banshee Howl 78, Crushing Stride 59, Fleet of Foot 160, Hit and Run 6, Hollow Armour 12, Holo-fields 15, Living Legend 6, Missile Salvo 20, Run Them Down 9. That is all of them.
 
 ## Strength, in the simulator
 

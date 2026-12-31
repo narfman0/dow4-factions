@@ -43,17 +43,17 @@ Abilities of its own it used: Earthshaker Salvo 15, For Cadia! 9, Frag Grenades 
 
 ## In matches with its own build order
 
-26 computer players, 476 minutes of play, most of them with earlier versions of the table.
+29 computer players, 516 minutes of play, most of them with earlier versions of the table.
 
-Made: Cadian Infantry Platoon 248, Cadian Shock Troops 141, Heavy Weapons Team 92, Kasrkin 92, Ogryns 57, Cadian Castellan 45, Commissar 45, Lord General 42, Leman Russ 42, Rough Riders 23, Chimera 20, Baneblade 19, Basilisk 16, Armoured Sentinels 15, Scout Sentinel 9, Rogal Dorn Battle Tank 7.
+Made: Cadian Infantry Platoon 275, Cadian Shock Troops 163, Heavy Weapons Team 114, Kasrkin 104, Ogryns 57, Cadian Castellan 52, Leman Russ 48, Commissar 47, Lord General 45, Rough Riders 26, Chimera 24, Baneblade 22, Basilisk 21, Armoured Sentinels 16, Scout Sentinel 10, Rogal Dorn Battle Tank 8.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Earthshaker Salvo 70, For Cadia! 94, Frag Grenades 398, Fresh Recruits 2740, Iron Discipline 45, Lance Charge 32, Lead by Example 44, Overcharged Shot 95, Overwatch 36, Smoke Launchers 112, Stand Fast! 74, Storm Assault 201, Suppressing Fire 192, Target Spotted 14, Thick Skulls 105. That is all of them.
+Abilities of its own it used: Earthshaker Salvo 84, For Cadia! 109, Frag Grenades 444, Fresh Recruits 3119, Iron Discipline 47, Lance Charge 43, Lead by Example 50, Overcharged Shot 105, Overwatch 39, Smoke Launchers 128, Stand Fast! 78, Storm Assault 229, Suppressing Fire 218, Target Spotted 17, Thick Skulls 105. That is all of them.
 
 ## In matches it falls more often
 
-In matches in which everybody is given money, on hard, this faction still loses its headquarters more often than the others: six of ten slots between minute 11 and 20 after the repair of 31 December, eight of eight before it. Without gifts one of six slots lost it, at minute 18. Two reasons that are not repaired: a computer player buys one thing a round however rich it is, and this faction's squads are cheap and take several purchases each; and its buildings need a builder on the spot. The simulator knows neither: at minute 10 it gives this faction about a third more army than a match does (110 against 81). Its share of wins below is therefore too high; by how much is not measured.
+In matches in which everybody is given money, on hard, this faction still loses its headquarters more often than the others: six of thirteen slots between minute 10 and 20 after the repair of 31 December, eight of eight before it. Without gifts one of six slots lost it, at minute 18. Two reasons that are not repaired: a computer player buys one thing a round however rich it is, and this faction's squads are cheap and take several purchases each; and its buildings need a builder on the spot. The simulator knows neither: at minute 10 it gives this faction about a third more army than a match does (110 against 81). Its share of wins below is therefore too high; by how much is not measured.
 
 ## Strength, in the simulator
 

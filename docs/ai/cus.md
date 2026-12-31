@@ -45,13 +45,13 @@ Abilities of its own it used: Adrastus Salvo 2, Flare Shield 2, Hit and Run 2, M
 
 ## In matches with its own build order
 
-6 computer players, 125 minutes of play, most of them with earlier versions of the table.
+7 computer players, 135 minutes of play, most of them with earlier versions of the table.
 
-Made: Contemptor-Achillus Dreadnought 47, Custodian Guard 36, Custodian Guard (Sentinel Blades) 35, Prosecutors 29, Allarus Custodians 25, Pallas Grav-Attack 20, Custodian Guard (Pyrithite Spears) 16, Vigilators 15, Trajann Valoris 6, Coronus Grav-Carrier 6, Sagittarum Guard 5, Vertus Praetors 5, Custodian Wardens 4, Telemon Heavy Dreadnought 2.
+Made: Contemptor-Achillus Dreadnought 50, Custodian Guard 39, Custodian Guard (Sentinel Blades) 38, Prosecutors 32, Allarus Custodians 25, Pallas Grav-Attack 21, Custodian Guard (Pyrithite Spears) 18, Vigilators 17, Trajann Valoris 7, Coronus Grav-Carrier 6, Sagittarum Guard 5, Custodian Wardens 5, Vertus Praetors 5, Telemon Heavy Dreadnought 2.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Adrastus Salvo 17, Hit and Run 45, Moment Shackle 46, Null Grenades 130, Praesidium Shields 35, Purging Heat 26, Run Them Down 5, Silent Advance 24, Teleport Strike 43, Warden's Oath 7. Not seen: Flare Shield.
+Abilities of its own it used: Adrastus Salvo 17, Hit and Run 45, Moment Shackle 49, Null Grenades 144, Praesidium Shields 38, Purging Heat 32, Run Them Down 5, Silent Advance 26, Teleport Strike 43, Warden's Oath 8. Not seen: Flare Shield.
 
 ## Strength, in the simulator
 

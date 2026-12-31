@@ -45,13 +45,13 @@ Abilities of its own it used: Angelic Presence 4, Angel's Fury 8, Final Penance 
 
 ## In matches with its own build order
 
-7 computer players, 130 minutes of play, most of them with earlier versions of the table.
+9 computer players, 160 minutes of play, most of them with earlier versions of the table.
 
-Made: Flamer Sisters 41, Dominion Squad 24, Penitent Engine 22, Battle Sister Squad 20, Melta Retributors 19, Canoness 18, Celestian Squad 18, Immolator 16, Sisters Repentia 13, Legatines 11, Archangel 7, Arco-flagellants 7, Vanguard Penitent Engine 7, Heavy Bolter Retributors 6, Incarcerator 5.
+Made: Flamer Sisters 51, Dominion Squad 34, Penitent Engine 31, Battle Sister Squad 28, Celestian Squad 28, Melta Retributors 27, Canoness 21, Immolator 20, Legatines 15, Sisters Repentia 15, Archangel 9, Vanguard Penitent Engine 8, Arco-flagellants 7, Heavy Bolter Retributors 6, Incarcerator 5.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Angelic Presence 7, Angel's Fury 13, Final Penance 20, Hunt the Heretic 7, Penitent Rush 51, Purging Heat 144, Sacred Guardians 18, Smoke Launchers 62, Steadfast Faith 55, Suppressing Fire 8. Not seen: Missile Salvo.
+Abilities of its own it used: Angelic Presence 9, Angel's Fury 19, Final Penance 21, Hunt the Heretic 7, Penitent Rush 70, Purging Heat 181, Sacred Guardians 27, Smoke Launchers 76, Steadfast Faith 70, Suppressing Fire 8. Not seen: Missile Salvo.
 
 ## Strength, in the simulator
 

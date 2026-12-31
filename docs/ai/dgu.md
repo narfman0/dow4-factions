@@ -45,13 +45,13 @@ Abilities of its own it used: Blight Shell 1, Corroding Fog 4, Creeping Rot 77, 
 
 ## In matches with its own build order
 
-5 computer players, 117 minutes of play, most of them with earlier versions of the table.
+7 computer players, 147 minutes of play, most of them with earlier versions of the table.
 
-Made: Poxwalkers 36, Plague Marines 22, Plague Dreadnought 22, Plaguebearers 21, Plague Spewers 11, Chaos Predator 10, Lord of Contagion 8, Plague Cleavers 7, Melta Plague Marines 6, Plague Hulk 6, Blight Launchers 5, Blight Drones 5, Mortarion 4, Chaos Land Raider 3, Blightlord Terminators 1.
+Made: Poxwalkers 40, Plaguebearers 33, Plague Dreadnought 29, Plague Spewers 25, Plague Marines 24, Chaos Predator 18, Blight Drones 12, Lord of Contagion 11, Melta Plague Marines 8, Plague Cleavers 8, Mortarion 6, Plague Hulk 6, Blight Launchers 5, Chaos Land Raider 4, Blightlord Terminators 1.
 
 Never: none, it made every unit of its lists.
 
-Abilities of its own it used: Blight Shell 6, Corroding Fog 11, Creeping Rot 840, Death Lord's Endurance 4, Filth-Caked Blades 19, Fire Frenzy 76, Smoke Launchers 40, Unfeeling March 167. Not seen: Warp Step.
+Abilities of its own it used: Blight Shell 6, Corroding Fog 11, Creeping Rot 1018, Death Lord's Endurance 6, Filth-Caked Blades 23, Fire Frenzy 93, Smoke Launchers 63, Unfeeling March 198. Not seen: Warp Step.
 
 ## Strength, in the simulator
 

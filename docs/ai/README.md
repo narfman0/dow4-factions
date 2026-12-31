@@ -24,7 +24,7 @@ against the armies of the game's own four factions at the same level and minute,
 | [Sisters of Battle](sob.md) | 12 / 13 of 13 | 10 of 11 | 48 / **56 %** | 45 / **51 %** | 47 / **55 %** |
 | [Tau Empire](tau.md) | 10 / 10 of 10 | 8 of 8 | 31 / **50 %** | 35 / **44 %** | 39 / **41 %** |
 | [Thousand Sons](tso.md) | 12 / 13 of 13 | 12 of 12 | 40 / **56 %** | 39 / **42 %** | 49 / **58 %** |
-| [Tyranids](tyr.md) (pre-0.7.0 roster) | 13 / 13 of 13 | 7 of 7 | 48 / **52 %** | 44 / **46 %** | 48 / **52 %** |
+| [Tyranids](tyr.md) | 11 / 11 of 11 | 6 of 6 | 46 / **54 %** | 40 / **48 %** | 48 / **54 %** |
 | [Leagues of Votann](vot.md) | 12 / 13 of 13 | 12 of 13 | 41 / **58 %** | 39 / **56 %** | 49 / **54 %** |
 | [World Eaters](wea.md) | 12 / 13 of 13 | 11 of 11 | 30 / **59 %** | 37 / **46 %** | 44 / **57 %** |
 
@@ -34,7 +34,7 @@ their old order on medium. For comparison, the game's own factions against each 
 
 What the average hides:
 
-- **Single minutes are further apart**: 92 of the 225 figures (faction, level, minute) lie outside 40 to 60 %, the lowest is 15, the highest 84. The strong time is minutes 3 to 10.
+- **Single minutes are further apart**: 93 of the 225 figures (faction, level, minute) lie outside 40 to 60 %, the lowest is 15, the highest 84. The strong time is minutes 3 to 10.
 - **Late on insane ten factions do worse than with the old order**, minutes 15 and 20 together: Thousand Sons 40 (before 51), Sisters 36 (46), Inquisition 30 (39),
   Guard 57 (64), World Eaters 35 (41), Death Guard 46 (52), Tau 44 (49), Chaos Space Marines 38 (42), Eldar 40 (44), Votann 42 (46). Tuning the late armies brought most of
   them 1 to 4 points, more squads late brought nothing that stands out from chance. On medium and hard no faction is more than 3 points behind.
@@ -43,9 +43,9 @@ What the average hides:
 
 ## What is proven, and how
 
-- **Built and used in matches** (28 matches of 31 December without a window, `out/runs/ai46-*`; 0 plugin faults, except in the first match with the new stratagem code, where it failed and was repaired): every faction buys every squad of its lists. The unit counts on the
-  faction pages add up all of them, and most were played with earlier versions of the tables. With the tables as they are now Chaos Space Marines, Thousand Sons, Inquisition and
-  Custodes have had at most one or two matches, in which about a third of their kinds of squad was not bought. In 20 matches everybody was given money (500 to 900
+- **Built and used in matches** (31 matches of 31 December without a window, `out/runs/ai46-*`; 0 plugin faults, except in the first match with the new stratagem code, where it failed and was repaired): every faction buys every squad of its lists. The unit counts on the
+  faction pages add up all of them, and most were played with earlier versions of the tables. The Tyranids count only the match with their new roster (`ai46-w12`: two of them, all 11 kinds bought). With the tables as they are now Chaos Space Marines, Thousand Sons, Inquisition and
+  Custodes have had at most one or two matches, in which about a third of their kinds of squad was not bought. In 23 matches everybody was given money (500 to 900
   requisition every half minute), because a match without gifts ends before a faction has bought 13 kinds of squad. The primarchs, Supreme Grand Master, Phoenix Lord
   and Archangel were bought too, the Archangel and the Supreme Grand Master also without gifts.
 - **Guard and Tau lost their headquarters in most of the matches with gifts** (Guard 8 of 8, Tau 7 of 9 slots). Two causes:
@@ -56,9 +56,9 @@ What the average hides:
   - *Gifts help Mechanicus rules least.* A computer player buys one thing a round, five to ten a minute, however rich it is. Their squads are cheap and take
     several purchases each, and the phases also ask for noosphere, which builders have to put up. At minute 7 the game's own Mechanicus have an army worth 62 to 75 in
     such matches, Guard and Tau 60 to 95, everybody else 95 to 210. The phases of the two now ask for less noosphere (`noosphere` in their tables).
-  - *Now*: they stand longer, and they still fall. In eight matches with gifts after the repair (the tables changed between them) six of ten Guard slots and five of ten Tau
-    slots lost their headquarters, at minute 11 to 20 (before: minute 8 to 24); of the other packs in the same matches none of fourteen. In the last three matches, with the tables as
-    they are, two of four and one of four. Without gifts, on hard: of six Guard slots one lost it within 20 minutes (at 18), of two Tau slots none; from minute 7 on all
+  - *Now*: they stand longer, and they still fall. In eleven matches with gifts after the repair (10 to 20 minutes, the tables changed between them) six of thirteen
+    Guard slots and six of thirteen Tau slots lost their headquarters, at minute 10 to 20 (before: minute 8 to 24); of the other packs in the same matches none of
+    twenty-two. In the last six, with the tables as they are, two of seven each. Without gifts, on hard: of six Guard slots one lost it within 20 minutes (at 18), of two Tau slots none; from minute 7 on all
     had a bigger army than the Space Marine computer player in the same match.
 - **What the drawn army decides**: its squad upgrades, the order of its research and the order of its stratagems (`wargear`, `research`, `stratagems` below), worked out
   from its lists by `tools/ai_late.py`. Seen in the log: research starts in the new order, and the stratagems are used and carried out: smoke over squads that fight
