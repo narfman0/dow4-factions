@@ -209,8 +209,8 @@ the right then swung the empty arm and held the blade still. The mirror is the s
 - **Not decided:** the local better Bloodletter (sword in the right hand) on the Choppa Boy, the one case on Ork rules: 16.4 m as it is, 20.6 mirrored. His blade strikes today, he is not marked.
 - **Jump packs** could not be measured (their export has no body), and no figure with a blade in the right hand is known on them.
 - **Four moves stay as they are** (`SyncMoves.NotMirroredLeft`): the opponent stands 20 to 74 degrees to the side, and mirrored our blade would land 1.3 to 2.8 m beside him, farther than
-  as it is. `tools/mirror_check.py` puts our models into the move beside its opponent and measures from their own blades: of 398 pairs of move and model in which the donor's
-  weapon reaches the opponent, our blade comes within 1.2 m of him in 318 as it is and in 361 mirrored.
+  as it is. `tools/mirror_check.py` puts our models into the move beside its opponent and measures from their own blades: of 444 pairs of move and model in which the donor's
+  weapon reaches the opponent, our blade comes within 1.2 m of him in 356 as it is and in 404 mirrored.
 - **Found on the way, not changed:** the first version of that tool laid the blade across the right hand instead of along it. Measured rightly, one more move of the *left-handed* models
   above would better stay unmirrored: `SE_1vs1_CS05_CS06_oppA` of the Bladeguard (mirrored 1.75 m off, as it is 0.69).
 - `[Test] RightHanded=false` is the old way.
@@ -223,7 +223,7 @@ the right then swung the empty arm and held the blade still. The mirror is the s
   one) and the Avatar with the mirror. They cut with the blade. None looks worse than before, no mark was taken back.
 - **Dying in a mirrored move:** Vigilators, Repentia and Legatine, on a test copy of the packs with little health (`SyncFilmDeaths`). They fall whole, the corpse stays
   where the move ended, 0 faults.
-- **Others move as before** (`tools/pose_compare.py`, switch off against on): Sentinels' leader 303 of 303 poses equal, Celestian 471 of 471, Sentinels 474 of 476 (two frames of one move
+- **Others move as before** (`tools/pose_compare.py`, switch off against on): Sentinels' leader 303 of 303 poses equal, Celestian 319 of 319, Sentinels 474 of 476 (two frames of one move
   whose other 44 are the same). Grey Knight and Terminator differ in the clips for turning, walking off and standing (and one frame of a move); two runs with the switch in the same
   position differ in the same ones.
 - **A replay stays the same:** recorded with the switch off, replayed with it on, 3841 ticks equal; in the replay 18 of 18 clips were mirrored (`tools/determinism.sh`, plugin `526dc78f`,
