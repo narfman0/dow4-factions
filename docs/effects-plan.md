@@ -1,8 +1,7 @@
 # Weapon effects and other visual effects of the packs
 
-Task #63. Looks only: range, damage, timing and the simulation stay as they are. State: **the Eldar are the sample and wait for the owner's yes; the other packs are not
-changed.** The code and the Eldar table are on the branch `effects-sample` of dow4-factions and dow4-eldar, outside the players' version. Without a file
-`pack/effects.json` a pack looks as before.
+Task #63. Looks only: range, damage, timing and the simulation stay as they are. State: **the Eldar have their own effects, approved by the owner on
+2026-12-31 and on `main` for 0.7.0; the other packs are not changed**, they are a task of their own. Without a file `pack/effects.json` a pack looks as before.
 
 ## What was decided (owner, 2026-12-31: "yes to all")
 
@@ -11,6 +10,8 @@ changed.** The code and the Eldar table are on the branch `effects-sample` of do
 - At most 1 ms more a frame on average in a large battle, 2 ms in the busiest seconds.
 - Only effects the game ships; recoloured where that works. A changed shot takes the sound of the weapon it borrows.
 - Sample: Eldar. The other packs become a task of their own after his yes, for 0.7.0 only if they do not delay it.
+- After the film (2026-12-31, "Yes to all"): the Eldar look goes in as filmed, with two changes: the blue burst where a lance hits about half as big, and the fire on
+  damaged tanks on the hull with denser smoke. Both are done, section 5.
 
 ## 1. What is missing
 
@@ -214,7 +215,11 @@ lights, material and graph colours take the new hue and keep their brightness; w
 **Glow, damage, engines** (`plugin/Extras.cs`). Four times a second a list is made of what could be shown; the first `MostEffects` (40) of it are: near before far, nothing off the
 screen or beyond 130 m, glow before damage before engines. Taken from the game's pool and given back. At effects quality "low" there are none.
 
-**Switches** in the config file: `OwnEffects = false` turns everything off (the look of 0.6.0), `MostEffects` is the limit.
+**Switches** in the config file: `OwnEffects = false` turns everything off (the look of 0.6.0), `MostEffects` is the limit. In the sample as filmed first the switch only
+turned off the shots; glow, damage and engines went on. Repaired since, and seen in the replay below: not one effect started.
+
+**Sizes.** An effect in another size is made the same way as one in another colour: a pool of its own, each one changed once when the pool makes it (size and speed of the
+particles, the place they come from). The scale of the object is no use, the game sets it at every start.
 
 ### `pack/effects.json`
 
@@ -226,15 +231,31 @@ screen or beyond 130 m, glow before damage before engines. Taken from the game's
 | `colour` | `"#rrggbb"`, then `whites=0..1` (colours the white parts too) and `light=` (brighter or darker) |
 | `flash` | `false` = no muzzle fire and no shells; or another weapon's |
 | `hit`, `sound` | another weapon's; `false` = the gun's own |
+| `hitSize` | the hit so many times as large: `0.5` = half |
 | `beam` | `[shortest, longest]` seconds a beam stands |
-| `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow) |
+| `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow). The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
 
 ## 4. The budget
 
-Measured on the player's machine (RTX 5070 Ti, no window, 1080p medium, normal speed, another test running beside it): 25 Eldar units against 24 Ork units, more Orks coming in
+**With the two changes of 2026-12-31** (plugin `52cf99977c8911b9`, 1080p medium, normal speed, this time on `ai`, a Radeon RX 5600/5700, because the player's machine was in use;
+no other game ran beside it). The same battle, but six kinds of vehicles are set to 50 % or 28 % of their health three times in every window, with the effects off as well as on, so that the denser
+smoke and the fire are really in the picture. Two launches with five windows of 25 s for each state:
+
+| | Average, launch 1 / 2 | 95 of 100 frames under, 1 / 2 |
+|---|---|---|
+| Off (as in 0.6.0) | 33.96 / 33.78 ms | 43.9 / 44.9 ms |
+| Everything | 34.59 / 33.34 ms | 44.8 / 42.6 ms |
+| On against off, five pairs each | +0.63 / -0.44 ms | +0.9 / -2.3 ms |
+
+- **All ten pairs: 0.1 ms more on average, 0.7 ms less in the busiest frames.** Inside the limit of 1 and 2 ms, so the smoke did not have to be thinned out.
+- Nine of the ten pairs lie between 1.4 ms less and 0.9 ms more. The tenth is 3.8 ms more: that window had one frame of half a second, which came in no other window with or
+  without effects. Its cause is not known.
+- All 40 places for extras were taken in this battle.
+
+**Before the two changes**, on the player's machine (RTX 5070 Ti, no window, 1080p medium, normal speed, another test running beside it): 25 Eldar units against 24 Ork units, more Orks coming in
 twice, saved as the fight begins and loaded nine times in one launch, with the effects off, with the shots only, and with everything, in turn. 25 s are measured each time
 (`tools/effect_cost.py`). Two launches, three windows for each state in each. In launch 1 the smoke and fire on damaged vehicles did not work yet, so only launch 2 has
-everything; after it only the smoke of the Eldar vehicles was made bigger (not measured again).
+everything.
 
 | | Average, launch 1 | Average, launch 2 | 95 of 100 frames under, 1 / 2 |
 |---|---|---|---|
@@ -258,38 +279,45 @@ Table: `pack/effects.json` of dow4-eldar.
 |---|---|---|
 | Shuriken weapons (guardians, rangers, jetbikes, Falcon, turrets, ...) | yellow tracers, muzzle fire, bolter noise | pale blue darts without muzzle fire, plasma sound |
 | Reaper launchers, long rifles | yellow tracers | a pale blue streak, las fusil sound |
-| Fire Prism, Wave Serpent's lance, War Walker's bright lance | orange flash, yellow tracers, melta | a blue beam of 0.25 to 0.45 s with a blue burst, laser sound |
+| Fire Prism, Wave Serpent's lance, War Walker's bright lance | orange flash, yellow tracers, melta | a blue beam of 0.25 to 0.45 s with a small blue burst (half the lascannon's), laser sound |
 | Fire Dragons | melta beam | unchanged, by decision |
 | Flamers (Storm Guardians, Wraithlord, one War Walker), grenades | stock | unchanged |
 | A unit whose ability runs | nothing | a soft blue glow at the feet, 8 s at most |
-| Vehicle under 60 % and under 30 % health | nothing | smoke, then fire as well |
+| Vehicle under 60 % and under 30 % health | nothing | a dense black cloud over the back of the hull, then fire on the hull as well |
 | Building under half its health | nothing | two fires |
 | Falcon, Fire Prism, Wave Serpent, jetbike | nothing | a faint blue light under the hull, dust |
 | Death of a vehicle | the game's explosion | unchanged, it fits a machine |
 
-**Film:** `out/runs/vfx-film5/film/both_small.mp4` (40 s, before above, after below; not in the repository). The same saved battle is loaded twice, but the two fights then go their
-own way, so it is not the same shot side by side. The test script sets the two tanks to 55 % and 28 % health and the headquarters to 40 %, and it blows up the Fire Prism.
+**Film:** `out/runs/vfx-film7/film/both_small.mp4` (40 s, before above, after below; not in the repository; plugin `52cf99977c8911b9`). The same saved battle is loaded twice, but the two
+fights then go their own way, so it is not the same shot side by side. The test script holds one tank at 55 %, one at 28 % and a War Walker at 50 % of their health and the headquarters at 40 %,
+and it blows up the Fire Prism at the end. The first film, which the owner approved, is `out/runs/vfx-film5/film/both_small.mp4`.
 
-![Before (left) and after (right), every 3 seconds](img/effects-eldar.jpg)
+![Before (left) and after (right) in the first film, every 3 seconds](img/effects-eldar.jpg)
 
-What the film shows that could be better:
+**The two changes he asked for:**
 
-- The lances' hit is a blue burst as large as a stock tank shell's. It stands for about an eighth of a second and is the brightest thing in the picture.
-- The fire on a tank sits at the edge of the hull, not on its back; the smoke is hard to see from the usual camera.
+![Above: the hit of a lance in the first film, and the same hit at full size, half and a third side by side. Below: damaged tanks in the first film and now](img/effects-eldar-2.jpg)
 
-**Replay:** recorded with the effects on, played again with `OwnEffects = false`: 3841 ticks (240 s) with equal checksums (`vfx-det3`, plugin `67ddc1688c6bffd1`). While it was recorded 22 guns
-were drawn as others, 4242 sounds were asked for, and hull lights and ability glows were playing. No vehicle was damaged enough to smoke or burn. Two earlier replays (`vfx-det1`,
-`vfx-det2`) are also equal but prove little: at the low picture quality of these runs our effects are off. `tools/determinism.sh` has `PICTURE=` for that now.
+- **The lances' hit** is half as large (`"hitSize": 0.5`), in every direction. It is no longer the brightest thing in the picture.
+- **Fire and smoke** sat too low because the height was counted from the ground under the hovering hull. It is now counted from the hull. The smoke is another of the game's
+  effects (`Smoke_Damage_Building`, made smaller), chosen from twelve that were tried on the tanks. On a War Walker or Wraithlord, which are narrower, it hides part of the
+  upper body.
+
+**Replay:** recorded with the effects on, played again with `OwnEffects = false`: 3841 ticks (240 s) with equal checksums (`vfx-det5`, plugin `52cf99977c8911b9`). While it was recorded 34 guns were
+drawn as others, 3405 sounds were asked for, and glow, hull lights, smoke and fire were playing; in the replay nothing of ours was started. The script damages the vehicles at the
+same ticks in both. Two corrections to what stood here before: in `vfx-det3` only the shots were off in the replay (the switch did not reach the rest), and `vfx-det4` diverged
+because the test script itself wrote the health at different ticks (2806 and 2812), exactly where the first difference is.
 
 ### Not proven
 
 - The sound was never heard: the test machines have none. The log says which sound each gun was given and that the game asked for it.
-- A whole match against the computer with the sample, and a match between two packs with effects of their own.
+- One whole match with the merged build was played (`vfx-match1`, plugin `d5ea6f4d04e562e5`, commit bad3c5f): Eldar against the computer on six slots, won, 408 guns drawn as others, 84 effects
+  started, no fault. A match between two packs with effects of their own was not: only the Eldar have a table.
 - Shots of abilities that throw an object of their own (the Autarch's charged shot, the Wave Serpent's salvo) stay stock.
 
-## 6. After his yes
+## 6. What is left
 
-1. The branch goes to `main`, rebased, with one short match (`plugin/Pack.cs` has changed there since).
-2. A task of its own: tables for the ten other packs by the list in section 1, the smoke, one round of matches with films. Test first whether flames take a colour.
-3. Flamer squads, Krieg and Genestealer Cults use the same keys.
-
+1. A task of its own: tables for the ten other packs by the list in section 1, the thinner smoke for more than two units, the smaller red burst, one round of matches with films. Test first
+   whether flames take a colour. For trying out effects in one launch: the orders `own table <x>` (reads `effects_<x>.json`) and `fx <asset id>~x0.5` (another size), both in
+   `plugin/PlayerOrders.cs`.
+2. Flamer squads, Krieg and Genestealer Cults use the same keys.
