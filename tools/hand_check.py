@@ -2,7 +2,8 @@
 """hand_check.py [--sheet DIR] [pack ...]: which hand holds the weapon? A donor strikes with the hand his weapon is in, and plugin/SyncMoves.cs turns
 his paired moves onto our figures limb by limb: a figure with its blade in the other hand then cuts with its pistol or shield. The cure for a blade in the
 left hand is "leftHanded": true at the model in mapping.json (a local better model: in its own .json): where the donor strikes with the right
-(SyncMoves.RightHanded) the plugin shows the move mirrored. Which pairs of donor and model that are: tools/blade_check.py.
+(SyncMoves.RightHanded) the plugin shows the move mirrored. "rightHanded": true is the same for a blade in the right hand on a donor that strikes with
+the left (SyncMoves.LeftStriking). Which pairs of donor and model that are, and which lack the mark: tools/blade_check.py.
 
 Counts, for every humanoid model with strikes of its own, what goes with each hand during them: how far it reaches from the hand (metres in the
 game), and how far the hand travels in the strikes. LEFT = the left hand carries the longer thing AND strikes the wider, and the table does not say
@@ -73,7 +74,7 @@ def main():
                 p = f"{d}/{sub}/{name}.tyrm"
                 if not os.path.exists(p): continue
                 e = dict(spec); o = p[:-5] + ".json"; own = "override" in sub
-                if own: e.pop("leftHanded", None)      # as the plugin: a better model has a mark of its own or none
+                if own: e.pop("leftHanded", None); e.pop("rightHanded", None)      # as the plugin: a better model has a mark of its own or none
                 if own and os.path.exists(o): e.update(json.load(open(o)))
                 try: M = S.load(p); q = reach(M, e)
                 except Exception as x: print(f"{r}/{name}: {type(x).__name__} {x}"); continue

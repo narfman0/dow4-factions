@@ -110,7 +110,7 @@ class Donor:
 
 F3 = np.diag([-1., 1, 1])
 def mirror(d, pose):
-    """The donor's pose in a mirror, as the plugin shows it on a model marked "leftHanded" (SyncMoves.cs Turn.Now)."""
+    """The donor's pose in a mirror, as the plugin shows it on a model whose blade is in the other hand (SyncMoves.cs Turn.Now)."""
     out = []
     for r in range(22):
         o = r if r < 6 else r + 8 if r < 14 else r - 8; m = np.eye(4)
@@ -211,7 +211,7 @@ def main():
                 p = W + f'dow4-{r}/{q}/{m}.tyrm'
                 if m.startswith('bld_') or not os.path.exists(p): continue
                 js = p[:-5] + '.json'
-                if t: spec = {**spec, 'leftHanded': False, **(json.load(open(js)) if os.path.exists(js) else {})}
+                if t: spec = {**spec, 'leftHanded': False, 'rightHanded': False, **(json.load(open(js)) if os.path.exists(js) else {})}
                 M = load(p)
                 if not (g := roles(M[0])) or not stands(M, g):
                     own.append(m + t + ('' if g else ' (skeleton not known)') + ('' if spec.get('melee') else ' NO MELEE CLIP') + ('' if spec.get('die') else ' NO DIE CLIP')); continue
@@ -221,7 +221,7 @@ def main():
                 E = np.unique(np.sort(np.r_[T[:, :2], T[:, 1:], T[:, ::2]], axis=1), axis=0); l0 = np.linalg.norm(v0[E[:, 0]] - v0[E[:, 1]], axis=1)
                 out = []; n += 1
                 for name, pose in ps[k]:
-                    if spec.get('leftHanded'): pose = mirror(don[k], pose)
+                    if spec.get('leftHanded') or spec.get('rightHanded'): pose = mirror(don[k], pose)
                     X, off, hunch = turn(M, spec, don[k], pose, old); v = skin(pos, bi, w, X, B); l = np.linalg.norm(v[E[:, 0]] - v[E[:, 1]], axis=1)
                     out.append((name, ((l - l0) > .12 * H).mean() * 100, (l - l0).max() / H, np.ptp(v[:, 1]) / H))
                 torn = max(x[1] for x in out)

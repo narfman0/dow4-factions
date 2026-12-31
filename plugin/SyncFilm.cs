@@ -133,8 +133,9 @@ namespace DoW4Factions
             }
 
             if (Camera.main != null) _cam.cullingMask = Camera.main.cullingMask;
-            var at = _inst.Holder.transform.position + Vector3.up * 1.1f;
-            _cam.transform.position = at + _dir * 7.5f + Vector3.up * 2.4f;
+            float big = Math.Max(1f, _inst.Height / 3.5f); // a tall one fills the picture otherwise
+            var at = _inst.Holder.transform.position + Vector3.up * 1.1f * big;
+            _cam.transform.position = at + (_dir * 7.5f + Vector3.up * 2.4f) * big;
             _cam.transform.LookAt(at);
             OutlineOff.Render(_cam);
             var pj = _inst.Joints[0].position;

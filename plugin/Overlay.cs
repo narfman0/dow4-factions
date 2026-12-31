@@ -108,6 +108,7 @@ namespace DoW4Factions
         /// <summary>The donor's avatar id for SyncMoves; 0 = not asked yet, -1 = none.</summary>
         public int DonorAvatar;
         public int Hand;              // 1 = the donor's moves are shown mirrored, -1 = not, 0 = not asked yet (SyncMoves.Mirrored)
+        public string HandDonor;      // which entry of RightHanded or LeftStriking its donor is
         /// <summary>Ghost of a model that died in such a move.</summary>
         public SyncPlay Death;
         public int Logged2;

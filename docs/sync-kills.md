@@ -143,9 +143,7 @@ corpse's clip too.
 - `tools/blade_check.py` measures it for every pair of donor and model: how far the tip of the model's own blade travels as it is and mirrored. For no left-handed
   model would the other way be better. World Eaters' Lord: 4.3 m as it was, 10.6 m mirrored; Celestian 8.7 and 14.0; Berzerker 17.5 as it is, 11.0
   mirrored.
-- **Open: the same fault the other way round.** Models with the blade in the *right* hand on donors that strike with the left are not touched here. The tool names
-  them: Custodes' Vigilators and their leader (turned to the right hand in task #65, on the belief above), Sisters' Repentia and Legatine, Thousand
-  Sons' Rubric with blade, Inquisition's Justicars, Chaos Terminators, Dark Eldar Wyches. The mirror would do for them too.
+- **The same fault the other way round** (a blade in the *right* hand on a donor that strikes with the left) has a mark of its own: "Right-handed models" below.
 - **How** (`Turn.Now`): a bone takes what the donor's bone of the *other* side has turned since the rest pose, reflected, on top of its own side's rest. The
   rest poses are the same left and right, the bones' axes need not be.
 - **The unit's way and turn stay the game's.** `tools/mirror_check.py` measures what that does in the game's own clips, where both halves of a move stand in one
@@ -180,6 +178,59 @@ the others are idle and the step into and out of a fight, clips the game has twi
 single frames of one paired move whose other frames are the same. No figure on Ork rules is left-handed, so none is shown.
 Not seen in a match on the final rule: the Lords of Chaos, Death Guard and the Emperor's Children, the two Lords with a maul, three of the four Sorcerers and
 the Palatine with the chainsword; for them there is the measurement, and `sync_check.py` finds nothing torn.
+
+## Right-handed models on a donor that strikes with the left (2026-12-31)
+
+The other half of the fault above: assault intercessors, terminators and the captain with the assault cannon strike with the left hand. A figure of ours with its blade in
+the right then swung the empty arm and held the blade still. The mirror is the same, the mark is `"rightHanded": true`, the donors are in `SyncMoves.LeftStriking`.
+`"leftHanded": false` is not that mark: it means "looked at, a weapon in both hands".
+
+**Mirrored**, way of the blade's tip in a strike (`tools/blade_check.py`, middle of all strikes of the donor) **[data]**:
+
+| Model | Donor | as it is | mirrored |
+|---|---|---|---|
+| Custodes' Vigilators | Assault Intercessor | 10.7 m | 16.9 m |
+| their leader | his sergeant, three weapons | 10.7 to 10.8 | 13.2 to 13.3 |
+| Sisters' Repentia | Assault Intercessor | 12.2 | 20.3 |
+| Sisters' Legatine | Terminator and sergeant | 5.9 | 10.0 |
+| Thousand Sons' Rubric Marine with blade | Assault Intercessor | 7.6 | 12.0 |
+| Inquisition's Justicar with sword | Intercessor sergeant | 10.3 | 14.3 |
+| Inquisition's Terminator Justicar | Terminator sergeant | 8.5 | 13.9 |
+| Eldar Avatar | only the captain with assault cannon | 14.9 | 28.7 |
+| local better models: Repentia / Rubric with blade / Howling Banshee | Assault Intercessor | 12.1 / 18.1 / 10.8 | 18.6 / 25.9 / 17.7 |
+
+- **The Intercessor sergeant** holds a rifle in both hands and leads with the left. He is in the list for marked models only, like all of them.
+- **The Avatar** is right as he is on the other two captains, who strike with the right.
+- **The local Howling Banshee** has her sword in the right hand and the pistol in the left, the pack's own model the other way round. The tool finds such cases since it looks at local
+  better models too (marked `*`).
+- **Left as they are:** Sentinels, their leader (15.7 m as it is, 9.3 mirrored) and the Knight-Centura (10.7 and 9.4) are on donors that strike with the right. Wyches hold the
+  trident in the left hand already, Chaos Terminators strike with the left fist like their donor. The other models that `blade_check.py` marks "other way" carry guns: Wraithguard,
+  Rubric, Chaos and Plague Marines, Legionaries, Noise Marines, Sagittarum, Retributors, Dark Reapers, Fire Dragons, Purgation Squad, Hearthkyn and others.
+- **Not decided:** the local better Bloodletter (sword in the right hand) on the Choppa Boy, the one case on Ork rules: 16.4 m as it is, 20.6 mirrored. His blade strikes today, he is not marked.
+- **Jump packs** could not be measured (their export has no body), and no figure with a blade in the right hand is known on them.
+- **Four moves stay as they are** (`SyncMoves.NotMirroredLeft`): the opponent stands 20 to 74 degrees to the side, and mirrored our blade would land 1.3 to 2.8 m beside him, farther than
+  as it is. `tools/mirror_check.py` puts our models into the move beside its opponent and measures from their own blades: of 444 pairs of move and model in which the donor's
+  weapon reaches the opponent, our blade comes within 1.2 m of him in 356 as it is and in 404 mirrored.
+- **Found on the way, not changed:** the first version of that tool laid the blade across the right hand instead of along it. Measured rightly, one more move of the *left-handed* models
+  above would better stay unmirrored: `SE_1vs1_CS05_CS06_oppA` of the Bladeguard (mirrored 1.75 m off, as it is 0.69).
+- `[Test] RightHanded=false` is the old way.
+
+![Vigilators' leader, Repentia and Legatine before and now, a Vigilator dying in a mirrored move](img/right-hand.jpg)
+
+**Seen in matches [game]** (OrkTest; one build with the switch off and on; plugin `009b7b0a`, the Avatar with `526dc78f`):
+
+- Vigilators, their leader, Repentia, Legatine and the Terminator Justicar before and now; the Justicar with sword, the Rubric Marine with blade (the pack's model and the local better
+  one) and the Avatar with the mirror. They cut with the blade. None looks worse than before, no mark was taken back.
+- **Dying in a mirrored move:** Vigilators, Repentia and Legatine, on a test copy of the packs with little health (`SyncFilmDeaths`). They fall whole, the corpse stays
+  where the move ended, 0 faults.
+- **Others move as before** (`tools/pose_compare.py`, switch off against on): Sentinels' leader 303 of 303 poses equal, Celestian 319 of 319, Sentinels 474 of 476 (two frames of one move
+  whose other 44 are the same). Grey Knight and Terminator differ in the clips for turning, walking off and standing (and one frame of a move); two runs with the switch in the same
+  position differ in the same ones.
+- **A replay stays the same:** recorded with the switch off, replayed with it on, 3841 ticks equal; in the replay 18 of 18 clips were mirrored (`tools/determinism.sh`, plugin `526dc78f`,
+  the final one; it differs from the first only in where the film camera stands).
+
+**Not seen on film:** the local better Repentia and Howling Banshee (she fought in the Eldar run, no fault), the Vigilators' leader on the two other sergeants. For them there is the measurement, and `sync_check.py` finds
+nothing torn. Shots a donor fires inside a paired move are still not mirrored.
 
 ## Integration
 
