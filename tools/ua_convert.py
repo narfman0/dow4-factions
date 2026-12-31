@@ -147,6 +147,38 @@ def guard_cameras(loader_class):
 guard_cameras(importer.WhmLoader)
 
 
+# ---- shared materials a model uses but does not list ------------------------
+
+class SharedMaterials(dict):
+    """The loader's materials. A few models (UA's plague_marine with its rad launcher) use a shared material in a mesh and do
+    not list it at the head of the file; the game finds it by its path, blender_dow left the part without a picture."""
+
+    def __init__(self, own, loader):
+        super().__init__(own)
+        self.loader = loader
+
+    def get(self, path, default=None):
+        if path not in self and isinstance(path, str) and '/' in path:
+            data = self.loader.layout.find(path + '.rsh')
+            if data:
+                self.loader.load_rsh(importer.open_reader(data), path)
+        return dict.get(self, path, default)
+
+
+def find_shared_materials(loader_class):
+    read = loader_class.CH_FOLDMSLC
+
+    def CH_FOLDMSLC(self, *args, **kwargs):
+        if not isinstance(self.created_materials, SharedMaterials):
+            self.created_materials = SharedMaterials(self.created_materials, self)
+        return read(self, *args, **kwargs)
+
+    loader_class.CH_FOLDMSLC = CH_FOLDMSLC
+
+
+find_shared_materials(importer.WhmLoader)
+
+
 # ---- load the model ---------------------------------------------------------
 
 def load_model(strict):

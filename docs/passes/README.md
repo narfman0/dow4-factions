@@ -2,7 +2,7 @@
 
 **Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons,
 the Tau, the Imperial Guard, the Chaos Space Marines, the Emperor's Children, the World Eaters, the Thousand Sons, the Death Guard, the Eldar, the Inquisition, the Sisters of Battle, the Leagues of Votann and the Adeptus Custodes: all 14, all tested. New or
-changed models are shown to him before they go in. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
+changed models are shown to him before they go in: [picture sheet](models.md), 56 numbers in nine packs, waiting for his answer. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
 
 | Pack | Decisions | They are about |
 |---|---|---|

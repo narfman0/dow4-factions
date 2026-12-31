@@ -304,6 +304,27 @@ def test_convert_sections():
     check("ua_convert: --clips a,b as before", left == ["idle", "die"] and not warns, (left, warns))
 
 
+def test_shared_materials():
+    """ua_convert.py: a mesh that names a shared material the file does not list gets it from the game's files; an unknown name stays without."""
+    class Loader:
+        def __init__(self):
+            self.created_materials = {"art/a": "A"}
+            self.layout = types.SimpleNamespace(find={"art/b.rsh": "file b"}.get)
+            self.read = []
+
+        def load_rsh(self, reader, path):
+            self.read.append(path)
+            self.created_materials[path] = reader.upper()
+
+        def CH_FOLDMSLC(self, names):
+            return [self.created_materials.get(n) for n in names]
+
+    exec(section("shared materials a model uses but does not list"), {"importer": types.SimpleNamespace(WhmLoader=Loader, open_reader=lambda d: d)})
+    ld = Loader()
+    got = ld.CH_FOLDMSLC(["art/a", "art/b", "art/b", "art/none"])
+    check("ua_convert: a shared material the model does not list is read, once", got == ["A", "FILE B", "FILE B", None] and ld.read == ["art/b"], (got, ld.read))
+
+
 def test_camera_guard():
     """ua_convert.py's guard around the animation reader, with a stand-in reader that does what blender_dow's does:
     looks the camera up, makes a slot for it, assigns the clip and keys it, without checking for None."""
@@ -1866,6 +1887,7 @@ def main():
         test_select()
         test_black()
         test_convert_sections()
+        test_shared_materials()
         test_camera_guard()
         whm = test_whm(tmp)
         survey, repo = test_draft(tmp, whm)
