@@ -27,7 +27,7 @@ namespace DoW4Factions
         /// <summary>Glow: the abilities (of the pack or the donor); the others: the pack's models (mapping.json names) or bdg_ ids.</summary>
         public Regex[] For;
         public float Size = 1f, Below = 1f, Seconds = 8f, Pitch;
-        /// <summary>Places on the model: metres to the right, share of its height, metres forward.</summary>
+        /// <summary>Places on the model: metres to the right, share of its height, metres forward. Damage counts the height from the lowest point of the model (a skimmer's hull hangs in the air), the others from its ground.</summary>
         public Vector3[] At = { Vector3.zero };
         AssetReferenceGameObject _made;
         public AssetReferenceGameObject Made => _made ??= EffectColour.Of(What, Colour);
@@ -303,9 +303,11 @@ namespace DoW4Factions
                 var a = new GameObject(Name).transform;
                 a.SetParent(w.Inst.Root, false);
                 var p = w.Rule.At[w.Place];
+                var m = w.Inst.M;
+                float hull = w.Rule.Kind == ExtraRule.Kinds.Damage && m != null ? Math.Max(0f, m.BMin.y * w.Inst.Height / Math.Max(0.01f, m.Height)) : 0f;
                 var s = w.Inst.Root.lossyScale;
                 float k = s.x > 0.01f ? 1f / s.x : 1f;
-                a.localPosition = new Vector3(p.x, w.Inst.Spec.Lift + p.y * w.Inst.Height, p.z) * k;
+                a.localPosition = new Vector3(p.x, w.Inst.Spec.Lift + hull + p.y * w.Inst.Height, p.z) * k;
                 a.localRotation = Quaternion.Euler(w.Rule.Pitch, 0f, 0f);
                 a.localScale = Vector3.one * (w.Rule.Size * k);
                 l.Anchor = a;
@@ -363,6 +365,20 @@ namespace DoW4Factions
                 End(Lives[k]);
                 Lives.Remove(k);
             }
+        }
+
+        /// <summary>Test order "own table x": effects_x.json in place of effects.json; glows, damage and engines at once, shots for models made from now on.</summary>
+        internal static void Table(string name)
+        {
+            foreach (var p in Packs.All)
+                if (System.IO.File.Exists(System.IO.Path.Combine(p.Dir, $"effects_{name}.json")))
+                {
+                    p.Effects = Effects.Load(p.Dir, $"effects_{name}.json");
+                    Plugin.Note($"effects {p.Id}: table {name}, {p.Effects.Extras.Count} lines besides the shots");
+                }
+
+            ByModel.Clear();
+            Shots.Clear();
         }
 
         internal static void Clear()

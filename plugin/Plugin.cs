@@ -196,6 +196,7 @@ namespace DoW4Factions
 
             CodiMoves.On = Config.Bind("Models", "MeleeStrikes", true, "Units in close combat play their own strike animation whenever the game has them strike. false: as before 0.4 (big units mostly stood there).").Value;
             CodiMoves.MoveEffects = Config.Bind("Test", "StrikeEffects", true, "Test: the effects of a blow start at the end of the model's own weapon. false = at the donor's hidden arm, as up to 0.6.0.").Value;
+            Shots.On = Config.Bind("General", "OwnEffects", true, "The factions' own look of shots, abilities, damage and engines (effects.json of a pack). false = everything looks like the faction it is built on, as up to 0.6.0.").Value;
             Extras.On = Shots.On && !Config.Bind("Test", "NoExtras", false, "Only the shots of effects.json, none of the glows, damage and engines.").Value;
             Extras.Most = Config.Bind("General", "MostEffects", 40, "At most so many glows, fires and engine lights of the factions at once, near ones first. Fewer = faster.").Value;
             CodiMoves.ManyBlows = Config.Bind("Test", "Blows", true, "Test: a long close combat action is shown as several blows at their own speed, timed to the donor's. false = one stretched clip, as up to 0.6.0.").Value;
@@ -229,7 +230,6 @@ namespace DoW4Factions
             Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
             PlayerOrders.Human = Config.Bind("Test", "HumanPlayer", false, "Test: in a battle AutoPlay starts from the lobby, the local player's slot gets a human operator, as with the start button; without it a computer plays that slot too (docs/multiplayer.md).").Value;
             PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list, heroes; see plugin/PlayerOrders.cs, also for the verbs that stage a test). Wants HumanPlayer.").Value.Trim();
-            Shots.On = Config.Bind("General", "OwnEffects", true, "The factions' own look of shots, abilities, damage and engines (effects.json of a pack). false = everything looks like the faction it is built on, as up to 0.6.0.").Value;
             Muzzle.On = !Config.Bind("Test", "StockMuzzles", false, "Test: shots of a pack's models start at the donor's guns, as before 2026-12-31.").Value;
             Muzzle.Check = Config.Bind("Test", "MuzzleCheck", false, "Test: log how far from the end of the model's own barrel every flash, shell and beam starts (mapping.json \"muzzle\").").Value;
             Teleporter.Off = Config.Bind("Test", "StockRelay", false, "Test: squads come out of a pack's Teleportarium by Thunderhawk, as up to 0.6.0.").Value;

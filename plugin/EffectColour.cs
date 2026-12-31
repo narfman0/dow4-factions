@@ -16,6 +16,7 @@ namespace DoW4Factions
     /// the stock factions use. The game keeps one pool per asset id. A colour gets an id of its own that the asset system is told to answer with the
     /// same effect: so the coloured ones fill a pool of their own, and each is coloured once, when the pool makes it (InstanceHandler.ExtractInstance),
     /// not at every shot.
+    /// The same way serves an effect in another size (effects.json "hitSize").
     /// What carries a hue takes the wanted one and keeps its brightness: start colours, colours over the life of a particle, lights and the colours of
     /// materials. White cores and black smoke stay. A hue painted into a picture (most flames) cannot be reached this way.
     /// </summary>
@@ -33,6 +34,7 @@ namespace DoW4Factions
         {
             public string Guid, Name;
             public Tone Tone;
+            public float Size;
             public int Made;
         }
 
@@ -62,12 +64,12 @@ namespace DoW4Factions
             return t;
         }
 
-        /// <summary>The same effect in this colour; the effect itself when that cannot be made.</summary>
-        internal static AssetReferenceGameObject Of(AssetReferenceGameObject r, Tone tone)
+        /// <summary>The same effect in this colour (null = its own) and size; the effect itself when that cannot be made.</summary>
+        internal static AssetReferenceGameObject Of(AssetReferenceGameObject r, Tone tone, float size = 1f)
         {
             var guid = r?.m_AssetGUID;
-            if (tone == null || string.IsNullOrEmpty(guid) || _failed) return r;
-            var key = guid + "|" + tone.Key;
+            if (tone == null && size == 1f || string.IsNullOrEmpty(guid) || _failed) return r;
+            var key = guid + "|" + tone?.Key + (size == 1f ? "" : FormattableString.Invariant($"|{size}"));
             if (Refs.TryGetValue(key, out var had)) return had;
             try
             {
@@ -84,7 +86,7 @@ namespace DoW4Factions
                 var places = Addressables.LoadResourceLocationsAsync((Il2CppSystem.Object)(Il2CppSystem.String)guid, Il2CppType.Of<GameObject>()).WaitForCompletion();
                 string fake = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(key))).ToLowerInvariant();
                 _map.Add((Il2CppSystem.Object)(Il2CppSystem.String)fake, places);
-                ByFake[fake] = new Variant { Guid = guid, Name = r.ToString(), Tone = tone };
+                ByFake[fake] = new Variant { Guid = guid, Name = r.ToString(), Tone = tone, Size = size };
                 return Refs[key] = new AssetReferenceGameObject(fake);
             }
             catch (Exception e)
@@ -104,8 +106,9 @@ namespace DoW4Factions
                 var guid = __result.AssetReference?.m_AssetGUID;
                 if (guid == null || !ByFake.TryGetValue(guid, out var v)) return;
                 v.Made++;
-                var done = Paint(__result.gameObject, v.Tone);
-                if (v.Made == 1 && _notes++ < 120) Plugin.Note($"effect colours: {__result.gameObject.name} in {v.Tone.Key}: {done}");
+                var done = v.Tone == null ? "" : $" in {v.Tone.Key}: {Paint(__result.gameObject, v.Tone)}";
+                if (v.Size != 1f) done += FormattableString.Invariant($"; {v.Size} times the size: {Resize(__result.gameObject, v.Size)}");
+                if (v.Made == 1 && _notes++ < 120) Plugin.Note($"effect colours: {__result.gameObject.name}{done}");
             }
             catch (Exception e)
             {
@@ -249,6 +252,61 @@ namespace DoW4Factions
             }
 
             return $"start colours {start}, over life {over}, lights {light}, materials {mats}, graph colours {graphs}";
+        }
+
+        delegate void ReadCurve(ref IntPtr module, out ParticleSystem.MinMaxCurveBlittable value);
+        delegate void WriteCurve(ref IntPtr module, ref ParticleSystem.MinMaxCurveBlittable value);
+        delegate float ReadNumber(ref IntPtr module);
+        delegate void WriteNumber(ref IntPtr module, float value);
+        static readonly List<(ReadCurve get, WriteCurve set)> Curves = new List<(ReadCurve, WriteCurve)>();
+        static ReadNumber _readRange;
+        static WriteNumber _writeRange;
+        static bool _sizesAsked;
+
+        static T Engine<T>(string name) where T : Delegate => IL2CPP.il2cpp_resolve_icall(name) == IntPtr.Zero ? null : IL2CPP.ResolveICall<T>(name);
+
+        /// <summary>Particles, the way they fly, the place they come from and their light, so many times as large. Not by the scale of the object: the game sets that at every start.</summary>
+        static string Resize(GameObject go, float by)
+        {
+            const string Main = "UnityEngine.ParticleSystem/MainModule::", Lights = "UnityEngine.ParticleSystem/LightsModule::";
+            if (!_sizesAsked)
+            {
+                _sizesAsked = true;
+                foreach (var p in new[] { "startSizeXBlittable", "startSizeYBlittable", "startSizeZBlittable", "startSpeedBlittable" })
+                {
+                    var get = Engine<ReadCurve>(Main + "get_" + p + "_Injected");
+                    var set = Engine<WriteCurve>(Main + "set_" + p + "_Injected");
+                    if (get != null && set != null) Curves.Add((get, set));
+                }
+
+                _readRange = Engine<ReadNumber>(Lights + "get_rangeMultiplier_Injected");
+                _writeRange = Engine<WriteNumber>(Lights + "set_rangeMultiplier_Injected");
+                Plugin.Note($"effect sizes: {Curves.Count} of 4 curves can be changed, light {(_writeRange != null ? "too" : "not")}");
+            }
+
+            int n = 0, lights = 0;
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (ps == null) continue;
+                var self = ps.Pointer;
+                foreach (var (get, set) in Curves)
+                {
+                    get(ref self, out var c);
+                    c.m_CurveMultiplier *= by;
+                    c.m_ConstantMin *= by;
+                    c.m_ConstantMax *= by;
+                    set(ref self, ref c);
+                }
+
+                var shape = ps.shape;
+                shape.scale *= by;
+                if (_readRange != null && _writeRange != null) _writeRange(ref self, _readRange(ref self) * by);
+                n++;
+            }
+
+            foreach (var l in go.GetComponentsInChildren<Light>(true))
+                if (l != null) { l.range *= by; lights++; }
+            return $"{n} particle systems, {lights} lights";
         }
 
         static readonly string[] GraphProps = { "Color", "ParticleColor", "MainColor", "EmissiveColor", "Emissive Color", "Color01", "Color02", "Color1", "Color2", "BaseColor", "LightColor", "FireColor", "SparksColor" };

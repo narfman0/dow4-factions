@@ -33,6 +33,8 @@ namespace DoW4Factions
         public bool OwnSound, OwnHit;
         public EffectColour.Tone Colour;
         public float Speed;
+        /// <summary>The hit so many times as large.</summary>
+        public float HitSize = 1f;
         /// <summary>A single shot shown as a beam: how long it stands, seconds.</summary>
         public float BeamMin, BeamMax;
         public int Used;
@@ -86,6 +88,7 @@ namespace DoW4Factions
                             else s.SoundOf = p.Value.GetString();
                             break;
                         case "colour": s.Colour = EffectColour.Parse(p.Value.GetString()); break;
+                        case "hitSize": s.HitSize = p.Value.GetSingle(); break;
                         case "speed": s.Speed = p.Value.GetSingle(); break;
                         case "beam":
                             s.BeamMin = p.Value[0].GetSingle();
@@ -237,7 +240,7 @@ namespace DoW4Factions
             c.WeaponSharedData = s;
             c.VisualRangeWeapon = v;
             rule.Used++;
-            Plugin.Note($"shots {pack.Id}: {id} ({name}) now looks like {(rule.Like ?? "itself")} ({from.name}{(beam ? $", beam {s.FakePersistentAttackDurationMin:0.##}-{s.FakePersistentAttackDurationMax:0.##} s" : "")}{(rule.Flash ? "" : ", no flash")}{(rule.Colour != null ? ", " + rule.Colour.Key : "")}), {sound}");
+            Plugin.Note($"shots {pack.Id}: {id} ({name}) now looks like {(rule.Like ?? "itself")} ({from.name}{(beam ? $", beam {s.FakePersistentAttackDurationMin:0.##}-{s.FakePersistentAttackDurationMax:0.##} s" : "")}{(rule.Flash ? "" : ", no flash")}{(rule.Colour != null ? ", " + rule.Colour.Key : "")}{(rule.HitSize != 1f ? $", hit {rule.HitSize:0.##} times the size" : "")}), {sound}");
             return c;
         }
 
@@ -260,7 +263,7 @@ namespace DoW4Factions
             var key = rule.Text + "|" + from.Pointer + "|" + was.Pointer;
             if (Looks.TryGetValue(key, out var had)) return had;
             var v = Wear(from, rule.Colour, rule.Flash, rule.FlashOf == null ? null : Weapon(rule.FlashOf)?.VisualWeapon,
-                rule.OwnHit ? was : rule.HitOf == null ? null : Weapon(rule.HitOf)?.VisualWeapon);
+                rule.OwnHit ? was : rule.HitOf == null ? null : Weapon(rule.HitOf)?.VisualWeapon, rule.HitSize);
             if (rule.Speed > 0f) v.ProjectileVelocity = (int)rule.Speed;
             // how hard it hits what it hits (loose objects, the jolt of the man) belongs to the gun, not to its look
             v.destructionForce = was.destructionForce;
@@ -274,7 +277,7 @@ namespace DoW4Factions
         }
 
         /// <summary>A copy of a look: other colour, without a flash, with another gun's flash or hit.</summary>
-        internal static VisualWeaponProjectile Wear(VisualWeaponProjectile from, EffectColour.Tone tone, bool flash, VisualWeaponProjectile flashOf, VisualWeaponProjectile hitOf)
+        internal static VisualWeaponProjectile Wear(VisualWeaponProjectile from, EffectColour.Tone tone, bool flash, VisualWeaponProjectile flashOf, VisualWeaponProjectile hitOf, float hitSize = 1f)
         {
             var v = ((U)Graph.Runtime(U.Instantiate(from))).Cast<VisualWeaponProjectile>();
             v.hideFlags = HideFlags.HideAndDontSave;
@@ -293,11 +296,11 @@ namespace DoW4Factions
                 v.ImpactSFXAssignment = hitOf.ImpactSFXAssignment;
             }
 
-            if (tone != null)
+            if (tone != null || hitSize != 1f)
             {
-                v.ShurikenImpactEffectsAssignments = Hit(v.ShurikenImpactEffectsAssignments, tone);
-                v.VisualEffectImpactAssignments = Hit(v.VisualEffectImpactAssignments, tone);
-                v.AdditionalImpactAssignments = Hit(v.AdditionalImpactAssignments, tone);
+                v.ShurikenImpactEffectsAssignments = Hit(v.ShurikenImpactEffectsAssignments, tone, hitSize);
+                v.VisualEffectImpactAssignments = Hit(v.VisualEffectImpactAssignments, tone, hitSize);
+                v.AdditionalImpactAssignments = Hit(v.AdditionalImpactAssignments, tone, hitSize);
             }
 
             Ready(v);
@@ -324,7 +327,7 @@ namespace DoW4Factions
             return new Il2CppReferenceArray<WeaponEffectConfig>(r.ToArray());
         }
 
-        static ImpactVFXAssignment Hit(ImpactVFXAssignment a, EffectColour.Tone tone)
+        static ImpactVFXAssignment Hit(ImpactVFXAssignment a, EffectColour.Tone tone, float size)
         {
             if (a == null) return null;
             var r = ((U)Graph.Runtime(U.Instantiate(a))).Cast<ImpactVFXAssignment>();
@@ -333,8 +336,8 @@ namespace DoW4Factions
             foreach (var m in a.ImpactAssignments)
             {
                 if (m == null) continue;
-                var n = new ImpactMaterialAssignment { MaterialType = m.MaterialType, AssetReference = EffectColour.Of(m.AssetReference, tone), DynamicDecalReference = m.DynamicDecalReference };
-                if (m.RandomAssetReferences != null) n.RandomAssetReferences = new Il2CppReferenceArray<AssetReferenceGameObject>(m.RandomAssetReferences.Select(x => EffectColour.Of(x, tone)).ToArray());
+                var n = new ImpactMaterialAssignment { MaterialType = m.MaterialType, AssetReference = EffectColour.Of(m.AssetReference, tone, size), DynamicDecalReference = m.DynamicDecalReference };
+                if (m.RandomAssetReferences != null) n.RandomAssetReferences = new Il2CppReferenceArray<AssetReferenceGameObject>(m.RandomAssetReferences.Select(x => EffectColour.Of(x, tone, size)).ToArray());
                 l.Add(n);
             }
 

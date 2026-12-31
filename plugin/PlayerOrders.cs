@@ -75,6 +75,7 @@ namespace DoW4Factions
     ///   screen n name seconds                (what the game's camera sees, without the HUD, at normal speed: debug/uf_n_name_ms.rgbz; tools/effect_film.py)
     ///   measured                             (until "frames" or "screen" is through)
     ///   own off | shots | on                 (the pack's own effects, effects.json, for models made from now on: before "load")
+    ///   own table x                          (effects_x.json of the pack in place of its effects.json)
     ///   guns a,b x y seconds | fx id,id x y seconds [size]   (the catalogue: EffectTest.cs)
     ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
@@ -615,6 +616,7 @@ namespace DoW4Factions
                 case "own":   // off | shots | on: for models made from now on, so before "load"
                     return () =>
                     {
+                        if (w[2] == "table") { Extras.Table(w[3]); return; }
                         Shots.On = w[2] != "off";
                         Extras.On = w[2] == "on";
                     };

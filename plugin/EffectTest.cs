@@ -17,7 +17,7 @@ namespace DoW4Factions
     /// <summary>
     /// Test: the catalogue of the game's effects (docs/effects-plan.md), by PlayerOrders.
     ///   guns a,b,c x y seconds   each gun of the game (id or look; "~#rrggbb" after it = in that colour, "~noflash") fires along a lane of its own, 24 m from left to right, with its hit
-    ///   fx a,b,c x y seconds [size]   effects by asset id, six in a row, started again every 1.5 s
+    ///   fx a,b,c x y seconds [size]   effects by asset id ("~#rrggbb" and "~x0.5" after it = colour and size), six in a row, started again every 1.5 s
     /// The log says where on the screen each one stands, for the captions (tools/effect_sheet.py).
     /// </summary>
     internal static class EffectTest
@@ -119,7 +119,10 @@ namespace DoW4Factions
                 {
                     var p = id.Split('~');
                     var r = new AssetReferenceGameObject(p[0]);
-                    if (p.Length > 1) r = EffectColour.Of(r, EffectColour.Parse(p[1].Replace('_', ' ')));
+                    EffectColour.Tone tone = null;
+                    float by = 1f;
+                    foreach (var o in p.Skip(1)) if (o[0] == 'x') by = float.Parse(o.Substring(1), CultureInfo.InvariantCulture); else tone = EffectColour.Parse(o.Replace('_', ' '));
+                    r = EffectColour.Of(r, tone, by);
                     var at = World((n % 6 - 2.5f) * Grid, ((rows - 1) / 2f - n / 6) * Grid);
                     Spots.Add(new Spot { What = r, At = at, Next = Time.time, Until = Time.time + seconds, Size = size });
                     Plugin.Note($"effect test: fx {id} at {Screen(at)}");

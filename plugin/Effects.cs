@@ -11,10 +11,10 @@ namespace DoW4Factions
         internal List<ShotRule> Shots = new List<ShotRule>();
         internal readonly List<ExtraRule> Extras = new List<ExtraRule>();
 
-        internal static Effects Load(string dir)
+        internal static Effects Load(string dir, string name = "effects.json")
         {
             var r = new Effects();
-            var file = Path.Combine(dir, "effects.json");
+            var file = Path.Combine(dir, name);
             if (!File.Exists(file)) return r;
             using var doc = JsonDocument.Parse(File.ReadAllText(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
             foreach (var p in doc.RootElement.EnumerateObject())
