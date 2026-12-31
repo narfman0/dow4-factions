@@ -49,8 +49,7 @@ def pack_files(repo, tables):
     inside = f"{TOP}packs/{pack['id']}/"
     files = {inside + "README.md": os.path.join(repo, "README.md"), inside + "needs-plugin.txt": VERSION.encode()}
     credits = os.path.join(repo, "CREDITS.md")
-    if os.path.exists(credits):  # a pack with third-party sculpts names their makers in the download itself
-        files[inside + "CREDITS.md"] = credits
+    files[inside + "CREDITS.md"] = credits if os.path.isfile(credits) else os.path.join(ROOT, "docs", "pack-credits.md")
     for p in glob.glob(os.path.join(repo, "pack", "*.json")):
         if os.path.basename(p) not in ("sources.json", "paint.json"):  # only the art tools read them
             files[inside + os.path.basename(p)] = p
@@ -110,7 +109,6 @@ def split_files(repo, files):
     pack = json.loads(re.sub(r"^\s*//.*$", "", Path(files[inside + "pack.json"]).read_text(encoding="utf-8"), flags=re.M))
     if pack.get("localArt") == "retribution":
         return files  # retain instructions for local conversion and upgrades
-    files.setdefault(inside + "CREDITS.md", os.path.join(ROOT, "CREDITS.md"))
     files[inside + "README.md"] = SPLIT_README.format(name=pack["name"], id=pack["id"], repo=os.path.basename(repo), version=VERSION).encode()
     return files
 

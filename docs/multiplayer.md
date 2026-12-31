@@ -4,6 +4,31 @@ Written 2026-12-29 from the game's code (Game Patch 2). Packs are on in private 
 as an experiment (`plugin/Online.cs`): **no online match has been played**. Marks: **[code]** read in the dump or in this repository, **[inferred]**
 concluded from it, **[unknown]** nobody has looked or it cannot be seen from here.
 
+## Player setup
+
+> [!WARNING]
+> **Online play with faction packs has not been verified.** What is tested is one PC, offline. Expect a match to go out of sync and end
+> at any time. Play only with
+> people who agreed to it, at your own risk.
+
+From 0.4.6 on (older versions play no packs online), packs can be picked in **private** multiplayer lobbies. They are never offered in public lobbies, matchmaking, co-op or Last Stand.
+
+1. **Every player restarts the game first.** A pack stays loaded once it has been played, against the computer too, and that alone puts an
+   online match out of sync, even one between stock factions. The plugin warns you when it sees this.
+2. **Every player needs this plugin and the same version of each pack that is played.** Extra packs that nobody plays do no harm.
+3. **The host sets the lobby to Private.** New lobbies are public; the packs appear in the faction list after the switch.
+4. **Watch for the warning.** The players' plugins compare their versions through the lobby, and a message says who has something else, for
+   example "Alex has another version of Death Guard". Do not start then. Whether the game's server passes this on is not tested yet, so also
+   compare the code behind each faction's name, like `Eldar [4F2A]`: it must be the same on every player's screen.
+5. **Do not start when a player's faction shows no proper name.** One of you does not have that pack.
+
+For the comparison the plugin sends one line to the lobby, only in private lobbies and only once somebody has picked a pack: the plugin's version, the
+packs picked or played earlier, and check codes. No names, no folders, nothing about the PC. `Check = block` under `[Multiplayer]` makes a match with
+differences impossible to start instead of only warning. If a part of the plugin fails during an online match, the match ends with a message that names it.
+(The comparison and the check codes since 0.6.0.)
+
+To keep packs out of online lobbies altogether: `Packs = false` under `[Multiplayer]` in `BepInEx/config/narfman0.dow4.factions.cfg`.
+
 ## Where it stands (2026-12-30)
 
 | Question | State |

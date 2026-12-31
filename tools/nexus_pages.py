@@ -48,7 +48,7 @@ PAGES = {
         "extra": ["Among the abilities: Synaptic Web, Leaping Assault, Burrow, Mind Lance, Battering Charge, Birth Spore Mines.",
                   ],
         "resource": "fills from enemies killed (soldiers, vehicles, buildings, heroes) and from nothing else.",
-        "credits": ["Local conversion from Dawn of War II: Retribution (Relic Entertainment). No converted art or sounds included."],
+        "credits": ["[url=https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md]CREDITS.md[/url]"],
         "known": ["Weapon and impact sounds and effects are still Ork.", "Synaptic Surge works, but shows no effect on your units.",
                   "Do you still have the old standalone plugin (BepInEx/plugins/DoW4Tyranids)? Delete it first, the two clash."]},
     "eldar": {
@@ -201,52 +201,19 @@ def faction(key):
 
 
 def plugin(names):
-    t = [f"[size=5][b]DoW4 Factions: the plugin behind {len(names)} new factions[/b][/size]",
-         "A BepInEx plugin that adds whole factions to Dawn of War IV skirmish. [b]By itself it adds none:[/b] install it once, then as many of the faction packs as you like. Each pack is a download of its own, and an update of this plugin serves them all.", "",
-         "[size=4][b]The factions[/b][/size]", ", ".join(names) + ".", "They are listed on this page under Requirements, \"Mods requiring this file\".", "",
-         "[size=4][b]What the plugin does[/b][/size]",
-         lst(["Every installed pack is an entry of its own in the lobby's faction list, for you and for computer players. Several can fight in the same match, beside the stock factions, which stay as they are.",
-              "Each has its own commanders, units, buildings, names, numbers, models, animations, unit cards, voices, colour schemes, interface colours and faction resource.",
-              "Units walk, fight, turn their guns, fall and take part in sync kills with their own animations.", "The game's Army Painter lists the factions: recolour them and save schemes of your own.",
-              "Computer players build a base and an army with them.", "If a pack asks for a newer plugin than you have, the lobby tells you.", "No game files are changed."]),
-         "[size=4][b]Install[/b][/size]",
-         f"[list=1]\n[*]Install the [url={BEPINEX}]DoW4 BepInEx Pack[/url] (the stock BepInEx does not work with this game) and start the game once.\n[*]Unpack this zip into the game folder, next to DawnOfWar4.exe. It adds BepInEx/plugins/DoW4Factions/.\n"
-         "[*]Install one or more factions the same way.\n[*]Start a skirmish and pick one in the faction list.\n[/list]",
-         "Updating: unpack over the old version. Linux/Proton: the BepInEx pack needs the launch option WINEDLLOVERRIDES=\"winhttp=n,b\" %command%",
-         "Did you take a faction from GitHub before? Those zips bring their own copy of this plugin: unpack this one last. An old BepInEx/plugins/DoW4Tyranids folder has to go.",
-         "To uninstall, delete BepInEx/plugins/DoW4Factions/ (this removes the factions too).", "", "[size=4][b]Good to know[/b][/size]", TESTED,
-         lst(["The factions play on the rules of a stock faction (Space Marines, Orks or Adeptus Mechanicus): the same shape of tech tree, research and weapons, with their own numbers.",
-              "Balance is a first pass. Skirmish battles with factions in them can be saved and loaded.", "Campaign, Last Stand, matchmaking and public lobbies are left alone.",
-              "It is not built on the DoW4 ModKit and has not been tried beside factions made with it. If another mod already uses a faction number, the packs move to a free one.",
-              "A game update can break it until the plugin is updated."]),
-         "[size=4][b]Multiplayer: experimental[/b][/size]",
-         "Packs can be picked in [b]private[/b] lobbies only. Nobody has played an online match with them yet, so expect it to go out of sync and end at any time. Play only with people who agreed to it. Everybody needs the same version of this plugin and of each pack played; the plugins compare them and warn. "
-         "Compare the code too, it stands behind the faction's name, like Eldar [4F2A]. Everybody should restart the game first. To switch it off: Packs = false under [Multiplayer] in BepInEx/config/narfman0.dow4.factions.cfg.", "",
-         "[size=4][b]Make your own[/b][/size]", "A faction is a folder of JSON tables, models, pictures and sounds. Format, source code and tools: https://github.com/narfman0/dow4-factions", "",
-         "[size=4][b]Credits[/b][/size]", lst(["This download holds code only, and [url=https://github.com/NVorbis/NVorbis]NVorbis[/url] (MIT) to play the voices. Who made the art of a faction stands on that faction's page.",
-                                               "[b]ToasterOven0714[/b]: the DoW4 BepInEx Pack, and the DoW4 ModKit, whose one-folder-per-pack idea this follows",
-                                               "[url=https://github.com/amorgun/blender_dow]blender_dow[/url] by amorgun and [url=https://github.com/SamboyCoding/Cpp2IL]Cpp2IL[/url]: tools used to make it"]),
-         "MIT licence.", "", AI.format("").replace("the remodelled buildings", "the factions' buildings"), "", FAN]
-    return "\n".join(t)
-
-
-def collage(out, names):
-    from PIL import Image, ImageDraw, ImageFont
-    font = ImageFont.truetype(next(p for p in ("/usr/share/fonts/open-sans/OpenSans-Bold.ttf", "/usr/share/fonts/google-noto/NotoSans-Bold.ttf", "/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf",
-                                               "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf", "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf") if os.path.exists(p)), 26)
-    w, h = 640, 360
-    im = Image.new("RGB", (w * 3, h * ((len(names) + 2) // 3)))
-    d = ImageDraw.Draw(im)
-    for i, key in enumerate(ORDER):
-        cover = "swarm.jpg" if key == "tyranids" else "base.jpg"
-        p = Image.open(os.path.join(WS, "dow4-" + key, "docs", cover)).convert("RGB")
-        s = max(w / p.width, h / p.height)
-        p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS)
-        x, y = i % 3 * w, i // 3 * h
-        im.paste(p.crop(((p.width - w) // 2, (p.height - h) // 2, (p.width + w) // 2, (p.height + h) // 2)), (x, y))
-        d.rectangle((x, y + h - 42, x + w, y + h), fill=(12, 12, 14))
-        d.text((x + 14, y + h - 39), names[i], font=font, fill=(240, 236, 226))
-    im.save(out, quality=88)
+    pack_links = [f"[url=https://github.com/narfman0/dow4-{key}]{name}[/url]" for key, name in zip(ORDER, names)]
+    return "\n".join([
+        "A shared BepInEx plugin for loading faction packs in Dawn of War IV skirmish.",
+        "[size=4][b]Install[/b][/size]",
+        f"[list=1]\n[*]Install the [url={BEPINEX}]DoW4 BepInEx Pack[/url] and start the game once.\n"
+        "[*]Close the game and unpack this ZIP next to DawnOfWar4.exe.\n"
+        "[*]Choose a faction below and follow its instructions.\n[/list]",
+        'Linux/Proton: set WINEDLLOVERRIDES="winhttp=n,b" %command% in Steam’s launch options.',
+        "[size=4][b]Faction packs[/b][/size]", lst(pack_links),
+        "[url=https://github.com/narfman0/dow4-factions#multiplayer-experimental-read-this-first]Experimental multiplayer[/url] · "
+        "[url=https://github.com/narfman0/dow4-factions]Source and documentation[/url] · "
+        "[url=https://github.com/narfman0/dow4-factions/blob/main/CREDITS.md]Credits[/url]",
+    ])
 
 
 CSS = """body{font:15px/1.5 system-ui,sans-serif;max-width:1050px;margin:24px auto;padding:0 16px;color:#1c1c1e;background:#fafaf8}h1{margin:0 0 4px}h2{margin:44px 0 6px;border-top:2px solid #ccc;padding-top:18px}
@@ -273,11 +240,8 @@ def main():
     if os.path.exists(a.out):
         shutil.rmtree(a.out)
     os.makedirs(a.out)
-    col = os.path.join(a.out, "collage.jpg")
-    collage(col, names)
-    psum = (f"The plugin behind {len(names)} new skirmish factions, from Eldar and Tau to Custodes and Votann. Install it once, then add the factions you want: each is a download of its own. "
-            "By itself it adds no faction. Models, voices, colours, computer players and the Army Painter included.")
-    pages.append(("DoW4 Factions", "DoW4Factions", "DoW4 Factions", plugin(names), psum, [("The factions", col)], ["DoW4 BepInEx Pack (mod 2)"]))
+    psum = "Shared loader for Dawn of War IV skirmish faction packs. Install this once, then choose your packs. Each pack has its own download and instructions."
+    pages.append(("DoW4 Factions", "DoW4Factions", "DoW4 Factions", plugin(names), psum, [], ["DoW4 BepInEx Pack (mod 2)"]))
     for k in ORDER:
         n, desc, summ, pics = facts[k]
         pages.append((n, "DoW4" + "".join(w.capitalize() for w in k.split("-")), f"{n} Faction", desc, summ, pics, ["DoW4 BepInEx Pack (mod 2)", "DoW4 Factions"]))
@@ -315,7 +279,6 @@ def main():
                     f'<button onclick="cp(this,\'n{i}\')">Copy name</button><button onclick="cp(this,\'s{i}\')">Copy short text</button><button onclick="cp(this,\'d{i}\')">Copy description</button>' + (f'<button onclick="cp(this,\'c{i}\')">Copy changelog</button>' if log else "") +
                     f'<div><textarea id=n{i} style="height:28px">{html.escape(title)}</textarea><textarea id=s{i} style="height:62px">{html.escape(summ)}</textarea><textarea id=d{i}>{html.escape(desc)}</textarea>' + (f'<textarea id=c{i} style="height:110px">{html.escape(log)}</textarea>' if log else "") + '</div>'
                     "<table>" + "".join(f"<tr><th>{k}<td>{html.escape(v)}</tr>" for k, v in settings) + f'</table><div class=pics>{"".join(img)}</div>')
-    os.remove(col)
     H.append("</table>")
     open(os.path.join(a.out, "START-HERE.html"), "w").write("\n".join(H + body))
     print(f"{a.out}: {len(pages)} pages")

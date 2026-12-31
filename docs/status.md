@@ -173,6 +173,6 @@ Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs. E
 - No parked branches: merge or drop. The worktree `dow4-factions-build` is the owner's, for art builds.
 - Art, textures and voices stay out of every repository; screenshots of the running game may go in `docs/`.
 - Releases when the owner asks, with `tools/package_pack.py`: one zip per faction, plugin, art and voices included, in the
-  faction's repository, and the plugin alone here (owner's decisions, 2026-12-27; sources in `CREDITS.md`). No zip with all
+  faction's repository, and the plugin alone here (owner's decisions, 2026-12-27; sources in [pack credits](pack-credits.md) or the pack’s own credits). No zip with all
   factions: eight are 2.1 GB and GitHub takes less than 2 GiB a file. Stand-ins made from other games stay out.
 - 0.3.1 is the first with art (plugin DLL sha256 `966eca2e80c16300`); 0.3.0 and older hold code and tables only.
