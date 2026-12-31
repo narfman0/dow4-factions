@@ -16,7 +16,7 @@ in a match on a trial copy, and are not in the pack.
 |---|---|
 | Abilities | all 10 new, 8 swapped and 2 changed ones are in, with own names and texts, and each was seen in a match; Sagittarum and Shield-Captain have lost their Stealth |
 | Computer player | used every one of them; the commanders' equipment was bought for it by order |
-| Shield-Captain | 1760 health in the match with each of his three weapons, before the repair 880; 400 requisition |
+| Shield-Captain | 1760 health in the match with the first weapon and with the Pyrithite one, before the repair 880; with the third the copy with double health stood on the field, its number was not read; 400 requisition |
 | Silent guns | Knight-Centura and Vigilators; both start in melee |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 100 pictures, 65 of them sculpted for this pack; the game asked for 93 of the 100 in the matches |
 | Building cards | the 8 missing ones and 3 more for points, generator and power node; the build menu shows its 8 |
@@ -54,7 +54,7 @@ same; the others on pack `055e4de` (the three shorter lines). `cuspass-final` ha
 | `cuspass-panels` | Every unit and commander with buttons and tooltips, wargear menus, research, the trade to Venatari, the Achillus with his other weapon |
 | `cuspass-ai` | Computer player, won after 70 s: used all of the new, swapped and changed ones but Warden's Oath |
 | `cuspass-final` | Computer player, won after 40 s: Warden's Oath. Building panels; *Word of the Emperor* and *Allarus from Terra* by order |
-| `cuspass-last` | The Shield-Captain's health with each weapon, the build menu |
+| `cuspass-last` | The Shield-Captain's health (first weapon in the log, Pyrithite on the panel), all three weapons in play, the build menu |
 | `cuspass-shackle5` | Speed read from the game while Moment Shackle and Silent Advance ran |
 | `cuspass-six` | The final build (plugin `214b6c4f`): six packs, all played by the computer, won after 105 s. Health and speed of 14 commanders on the field |
 
