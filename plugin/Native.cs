@@ -396,8 +396,9 @@ namespace DoW4Factions
 
                         if (slot == null || left > 0) continue;
                         // a loadout slot carries the weapon the unit comes with: it stays, empty of choices
+                        // (nothing hangs on it but the button), unless the rule names it: a unit whose weapon is off
                         bool loadout = slot.IgnoreUpgradeActions;
-                        if (loadout || (slot.PreInstalledUpgradeData != null && !Gone(slot.PreInstalledUpgradeData))) continue;
+                        if ((loadout && !list.Contains("loadout")) || (slot.PreInstalledUpgradeData != null && !Gone(slot.PreInstalledUpgradeData))) continue;
                         l.RemoveAt(i);
                         slots++;
                     }

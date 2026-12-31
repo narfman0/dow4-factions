@@ -76,7 +76,7 @@ def slots_of(doc, pid, donor, twin, own, table, extra=None):
         kept = []
         for tag, kind, pre, ignore, options in slots:
             left = [o for o in options if not out(o)]
-            if left or ignore or (pre is not None and not out(pre)):
+            if left or (ignore and "loadout" not in gone) or (pre is not None and not out(pre)):
                 kept.append((tag, kind, pre, ignore, left))
         slots = kept
     return slots

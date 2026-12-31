@@ -23,11 +23,11 @@ DONOR = "wpn_spm_dreadnoughtrdm_onsgatling_"
 AVATAR = {"donor": "unit_spm_dreadnoughtrdm_onsgatling_default", "card": BODY, "hp": 4.3, "damage": 0.4, "speed": 0.8,
           "population": 40, "upkeep": [150, 6], "limit": 1, "style": "melee",
           "silent": [DONOR + "hvyonslaughtgatling", DONOR + "hvyflamer", DONOR + "fragstormgrenadelauncher", DONOR + "charge"],
-          "sweep": {"radius": 9, "damage": 600, "every": 1.5, "ap": 6, "buildings": 0.4, "heavy": 0.05},
+          "sweep": {"radius": 9, "damage": 600, "every": 1.5, "ap": 6, "buildings": 1.25, "heavy": 0.05},
           "fall": {"radius": 20, "seconds": 30, "damage": 10, "ap": 4}}
 UNITS = {
     "extra": {ID: AVATAR},
-    "drop": {ID: ["*"]},
+    "drop": {ID: ["*", "loadout"]},
     "offers": [{"at": "bdg_spm_hq", "like": "unit_spm_infiltrat_boltcarbine_default", "unit": ID, "price": [1500, 300], "time": 60}],
 }
 TOWER, TOWER_BODY = "bdg_dgu_belfry_s1", "bld_tower"

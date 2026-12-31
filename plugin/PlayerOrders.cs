@@ -45,7 +45,7 @@ namespace DoW4Factions
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
     ///   members unit-id [name [word]]        (log only: ranged or melee, hidden or not, the squad's weapons on or off, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id.
     ///                                         "3:unit-id" = a unit of slot 3)
-    ///   track units seconds                  (log only, once a second from now on: where it is, how wide its circle, how far each member stands from its vehicle, and the nearest of the squad joined with it)
+    ///   track units seconds                  (log only, once a second from now on; buildings too: its health, where it is, how wide its circle, how far each member stands from its vehicle, and the nearest of the squad joined with it)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
     ///   swapped unit-id                      (until the last upgrade has put a new model or vehicle into it, or made it out of another unit)
@@ -305,7 +305,7 @@ namespace DoW4Factions
                         with = string.Create(CultureInfo.InvariantCulture, $"; with #{host}, its {men.Count} from {(men.Count > 0 ? men[0] : -1f):0.00}");
                     }
 
-                    Notes.Enqueue(string.Create(CultureInfo.InvariantCulture, $"track tick {_tick}: {SimRead.Name(unit)} at {at.X:0.0},{at.Y:0.0} circle {circle:0.00}; {(on ? Battle.ConfigDataProviderSystem.GetDataIdentifier(him) : "no vehicle")} at {x:0.0},{y:0.0}; metres from it: {string.Join(", ", apart)}{with}"));
+                    Notes.Enqueue(string.Create(CultureInfo.InvariantCulture, $"track tick {_tick}: {SimRead.Name(unit)} at {at.X:0.0},{at.Y:0.0} circle {circle:0.00}; {(on ? Battle.ConfigDataProviderSystem.GetDataIdentifier(him) : "no vehicle")} at {x:0.0},{y:0.0}; metres from it: {string.Join(", ", apart)}{with}; health {SpawnTest.Health(unit)}"));
                 }
             }
             catch (Exception e)
