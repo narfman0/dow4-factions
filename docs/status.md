@@ -146,9 +146,8 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.
-- **Custodes after player feedback on 0.5.0** (task #65: sizes, walk, Sentinel hands, Contemptor swings, Sagittarum, infantry gunfire, Teleportarium): 0.7.0. Sizes,
-  walk, Sentinel hands and Contemptor swings are on `main` since 2026-12-31, tested ([custodes-feedback.md](custodes-feedback.md)), after 0.6.0 was packed. The rest is on the branch `cus65-steps-3-5`
-  and stays off `main` until 0.6.0 is out.
+- **Custodes after player feedback on 0.5.0** (task #65: sizes, walk, Sentinel hands, Contemptor swings, Sagittarum, infantry gunfire, Teleportarium): 0.7.0. All on
+  `main` since 2026-12-31, tested ([custodes-feedback.md](custodes-feedback.md)).
 - So the Guard's Chimera carries nobody in 0.6.0. On `main` it carries a squad again since 2026-12-31 (Transports 2), for 0.7.0.
 
 **6. Begun: transports**

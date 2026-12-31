@@ -27,7 +27,7 @@ NAMES = {
     2: "Move", 3: "SpawnUnit", 4: "DeployReservist", 5: "SpawnStructure", 6: "Select", 7: "Attack", 8: "Halt", 9: "ChangeCombatStyle", 11: "UseAbility",
     12: "StartResearch", 13: "CancelResearch", 14: "StartUpgrade", 15: "CancelUpgrade", 16: "StartConstruction",
     17: "ContinueConstruction", 18: "SetRallyPoint", 20: "CancelConstruction", 21: "AttackMove", 22: "CancelAbility",
-    23: "StartProduction", 24: "CancelProduction", 34: "TriggerStratagem", 39: "CaptureConquerable", 53: "TriggerNotificationReceived", 100: "Debug",
+    23: "StartProduction", 24: "CancelProduction", 32: "InteractWithStructure", 34: "TriggerStratagem", 39: "CaptureConquerable", 53: "TriggerNotificationReceived", 100: "Debug",
 }
 
 

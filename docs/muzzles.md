@@ -204,4 +204,4 @@ Not in the list:
 - Vehicles without a gun: Reaver, Great Beast, Alpha Hound, the Daemons' Fiend, Ravener, Old One Eye, Norn (melee only).
 - The two Crisis Suits as local stand-ins: their arms hang in the first frame of the clip, so the end of the barrel cannot be read that way. They keep the
   game's bones, as before.
-- Commanders on foot, infantry, buildings and turrets.
+- Commanders on foot, infantry (but for the Custodes', done with task #65: [custodes-feedback.md](custodes-feedback.md)), buildings and turrets.
