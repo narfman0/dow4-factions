@@ -43,7 +43,7 @@ What the average hides:
 
 ## What is proven, and how
 
-- **Built and used in matches** (31 matches of 31 December without a window, `out/runs/ai46-*`; 0 plugin faults, except in the first match with the new stratagem code, where it failed and was repaired): every faction buys every squad of its lists. The unit counts on the
+- **Built and used in matches** (31 matches of 31 December without a window, `out/runs/ai46-*`; 0 plugin faults, except in the first two matches with the new stratagem code (w4, w5: 10 caught errors each), which was then repaired): every faction buys every squad of its lists. The unit counts on the
   faction pages add up all of them, and most were played with earlier versions of the tables. The Tyranids count only the match with their new roster (`ai46-w12`: two of them, all 11 kinds bought). With the tables as they are now Chaos Space Marines, Thousand Sons, Inquisition and
   Custodes have had at most one or two matches, in which about a third of their kinds of squad was not bought. In 23 matches everybody was given money (500 to 900
   requisition every half minute), because a match without gifts ends before a faction has bought 13 kinds of squad. The primarchs, Supreme Grand Master, Phoenix Lord
@@ -52,14 +52,14 @@ What the average hides:
   - *A building held up everything else.* Mechanicus rules build with a builder, so a building is only a request until he stands at the site. The game's buying code
     lets the most urgent wish act, and that was the building, every round, for minutes, with thousands in the bank: a builder who has no safe way, or none
     left alive, is enough. The Guard once bought nothing for 3 minutes and never left the second phase. Now, after 15 seconds of waiting for a building that could be paid, every second
-    round goes to the others (`plugin/AiPatience.cs`). The game's own Mechanicus have the same flaw and keep it. Same match, old and new: Tau had 1 squad at minute 11 before, 39 now; the Guard fell in both.
+    round goes to the others (`plugin/AiPatience.cs`). The game's own Mechanicus have the same flaw and keep it. Same match, old and new: Tau had 8 squads at minute 11 and 1 at minute 12 before, 39 at both now; the Guard fell in both.
   - *Gifts help Mechanicus rules least.* A computer player buys one thing a round, five to ten a minute, however rich it is. Their squads are cheap and take
     several purchases each, and the phases also ask for noosphere, which builders have to put up. At minute 7 the game's own Mechanicus have an army worth 62 to 75 in
     such matches, Guard and Tau 60 to 95, everybody else 95 to 210. The phases of the two now ask for less noosphere (`noosphere` in their tables).
   - *Now*: they stand longer, and they still fall. In eleven matches with gifts after the repair (10 to 20 minutes, the tables changed between them) six of thirteen
     Guard slots and six of thirteen Tau slots lost their headquarters, at minute 10 to 20 (before: minute 8 to 24); of the other packs in the same matches none of
     twenty-two. In the last six, with the tables as they are, two of seven each. Without gifts, on hard: of six Guard slots one lost it within 20 minutes (at 18), of two Tau slots none; from minute 7 on all
-    had a bigger army than the Space Marine computer player in the same match.
+    had a bigger army than the Space Marine computer player in the same match, except one Guard slot (worth 41 against 55 at minute 7, and behind again at minute 18, just before it fell).
 - **What the drawn army decides**: its squad upgrades, the order of its research and the order of its stratagems (`wargear`, `research`, `stratagems` below), worked out
   from its lists by `tools/ai_late.py`. Seen in the log: research starts in the new order, and the stratagems are used and carried out: smoke over squads that fight
   side by side, a veterancy bonus for the toughest squad, a bomb squig on squads that stand close, the Orks' banner in a big fight. Before, a computer player used
