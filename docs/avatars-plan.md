@@ -558,6 +558,41 @@ In that match the Death Guard's Chaos Temple was drawn turned by 180 degrees: a 
 **Art that is not in git and must NOT be in the 0.7.0 zip** (was in `dow4-death-guard/out/`, now in the archive named at the top; made by `tools/avatar_art.py ../dow4-death-guard last_toll rotting_belfry`; the zip takes the whole folders):
 `models/avatar.tyrm`, `models/belfry.tyrm`, `cards/avatar.png`, `cards/belfry.png`, `cards/cut/avatar.png`, `cards/cut/belfry.png`, `audio/speech/last_toll/` (32 files) with their entries in `audio/index.json`. There are no `.paint` files: he and the belfry keep their own colours in every scheme.
 
+## Result: The Last Toll's second body, from a print kit
+
+**For 0.8.0, on the branches `guo-avatar` of dow4-factions and dow4-death-guard. The owner has not seen it in a match yet.** Only the model changes; name, tower, sounds, abilities and numbers stay.
+
+| | First body | Second body |
+|---|---|---|
+| Triangles | 41,724 | 45,483 |
+| Bones | 34 | 44 |
+| Shows | stand (2), walk, two blows, Death Knell, death | the same and a third blow, with the bell |
+| Width standing | 13 m | 12.6 m; 14.6 m walking, up to 21.5 m in a blow with the flail |
+| Army colours | none, his own in every scheme | flesh, plate and iron follow the scheme (`avatar.paint`) |
+
+![Kit beside finished model beside the match, army colours, unit panel](img/avatar-last-toll-2.jpg)
+
+**Seen in the game** (`out/runs/guo-film2`, plugin `a58608c7`, on `mars` without a window; `WHAT=avatar tools/avatar_film.sh`): stands, walks, strikes with flail and bell, Death Knell, falls; card and
+unit panel show him; World Eaters, Black Legion and Thousand Sons colours apply (log: `paint: dgu/avatar in World Eaters: 4096 px`); his old sounds are picked; no plugin fault.
+In the run before (`guo-film1`) the army colours failed, because the shares were smaller than the model's picture; `tools/avatar_art.py` now takes the picture's own size.
+
+**Not proven:**
+
+- He was set down by the test. The whole way out of the belfry has not been played with this body.
+- Nobody has walked him through a passage. For the path he is the same circle as before; the narrowest passages are 14 m, so walking he can brush a wall with skulls or bell.
+- Three of the pack's 10 colour schemes were looked at in the game, eight in Blender.
+- The licence of the kit: its file says only "cc". The page on Thingiverse could not be opened from here (bot check).
+- Close up a few loose crumbs of rust float beside the flail's chains; from the game's camera they cannot be seen.
+
+**For the other four avatars** (tools: [`art/leaders/README.md`](../art/leaders/README.md), "An avatar from a print kit"):
+
+- Look first whether a kit has the same body in several poses with the same triangles in each file. Then `poses.py` finds the skin weights by itself; with one pose only they have to be painted.
+- Look at a kit from all sides before planning clips: this one's left leg is torn in every pose. A mirrored half and one new closed surface cost less than patching.
+- Rest pose with the arms away from the body, or arm and flank grow together in the new surface.
+- Smooth print sculpts look like plastic from 105 m. What reads there is colour in large patches, rust against bronze and a few deep wounds with glow; fine sores do not.
+- Put the `ZONE` node in from the start; army colours are then one bake and no hand work.
+- What hangs on chains or strings is reckoned in `anim.py` and can be taken over with other anchors.
+
 ## Result of steps 5 and 6: the computer player and the numbers
 
 **A computer player builds the tower, gives it squads and fights with the avatar; and primarch, avatar and both have fought armies of their price.** The code is on
@@ -674,8 +709,8 @@ Not proven, or open:
 
 ## Art rules
 
-- Avatars and sacrificial buildings are original designs: own name, silhouette, colours and emblem. No existing character, kit,
-  miniature or other game's model is copied, not even with new geometry. Path and rigs: `art/leaders/README.md`.
+- **Changed by the owner, 2026-12-31:** the bodies of the five avatars come from print kits of his library, with the maker in `docs/pack-credits.md`. Only the finished, baked model goes out.
+- Names, buildings and sounds stay original designs. Path and rigs: `art/leaders/README.md`.
 - The models now in the commander and primarch tiers stay as they are, with their credits.
 
 ## Not in this plan

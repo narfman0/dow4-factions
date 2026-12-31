@@ -22,6 +22,9 @@ These attributions apply to the faction packs named below, not to the shared plu
   "Smelly moth man" (https://cults3d.com/en/3d-model/game/smelly-moth-man); **Abaddon** (Chaos Space Marines, since 0.4.2) is a sculpt by
   Alexander Domenech Muñoz. Reduced, coloured, rigged and animated by this project. The sculpts stay their makers': ask them before
   using them for anything else.
+- **The Last Toll** (the Death Guard's avatar, planned for 0.8.0) is made from jimjimjimmyjim's kit "great unclean one - nurgle daemons - reposed"
+  (https://www.thingiverse.com/thing:4440306); its licence file says "licensed under cc" and names no variant. Changed by this project: torn leg
+  replaced, one new surface, sores, slime, entrails, bells and rust added, reduced, coloured, rigged and animated. Non-commercial use only.
 - **Adeptus Custodes**: every unit is a fan sculpt made for 3D printing, by jimsbeanz, Landon Alumbaugh (leesedrenfort), Winterburn,
   Davey_With_Gravey, andrewmracette, moodyswing, FelixTheCrazy, MikeTitan, rsrutter1610 and makers we could not find. Titles, pages and
   licences: [CREDITS.md of dow4-custodes](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md). Non-commercial use only.
