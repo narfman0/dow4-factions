@@ -1,11 +1,11 @@
-# Commander, primarch, avatar: plan (steps 1, 1b, 2, 3 and the primarchs' price done, the rest not started)
+# Commander, primarch, avatar: plan (steps 1 to 4 and the primarchs' price done, the rest not started)
 
 **Steps 4 to 8 are for 0.7.0 (the owner, 2026-12-31).** The primarchs' price, condition and purchase by computer players are for 0.6.0
 and done: [result](#result-the-primarchs-price-condition-and-computer-players).
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
 Steps 1 to 3 have run in the game on the same day ([step 1](#result-of-step-1), [step 1b](#result-of-step-1b-the-primarch-in-every-match),
-[steps 2 and 3](#result-of-steps-2-and-3-the-avatar-as-a-purchase)); **nothing else here has.** Marks: **[game]** seen in a match
+[steps 2 and 3](#result-of-steps-2-and-3-the-avatar-as-a-purchase)), step 4 on 2026-12-31 ([result](#result-of-step-4-the-building)); **nothing else here has.** Marks: **[game]** seen in a match
 of ours, **[code]** read in our plugin or its docs, **[data]** seen in the dump or a log,
 **[name]** only the class or field name was seen, **[inferred]** concluded from those, **[owner]** the owner's decision.
 
@@ -100,19 +100,19 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 | Population per unit | an entry in the unit's system data, `PopulationCostSimulationData`, with `OVERRIDE_KEY_PopulationCost` [data]; the stock commanders and the Lion have none | works: `"population"` in `units.json` [game] |
 | Upkeep per unit | requisition and power per minute on the unit [data] | works: `"upkeep"` in `units.json` [game]; without it `cost` scales the requisition upkeep as before |
 | Squads into a building | `ReserveSystem.AddUnit` takes a squad off the field, `OrderMoveTo` walks it to an entity | works for a vehicle [game]; `PutIn`, `LetOut` and `Reach` in `plugin/Transports.cs` take a building too ([transports-plan.md](transports-plan.md)) |
-| Lose the squad, bring the avatar | `DestroyThisUnit`, `AbstractSpawnUnitScriptingActionConfig` [name] | to be tried |
-| An extra building | the plugin makes twins of the donor's buildings and construction options only [code] | **biggest unknown** |
+| Lose the squad, bring the avatar | `DestroyThisUnit`, `AbstractSpawnUnitScriptingActionConfig` [name] | not needed: the squad is removed by `RemoveUnitAction`, the avatar is a production of the building (step 4) |
+| An extra building | a second copy of a donor building and its construction option under an id of its own | works: `"altars"` in `units.json` [game] |
 | AI | `HeroAgent` keeps one `_heroToSpawn` [code] | plugin work for the second hero and the building |
 
 ## Open questions, in the order they can stop the plan
 
 1. ~~Can a slot field a second hero beside the commander chosen in the lobby?~~ Yes, once he is on the slot's hero list too (step 1).
-2. Can a pack offer a building its donor does not have (build menu, plot, AI build spot)? Fallback: a seldom used donor building, or an
-   upgrade of an existing one, takes the part.
+2. ~~Can a pack offer a building its donor does not have (build menu, plot, AI build spot)?~~ Yes, in the build menu and on the building
+   places ([step 4](#result-of-step-4-the-building)). Whether a computer player finds a spot for it belongs to step 5.
 3. ~~Does `IsHeroUnspawned` count a hero who is down but not revived as spawned?~~ No. He can be bought again, and that revives him (step 1).
 4. ~~Does the avatar as a non-hero unit get a card, voice and death clip as it should?~~ Card yes, voice yes. The death clip did not
    play in step 2 ([details](#question-4-card-and-voice-yes-death-clip-no)); fixed since for every vehicle ([vehicle-deaths.md](vehicle-deaths.md)).
-5. How are the meter and the "send squads in" order shown? Fallback: a button on the building that takes the nearest squad.
+5. ~~How are the meter and the "send squads in" order shown?~~ A bar over the building, a number in its panel, a right click on it (step 4).
 
 ## Steps (Death Guard first)
 
@@ -122,7 +122,7 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
    **1c. Price, condition, computer players. Done 2026-12-30, [result](#result-the-primarchs-price-condition-and-computer-players).**
 2. **Avatar as a plain purchase. Done 2026-12-29, [result](#result-of-steps-2-and-3-the-avatar-as-a-purchase).** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
 3. **Population and upkeep** as keys in `units.json`. **Done 2026-12-29, same result.** *Done when: read back in the battle, not only in the stats line.*
-4. **The building**, placeholder look. Answers 2. Then sacrifice, meter, spawn, loss when destroyed. Answers 5.
+4. **The building**, placeholder look. **Done 2026-12-31, [result](#result-of-step-4-the-building).** Sacrifice, meter, spawn, loss when destroyed. Answers 2 and 5.
 5. **AI.** The primarch is done (1c). The avatar when it can spare the squads. If it cannot manage sacrifices, its building fills with time instead.
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units.
 7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack.
@@ -369,6 +369,67 @@ Not proven, or open:
 - The limit counts unit ids. A unit whose upgrade turns it into another unit would get round it, so the placeholder has no upgrades to buy.
 - Computer players: they never buy units added through `offers` (step 5).
 
+## Result of step 4: the building
+
+**The whole way works in the game: squads go in, the meter fills, the avatar comes out, and a tower that falls first takes everything with
+it.** No player meets it: no pack has an `altars` entry. `tools/avatar_pack.py --belfry` makes the test copy of the Death Guard pack: the
+Rotting Belfry with the look of the pack's fortress tower at 20 m, the avatar with the Plague Hulk's.
+
+![Build menu, message, panel, meter, card, the enemy's view, the avatar, a tower falling, after loading](img/avatars-belfry.jpg)
+
+**Question 2: yes, a pack can offer a building its donor does not have.** The Daemon Pit's donor is copied a second time, with its
+construction option, under an id of its own (`bdg_dgu_belfry_s1`, `con_dgu_belfry_s1`). It is an entry of its own in the build menu, goes on
+the same building places and is dropped by the same transport. It sells, researches and upgrades nothing. The fallback (an upgrade of the
+Daemon Pit) is not needed.
+
+**Question 5: the meter is the avatar's own production.** `plugin/Altars.cs` starts it with the first squad and holds it where it is until
+the next one. So the game itself saves it, draws its bar over the tower and in the panel, brings the avatar out, counts him, and drops him
+when the tower falls. The last 30 s run by themselves: that is the bell.
+
+| Rule (decided 2026-12-30) | Seen in the game |
+|---|---|
+| 800 requisition, 120 power, 60 s, after the upgraded Daemon Pit | grey entry with the reason in red; 960 ticks from site to finished |
+| One at a time, none while the avatar lives | grey entry; an order that comes through all the same is taken back 4 ticks later at most, for its price |
+| Any infantry squad, by right click, gone for good | by the order and by the right click's own code. Bloat-drones stay outside |
+| A commander stays outside | Lord of Contagion attached to Plague Marines: they go in, he stands beside the tower |
+| Full at 1500, less for men lost | Poxwalkers 262, Plague Marines 460 (5 of 6 alive: 383), Blightlords 750 (4 of 5: 600) |
+| Bar over the tower, number in the panel | `Rotting Belfry: 262 of 1500`, the bar, and `17%` on his card in the squad bar |
+| Bell of 30 s, the fall still stops him | tower destroyed 420 ticks into the bell: no avatar, nothing left in production |
+| Message, mark on the map, visible to all from the start of construction | seen from slot 1 with a tower of slot 2 in the fog: message, mark, the tower itself, its panel |
+| Saving with the meter part full | 975 of 1500 before; the same after loading in the same session and after a fresh start of the game; then filled, and he came |
+
+- **What a squad is worth:** the highest price at which a building of the pack sells it. The upgraded barracks sell Poxwalkers for 225
+  instead of 262, and the game does not remember what was paid.
+- **The build menu is only a menu.** The game does not check a building's conditions again when the order arrives, so the plugin does it.
+  Two orders in one tick cannot give two towers either.
+- **The queue's cancel button does nothing here.** It would throw away everything given.
+- The bell is a sound of our own, made by the plugin, through the game's mixer: once for each squad, every 3 s while it tolls.
+- Computer players do not have the tower in their list (step 5).
+
+| Run (`out/runs/`) | Plugin (DLL sha256) | Shows |
+|---|---|---|
+| `alt4-all` | `92534c23` | everything in the table above but the next four lines |
+| `alt3-bell` | `7517767e` | the tower falls while the bell tolls |
+| `alt3-enemy` | `7517767e` | what the enemy sees |
+| `alt3-save`, `alt4-load4` | `7517767e`, `92534c23` | saved and loaded in one session; the same save after a fresh start |
+| `alt-det2` | `92534c23` | recorded battle and its replay |
+
+Between the two builds only what a squad is worth (now the highest price) and the text on his card changed. No run had a plugin fault.
+
+@@DET@@
+
+To repeat: `tools/altar_test.sh <death guard repo> <out dir>`, with `WHAT=all`, `bell`, `save`, `load` or `enemy`. Staged: money as a
+gift, squads set down beside the tower, orders by script through the calls the buttons make, the fall by a destroy command.
+
+Not proven, or open:
+
+- A real mouse over the tower: the right click ran through the game's own handler, but with the tower under the cursor set by the test. The
+  cursor's picture was not seen.
+- Nobody has listened to the bell; the log only says that it played.
+- An online match. The marks, lights and squads are worked out in the simulation, so each client should get the same.
+- Fire from an enemy army on the tower, and squads that are shot at on their way in.
+- The tower keeps the donor's wreck when it falls: a piece of the Space Marine building shows for a moment. Step 7 (art) has to look at it.
+
 ## Art rules
 
 - Avatars and sacrificial buildings are original designs: own name, silhouette, colours and emblem. No existing character, kit,
@@ -377,4 +438,4 @@ Not proven, or open:
 
 ## Not in this plan
 
-Other factions' leaders, campaign use, multiplayer sync of the meter (check with the multiplayer branch before step 4 is merged).
+Other factions' leaders, campaign use. Multiplayer: the meter is part of the simulation, a recorded battle replays the same (step 4); no online match.

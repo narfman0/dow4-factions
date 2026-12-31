@@ -563,6 +563,8 @@ namespace DoW4Factions
         /// <summary>[Test] order verb "rightclick": the unit the mouse is said to rest on.</summary>
         internal static int TestHover = -1;
         static KingArt.Input.InputModes.UnitMovementInputMode _movement;
+        /// <summary>The mouse mode a test click goes through; Altars.cs hands it over when no pack has transports.</summary>
+        internal static KingArt.Input.InputModes.UnitMovementInputMode Movement { set => _movement = value; }
         static int _cursors;
 
         internal static void Tick()

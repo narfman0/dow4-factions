@@ -359,6 +359,22 @@ def units_problems(doc, pid):
         p = e.get("price")
         if p is not None and not (isinstance(p, list) and len(p) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 for x in p)):
             out.append(f"{w}: price {p!r} must be [requisition, power]")
+    for uid, e in doc.get("altars", {}).items():
+        w = f"altars {uid}"
+        if not re.fullmatch(rf"bdg_{pid}_\w+_s\d+", uid):
+            out.append(f"{w}: the id must look like bdg_{pid}_<name>_s1")
+        out += [f"{w}: unknown key {k!r}" for k in e if k not in ("donor", "needs", "price", "time", "unit", "full", "bell") and not k.startswith("_")]
+        out += [f"{w}: {k} {e.get(k)!r} must be the whole donor id of one building (bdg_spm_production3_s2)"
+                for k in ("donor", "needs") if (k == "donor" or k in e) and not re.fullmatch(r"bdg_[a-z]+_\w+_s\d+", str(e.get(k)))]
+        if e.get("unit") not in doc.get("extra", {}):
+            out.append(f"{w}: unit {e.get('unit')!r} must be one of \"extra\"")
+        p = e.get("price")
+        if not (isinstance(p, list) and len(p) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 for x in p)):
+            out.append(f"{w}: price {p!r} must be [requisition, power]")
+        if not (isinstance(e.get("full"), int) and not isinstance(e["full"], bool) and e["full"] >= 1):
+            out.append(f"{w}: full {e.get('full')!r} must be a whole number above 0")
+        out += [f"{w}: {k} {e[k]!r} must be a number above 0" for k in ("time", "bell")
+                if k in e and not (isinstance(e[k], (int, float)) and not isinstance(e[k], bool) and e[k] > 0)]
     b = doc.get("buildings", {})
     for k, v in b.items():
         if k in ("hp", "cost", "time"):

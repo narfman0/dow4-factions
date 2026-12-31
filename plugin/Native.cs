@@ -23,6 +23,7 @@ namespace DoW4Factions
     ///   "extra"  units beyond the donor's roster: a second copy of a donor unit under an id of its own.
     ///   "offers" build options added to the pack's buildings, for an extra unit or a twin no building makes. The skirmish AI
     ///            plans in the donor's roster, so it never buys these (but for a primarch: Primarch.cs).
+    ///   "altars" buildings beyond the donor's: they take squads and bring one unit for them (Altars.cs).
     /// </summary>
     internal sealed class NativeTables
     {
@@ -48,13 +49,14 @@ namespace DoW4Factions
         public readonly HashSet<string> Dropped = new HashSet<string>(StringComparer.Ordinal);
         public readonly List<Units.Spec> Extra = new List<Units.Spec>();
         public readonly List<Offer> Offers = new List<Offer>();
+        public readonly List<Altar> Altars = new List<Altar>();
 
         /// <summary>Donor model / vehicle object -> the pack's scaled copy of the other faction's.</summary>
         public readonly Dictionary<IntPtr, U> Swap = new Dictionary<IntPtr, U>();
         /// <summary>The same by identifier, for the ids the simulation data repeats.</summary>
         public readonly Dictionary<string, string> SwapIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count + DropResearch.Count + OwnUpgrades.Count > 0;
+        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count + Altars.Count + DropResearch.Count + OwnUpgrades.Count > 0;
 
         public T Swapped<T>(T donor) where T : U => donor != null && Swap.TryGetValue(donor.Pointer, out var s) ? (T)s : donor;
 
@@ -136,9 +138,12 @@ namespace DoW4Factions
                     n.Offers.Add(o);
                 }
 
+            Each("altars", e => n.Altars.Add(Altar.Read(p, e.Name, e.Value)));
+
             if (n.Any)
                 Plugin.Note($"{p.Id}: other factions' data: {n.Use.Count} models, {n.UseUpgrades.Count} upgrades, {n.Icons.Count} icons, {n.Looks.Count} looks, " +
                             $"{n.Drop.Count} drop rules, {n.Extra.Count} extra units, {n.Offers.Count} build options" +
+                            (n.Altars.Count == 0 ? "" : $", {n.Altars.Count} buildings of its own") +
                             (n.DropResearch.Count + n.OwnUpgrades.Count == 0 ? "" : $", {n.DropResearch.Count} research dropped, {n.OwnUpgrades.Count} upgrades of its own"));
         }
 

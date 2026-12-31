@@ -295,6 +295,7 @@ namespace DoW4Factions
             Wargear.Install(h);
             Transports.Install(h);
             Teleporter.Install(h);
+            Altars.Install(h);
             Saves.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
@@ -493,6 +494,7 @@ namespace DoW4Factions
                 Follow.Tick(UnityEngine.Time.deltaTime);
                 SelectShots.Tick(UnityEngine.Time.deltaTime);
                 Abilities.Tick(UnityEngine.Time.deltaTime);
+                Altars.Tick();
                 Voices.Tick();
                 Hud.Tick(UnityEngine.Time.deltaTime);
                 PanelRow.Tick();

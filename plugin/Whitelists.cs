@@ -142,6 +142,7 @@ namespace DoW4Factions
                     }
 
                     Added += others;
+                    Altars.Whitelist(cfg, id, own, Set);
                     if (own == null)
                     {
                         if (others > 0) Plugin.Note($"whitelists: slot {id} (stock): {others} construction entries for the twins of prepared packs");

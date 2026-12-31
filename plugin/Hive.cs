@@ -57,8 +57,10 @@ namespace DoW4Factions
             public AbilityRule Rule;
             /// <summary>units.json "ownUpgrades": another faction's upgrade.</summary>
             public bool Foreign;
+            /// <summary>units.json "altars": a building of the pack's own, or its construction option (Altars.cs).</summary>
+            public Altar Altar;
             /// <summary>Something the donor does not have: no donor id or object stands for it.</summary>
-            public bool Added => Extra != null || (Rule != null && Rule.Own);
+            public bool Added => Altar != null || Extra != null || (Rule != null && Rule.Own);
         }
 
         /// <summary>Game.SetupBattle prefix, once per pack and launch (the twins stay registered).</summary>
@@ -138,6 +140,14 @@ namespace DoW4Factions
             {
                 if (UnitData.TryGetData(x.Donor, out var from) && from != null) items.Add(new Item { Kind = "unit", Donor = x.Donor, Twin = x.Id, Src = from, Of = from, Extra = x });
                 else Plugin.Note($"hive {pack.Id}: extra unit {x.Id}: the game has no {x.Donor}");
+            }
+
+            foreach (var a in pack.Native.Altars)
+            {
+                var (of, option) = a.Donors(pack);
+                if (of == null) continue;
+                items.Add(new Item { Kind = "structure", Donor = a.Donor, Twin = a.Id, Src = of, Of = of, Altar = a });
+                items.Add(new Item { Kind = "construction", Donor = option._identifier, Twin = a.Option, Src = option, Of = option, Altar = a });
             }
 
             if (!NoAbilities && !Skip.Contains("ability"))
@@ -250,7 +260,8 @@ namespace DoW4Factions
                     if (Trace) Plugin.Note($"hive trace: walk {it.Kind} {it.Twin}");
                     v.Visited.Clear();
                     Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)it.Clone, v);
-                    if (it.Clone is StructureData made)
+                    if (it.Altar != null) it.Altar.Make(pack, it.Clone, id => items.Find(x => x.Clone != null && (x.Twin == id || (!x.Added && x.Donor == id)))?.Clone);
+                    else if (it.Clone is StructureData made)
                     {
                         OfferHeroes(pack, (StructureData)it.Src, made, v, missing, heroUnits);
                         OfferUnits(pack, it.Donor, (StructureData)it.Src, made, v, items);
@@ -621,7 +632,9 @@ namespace DoW4Factions
                     var built = ((ConstructionOptionData)it.Src).SimulationData?.StructureIdentifier;
                     if (built != null && pack.ToTwin.TryGetValue(built, out var tb)) built = tb;
                     var model = pack.Map.NameFor(built);
-                    if (Icons.ForBuilding(pack, it.Donor) is string drawn)
+                    if (it.Altar != null) built = it.Altar.Id;
+                    model = it.Altar != null ? pack.Map.NameFor(built) : model;
+                    if (it.Altar == null && Icons.ForBuilding(pack, it.Donor) is string drawn)
                     {
                         c.CardIdentifier = drawn;
                         c.SubFactionOverrides?.Clear();
@@ -632,7 +645,8 @@ namespace DoW4Factions
                         c.SubFactionOverrides?.Clear();   // Space Marines: another picture per chapter
                     }
                     else Plugin.Note($"hive {pack.Id}: {it.Twin} keeps the donor's picture in the build menu ({built} -> {model ?? "no model"}, no card)");
-                    Units.ScaleConstruction(pack, (ConstructionOptionData)it.Src, c);
+                    if (it.Altar != null) it.Altar.Price(c);
+                    else Units.ScaleConstruction(pack, (ConstructionOptionData)it.Src, c);
                     break;
                 }
                 case StructureData s:
@@ -642,7 +656,8 @@ namespace DoW4Factions
                     shared += Shared(src.UnitySystemData, s.UnitySystemData);
                     Native.DropResearch(pack, s);
                     Units.ScaleStructure(pack, src, s);
-                    try
+                    if (it.Altar != null) it.Altar.Speed(src, s);
+                    else try
                     {
                         Units.ScaleBuildOptions(pack, src, s);
                     }

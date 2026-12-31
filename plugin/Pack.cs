@@ -275,6 +275,7 @@ namespace DoW4Factions
                     Units.Load(p);
                     Names.Load(p);
                     Transports.AddTexts(p);
+                    Altars.AddTexts(p);
                     DoW4Factions.Resource.Load(p, r);
                     Voices.Load(p);
                     try

@@ -38,7 +38,9 @@ namespace DoW4Factions
     ///   pick stratagem-id x y name           (the same by the mouse: the button in the bar, then the ground; debug/pick_&lt;name&gt;.png)
     ///   stratagems [slot]                    (log only: the slot's stratagems, their ids in its table, price, cooldown, conditions)
     ///   buffs units                          (log only: what changes the unit's values now)
+    ///   cancel unit-id                       (the click on its card in a building's queue)
     ///   list                                 (log only: what the slot has and may buy)
+    ///   site construction-id                 (log only: its price and conditions, and who can build it)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
     ///   members unit-id [name [word]]        (log only: ranged or melee, hidden or not, the squad's weapons on or off, each of its models and what is drawn for it; with a name also a picture: debug/&lt;name&gt;.png, of the models with that word in their id.
@@ -62,7 +64,7 @@ namespace DoW4Factions
     ///   unstow slot                          (all transports of that slot unload, whoever plays it)
     ///   reserve slot                         (log only: who is in that slot's reserve and in its transports, and what the player's reserve bar and unit bar show)
     ///   cardclick unit | cardfocus unit      (a click, a double click on its card in the unit bar)
-    ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
+    ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16; writes the health, so a replay does not have it)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
     ///   frames name seconds                  (log only: how long a frame takes from now on; real seconds)
@@ -71,7 +73,8 @@ namespace DoW4Factions
     ///   selectfoe unit-id                    (the first one of slots 4-6)
     ///   spawn unit-id x y                    (one for slot 1)        attach commander-id unit      (he joins that squad; nothing when one of them is joined already)
     ///   store units                          (into the reserve, a place each, ready at once)
-    ///   raise structure-id x y               (a finished building for slot 1)
+    ///   raise structure-id x y [slot]        (a finished building for slot 1, or for that slot)
+    ///   raze structure-id                    (it is destroyed; "4:id" = one of slot 4)
     ///   hurt unit share                      (sets its health to this share, 0-1)
     ///   hit units damage [ap]                (one blow through the game's own damage rules, armour and bonuses included, only the save left out: the log has the health before and after)
     ///   rightclick units carrier             the click itself: these units selected, the mouse said to rest on the carrier
@@ -576,7 +579,53 @@ namespace DoW4Factions
                     return () => game.SpawnUnit(w[2], Me, 0, new Vector2D(Num(w[3]), Num(w[4])), 0f, 1f, KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
 
                 case "raise":
-                    return () => game.SpawnStructure(w[2], Me, KingArt.BattleLib.Systems.StructurePhaseSpawnOption.FinishedStructure, new Vector2D(Num(w[3]), Num(w[4])), 0f);
+                    return () => game.SpawnStructure(w[2], (BattleSlotId)(w.Length > 5 ? (int)Num(w[5]) : 1), KingArt.BattleLib.Systems.StructurePhaseSpawnOption.FinishedStructure, new Vector2D(Num(w[3]), Num(w[4])), 0f);
+
+                case "raze":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such building"; return null; }
+                    why = SimRead.Name(who[0]);
+                    return () => game.RequestKillEntity(KingArt.BattleLib.Entities.EntityType.Structure, who[0]);
+                }
+
+                case "site":
+                {
+                    if (!Battle.ConstructionSystem.TryGetConstructionOptionByIdentifier(Me, w[2], out var opt) || opt == null) Notes.Enqueue($"site at tick {_tick}: slot 1 has no option {w[2]}");
+                    else
+                    {
+                        var parts = new List<string>();
+                        var cm = (int)opt.ConditionsModelId >= 0 ? Battle.ConditionSystem.GetGlobalConditionsModel(opt.ConditionsModelId) : null;
+                        for (int c = 0; cm?.Conditions != null && c < cm.Conditions.Length; c++)
+                        {
+                            var con = cm.Conditions[c].Condition;
+                            var what = new List<string>();
+                            Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)con, new Graph.Visitor { Seen = (path, x) => { if (x.Length > 0) what.Add(path + "=" + x); }, MaxDepth = 8 });
+                            parts.Add($"{con.GetIl2CppType().Name} [{string.Join(" ", what)}] {(cm.Conditions[c].IsValid ? "ok" : "FAILS")}");
+                        }
+
+                        var builders = SimRead.Units(1).FindAll(e => CanBuild(e, opt.ModelId)).ConvertAll(SimRead.Name);
+                        Notes.Enqueue($"site at tick {_tick}: {w[2]}: {opt.Status}, cost {Price(opt.BuildCost)}, can be built {cm == null || cm.IsValid} ({string.Join(", ", parts)}), builders [{string.Join(", ", builders)}]");
+                    }
+
+                    return () => { };
+                }
+
+                case "cancel":
+                {
+                    var ps = Battle.ProductionSystem;
+                    var ids = ps._productionProgress._activeList;
+                    for (int i = 0; i < ids.Count; i++)
+                    {
+                        if (!ps.TryGetActiveProductionProgressModel(ids[i], out var m) || m == null || m.BattleSlotId != Me || m.UnitIdentifier != w[2]) continue;
+                        var it = ids[i];
+                        why = $"progress {m.ProductionProgress} of {m.ProductionTime} in #{m.ProducerEntityId}";
+                        return () => game.CancelProduction(it);
+                    }
+
+                    why = "not in production";
+                    return null;
+                }
 
                 case "hurt":
                 {
@@ -703,13 +752,15 @@ namespace DoW4Factions
                     int builder = -1;
                     foreach (int e in SimRead.Units(1))
                         if (CanBuild(e, id)) { builder = e; break; }
-                    if (builder < 0) { why = "nobody can build it"; return null; }
+                    // Space Marine buildings come by themselves, without a builder
+                    bool alone = builder < 0 && KingArt.Data.StructureData.TryGetData(opt.StructureIdentifier, out var plan) && plan?.SimulationData?.CanConstructByItself == true;
+                    if (builder < 0 && !alone) { why = "nobody can build it"; return null; }
                     var at = new Vector2D(Num(w[3]), Num(w[4]));
                     float dir = Num(w[5]) * (float)Math.PI / 180f;
-                    why = $"{SimRead.Name(builder)}, status {opt.Status}, cost {Price(opt.BuildCost)}";
+                    why = $"{(alone ? "by itself" : SimRead.Name(builder))}, status {opt.Status}, cost {Price(opt.BuildCost)}";
                     return () =>
                     {
-                        Select(game, builder);
+                        if (!alone) Select(game, builder);
                         game.StartConstruction(Me, id, at, dir, false);
                     };
                 }
@@ -1447,7 +1498,7 @@ namespace DoW4Factions
             foreach (int u in new List<int>(Selected))
             {
                 var name = SimRead.Name(u);
-                Expect($"board of {name}", () => Battle.ReserveSystem.IsUnitInReserve(u) ? "+off the field" : null);
+                Expect($"board of {name}", () => Battle.ReserveSystem.IsUnitInReserve(u) ? "+off the field" : SimRead.Alive(u) ? null : "+gone for good");
             }
 
             return $"to {SimRead.Name(to)} by [{Names(Selected)}]";
