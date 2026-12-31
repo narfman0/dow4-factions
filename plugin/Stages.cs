@@ -209,7 +209,7 @@ namespace DoW4Factions
                     return site;
                 }
 
-                NoFire(inst.Root.position, Overlay.Now - inst.Born);
+                NoFire(inst, Overlay.Now - inst.Born);
                 float room = inst.CollapseLeft - Sinking(inst);
                 inst.T += dt * (room > 0.5f ? Math.Max(1f, fall.Length / room) : 1f);
                 t = Math.Min(inst.T, fall.Length);
@@ -268,8 +268,9 @@ namespace DoW4Factions
         /// Where a model falls by a clip of its own their fire and flashes are not drawn, dust and splinters stay. The effects are pooled: each is
         /// given back some seconds later.
         /// </summary>
-        static void NoFire(Vector3 at, float age)
+        static void NoFire(Instance inst, float age)
         {
+            var at = inst.Root.position;
             if (age > 3f || (age > 0.6f && Overlay.Now < _nextQuiet)) return;
             _nextQuiet = Overlay.Now + 0.1f;
             bool Fire(Transform t)
@@ -280,17 +281,34 @@ namespace DoW4Factions
                 return false;
             }
 
-            foreach (var r in UnityEngine.Object.FindObjectsOfType<ParticleSystemRenderer>())
+            static bool Burns(Transform t, Transform root)
             {
-                if (r == null || r.forceRenderingOff || r.name.StartsWith("Debris", StringComparison.Ordinal) || r.name.StartsWith("Smoke_Explosion", StringComparison.Ordinal) || !Fire(r.transform)) continue;
+                for (; t != null && t != root; t = t.parent)
+                    if (t.name.Contains("Fire") || t.name.Contains("Flame") || t.name.Contains("Explosion") || t.name.Contains("Spark")) return true;
+                return false;
+            }
+
+            // what the collapse's own timeline starts hangs under it, and no search of the scene finds it
+            var all = new List<(ParticleSystemRenderer r, bool own)>();
+            foreach (var r in inst.Root.GetComponentsInChildren<ParticleSystemRenderer>(true)) all.Add((r, true));
+            foreach (var r in UnityEngine.Object.FindObjectsOfType<ParticleSystemRenderer>()) all.Add((r, false));
+            foreach (var (r, own) in all)
+            {
+                if (r == null) continue;
+                if (own && Plugin.CensusOn && Told.Add("fall " + r.transform.parent?.name + "/" + r.name)) Plugin.Note($"stages: in the fall {age:0.0} s: {r.transform.parent?.parent?.name}/{r.transform.parent?.name}/{r.name}");
+                if (r.forceRenderingOff || r.name.StartsWith("Debris", StringComparison.Ordinal) || r.name.StartsWith("Smoke_Explosion", StringComparison.Ordinal) || r.name.StartsWith("Dust", StringComparison.Ordinal)) continue;
+                if (own ? !Burns(r.transform, inst.Root) : !Fire(r.transform)) continue;
                 r.forceRenderingOff = true;
                 Quiet[r.Pointer] = (r, null, Overlay.Now + 8f);
                 _quieted++;
             }
 
+            var lights = new List<Light>(inst.Root.GetComponentsInChildren<Light>(true));
             foreach (var l in UnityEngine.Object.FindObjectsOfType<Light>())
+                if (l != null && Fire(l.transform)) lights.Add(l);
+            foreach (var l in lights)
             {
-                if (l == null || !l.enabled || !Fire(l.transform)) continue;
+                if (l == null || !l.enabled) continue;
                 l.enabled = false;
                 Quiet[l.Pointer] = (null, l, Overlay.Now + 8f);
                 _quieted++;
