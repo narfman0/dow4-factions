@@ -8,7 +8,9 @@ and voices, converted for Dawn of War IV by this project's tools. None of it is 
 All rights stay with its authors:
 
 - **Ultimate Apocalypse** by the Ultimate Apocalypse mod team (https://www.moddb.com/mods/ultimate-apocalypse-mod): most units
-  of all eight factions and many of their voices, the Tyranids among them, with the work of the mods it carries.
+  of the first eight factions but the Tyranids, some Tyranid models, unit pictures and voices, and many of the other factions' voices,
+  with the work of the mods it carries.
+- **Tyranid Mod** v0.5b3 by the Tyranid Mod team (https://www.moddb.com/mods/tyranid-mod): most Tyranid units, and voices.
 - **The four Chaos legions** (World Eaters, Death Guard, Thousand Sons, Emperor's Children) and Abaddon in the Chaos
   pack: models, animations and voices from the same Ultimate Apocalypse, Chaos Daemons mod and Dawn of War files as the Chaos and Daemon
   packs. Angron is Ultimate Apocalypse's own model; the other leaders are 3D-print sculpts, see below.
@@ -36,8 +38,8 @@ All rights stay with its authors:
 - Most buildings were modelled again for this project after the ones in those games and mods.
 - The Tyranid interface pictures are Dawn of War IV's own Ork ones, recoloured.
 
-Never part of a download: models a player makes from his own copy of Space Marine 2 or Battlesector, and the print kits this project
-rigged and animated for private use.
+Never part of a download: models a player makes from his own copy of Space Marine 2, Battlesector, Dawn of War II or
+Dawn of War III, and the print kits this project rigged and animated for private use.
 
 If you made something in here and want it credited differently or taken out, open an issue at
 https://github.com/narfman0/dow4-factions/issues and it will be done.

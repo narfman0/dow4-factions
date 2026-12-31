@@ -3,16 +3,16 @@
 A BepInEx plugin for Dawn of War IV skirmish that loads **faction packs**: each pack is an
 extra entry in the lobby's faction list that plays on a stock faction's rules.
 
-Status: early, and nobody has played a faction by hand yet: everything below comes from matches between AI players
-and test runs on game Patch 2. Thirteen factions, on Space Marine, Ork and Adeptus Mechanicus rules, load from the lobby;
+Status: early, and hardly played by hand yet: nearly everything below comes from matches between AI players
+and test runs on game Patch 2. Fifteen factions, on Space Marine, Ork and Adeptus Mechanicus rules, load from the lobby;
 their AI builds a base and an army, and each has won its test matches. What a pack changes: its lobby entry,
 commanders, the names of units and buildings, unit numbers (squad size, health, speed, damage, cost), a resource of
 its own (name and how it is earned; it fills the stock faction's meter and pays for the same things) and the colour of
 the in-game HUD. The release zips also bring each faction's own models, unit pictures and voices, as in the pictures below;
 without them (a pack built from this repository alone) it looks and sounds like its donor.
 
-Not confirmed: stratagem and ability names on screen, HUD colour on Adeptus Mechanicus rules, saving and loading a
-match. Not tried: Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
+Skirmish battles can be saved and loaded with factions in them since 0.6.0. Not tested: Windows, a match online. Not tried:
+Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
 one zip per faction under the Releases of its own repository (links below), with this plugin inside; they go over each other, so
 take as many as you like. This repository's Releases hold the plugin alone, to update it without the art.
 Faction downloads from Nexus Mods hold the faction only and need this plugin beside them; when it is older than a faction asks for, the lobby says so.
@@ -38,7 +38,7 @@ From 0.4.6 on (older versions play no packs online), packs can be picked in **pr
 For the comparison the plugin sends one line to the lobby, only in private lobbies and only once somebody has picked a pack: the plugin's version, the
 packs picked or played earlier, and check codes. No names, no folders, nothing about the PC. `Check = block` under `[Multiplayer]` makes a match with
 differences impossible to start instead of only warning. If a part of the plugin fails during an online match, the match ends with a message that names it.
-(All of this comes after version 0.5.0.)
+(The comparison and the check codes since 0.6.0.)
 
 To keep packs out of online lobbies altogether: `Packs = false` under `[Multiplayer]` in `BepInEx/config/narfman0.dow4.factions.cfg`.
 What was tested and what was not: [docs/multiplayer.md](docs/multiplayer.md).
@@ -69,7 +69,7 @@ for 3D printing, rigged and animated by this project; who made them: [its CREDIT
 a commander, and Abaddon for the Chaos Space Marines. All five have won a test match with their leader on the field.
 **Since 0.5.0** these five are no longer on the lobby's commander list: you pick another commander and can buy the
 primarch (or Abaddon) at the headquarters in every match, beside him.
-**After 0.5.0** he costs 1200 requisition and 150 power, only once you own the upgraded third production building, and computer players
+**Since 0.6.0** he costs 1200 requisition and 150 power, only once you own the upgraded third production building, and computer players
 buy him too, from Medium up. The same goes for the Eldar's Phoenix Lord, the Sisters' Archangel and the Inquisition's Supreme Grand Master.
 Magnus, Mortarion, Fulgrim and Abaddon are 3D-print sculpts ([CREDITS.md](CREDITS.md)). Where each model and
 animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
@@ -381,7 +381,7 @@ one, and give units abilities they do not have. Without the table nothing change
 choose from and what has been seen working: [docs/abilities-plan.md](docs/abilities-plan.md). Every rule gets an
 `abilities <pack>: ...` line in `factions.log`. `[Test] AbilityLog = true` logs which unit used which ability, and
 every unit whose share of incoming damage changes (`damage taken: ... x1.15`);
-`tools/ability_match.sh` plays one match for it. The Tyranid pack on `main` uses the table; no released pack does yet.
+`tools/ability_match.sh` plays one match for it. All fifteen packs use the table.
 
 ### Price of an upgrade (`units.json` `upgrades`)
 
