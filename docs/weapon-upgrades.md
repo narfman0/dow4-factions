@@ -169,6 +169,33 @@ arrow the unit looks the same and the bought weapon does not show. "game's ..." 
 | SpaceMarine | vehicle | `upg_*_termcptuniq_weapon_default` | csm lord, cus allarus_captain, dgu lord, eld avatar, emc lord, inq grandmaster, sob palatine, tso lord, vot einhyr_champion, wea lord |
 | SpaceMarine | vehicle | `upg_*_termcptuniq_weapon_hammer` | csm lord, cus allarus_captain, dgu lord, eld avatar, emc lord, inq grandmaster, sob palatine, tso lord, vot einhyr_champion, wea lord |
 
+## A commander's own numbers (2026-12-30)
+
+`units.json` gave the Custodes' Shield-Captain twice the health; in the match he had 880 instead of 1760 **[game]**. A commander is a vehicle to the game, and the weapon he starts
+with (`upg_*_weapon_default`) is an upgrade like the others: it puts another vehicle in his place (`ReplaceVehicleInUnitActionConfigData`,
+`ReplaceVehicleEnableDisableSubMeshesActionConfigData`), and the pack's upgrade still named the game's. So `hp`, `speed`, `damage`, `ap`, `aoc` and the like were gone as soon as he stood on
+the field.
+
+`Wargear.Vehicles` now puts a copy with the unit's numbers into the upgrade, made in the same way as the unit's own vehicle (`Units.ScaledVehicle`). The commander the pack names
+decides: the game's template (`..._base`) and campaign variants of him list the same weapons with stock numbers, and nobody fields them. A gun that an ability fires by its id stays the game's, with the
+game's damage. A unit without numbers of its own is left alone.
+
+Read on the field in `cuspass-six` (six packs in one match, plugin `214b6c4f`) and `cuspass-last` **[game]**; the rest from the lines `wargear md_...` in `factions.log`:
+
+| Commander | The game's vehicle | Now |
+|---|---|---|
+| Custodes Shield-Captain | 800 health | 1600 (1760 with one level) |
+| Eldar Autarch | 800 health, 5.5 m/s | 720, 6.05 |
+| Eldar Avatar | 3000 health, 4.5 m/s | 3900, 5.2, and 15 % more damage |
+| Dark Eldar Archon | 3500 health, 5.5 m/s | 2800, 6.05 |
+| Tyranid Hive Tyrant | 3500 health | 4200, 5 % slower, 15 % more damage |
+| Tyranid Broodlord | 2800 health | 2380, 30 % faster, 30 % more damage |
+| Tyranid Swarmlord | 2800 health | 3780, 25 % more damage |
+| Imperial Guard Psyker | 2200 health | 1870 |
+| Tau Crisis Suit with a bought weapon | 1100 health, 5.5 m/s | 935, 6.05, like the suits beside it |
+
+The balance simulator has no commanders in it; nobody has played against the changed ones yet.
+
 ## Not changed, worth knowing
 
 - **The new model looks like the rest of the squad.** The packs map `ork_shootaboy*` to one model, so for example the Termagant with the heavy weapon

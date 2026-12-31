@@ -212,8 +212,8 @@ Also tested: Sisters of Battle (11 new, 5 swapped, 3 changed, [sob](passes/sob.m
 and shows no hologram there: at a deadly blow she stays alive, disarmed, and is back at full health after 20 s. The order `hit unit 100000 100` sets it off; `fell` would strike
 again and again.
 
-Built the same day and not tested yet either: Adeptus Custodes (10 new, 8 swapped, 2 changed,
-[cus](passes/cus.md)) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).
+Also tested: Adeptus Custodes (10 new, 8 swapped, 2 changed,
+[cus](passes/cus.md); the order `buffs unit` also says how fast its men or its vehicle are now, so a slowing ability can be read off) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).
 
 ### Smoke (30 December)
 

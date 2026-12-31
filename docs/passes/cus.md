@@ -1,6 +1,6 @@
 # Adeptus Custodes: abilities and icons
 
-Proposal of 2026-12-30, approved the same day with every recommendation; built the same day, **not tested in a match yet** (branch `pass/cus`). Pack
+Proposal of 2026-12-30, approved the same day with every recommendation; built and tested in matches the same day. In no release yet. Pack
 `cus`, Space Marine rules. The proposal below is unchanged; what came out is in "Result".
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
@@ -8,25 +8,33 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The figures
-with their bought weapons (decision 5) are not in the pack; they wait for the owner's eye.
+**As approved, except where it says so here. The matches showed one fault that mattered, in the plugin: the Shield-Captain's double health was never there.
+It is repaired, for the commanders of other packs too.** One thing waits for the owner: the figures with their bought weapons (decision 5) are built, were seen
+in a match on a trial copy, and are not in the pack.
 
 | | |
 |---|---|
-| Abilities | all 10 new ones, the 8 swapped ones and the 2 changes are in, with own names and texts |
-| Stealth | gone from Sagittarum and Shield-Captain; he has double health and costs 400 requisition |
+| Abilities | all 10 new, 8 swapped and 2 changed ones are in, with own names and texts, and each was seen in a match; Sagittarum and Shield-Captain have lost their Stealth |
+| Computer player | used every one of them; the commanders' equipment was bought for it by order |
+| Shield-Captain | 1760 health in the match with each of his three weapons, before the repair 880; 400 requisition |
 | Silent guns | Knight-Centura and Vigilators; both start in melee |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 100 pictures, 65 of them sculpted for this pack |
-| Building cards | the 8 missing ones are rendered, and 3 more for points, generator and power node |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 100 pictures, 65 of them sculpted for this pack; the game asked for 93 of the 100 in the matches |
+| Building cards | the 8 missing ones and 3 more for points, generator and power node; the build menu shows its 8 |
 | Names | the table "Names left over" is in, without the entries marked 5; `tools/text_check.py`: 0 names, 0 texts open |
-| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 321 of 321 |
+| Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 323 of 323 |
 | Prices | Vigilators to Venatari four times dearer, Trajann 700 and 60, as approved |
 | Simulator | +2 % (±1) against all four stock factions, before +4 %; early +2 % (before +4 %), late +2 % (before +3 %) |
 
+![Wargear of Knight-Centura, Allarus Shield-Captain and Shield-Captain; Hall of Guardians; Trajann, Shield-Captain on Dawneagle, Sentinel Blades, Wardens](https://raw.githubusercontent.com/narfman0/dow4-custodes/main/docs/panels.jpg)
+
 **Different from the plan, or worth knowing:**
 
+- **A commander's own numbers were lost on the field.** To the game a commander is a vehicle, and each of his weapons, the first one too, is an upgrade that puts another
+  vehicle in his place: the game's, with the game's health, speed and damage. Now it is a copy with the unit's numbers
+  ([weapon-upgrades.md](../weapon-upgrades.md), "A commander's own numbers"). Commanders of other packs change their strength by it, to what their tables always said.
+- **Three lines under the unit names** ran under the portrait and are shorter: Can become Venatari, Shields units nearby, Hunts fleeing units.
 - **The simulator** knows neither squads that start in melee nor silent guns. Both, and the Sagittarum's lost Stealth, were put in by hand. No ability,
-  bought weapon or commander is in the figure.
+  bought weapon or commander is in the figure, so the repair does not change it.
 - **Vigilators and Knight-Centura start in melee.** With silent pistols they would otherwise stand off and do nothing. The player can switch them back.
 - **Decision 5, the figures:** Guard's leader with axe or pyrithite spear, Allarus with pyrithite spear, Allarus Shield-Captain with a guardian spear,
   Telemon firing from its fist. Not only table entries, as the page said: three needed a new model. The print kits are not on the build machine, so
@@ -34,7 +42,41 @@ with their bought weapons (decision 5) are not in the pack; they wait for the ow
 - **The Allarus Shield-Captain's first weapon** is called Auric Castellan Axe until the figures are in, as the page provides.
 - **Teleport Strike and Interceptor Charge** say in their texts what happens to an attached commander.
 - **100 pictures instead of 104:** some things share one. Run Them Down has the runner, as with the Chaos Bikers.
-- **Walking speeds** set by hand were only in `mapping.json`; they are in `sources.json` too now, so a redraft keeps them.
+- **Walking speeds** set by hand were only in `mapping.json`; they are in `sources.json` too now, so a redraft keeps them. The same for the Tyranids' Carnifex.
+
+**Seen in the game** (runs in `out/runs/`, scripts, film and pictures in `out/passes/cus/` on `ai`; no plugin fault and no `SimulationException` in any of them). The
+first three on plugin `4ff3ad94` (built from `3174e6a` of `main`) and pack `281a427`, the film on the trial copy with the figures, whose abilities, prices and icons are the
+same; the others on pack `055e4de` (the three shorter lines). `cuspass-final` had the repair without the Shield-Captain in it, from `cuspass-last` on he is:
+
+| Run | What |
+|---|---|
+| `cuspass-film` | 20 scenes: each of the 18 active ones started once by a player's order, the two passive ones ran. After it the bought weapons on their figures. Film: `film1/film.mp4` |
+| `cuspass-panels` | Every unit and commander with buttons and tooltips, wargear menus, research, the trade to Venatari, the Achillus with his other weapon |
+| `cuspass-ai` | Computer player, won after 70 s: used all of the new, swapped and changed ones but Warden's Oath |
+| `cuspass-final` | Computer player, won after 40 s: Warden's Oath. Building panels; *Word of the Emperor* and *Allarus from Terra* by order |
+| `cuspass-last` | The Shield-Captain's health with each weapon, the build menu |
+| `cuspass-shackle5` | Speed read from the game while Moment Shackle and Silent Advance ran |
+| `cuspass-six` | The final build (plugin `214b6c4f`): six packs, all played by the computer, won after 105 s. Health and speed of 14 commanders on the field |
+
+Measured in these runs:
+
+- **Damage taken:** Praesidium Shields x0.90, Warden's Oath and both Flare Shields x0.65, Kaptaris Stance and Hit and Run x0.75, Creeping Dread x1.20 on the enemy.
+- **Moment Shackle:** Orks, a dreadnought and enemy Custodian Guard go 1.1 m/s instead of 5.5, a tank 1.7 instead of 8.6, then as before. The area goes along with Trajann:
+  a squad 21.6 m away when he used it was not slowed.
+- **Speed:** Silent Advance 8.5 m/s instead of 6.05, Hit and Run 12 instead of 8.5.
+- **Way:** Teleport Strike 34 m, Dreadspear Charge 20 m, Interceptor Charge 29 m.
+
+**Not proven:** how much Golden Vigil, Adrastus Salvo, Run Them Down, Null Aegis, Dacatarai Stance and the lower attack rate of Moment Shackle change (the log says that
+they run, nobody measured the effect); the balance: the opponents were weaker, and the pack stood there with a ready army. Not shown on screen: the pictures of the listening
+post's first and third stage, of the stratagem that shows the map, and of what four commanders give the squad they join. Nobody clicked a button with a mouse.
+
+**A matter of taste:** Moment Shackle, Null Aegis and Creeping Dread light up the whole place in red for about a second, Golden Vigil, Kaptaris and Dacatarai Stance in gold.
+That is the look of the stock abilities they come from. The buffs on oneself (Warden's Oath, Flare Shield, Adrastus Salvo) show nothing on the unit.
+
+**More runs than planned:** the repair needed runs of its own, and Moment Shackle several, because the first ones measured badly (Orks that slow down to fight anyway, a
+Trajann who had walked out of reach). For that the test order `buffs` now also says how fast a unit is.
+
+**The matches again:** `film.sh`, `panels.py`, `ai.sh`, `final.py`, `last.py`, `shackle.py`, `six.py` in `out/passes/cus/`.
 
 ## Summary
 

@@ -40,7 +40,7 @@ The Tyranid row is the state after step 4; before step 3: 30 card, 8 DONOR and 1
 - `ability`: a stock ability's picture, on an ability or on the upgrade that brings it. Counted as open since 2026-12-30. For a pack with an
   ability table of its own the check follows that table: what was swapped, what is new.
 - Found on the way: the Custodes had models for all their buildings but no cards of them, so their build menu showed eight Space Marine
-  buildings. `tools/pack_cards.sh` makes such cards; theirs are made since 2026-12-30. The Daemons' cover wall has no model of its own either.
+  buildings. `tools/pack_cards.sh` makes such cards; theirs are made since 2026-12-30 and seen in the build menu (`cuspass-last`). The Daemons' cover wall has no model of its own either.
 
 The numbers in the task text (50 / 41 / 41 upgrades) counted the unit dumps; the table counts what a skirmish player reaches.
 
@@ -169,7 +169,7 @@ signs and the Chaos Space Marines' sculpts in the pack's colours. `tools/icon_ch
 Whoever changes a part of `subjects_csm.py` redraws all four: [passes/wea.md](passes/wea.md), [passes/dgu.md](passes/dgu.md), [passes/tso.md](passes/tso.md), [passes/emc.md](passes/emc.md).
 
 **Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann: drawn** (2026-12-30), 91, 96, 92, 100 and 95 pictures, of them 58, 63, 60, 65 and 57
-sculpted for the pack (`subjects_<pack>.py`), the rest mostly shared signs. `tools/icon_check.py`: 0 open in each [checked]; seen in the game: the Eldar's (84 of 91), the Inquisition's (84 of 92) and the Sisters' (91 of 96), the others not yet. Sisters, Inquisition and
+sculpted for the pack (`subjects_<pack>.py`), the rest mostly shared signs. `tools/icon_check.py`: 0 open in each [checked]; seen in the game: the Eldar's (84 of 91), the Inquisition's (84 of 92) the Sisters' (91 of 96) and the Custodes' (93 of 100). Sisters, Inquisition and
 Custodes use parts of `subjects_csm.py` and `subjects_gua.py`, Votann of the first: whoever changes those redraws them. The Custodes' 8 missing building cards are made. [passes/eld.md](passes/eld.md),
 [passes/sob.md](passes/sob.md), [passes/inq.md](passes/inq.md), [passes/cus.md](passes/cus.md), [passes/vot.md](passes/vot.md).
 
