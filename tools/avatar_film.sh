@@ -3,6 +3,7 @@
 #   tools/avatar_film.sh <death guard repo whose out/ has the art (tools/avatar_art.py)> <out dir> [key=value...]
 #   WHAT=all (default)  built, squads go in, the water rises, the bell, he comes, walks, fights, Death Knell, falls; a second belfry is destroyed
 #   WHAT=fall           only the belfry, destroyed
+#   WHAT=avatar         he alone, set down: stands, walks, fights, Death Knell, falls; then one each in the army colours of SCHEMES
 #   WHAT=look           both only stand there, from several sides: a short run to judge size, light and colours
 # Then: tools/stage_film.py <out dir> puts the films together. Read: grep -aE "stages|film|altar|player order" <out>/factions/factions.log
 set -euo pipefail
@@ -31,13 +32,19 @@ all)
   o film falls 14 $A 32 14 $HEAD 4; o wait 50; o fell $A; o wait 220
   o look 55 215; o raise $T $X $Y; o wait 160; o shot 5_belfry; o raze $T; o wait 200
   o raise $T $X $Y 1 180; o wait 40; o film destroyed 14 $X,$Y 36 18 $HEAD 6; o wait 60; o raze $T; o wait 40; o shot 4_destroyed; o wait 230 ;;
+avatar)
+  o look 45 205; o spawn $A 40 204; o wait 60; o select $A; o wait 20; o shot 2_avatar_panel; o film stand 9 $A 30 12 $((HEAD + 10)) 5; o wait 150; o film walk 13 $A 32 12 $((HEAD + 20)) 5; o wait 70; o move $A 20 180; o wait 210; o shot 1_game_camera; o wait 100
+  for p in "0 178" "-3 170" "4 168" "-6 184"; do o foes $FOE $p; done; o wait 6; o film fight 22 $A 32 14 $HEAD 5; o wait 60; o attackmove $A 0 175; o wait 80; o foes $FOE -6 172; o foes $FOE 6 180; o lookat $A; o wait 10; o attackmove $A -6 174; o wait 60; o foes $FOE -10 168; o foes $FOE 2 184; o shot 3_game_camera; o attackmove $A -8 172; o wait 150
+  for p in "-8 190" "8 172" "-10 176"; do o foes $FOE $p; done; o wait 8; o film knell 10 $A 32 14 $HEAD 5; o wait 70; o ability $A abi_dgu_death_knell self; o wait 130
+  o film falls 14 $A 34 20 $((HEAD + 65)) 4; o wait 50; o fell $A; o wait 240; o look 45 205
+  x=52; for c in ${SCHEMES:-worldeaters blacklegion thousandsons}; do o colours $c; o wait 4; o spawn $A $x 204; o wait 60; x=$((x - 16)); done; o wait 40; o film schemes 6 36,204 46 20 $((HEAD + 10)) 5; o wait 110; o shot 4_schemes; o film schemes-behind 5 36,204 46 26 $((HEAD + 190)) 5; o wait 100 ;;
 look)      # he comes last: a living avatar uses the belfry up
   o grant 9000 1500; o look 55 210; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o spawn $MO 26 200; o spawn $PM 30 190; o wait 300; o shot 1_game
   for h in 0 90 180 270; do o film tower-$h 2 $X,$Y 40 18 $h 6; o wait 40; done
   o spawn $A 40 200; o wait 30; for h in 0 90 180 270; do o film avatar-$h 2 $A 34 12 $h 5; o wait 40; done; o shot 2_game ;;
 fall)
   o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o wait 60; o film stands 2 $X,$Y 34 17 $HEAD 6; o wait 34; o film destroyed 16 $X,$Y 34 17 $HEAD 6; o wait 24; o raze $T; o wait 260 ;;
-*) echo "all, look or fall, not '$WHAT'" >&2; exit 2 ;;
+*) echo "all, avatar, look or fall, not '$WHAT'" >&2; exit 2 ;;
 esac
 export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1200} SHOT=60 SLOT=1
 export EXTRA='{"scenario": "HiveCity_HighStratum_mp_2p_01", "untilFinished": false, "difficulty": {"1": 0, "2": 0}}'

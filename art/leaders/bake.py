@@ -27,6 +27,18 @@ _explode(parts)
 s = sub("def area(o):", apart + "\n\ndef area(o):", s)
 s = sub("H = max(_ext[2], 0.5 * max(_ext[0], _ext[1]))", "H = 1.1", s)                                    # reach of the rays: 2.4 cm
 s = sub('bake("AO", "ao", False', '[_together(o) for o in (hi, low, cage)]\nbake("AO", "ao", False', s)
+zone = '''
+if any(n.name == "ZONE" for m in {s.material for s in hi.material_slots if s.material} for n in m.node_tree.nodes):      # how much of the army's three colours a place takes, for .paint
+    undo = []
+    for m in {s.material for s in hi.material_slots if s.material}:
+        nt = m.node_tree; out = next(n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputMaterial" and n.is_active_output); old = out.inputs["Surface"].links[0].from_socket; em = nt.nodes.new("ShaderNodeEmission"); z = nt.nodes.get("ZONE")
+        if z: nt.links.new(z.outputs[0], em.inputs["Color"])
+        else: em.inputs["Color"].default_value = (0, 0, 0, 1)
+        nt.links.new(em.outputs[0], out.inputs["Surface"]); undo.append((nt, em, old, out))
+    bake("EMIT", "zone", False, samples=4); unswap(undo)
+if has_emission():
+'''
+s = sub("\nif has_emission():\n", zone, s); s = sub('for name in ("base", "normal", "orm", "emit", "ao"):', 'for name in ("base", "normal", "orm", "emit", "ao", "zone"):', s)
 if fast:
     s = sub('os.path.join(d, "hero.blend")', 'os.path.join(d, "hero_fast.blend")', s); s = sub('samples=48', 'samples=12', s)
 tri = 'import bmesh as _b; _m = _b.new(); _m.from_mesh(low.data); _b.ops.triangulate(_m, faces=_m.faces[:]); _m.to_mesh(low.data); _m.free()\n'
