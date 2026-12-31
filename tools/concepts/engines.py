@@ -26,6 +26,10 @@ STYLE = (". Full body from head to feet, one single figure, front view, standing
 STYLE_OBJECT = (". The whole object, one single object, three-quarter front view from slightly above, isolated on a pure white "
                 "background like a product render, neutral even studio lighting, detailed science fiction game concept art, "
                 "crisp hard-surface detail, no people, no text, no logo, no ground, no shadow")
+# The fast model reads the start of a prompt hardest, so what frames the picture goes first, then the brief, then colours.
+HEAD = "science fiction game character concept art, full body, front view, A-pose, plain white background, "
+HEAD_OBJECT = "science fiction game vehicle concept art, the whole object in frame, three-quarter front view, plain white background, "
+TAIL = ", even studio lighting, no text, no ground, no shadow"
 DETAIL = ", intricate, highly detailed, sharp focus, fine surface detail, weathered metal, rivets, scratches"
 NEGATIVE = ("text, watermark, logo, signature, several figures, crowd, cropped, cut off feet, cut off head, action pose, "
             "scenery, landscape, dark background, grey background, picture frame, border, vignette, blurry, lowres")
@@ -181,6 +185,16 @@ def sdxl_graph(prompt: str, seed: int, w: int = 896, h: int = 1152, steps: int =
         g["dec2"] = {"class_type": "VAEDecode", "inputs": {"samples": ["ks2", 0], "vae": ["ck", 2]}}
         g["save"]["inputs"]["images"] = ["dec2", 0]
     return g
+
+
+def blob(size: int = 1024) -> Image.Image:
+    """A plain grey lump in the middle of a white square: it sets the frame for an object (whole, centred, white ground), no design."""
+    im = Image.new("RGB", (size, size), "white")
+    d = ImageDraw.Draw(im)
+    g = (150, 150, 155)
+    d.rounded_rectangle([size * 0.16, size * 0.34, size * 0.84, size * 0.72], size * 0.09, fill=g)
+    d.rounded_rectangle([size * 0.36, size * 0.24, size * 0.66, size * 0.40], size * 0.05, fill=g)
+    return im
 
 
 def cutout(im: Image.Image, size: int = 1024, margin: float = 0.08) -> Image.Image:

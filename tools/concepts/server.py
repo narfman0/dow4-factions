@@ -89,12 +89,21 @@ class Hub:
             pid = seed.get("pack", pack.name)
             self.stores[pid] = Store(root / pid, seed, pack)
         self.file = root / "current.txt"
+        self.share_file = root / "share.txt"
+        self.share = self.share_file.exists()   # the owner allowed drawing beside a running game (fast model only)
         saved = self.file.read_text().strip() if self.file.exists() else ""
         self.cur_id = saved if saved in self.stores else next(iter(self.stores))
 
     @property
     def cur(self) -> Store:
         return self.stores[self.cur_id]
+
+    def set_share(self, on: bool) -> None:
+        self.share = on
+        if on:
+            self.share_file.write_text("the owner allowed drawing beside a running game\n")
+        else:
+            self.share_file.unlink(missing_ok=True)
 
     def switch(self, pid: str) -> bool:
         if pid not in self.stores:
@@ -121,12 +130,17 @@ class Worker(threading.Thread):
         self.times: list[float] = []
 
     # -- what to do next ---------------------------------------------------------------------------------------------------
+    def lite(self) -> bool:
+        """A game runs and the owner allowed drawing beside it: fast model only, no detail pass."""
+        return self.busy is True and self.hub.share
+
     def next_job(self) -> dict | None:
         st = self.store
+        lite = self.lite()
         with st.lock:
             best = None                                  # fresh pictures first: they take seconds and keep the review going
             for uid, u in st.s["units"].items():
-                if not u.get("active"):
+                if not u.get("active") or (lite and u.get("source") == "reference"):
                     continue
                 n = st.counts(uid)
                 if n["pending"] >= st.s.get("target_pending", 3):
@@ -136,6 +150,8 @@ class Worker(threading.Thread):
                     best = (key, uid)
             if best:
                 return {"type": "new", "unit": best[1]}
+            if lite:                                     # the slow model waits until the box is free
+                return None
             for c in st.s["cands"]:                      # then the slow model: "more like this" ...
                 if c.get("vary_queued") and c["status"] != "rejected":
                     return {"type": "vary", "cand": c["id"], "unit": c["unit"]}
@@ -169,13 +185,22 @@ class Worker(threading.Thread):
         return ""
 
     def stop_now(self) -> bool:
-        return bool(self.store.s.get("paused")) or self.hub.cur is not self.store or self.check_busy() is True
+        return bool(self.store.s.get("paused")) or self.hub.cur is not self.store or (self.check_busy() is True and not self.hub.share)
 
     # -- drawing ---------------------------------------------------------------------------------------------------------
     def prompt_for(self, unit: dict) -> str:
         style = engines.STYLE if unit.get("kind", "figure") == "figure" else engines.STYLE_OBJECT
         pal = self.store.s.get("palette", "")
         return unit["brief"].strip().rstrip(".") + (". " + pal.strip().rstrip(".") if pal else "") + style
+
+    def fast_prompt(self, unit: dict) -> str:
+        """Prompt for the fast model: what frames the picture first (it weighs the start hardest), then the brief, then colours.
+        Colours before the brief turned armour into gold plate; a colour can be pressed with (words:1.3)."""
+        figure = unit.get("kind", "figure") == "figure"
+        pal = self.store.s.get("palette", "").strip().rstrip(".")
+        pal = pal[len("Colours:"):].strip() if pal.lower().startswith("colours:") else pal
+        return ((engines.HEAD if figure else engines.HEAD_OBJECT) + unit["brief"].strip().rstrip(".") + (", " + pal if pal else "")
+                + engines.TAIL + engines.DETAIL)
 
     def draw_new(self, uid: str) -> dict:
         st = self.store
@@ -187,7 +212,8 @@ class Worker(threading.Thread):
             with st.lock:
                 mine = [c for c in st.s["cands"] if c["unit"] == uid and not c.get("parent")]
             redrawn = sum(1 for c in mine if c.get("derived_from"))
-            src = "reference" if st.reference(uid) is not None and redrawn < len(mine) - redrawn else ("dummy" if figure else "brief")
+            own = "dummy" if figure else "brief"
+            src = own if self.lite() else "reference" if st.reference(uid) is not None and redrawn < len(mine) - redrawn else own
         seed = random.randrange(1, 2**31)
         prompt = self.prompt_for(unit)
         rec = {"unit": uid, "seed": seed, "source": src, "derived_from": ""}
@@ -205,16 +231,21 @@ class Worker(threading.Thread):
         elif src == "dummy" and unit.get("kind", "figure") == "figure":
             name = self.comfy.upload(engines.dummy(unit.get("build", "human")), f"dow4c_dummy_{unit.get('build', 'human')}.png")
             # the fast model drawing over the dummy keeps its build, pose and white ground and still invents the design
-            prompt += engines.DETAIL
-            kw = dict(init=name, denoise=random.choice((0.84, 0.88, 0.92)))
+            prompt = self.fast_prompt(unit)
+            kw = dict(init=name, denoise=random.choice((0.86, 0.9, 0.93)))
+            plain, graph, rec["engine"] = engines.sdxl_graph(prompt, seed, **kw), engines.sdxl_graph(prompt, seed, hires=1.5, **kw), "sdxl"
+        elif not figure:
+            # objects: over a plain grey lump, which keeps the whole thing in the frame on white (text alone crops and adds scenery)
+            rec["source"] = "brief"
+            prompt = self.fast_prompt(unit)
+            kw = dict(init=self.comfy.upload(engines.blob(), "dow4c_blob.png"), denoise=random.choice((0.9, 0.95)))
             plain, graph, rec["engine"] = engines.sdxl_graph(prompt, seed, **kw), engines.sdxl_graph(prompt, seed, hires=1.5, **kw), "sdxl"
         else:
             rec["source"] = "brief"
-            prompt += engines.DETAIL
-            w, h = (896, 1152) if figure else (1152, 896)
-            plain, graph, rec["engine"] = engines.sdxl_graph(prompt, seed, w, h), engines.sdxl_graph(prompt, seed, w, h, hires=1.5), "sdxl"
+            prompt = self.fast_prompt(unit)
+            plain, graph, rec["engine"] = engines.sdxl_graph(prompt, seed, 896, 1152), engines.sdxl_graph(prompt, seed, 896, 1152, hires=1.5), "sdxl"
         rec["prompt"] = prompt
-        if plain is not None and not self.use_hires:
+        if plain is not None and (not self.use_hires or self.lite()):
             graph = plain
         try:
             rec["png"] = self.comfy.run(graph, should_stop=self.stop_now)
@@ -224,7 +255,7 @@ class Worker(threading.Thread):
             self.use_hires = False              # the detail pass does not run on this server: go on without it and say so
             self.err("detail pass failed, drawing without it: " + str(e))
             rec["png"] = self.comfy.run(plain, should_stop=self.stop_now)
-        rec["detail_pass"] = graph is not plain and plain is not None and self.use_hires
+        rec["detail_pass"] = plain is not None and graph is not plain
         return rec
 
     def draw_vary(self, cid: str) -> dict:
@@ -289,7 +320,7 @@ class Worker(threading.Thread):
     def step(self):
         st = self.store = self.hub.cur
         self.gpu = self.comfy.stats()
-        if self.check_busy() is True or st.s.get("paused"):   # a game on the GPU box counts as a pause, for as long as it runs
+        if (self.check_busy() is True and not self.hub.share) or st.s.get("paused"):   # a game on the GPU box counts as a pause
             if self.gpu and not self.freed:
                 try:
                     self.comfy.free()
@@ -384,7 +415,7 @@ def make_handler(hub: Hub, worker: Worker):
                     s = store.s
                     units = [{"id": k, **v, "counts": store.counts(k), "has_reference": store.reference(k) is not None} for k, v in s["units"].items()]
                     body = {"packs": [{"id": k, "title": v.s.get("title", k)} for k, v in hub.stores.items()], "busy": worker.busy,
-                            "can_start": bool(worker.start_cmd), "detail_pass": worker.use_hires,
+                            "can_start": bool(worker.start_cmd), "detail_pass": worker.use_hires, "share": hub.share,
                             "pack": s["pack"], "paused": s["paused"], "target_pending": s["target_pending"], "palette": s.get("palette", ""),
                             "reference_credit": s.get("reference_credit", ""), "units": units, "gpu": worker.gpu, "job": worker.job,
                             "errors": worker.errors, "avg_secs": round(sum(worker.times) / len(worker.times), 1) if worker.times else None,
@@ -415,6 +446,9 @@ def make_handler(hub: Hub, worker: Worker):
             p = urlparse(self.path).path
             if p == "/api/control" and isinstance(b.get("pack"), str):
                 return self.js({"ok": True} if hub.switch(b["pack"]) else {"error": "no such pack"})
+            if p == "/api/control" and isinstance(b.get("share"), bool):
+                hub.set_share(b["share"])
+                return self.js({"ok": True})
             if p == "/api/control" and b.get("start") is True:
                 msg = worker.start_gpu()
                 return self.js({"error": msg} if msg else {"ok": True})
