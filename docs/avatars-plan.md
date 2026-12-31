@@ -1,6 +1,7 @@
 # Commander, primarch, avatar: plan (steps 1 to 7 done: the Death Guard have their avatar; the other four packs follow)
 
-**Steps 4 to 8 are for 0.7.0 (the owner, 2026-12-31).** The primarchs' price, condition and purchase by computer players are for 0.6.0
+**Steps 4 to 8 are for 0.8.0; avatars were taken out of 0.7.0 (the owner, 2026-12-31, 16:15).** The Death Guard's tables are on the branch
+`avatars-0.8.0` of dow4-death-guard, `main` has the revert `f2c8231`; the art is on `ai` in `~/.local/share/dow4-archive/dgu-avatar-0.8.0/out`. The primarchs' price, condition and purchase by computer players are for 0.6.0
 and done: [result](#result-the-primarchs-price-condition-and-computer-players).
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
@@ -493,7 +494,7 @@ Not proven, or open:
 
 ## Result of step 7: the models
 
-**Approved by the owner on 2026-12-31, looks and sounds ("Yes to all"). Both are in the Death Guard pack on `main`, for 0.7.0.**
+**Approved by the owner on 2026-12-31, looks and sounds ("Yes to all"). Not in 0.7.0: see the top of this page.**
 
 ![Draft beside finished model beside the match, for avatar and tower, and the tower's states](img/avatar-last-toll.jpg)
 
@@ -554,7 +555,7 @@ Staged: money for both, the upgraded Daemon Pit of both set down by the test, sq
 No plugin fault, no simulation fault.
 In that match the Death Guard's Chaos Temple was drawn turned by 180 degrees: a `yaw` meant for the belfry only had landed on it too. Found in review and taken out in dow4-death-guard `418967c`; no match since, the entry is again what it was before.
 
-**Art that is not in git and has to be in the 0.7.0 zip** (`dow4-death-guard/out/`, made by `tools/avatar_art.py ../dow4-death-guard last_toll rotting_belfry`; the zip takes the whole folders):
+**Art that is not in git and must NOT be in the 0.7.0 zip** (was in `dow4-death-guard/out/`, now in the archive named at the top; made by `tools/avatar_art.py ../dow4-death-guard last_toll rotting_belfry`; the zip takes the whole folders):
 `models/avatar.tyrm`, `models/belfry.tyrm`, `cards/avatar.png`, `cards/belfry.png`, `cards/cut/avatar.png`, `cards/cut/belfry.png`, `audio/speech/last_toll/` (32 files) with their entries in `audio/index.json`. There are no `.paint` files: he and the belfry keep their own colours in every scheme.
 
 ## Result of steps 5 and 6: the computer player and the numbers
