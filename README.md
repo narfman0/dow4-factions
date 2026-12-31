@@ -657,8 +657,8 @@ as `FAILED` there: this tool cannot measure them.
 
 A known limit: the daemons of the four Chaos legion packs were converted in their god's colours (`sources.json`), but the plugin counts
 every scheme from the pack's FIRST scheme. In the other schemes they are therefore off by the difference of the two, 15 to 45 of 255 on their
-painted parts; better shares do not cure that, the plugin has to know the colours a model was converted in. Their shipped files are from
-before 2026-12-30, when the light was measured against the pack's colours, so `--compare` lists 16 of them as `DIFFERS`.
+painted parts; better shares do not cure that, the plugin has to know the colours a model was converted in. Their shipped files were
+made by the older tool, which measured the light against the pack's colours, so `--compare` lists 16 of them as `DIFFERS`.
 
 ### Surface maps
 
