@@ -1,11 +1,12 @@
-# Commander, primarch, avatar: plan (steps 1 to 4 and the primarchs' price done, the rest not started)
+# Commander, primarch, avatar: plan (steps 1 to 6 done, the finished look in work)
 
 **Steps 4 to 8 are for 0.7.0 (the owner, 2026-12-31).** The primarchs' price, condition and purchase by computer players are for 0.6.0
 and done: [result](#result-the-primarchs-price-condition-and-computer-players).
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
 Steps 1 to 3 have run in the game on the same day ([step 1](#result-of-step-1), [step 1b](#result-of-step-1b-the-primarch-in-every-match),
-[steps 2 and 3](#result-of-steps-2-and-3-the-avatar-as-a-purchase)), step 4 on 2026-12-31 ([result](#result-of-step-4-the-building)); **nothing else here has.** Marks: **[game]** seen in a match
+[steps 2 and 3](#result-of-steps-2-and-3-the-avatar-as-a-purchase)), steps 4 to 6 on 2026-12-31 ([the building](#result-of-step-4-the-building),
+[computer player and numbers](#result-of-steps-5-and-6-the-computer-player-and-the-numbers)); **nothing else here has.** Marks: **[game]** seen in a match
 of ours, **[code]** read in our plugin or its docs, **[data]** seen in the dump or a log,
 **[name]** only the class or field name was seen, **[inferred]** concluded from those, **[owner]** the owner's decision.
 
@@ -120,7 +121,7 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 
 1. ~~Can a slot field a second hero beside the commander chosen in the lobby?~~ Yes, once he is on the slot's hero list too (step 1).
 2. ~~Can a pack offer a building its donor does not have (build menu, plot, AI build spot)?~~ Yes, in the build menu and on the building
-   places ([step 4](#result-of-step-4-the-building)). Whether a computer player finds a spot for it belongs to step 5.
+   places ([step 4](#result-of-step-4-the-building)). A computer player does too (step 5).
 3. ~~Does `IsHeroUnspawned` count a hero who is down but not revived as spawned?~~ No. He can be bought again, and that revives him (step 1).
 4. ~~Does the avatar as a non-hero unit get a card, voice and death clip as it should?~~ Card yes, voice yes. The death clip did not
    play in step 2 ([details](#question-4-card-and-voice-yes-death-clip-no)); fixed since for every vehicle ([vehicle-deaths.md](vehicle-deaths.md)).
@@ -135,8 +136,8 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 2. **Avatar as a plain purchase. Done 2026-12-29, [result](#result-of-steps-2-and-3-the-avatar-as-a-purchase).** Expensive non-hero unit from an existing building, placeholder body, limit of one. Answers 4.
 3. **Population and upkeep** as keys in `units.json`. **Done 2026-12-29, same result.** *Done when: read back in the battle, not only in the stats line.*
 4. **The building**, placeholder look. **Done 2026-12-31, [result](#result-of-step-4-the-building).** Sacrifice, meter, spawn, loss when destroyed. Answers 2 and 5.
-5. **AI.** The primarch is done (1c). The avatar when it can spare the squads. If it cannot manage sacrifices, its building fills with time instead.
-6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units.
+5. **AI.** The primarch is done (1c). **The avatar: done 2026-12-31, [result](#result-of-steps-5-and-6-the-computer-player-and-the-numbers).** It sends squads in; the fallback, a building that fills with time, is not needed.
+6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units. **Done 2026-12-31, same result; the last part holds only narrowly.**
 7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack.
 8. The other four packs, one at a time.
 
@@ -379,7 +380,7 @@ Not proven, or open:
 - The population cap turning him down: 200 was never full.
 - The tooltip should say "Build limit: 1" [code]; nobody has hovered over the button.
 - The limit counts unit ids. A unit whose upgrade turns it into another unit would get round it, so the placeholder has no upgrades to buy.
-- Computer players: they never buy units added through `offers` (step 5).
+- Computer players: they never buy units added through `offers`; the avatar they get from the tower (step 5).
 
 ## Result of step 4: the building
 
@@ -424,7 +425,7 @@ when the tower falls. The last 30 s run by themselves: that is the bell.
   notes the order itself, looks every tick, and takes in a squad that has arrived. One that gets another order on the way stays outside.
 - **The queue's cancel button does nothing here.** It would throw away everything given.
 - The bell is a sound of our own, made by the plugin, through the game's mixer: once for each squad, every 3 s while it tolls.
-- Computer players do not have the tower in their list (step 5).
+- Computer players: step 5, below.
 
 | Run (`out/runs/`) | Plugin (DLL sha256) | Shows |
 |---|---|---|
@@ -469,6 +470,89 @@ Not proven, or open:
 - A tower with no way to within 12 m of its outline: a squad that has got as near as it can from farther away is not taken in, and the log says so.
 - Fire from an enemy army on the tower, and squads that are shot at on their way in.
 - The tower keeps the donor's wreck when it falls: a piece of the Space Marine building shows for a moment. Step 7 (art) has to look at it.
+
+## Result of steps 5 and 6: the computer player and the numbers
+
+**A computer player builds the tower, gives it squads and fights with the avatar; and primarch, avatar and both have fought armies of their price.** The code is on
+`main`; no pack uses it. The avatar stays in the test copy (`tools/avatar_pack.py --belfry`) with the placeholder's look.
+
+![Death Knell and Creeping Rot in the panel, the Knell on an enemy squad, a fight, his fall and the blight; the computer player's avatar at the enemy's last headquarters](img/avatars-rules.jpg)
+
+### What he does
+
+| Rule | How | Seen (`av5-rules5`) |
+|---|---|---|
+| Creeping Rot, always on: 15 m, a little damage every 5 s, -2 armour | a Necron ability of the game, as a copy | `Armor -2` on an enemy squad (`av5-rules2`) |
+| Death Knell, button: 40 m, 10 s, every 60 s, 30 % slower, 20 % less damage | a Space Marine ability, as a copy | an enemy squad's speed 5.5, then 3.85. The damage part is in the data; not measured |
+| Blows on whole groups, more on buildings | new key `sweep` | first blow at tick 370; the last of four squads within reach gone by tick 688. A building of 1500 health falls |
+| No charge, teleport, retreat, no guns | the weapons are off, the retreat button is gone | `members` line, `goes without the button abi_com_retreat` |
+| Blight where he falls: 20 m, 30 s, everybody | new key `fall` | his own Plague Marines 1819, 1704, 1627 health |
+
+`sweep` and `fall` (README, "Unit numbers"; `plugin/Giants.cs`) are the game's own areas of effect, set off by the plugin on the simulation thread. The clouds are pale: a matter for step 7.
+
+### The computer player (`plugin/AltarAi.cs`), from Hard up
+
+- It wants a tower once the Daemon Pit is upgraded, no tower and no avatar is there, the army is as large as the phase asks for, and it is not saving for the primarch.
+  Then it saves, as for the primarch: five minutes at most, then a pause of two.
+- It sends in only what the army has beyond the phase's least size, two squads at a time, the nearest first, none that is fighting.
+- **What stopped it for five runs:** it saved and never built. The game picks the next building only among those its phase lists (`NarrowDownOptions`) [code], and no phase
+  lists a tower. While it saves, the plugin now lets all options through.
+
+| Run (`out/runs/`) | Staged | Seen |
+|---|---|---|
+| `av5-ai11` | slot 1 Very Hard, slot 3 Medium; an upgraded Daemon Pit set down at 19 s; 600 requisition and 100 power every 30 s for slot 1 | tower ordered at tick 964, four squads given (262, 262, 460, 605), bell at 3072, **avatar at 3556**. He rings the Knell in his first fight at 7465 and stands at the last enemy headquarters when it falls: match won. Medium: no tower |
+| `av5-ai13` | slot 1 Very Hard, slot 3 Medium; only money: 400 requisition and 60 power every 30 s for slot 1 | it upgrades the pit by itself, saves for Mortarion first (in production at tick 7746; charge and battle cry used), orders the tower at 8644, gives five squads between fights, **avatar at 15252, both giants alive**. Match won before the avatar met anybody |
+| `av5-ai12` | the same with 900 and 130, weaker enemies | won after three minutes, before the pit was upgraded: no giant |
+
+That computer players field a **primarch** at other levels and in other packs was shown in [step 1c](#result-the-primarchs-price-condition-and-computer-players) (`prim-a6`, `prim-g2`, `prim-g4`, `prim-g5`, `prim-g7`).
+
+### The numbers
+
+Worth of the avatar: 2900 (tower 800 + 5 x 120, squads 1500). Of Mortarion: 1950. "Even at" = how much money, as a multiple of his price, a stock army needs to draw level.
+
+| Numbers | Fight | Fights | Even at, real | 95 % range | Won, enemy at 0.8 to 1.25 x | Even at, simulated |
+|---|---|---|---|---|---|---|
+| **now** (`av5-arena3`) | avatar, mixed army | 24 | **1.23** | 1.03-2.38 | 11 of 14 | 1.11 |
+| | avatar, anti-armour army | 24 | **0.91** | 0.77-1.04 | 7 of 13 | 0.96 |
+| | both, mixed | 20 | 1.66 | 1.30-5.32 | 12 of 13 | |
+| | both, anti-armour | 16 | 1.53 | 1.15-3.17 | 7 of 8 | |
+| | Mortarion, anti-armour | 16 | 1.06 | 0.83-2.41 | 5 of 8 | |
+| a little less health, stronger blows (`av5-arena4`) | avatar, mixed | 32 | 1.03 | 0.82-1.33 | 10 of 18 | 1.11 |
+| | avatar, anti-armour | 32 | 1.11 | 0.83-4.86 | 10 of 17 | 0.92 |
+| | both, mixed / anti-armour | 27 / 22 | 1.87 / 1.80 | | 17 of 18 / 12 of 13 | |
+| | Mortarion, anti-armour | 22 | 1.02 | 0.83-1.84 | 7 of 11 | |
+
+Mortarion alone against a mixed army: 0.97 (step 1c, 96 fights).
+
+- **He beats a mixed army of his price. Against anti-armour troops he is about even, a little behind, not a clear loser.** The two batches disagree about which side of 1 he is on; the
+  simulator puts him just below in both. Against Space Marines he clearly loses (0.51), against Necrons he wins (1.23): their anti-armour units are poor at it.
+- **Primarch and avatar together are worth about one and a half times their price.** Mortarion's aura helps him, and the enemy's fire is split. Upkeep (240 requisition and 6 power a
+  minute), 60 of 200 population and the tower's risk are not in these fights.
+- Nothing the owner set was moved: 1500 in the meter, 800 and 120 for the tower, 40 population, the upkeep, the primarch's price.
+- His own numbers, chosen here: 27,950 health, 0.8 x the donor's speed, 0.4 x its blows; `sweep` 600 in 9 m every 1.5 s, buildings x0.4, heavy infantry, vehicles, monsters and heroes x0.05.
+  That share is what lets anti-armour troops, who are heavy themselves, stand up to him.
+- Half of the fights ran into the limit of 150 s and were judged by the health left.
+- **Four batches were fought, two more than agreed** (`av5-arena1` to `4`; one and one repeat were allowed). The first ran before the blows on groups worked and does not count; the
+  second showed them far too strong against heavy troops (anti-armour even at 1.49).
+- The simulator knows an avatar now (dow4-balance `tools/avatar_calc.py`): on the exact armies of the last two batches it names the same winner in 79 to 88 % of 112 fights. It does not know
+  his button, the blight or the primarch.
+- **To make anti-armour a clear answer to him**, the simulator suggests 32,500 health, blows x0.35, `sweep` 1200 in 10 m, heavy x0.02: 1.08 against mixed, 0.87 against anti-armour armies.
+  Not fought in the game; that would take one more batch.
+
+### Builds
+
+@@BUILDS@@
+
+To repeat: `tools/avatar_rules.sh rules|ai <death guard repo> <out dir>`; `tools/primarch_fights.py plan --avatar`, then `tools/arena.sh`, then `primarch_fights.py report`.
+
+Not proven, or open:
+
+- A person playing with or against him, a mouse on his button, an online match.
+- Enemy fire on the tower, and squads shot at on their way in: nobody attacked it in these matches.
+- A computer player with both giants and no gift of money. As with the primarch, it depends on how well it does.
+- A computer player's second avatar after the first one's death: allowed two minutes later, not seen.
+- Death Knell's 20 % less damage in a fight.
+- The other four avatars get their own rules with their own tasks.
 
 ## Art rules
 
