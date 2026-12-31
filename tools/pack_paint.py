@@ -2,6 +2,8 @@
 """Colour presets for a pack: which part of every model takes which of the three army colours.
 
     pack_paint.py <pack repo> [--force] [--schemes] [model ...]
+    pack_paint.py <pack repo> --compare DIR [model ...]     makes all shares afresh into DIR, changes nothing in the pack and
+                                                            says which of the pack's own files differ, and by how much
 
 1. <repo>/pack/schemes.json: the race's own colour schemes, from the source's team colour files (--schemes: only this).
    The first is the one the models were converted with (sources.json "teamcolour"), so it is the look they have.
@@ -17,6 +19,9 @@ Where the shares come from
                     ApplyTeamcolor: OVERLAY per colour, then ADD). Two more conversions, with the three colours pure
                     red/green/blue and with all three black, differ by exactly those shares. tools/surface_glb.py --also
                     moves them into the model's layout; its light and shade are then put on them.
+                    They have to come from the converter that made the model: another one lays the picture out otherwise, and
+                    the shares land in the wrong places. recipe() finds it, matches() checks the result against the model and
+                    refuses it when it does not fit.
   remade building   its Blender materials: pack/paint.json {"buildings": {"hull": 0, "maroon": 1, "white": 2}} says which
                     are primary, secondary, trim (tools/paint_zones.py paints them in the model's layout);
                     "only": {"bld_x": {"stone": null}} changes the list for one building.
@@ -55,6 +60,8 @@ TC_ROOT = os.environ.get("TC_ROOT", os.path.join(SCR, "survey/sga_art/art/team_c
 UA_SRC = os.environ.get("UA_SRC", os.path.join(HERE, "../../dow4-tyranids/src/ua/extracted"))
 SURVEY = os.environ.get("SURVEY", os.path.join(HERE, "../../dow4-tyranids/out/ua-survey"))
 KEYS = ("Primary", "Secondary", "Trim")
+OFF_MAX = .06  # see matches()
+AGAIN = "Convert it again (tools/pack_convert.sh, FORCE=1) or bring its line in pack/art.tsv or tools/convert_all.sh up to date"
 BUILDING_GAIN = .55  # how bright a zone's middle is against its scheme colour (T'au ochre 255,183,94 -> hull 142,101,56)
 
 
@@ -76,7 +83,21 @@ def tc_read(path):
     return n.group(1).strip() if n else "", r
 
 
-def schemes(repo, src):
+def keep_known(out, dst, skip):
+    """A scheme of the pack whose team colour file is not here (scratch is pruned; a pack has files of its own) stays."""
+    try:
+        was = json.load(open(dst, encoding="utf-8"))
+    except (OSError, ValueError):
+        return out
+    out, have = list(out), {x["id"] for x in out}
+    for i, x in enumerate(was):
+        if x["id"] not in have and x["id"] not in skip:
+            print(f"note: no team colour file for the scheme {x['id']}, it stays as it is in schemes.json")
+            out.insert(max(1, min(i, len(out))), x)
+    return out
+
+
+def schemes(repo, src, save=True):
     first = src["teamcolour"]
     main = tc_file(first)
     cfg = os.path.join(repo, "pack", "paint.json")
@@ -91,9 +112,13 @@ def schemes(repo, src):
         name = names.get(i) or (name if name and not name.startswith("$") else i.title())
         out.append({"id": i, "name": name, "primary": c["Primary"], "secondary": c["Secondary"], "trim": c["Trim"]})
     dst = os.path.join(repo, "pack", "schemes.json")
+    out = keep_known(out, dst, cfg.get("skip", []))
     txt = "[\n" + ",\n".join("  " + json.dumps(x, ensure_ascii=False) for x in out) + "\n]\n"
     if not os.path.exists(dst) or open(dst, encoding="utf-8").read() != txt:
-        open(dst, "w", encoding="utf-8").write(txt)
+        if save:
+            open(dst, "w", encoding="utf-8").write(txt)
+        else:
+            print("DIFFERS schemes.json")
     print(f"{len(out)} schemes: " + ", ".join(x["name"] for x in out))
     return out, cfg
 
@@ -140,12 +165,12 @@ def run(cmd, log, **kw):
 
 
 def art(repo):
-    """name, source .whm, team colour, options per model: pack/art.tsv, or the Tyranid repository's own older list."""
-    f = os.path.join(repo, "pack", "art.tsv")
-    if os.path.exists(f):
-        return [l.rstrip("\n").split("\t") for l in open(f) if l.strip()]
-    out, V = [], {}
-    for l in open(os.path.join(repo, "tools", "convert_all.sh")):
+    """The two lists a model can come from, each {name: [name, source .whm, team colour, options]}: pack/art.tsv
+    (tools/pack_convert.sh) and the Tyranid repository's own older converter (its tools/convert_all.sh)."""
+    f, own = os.path.join(repo, "pack", "art.tsv"), os.path.join(repo, "tools", "convert_all.sh")
+    new = {r[0]: r for r in (l.rstrip("\n").split("\t") for l in open(f) if l.strip())} if os.path.exists(f) else {}
+    old, V = {}, {}
+    for l in open(own) if os.path.exists(own) else []:
         m = re.match(r'\s*([STR])=(\S+)$', l)
         if m:
             V[m[1]] = m[2]
@@ -153,15 +178,55 @@ def art(repo):
         if m:
             data = "Tyranids_Art/Data" if m[1] == "Tyranids_Art" else "UltimateApocalypse_THB/data"
             rel = re.sub(r"\$([STR])\b", lambda x: V[x[1]], m[2])
-            out.append([m[3], os.path.join(SCR, "dowroot", data, rel), "", "--vis " + m[4] if m[4] else "", "old"])
-    return out
+            old[m[3]] = [m[3], os.path.join(SCR, "dowroot", data, rel), "", "--vis " + m[4] if m[4] else "", "old"]
+    return new, old
 
 
-def converted(repo, name, jobs, tc, tmp, bres, first):
+def recipe(repo, name, lists):
+    """The line that made out/glb/<name>.glb. pack_convert.sh leaves a <name>.job beside what it converts; without one the
+    model is the older converter's, whether or not a generated art.tsv lies there and names it too."""
+    new, old = lists
+    if os.path.exists(os.path.join(repo, "out", "glb", name + ".job")):
+        if name in new:
+            return new[name]
+        raise RuntimeError("converted by tools/pack_convert.sh, but pack/art.tsv " +
+                           ("does not name it" if new else "is not there") + ": run tools/draft_art.py")
+    if name in old:
+        return old[name]
+    if name in new:
+        return new[name]
+    raise RuntimeError("in neither pack/art.tsv nor tools/convert_all.sh: not a model this tool can measure")
+
+
+def matches(base, glbs, full, black, now, own):
+    """Do the two measuring conversions (full: pure colours, black) belong to the model? They must have its layout, and the fixed
+    part + shares x the colours it was converted in (own) must give its picture (now; all three moved into the finished layout).
+    Returns how much of what the army colours paint is off by more than 32 of 255; the rest of the model cannot get a wrong
+    colour from a scheme."""
+    a = layout(base)
+    for g in glbs:
+        b = layout(g)
+        if a.shape != b.shape or np.abs(a - b).max() > 1e-4:
+            raise RuntimeError("the model was not converted this way: its layout is another one. " + AGAIN)
+    if "gild" in (Glb(base).j["asset"].get("extras") or {}):  # tools/gild.py has painted on the model since
+        return 0.
+    share = np.clip(full - black, 0, 1)
+    look = (share.max(-1) > .05) & (np.maximum(full, black).max(-1) < .9)  # near white a pure colour is cut off, no sum there
+    off = np.abs(np.clip(black + share @ own, 0, 1) - now).max(-1) > 32 / 255
+    off = float(off[look].mean()) if look.any() else 0.
+    if off > OFF_MAX:
+        raise RuntimeError(f"the model was not converted this way: {off:.0%} of its painted surface has other colours than the measuring conversions give. " + AGAIN)
+    return off
+
+
+def converted(repo, name, lists, tc, tmp, bres, first):
     """Shares of a converted model."""
-    row = jobs.get(name)
-    if not row:
-        raise RuntimeError("not in pack/art.tsv")
+    row = recipe(repo, name, lists)
+    own = first
+    if row[2]:  # a model may have a team colour file of its own (sources.json): its other colours, weapons and eyes, are in the
+        tc = tc_file(row[2])  # fixed part, and its light is measured against its own first look
+        own = tc_read(tc)[1]
+        own = np.array([own[c] for c in KEYS], np.float32) / 255
     whm, opts = row[1], (row[3] if len(row) > 3 else "").split()
     args, it = [], iter(opts)
     for o in it:
@@ -199,18 +264,18 @@ def converted(repo, name, jobs, tc, tmp, bres, first):
     for r_ in rsh_roots():
         flags += ["--rsh", r_]
     keep, again = os.path.join(tmp, "pics"), os.path.join(tmp, "again.glb")
-    r = run([sys.executable, os.path.join(HERE, "surface_glb.py"), base, again, "--keep", keep, "--also", glbs[0], "--also", glbs[1]] + flags, log)
+    r = run([sys.executable, os.path.join(HERE, "surface_glb.py"), base, again, "--keep", keep, "--also", glbs[0], "--also", glbs[1], "--also", base] + flags, log)
     if r.returncode:
         raise RuntimeError("surface step failed, see " + log)
     a, b = layout(done), layout(again)
     if a.shape != b.shape or np.abs(a - b).max() > 1e-4:
         raise RuntimeError("the layout is not the finished model's")
     F, glow = picture(done)
-    P = np.asarray(Image.open(os.path.join(keep, "also_0.png")).convert("RGB"), np.float32) / 255
-    O = np.asarray(Image.open(os.path.join(keep, "also_1.png")).convert("RGB"), np.float32) / 255
+    P, O, now = (np.asarray(Image.open(os.path.join(keep, f"also_{i}.png")).convert("RGB"), np.float32) / 255 for i in range(3))
     k = np.clip(P - O, 0, 1)
     k[k < .012] = 0
-    was = np.clip(O + k @ first, 0, 1)  # the picture before the surface step, first scheme
+    was = np.clip(O + k @ own, 0, 1)  # the picture before the surface step, in the colours it was converted with
+    off = matches(base, glbs, P, O, now, own)
     more, G = 1, F
     if opts.get("lighten"):  # a part made lighter: every scheme's colours in it are, by as much
         _, times, plus = opts["lighten"].rsplit(":", 2)
@@ -218,7 +283,25 @@ def converted(repo, name, jobs, tc, tmp, bres, first):
         more = 1 + (float(times) - 1) * part
         G = np.clip((F - float(plus) / 255 * part) / more, 0, 1)
     gain = np.clip((G @ LUM) / np.maximum(was @ LUM, .1), 0, 1.1)
-    return F, k * gain[..., None] * more, glow
+    return F, k * gain[..., None] * more, glow, off
+
+
+def shares_in(path):
+    """The shares picture of a .paint file, 0..1."""
+    b = gzip.open(path).read()
+    return np.asarray(Image.open(io.BytesIO(b[8:])).convert("RGB"), np.float32) / 255
+
+
+def differs(old, new, table):
+    """How far two shares pictures of a model lie apart in the game: the largest difference any scheme shows, as the mean over
+    the picture and the share of it that is off by more than 16 of 255."""
+    a, b = shares_in(old), shares_in(new)
+    if a.shape != b.shape:
+        return 1., 1., f"size {a.shape[1]} -> {b.shape[1]}"
+    c = np.array([[t[x] for x in ("primary", "secondary", "trim")] for t in table], np.float32) / 255
+    worst = max(((float(d.mean()), float((d > 16 / 255).mean()), t["id"]) for t, d in
+                 ((t, np.abs((b - a) @ (m - c[0])).max(-1)) for t, m in zip(table[1:], c[1:]))), default=(0., 0., ""))
+    return worst
 
 
 def building(repo, name, glb, cfg, tmp, first):
@@ -248,20 +331,26 @@ def building(repo, name, glb, cfg, tmp, first):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv, apart = sys.argv[1:], None
+    if "--compare" in argv:
+        i = argv.index("--compare")
+        if i + 1 >= len(argv):
+            sys.exit(__doc__)
+        apart = os.path.abspath(os.path.expanduser(argv[i + 1]))
+        del argv[i:i + 2]
+    args = [a for a in argv if not a.startswith("--")]
     if not args:
         sys.exit(__doc__)
-    force = "--force" in sys.argv or os.environ.get("FORCE") == "1"
+    force = apart or "--force" in argv or os.environ.get("FORCE") == "1"
     repo, only = os.path.abspath(os.path.expanduser(args[0])), set(args[1:])
     src = load_jsonc(os.path.join(repo, "pack", "sources.json"))
-    table, cfg = schemes(repo, src)
+    table, cfg = schemes(repo, src, not apart)
     if "--schemes" in sys.argv:
         return
     first = np.array([table[0][k] for k in ("primary", "secondary", "trim")], np.float32) / 255
     models = load_jsonc(os.path.join(repo, "pack", "mapping.json")).get("models", {})
-    rows = art(repo)
-    jobs, new, tc = {r[0]: r for r in rows}, accepted(repo), tc_file(src["teamcolour"])
-    out = os.path.join(repo, "out", "paint")
+    lists, new, tc = art(repo), accepted(repo), tc_file(src["teamcolour"])
+    out = apart or os.path.join(repo, "out", "paint")
     os.makedirs(out, exist_ok=True)
     todo, fresh, bad = [], 0, []
     for name, spec in models.items():
@@ -275,20 +364,30 @@ def main():
         if not os.path.exists(look):
             bad.append((name, "no finished model"))
             continue
+        try:
+            row = [] if glb else recipe(repo, s, lists)
+        except RuntimeError as e:
+            bad.append((name, str(e)))
+            continue
         st = os.stat(look)
-        own = json.dumps([2, cfg.get("buildings"), cfg.get("only", {}).get(name)]) if glb else hashlib.sha1("\t".join(jobs.get(s, [])).encode()).hexdigest()
+        own = json.dumps([2, cfg.get("buildings"), cfg.get("only", {}).get(name)]) if glb else hashlib.sha1("\t".join(row).encode()).hexdigest()
         want = json.dumps({"paint": PAINT_VERSION, "glb": [st.st_size, st.st_mtime_ns], "job": own, "first": first.tolist()}, sort_keys=True)
         stamp = os.path.join(out, name + ".stamp")
         if not force and os.path.exists(dst) and os.path.exists(stamp) and open(stamp).read() == want:
             fresh += 1
             continue
         todo.append((name, s, glb, dst, stamp, want))
+    for name, err in bad:
+        print(f"FAILED {name}: {err}", flush=True)
     n = max(1, int(os.environ.get("JOBS", "4")))
     work = os.path.join(out, "work")
     spare = [os.path.join(work, f"bres{i}") for i in range(n)]
 
     def one(job):
-        name, s, glb, dst, stamp, want = job
+        (name, s, glb, dst, stamp, want), off = job, None
+        live = dst
+        if apart:
+            dst = os.path.join(out, name + ".paint")
         tmp = os.path.join(work, name)
         shutil.rmtree(tmp, ignore_errors=True)
         os.makedirs(tmp)
@@ -302,17 +401,24 @@ def main():
                 try:
                     if not os.path.exists(b):
                         shutil.copytree(os.path.join(SCR, "bres"), b, symlinks=True)
-                    F, share, glow = converted(repo, s, jobs, tc, tmp, b, first)
+                    F, share, glow, off = converted(repo, s, lists, tc, tmp, b, first)
                 finally:
                     spare.append(b)
             if glow is not None:  # what shines by itself keeps its colour
                 g = np.asarray(Image.fromarray((glow.max(-1) * 255).astype(np.uint8)).resize(share.shape[1::-1]), np.float32) / 255
                 share = share * np.clip(1 - g * 4, 0, 1)[..., None]
             write(dst, share)
-            open(stamp, "w").write(want)
+            if not apart:
+                open(stamp, "w").write(want)
             sheet(os.path.join(out, name + ".jpg"), F, share, table)
             shutil.rmtree(tmp, ignore_errors=True)
-            return name, "ok   %s: painted %s, %.1f MB" % (name, " ".join(f"{int((share[..., i] > .1).mean() * 100)}%" for i in range(3)), os.path.getsize(dst) / 1e6), None
+            line = "ok   %s: painted %s, %.1f MB" % (name, " ".join(f"{int((share[..., i] > .1).mean() * 100)}%" for i in range(3)), os.path.getsize(dst) / 1e6)
+            if off is not None:
+                line += f", {off:.1%} off"
+            if apart:
+                m, much, where = differs(live, dst, table) if os.path.exists(live) else (1., 1., "the pack has none")
+                line = f"{'same   ' if m * 255 < 1 and much < .01 else 'DIFFERS'} {name}: {m * 255:.1f} of 255, {much:.1%} of the picture ({where})" + line[line.index(":") + 1:]
+            return name, line, None
         except Exception as e:  # noqa: BLE001 one model must not end the run
             return name, None, str(e)
 

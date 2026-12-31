@@ -647,6 +647,14 @@ the model is first drawn, 10 to 80 ms each, and leaves the default untouched. `t
 runs that code without the game against the Python version. What the source never gave a team colour (most daemon
 flesh, a few buildings) looks the same in every scheme.
 
+The two extra conversions have to go the way the model itself went. A model with an `out/glb/<model>.job` beside it came
+through `pack/art.tsv` (`pack_convert.sh`); one without came from the Tyranid repository's older converter
+(`tools/convert_all.sh`), also when a generated `art.tsv` names it. The tool then checks that the shares give the model's
+own picture back and reports the model as `FAILED`, with the reason, when more than 6 % of its painted surface does not fit.
+`pack_paint.py <pack repo> --compare <folder>` makes every `.paint` afresh into that folder, leaves the pack alone and says
+which of the pack's files differ and by how much. Models built outside `pack_convert.sh` (print kits, sculpts) are listed
+as `FAILED` there: this tool cannot measure them.
+
 ### Surface maps
 
 A converted model has a colour picture and nothing else. `tools/pack_surface.py <pack repo> [model ...]` (the last

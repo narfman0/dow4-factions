@@ -11,7 +11,9 @@ vgmstream-cli and ffmpeg are there), pack_check.py, glb_black.py (on GLBs writte
 (ua_bake.py, in Blender on a made-up scene when /usr/bin/blender is there; BLENDER_TEST names another Blender,
 NO_BLENDER_TEST=1 leaves it out). Exit code 1 when a check fails.
 """
+import contextlib
 import gzip
+import io
 import json
 import os
 import shutil
@@ -36,7 +38,7 @@ def check(what, ok, detail=""):
     if not ok:
         FAILED.append(what)
     if VERBOSE or not ok:
-        print(("ok   " if ok else "FAIL ") + what + (f"   [{detail}]" if detail and not ok else ""))
+        print(("ok   " if ok else "FAIL ") + what + (f"   [{detail}]" if not ok and str(detail) else ""))
 
 
 def run(cmd, env=None, cwd=None):
@@ -1686,6 +1688,64 @@ def test_paint(tmp):
     check("paint: a share moves its point by the colour difference, no share leaves it", np.allclose(out[0, 0], [.4 - 50 / 255, .4, .4 + 50 / 255], atol=1e-3)
           and np.allclose(out[0, 1], .4), str(out))
     check("paint: the first scheme changes nothing", np.array_equal(pack_paint.recolour(F, k, table, 0), F))
+
+    # which converter made a model: a generated art.tsv beside the models of an older converter must not change the answer
+    repo = os.path.join(tmp, "paint_repo")
+    for d in ("pack", "tools", "out/glb"):
+        os.makedirs(os.path.join(repo, d))
+    open(os.path.join(repo, "tools", "convert_all.sh"), "w").write('T=art/ebps/troops\nCORE=(\n  "Tyranids_Art $T/warrior.whm warrior vis_a,vis_b"\n)\n')
+    tsv, job = os.path.join(repo, "pack", "art.tsv"), os.path.join(repo, "out", "glb", "warrior.job")
+
+    def told(name):
+        try:
+            return pack_paint.recipe(repo, name, pack_paint.art(repo))
+        except RuntimeError as e:
+            return str(e)
+    without = told("warrior")
+    open(tsv, "w").write("warrior\t/x/warrior.whm\trace/a.teamcolour\t--bake all\ntank\t/x/tank.whm\trace/a.teamcolour\t--bake all\n")
+    check("paint: an older converter's model is measured with that converter, with and without pack/art.tsv",
+          without == told("warrior") and without[-2:] == ["--vis vis_a,vis_b", "old"] and without[1].endswith("Tyranids_Art/Data/art/ebps/troops/warrior.whm"), str(without))
+    check("paint: a model that only pack/art.tsv names is measured from there", told("tank")[1] == "/x/tank.whm", str(told("tank")))
+    open(job, "w").close()
+    check("paint: a model pack_convert.sh made is measured from pack/art.tsv", told("warrior")[1] == "/x/warrior.whm", str(told("warrior")))
+    os.remove(tsv)
+    check("paint: without its pack/art.tsv it is refused, not measured another way", "pack/art.tsv is not there" in told("warrior"), str(told("warrior")))
+
+    # and whatever the lists say: the measuring conversions must give the model's own picture back
+    from remake_colours import write_glb
+
+    def glb(name, uv, extras=None):
+        doc = {"asset": {"version": "2.0", "extras": extras or {}}, "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 24}],
+               "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC2"}], "buffers": [{"byteLength": 24}],
+               "meshes": [{"primitives": [{"attributes": {"TEXCOORD_0": 0}}]}]}
+        write_glb(os.path.join(tmp, name), doc, np.array(uv, np.float32).tobytes())
+        return os.path.join(tmp, name)
+
+    def refused(*a):
+        try:
+            pack_paint.matches(*a)
+        except RuntimeError as e:
+            return str(e)
+        return ""
+    uv = [[0, 0], [1, 0], [0, 1]]
+    base, same, other, gold = glb("m.glb", uv), glb("m0.glb", uv), glb("m1.glb", [[0, 0], [.5, 0], [0, 1]]), glb("m2.glb", uv, {"gild": {}})
+    own = np.array([[.8, .2, .2], [.1, .5, .1], [0, 0, 1]], np.float32)
+    share, black = np.zeros((10, 10, 3), np.float32), np.full((10, 10, 3), .1, np.float32)
+    share[:5, :, 0], share[5:, :, 1] = .6, .4
+    now = black + share @ own
+    painted = now.copy()
+    painted[:2] = [.2, .6, .2]  # a fifth of the model has another picture
+    check("paint: the right conversions are accepted", refused(base, [same, same], black + share, black, now, own) == "")
+    check("paint: conversions with another picture are refused", "20% of its painted surface" in refused(base, [same, same], black + share, black, painted, own),
+          refused(base, [same, same], black + share, black, painted, own))
+    check("paint: conversions with another layout are refused", "layout is another one" in refused(base, [same, other], black + share, black, now, own))
+    check("paint: a model gilded after its conversion is not refused for that", refused(gold, [same, same], black + share, black, painted, own) == "")
+
+    known = os.path.join(tmp, "schemes.json")
+    json.dump([{"id": "a"}, {"id": "lost"}, {"id": "b"}, {"id": "unwanted"}], open(known, "w"))
+    with contextlib.redirect_stdout(io.StringIO()) as said:
+        ids = [x["id"] for x in pack_paint.keep_known([{"id": "a"}, {"id": "b"}], known, ["unwanted"])]
+    check("paint: a scheme whose team colour file is missing stays where it was, and it says so", ids == ["a", "lost", "b"] and "lost" in said.getvalue(), str(ids))
 
 
 def test_surface(tmp):

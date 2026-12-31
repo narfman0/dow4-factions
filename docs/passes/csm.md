@@ -74,7 +74,8 @@ Taken from this pass's runs and tables; do it right at once.
 - Every pack needs `!pack/icons/*.png` in its `.gitignore`, else its icons never reach the repository.
 - A vehicle that buys another weapon gets another id (`unit_csm_dreadnoughtrdm_onsgatling_default` becomes `unit_csm_dreadnoughtrdm_plasmainci`): orders and
   pictures after the purchase have to name the new one. Terminators and Chaos Lord keep theirs.
-- `tools/pack_paint.py` writes `pack/schemes.json` anew and drops schemes its colour folder has no file for (here Thousand Sons): do not commit that part.
+- `tools/pack_paint.py` writes `pack/schemes.json` anew. It used to drop schemes its colour folder has no file for (here Thousand Sons); since 2026-12-30 it
+  keeps them and says so.
 - A weapon model that sticks out of the body makes the unit shrink: correct `height` until the scale in the log is that of the ordinary model.
 
 **Computer player**
