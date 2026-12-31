@@ -1,4 +1,4 @@
-# Commander, primarch, avatar: plan (steps 1 to 6 done, the finished look in work)
+# Commander, primarch, avatar: plan (steps 1 to 7 done: the Death Guard have their avatar; the other four packs follow)
 
 **Steps 4 to 8 are for 0.7.0 (the owner, 2026-12-31).** The primarchs' price, condition and purchase by computer players are for 0.6.0
 and done: [result](#result-the-primarchs-price-condition-and-computer-players).
@@ -139,7 +139,7 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 5. **AI.** The primarch is done (1c). **The avatar: done 2026-12-31, [result](#result-of-steps-5-and-6-the-computer-player-and-the-numbers).** It sends squads in; the fallback, a building that fills with time, is not needed.
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units. **Done 2026-12-31, same result; the last part holds only narrowly.**
 7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack. **Models finished 2026-12-31,
-   [result](#result-of-step-7-the-models), waiting for the owner's yes.**
+   [result](#result-of-step-7-the-models), approved by the owner the same day and on sale in the Death Guard pack.**
 8. The other four packs, one at a time.
 
 ## Result of step 1
@@ -324,7 +324,7 @@ Not proven, or open:
 
 ## Result of steps 2 and 3: the avatar as a purchase
 
-**No player meets him.** The plugin code and the new keys are on `main`; the Death Guard pack is unchanged. `tools/avatar_pack.py` makes a
+*(State of 2026-12-29, with a placeholder. Since step 7 he comes out of the belfry only.)* The plugin code and the new keys are on `main`; the Death Guard pack is unchanged. `tools/avatar_pack.py` makes a
 test copy of the pack that sells a placeholder at the headquarters: the Plague Hulk's model at 9 m instead of 5 m, on the rules of the
 Redemptor Dreadnought. His numbers (1500 requisition, 300 power, 60 s, population 40, upkeep 150 and 6 a minute) only serve the test.
 
@@ -386,7 +386,7 @@ Not proven, or open:
 ## Result of step 4: the building
 
 **The whole way works in the game: squads go in, the meter fills, the avatar comes out, and a tower that falls first takes everything with
-it.** No player meets it: no pack has an `altars` entry. `tools/avatar_pack.py --belfry` makes the test copy of the Death Guard pack: the
+it.** *(State of step 4, with placeholder looks; the pack has it since step 7.)* `tools/avatar_pack.py --belfry` makes the test copy of the Death Guard pack: the
 Rotting Belfry with the look of the pack's fortress tower at 20 m, the avatar with the Plague Hulk's.
 
 ![Build menu, message, panel, meter, card, the enemy's view, the avatar, a tower falling, after loading](img/avatars-belfry.jpg)
@@ -474,7 +474,7 @@ Not proven, or open:
 
 ## Result of step 7: the models
 
-**Not approved yet. No pack on `main` has them; they are on the branch `avatar-art` of `dow4-death-guard`.**
+**Approved by the owner on 2026-12-31, looks and sounds ("Yes to all"). Both are in the Death Guard pack on `main`, for 0.7.0.**
 
 ![Draft beside finished model beside the match, for avatar and tower, and the tower's states](img/avatar-last-toll.jpg)
 
@@ -502,21 +502,45 @@ New in the plugin, off for every model that does not ask for it in `mapping.json
 **Not proven:**
 
 - The clouds over the blighted ground are still pale, not green.
-- Nobody has listened to the sounds; they were checked by their spectrum only. The ringing itself is still the plugin's bell from step 4.
-- Narrow passages: a 12 m creature was not sent through any.
+- The ringing itself is still the plugin's bell from step 4.
 - While his body or a falling tower is still hot (up to 6 s), explosions of other weapons within 18 m of it are not drawn either.
-- The fall of a tower that is still under construction, and what the enemy sees of the stages.
+- What the enemy sees of the stages.
 - ~~His wargear row shows the donor's gatling gun.~~ Taken off with steps 5 and 6 (`av6-build2`).
 
 Builds: films and pictures come from `out/runs/avart-film3`, before steps 5 and 6 were on `main`. The whole way ran once more with them, `out/runs/avart-main-all` (DLL `25de20e0`);
+The pack as it is on `main`: `out/runs/av7-both2` (DLL `c73625c2`, commit `4678094`); `av7-both1` (DLL `97678294`) is the same match before the last repair;
 a normal Tyranid match before that merge, `avart-main-tyr` (DLL `9cf44d6f`), had no plugin fault.
 
 Films: `tools/avatar_film.sh`, then `tools/stage_film.py`.
 
+### In the pack
+
+![The player's belfry and avatar, he in a passage 16 m wide; a belfry destroyed half built](img/avatar-in-pack.jpg)
+
+The tables that `tools/avatar_pack.py` used to put into a test copy are in the pack now (`units.json`, `names.json`, `icons.json`), with the numbers of steps 5 and 6 unchanged; the tool only copies
+the pack, for the test scripts. Death Knell has a picture of the pack's own in place of the Space Marines', and the texts are short enough for the unit panel.
+
+One match with the pack as it is (`av7-both2`, `WHAT=both tools/altar_test.sh`), a person on slot 1 and a Very Hard computer player on slot 3, both Death Guard:
+
+| | Seen |
+|---|---|
+| Person | belfry ordered and built (960 ticks), four squads in, one of them by the click itself (750, 262, 460, 750), the bell, **The Last Toll at tick 3832**, 40 population and 150 requisition more upkeep |
+| Computer player | orders its own belfry at tick 644, gives five squads, **its avatar comes at tick 6580** |
+| Narrow passages | he walks through the two narrowest of this map, 16 m and 15 m wide, at his full 4.4 m a second, without a stop. For the path he is a circle of 3.2 m radius, the donor's; no way through that a Dreadnought has is closed to him |
+| Other maps | reckoned from the blocked ground of all 31 skirmish battlefields in the dump, not played: no passage narrower than 14 m, but for a dead end of 4 m on Frost Complex. He is 13 m wide with arms and clapper, so they can brush a wall |
+| A belfry destroyed half built | the site goes down in its dust and is gone in about 5 s, no avatar in production, a new one can be ordered at once. Half the price came back (400 and 60), the game's own rule for a site that is removed; whether it also holds when enemy fire destroys the site was not tried |
+
+Found on the way and repaired (`Stages.cs`): the half-built tower stood in the donor's fire balls for five seconds before it sank (`av7-both1`).
+Staged: money for both, the upgraded Daemon Pit of both set down by the test, squads set down beside the belfry, orders by script, the site's fall by a destroy command; the 15 m passage was walked by a second avatar set down there.
+No plugin fault, no simulation fault.
+
+**Art that is not in git and has to be in the 0.7.0 zip** (`dow4-death-guard/out/`, made by `tools/avatar_art.py ../dow4-death-guard last_toll rotting_belfry`; the zip takes the whole folders):
+`models/avatar.tyrm`, `models/belfry.tyrm`, `cards/avatar.png`, `cards/belfry.png`, `cards/cut/avatar.png`, `cards/cut/belfry.png`, `audio/speech/last_toll/` (32 files) with their entries in `audio/index.json`. There are no `.paint` files: he and the belfry keep their own colours in every scheme.
+
 ## Result of steps 5 and 6: the computer player and the numbers
 
 **A computer player builds the tower, gives it squads and fights with the avatar; and primarch, avatar and both have fought armies of their price.** The code is on
-`main`; no pack uses it. The avatar stays in the test copy (`tools/avatar_pack.py --belfry`) with the placeholder's look.
+`main`, and since step 7 the Death Guard pack uses it. The runs below had a test copy with the placeholder's look.
 
 ![Death Knell and Creeping Rot in the panel, the Knell on an enemy squad, a fight, his fall and the blight; the computer player's avatar at the enemy's last headquarters](img/avatars-rules.jpg)
 
