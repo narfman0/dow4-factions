@@ -491,6 +491,12 @@ namespace DoW4Factions
                 }
 
                 var data = (UnitData)unit.Clone;
+                if (offer.Commanders)
+                {
+                    var tags = Native.JoinTags(items.FirstOrDefault(x => x.Kind == "unit" && x.Extra == null && x.Donor == offer.Like)?.Src as UnitData, data);
+                    if (tags.Count > 0) Plugin.Note($"hive {pack.Id}: {unit.Twin} can be joined like {likeId}: {string.Join(", ", tags)}");
+                }
+
                 var spare = (StructureData)Graph.Runtime(U.Instantiate(src));
                 rewrite.Visited.Clear();
                 Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)spare, rewrite);

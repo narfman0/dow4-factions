@@ -765,10 +765,10 @@ def test_check(tmp, repo, root):
     check("pack_check.stat_problems: population, upkeep and limit",
           pack_check.stat_problems("x", {"population": 40, "upkeep": [150, 0], "limit": 1}) == [] and pack_check.stat_problems("x", {"upkeep": 90.5}) == []
           and len(pack_check.stat_problems("x", {"population": 2.5, "upkeep": [1], "limit": 2})) == 3)
-    offer = {"at": "bdg_spm_hq", "like": "unit_spm_x", "unit": "unit_tst_big", "price": [1200, 150], "time": 45, "needs": "bdg_spm_production3_s2"}
+    offer = {"at": "bdg_spm_hq", "like": "unit_spm_x", "unit": "unit_tst_big", "price": [1200, 150], "time": 45, "needs": "bdg_spm_production3_s2", "commanders": True}
     check("pack_check.units_problems: offers and what they need",
           pack_check.units_problems({"offers": [offer]}, "tst") == []
-          and len(pack_check.units_problems({"offers": [{**offer, "needs": "bdg_spm_production3", "price": 1200, "neds": 1, "like": ""}]}, "tst")) == 4)
+          and len(pack_check.units_problems({"offers": [{**offer, "needs": "bdg_spm_production3", "price": 1200, "neds": 1, "like": "", "commanders": 1}]}, "tst")) == 5)
     import primarch_fights
     f, (lo, hi) = primarch_fights.even([(x, 0.8 - 0.65 * x) for x in (0.5, 0.7, 0.9, 1.0, 1.2, 1.4, 2.0)] * 3)
     check("primarch_fights.even: the factor at which the fight is even", 1.0 < f < 1.4 and lo <= f <= hi, (f, lo, hi))

@@ -31,6 +31,8 @@ namespace DoW4Factions
             public string Structure, Like, Unit;
             /// <summary>"needs": donor id of a building the slot has to own, finished; null = none.</summary>
             public string Needs;
+            /// <summary>"commanders": those who may join the "like" unit may join this one too.</summary>
+            public bool Commanders;
             public float[] Price;
             public float Time;
         }
@@ -126,6 +128,7 @@ namespace DoW4Factions
                         Time = e.TryGetProperty("time", out var t) ? t.GetSingle() : 0f
                     };
                     if (e.TryGetProperty("needs", out var ne)) o.Needs = ne.GetString();
+                    if (e.TryGetProperty("commanders", out var co)) o.Commanders = co.GetBoolean();
                     if (e.TryGetProperty("price", out var pr)) o.Price = pr.EnumerateArray().Select(x => x.GetSingle()).ToArray();
                     n.Offers.Add(o);
                 }
@@ -233,9 +236,7 @@ namespace DoW4Factions
 
             u.ShoutIdentifier = look.ShoutIdentifier;
             // who may join the squad (Tag+Attach_ImpCommander): the look's officers as well as the donor's
-            if (look.GameplayTags != null && u.GameplayTags != null)
-                foreach (var t in look.GameplayTags)
-                    if (t?.Type?.Name != null && t.Type.Name.StartsWith("Attach_", StringComparison.Ordinal)) u.GameplayTags.Add(t);
+            JoinTags(look, u);
             var from = Units.Find<UIEntityData>(look.UnitySystemData).FirstOrDefault();
             if (from == null) return;
             foreach (var ui in Units.Find<UIEntityData>(u.UnitySystemData))
@@ -246,6 +247,24 @@ namespace DoW4Factions
                 ui.MainIcon = from.MainIcon;
                 ui.SubFactionOverrides?.Clear();
             }
+        }
+
+        /// <summary>The marks that say which commanders may join a squad (Tag+Attach_...), copied from another unit. Returns the new ones.</summary>
+        internal static List<string> JoinTags(UnitData from, UnitData to)
+        {
+            var added = new List<string>();
+            if (from?.GameplayTags == null || to?.GameplayTags == null) return added;
+            var has = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var t in to.GameplayTags) has.Add(t?.Type?.Name ?? "");
+            foreach (var t in from.GameplayTags)
+            {
+                var name = t?.Type?.Name;
+                if (name == null || !name.StartsWith("Attach_", StringComparison.Ordinal) || !has.Add(name)) continue;
+                to.GameplayTags.Add(t);
+                added.Add(name);
+            }
+
+            return added;
         }
 
         /// <summary>
