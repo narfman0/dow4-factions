@@ -65,6 +65,8 @@ namespace DoW4Factions
         /// <summary>units.json "leaders", longest prefix first, and the upgrades copied for them (Leaders.cs).</summary>
         public readonly List<Leader> Leaders = new List<Leader>();
         public readonly List<Leaders.Copy> LeaderUpgrades = new List<Leaders.Copy>();
+        /// <summary>units.json "equipment" of the extra units: the donor's upgrade and the pack's own copy of it.</summary>
+        public readonly List<(string of, string id)> EquipmentUpgrades = new List<(string, string)>();
         /// <summary>Ability links the rules added to unit twins.</summary>
         public int AbilityGiven;
         /// <summary>A unit of the pack is a transport (Transports.cs).</summary>

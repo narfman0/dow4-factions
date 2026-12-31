@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""sale_film.py <run dir of sale_test.sh> [<out dir>]   (/usr/bin/python3: needs Pillow; ffmpeg for the video)
+"""sale_film.py <run dir of sale_test.sh or hull_test.sh> [<out dir>]   (/usr/bin/python3: needs Pillow; ffmpeg for the video)
 
 One film of a squad's way from the build menu to the fight: the menu with its tooltip, the panel, then every scene [Test] UnitFilm recorded (walk, fight,
-each ability), last the commander who joined it. Real speed, no sound. Writes <out>/film.mp4, sheet.jpg (eight pictures a scene) and index.txt."""
+each ability), last the commander who joined it, or the squads a transport took in. Real speed, no sound. Writes <out>/film.mp4, sheet.jpg (eight pictures a scene) and index.txt."""
 import glob, os, re, subprocess, sys, zlib
 from PIL import Image, ImageDraw, ImageFont
 
@@ -72,7 +72,10 @@ for s in scenes:
         if last != (k, t): last = (k, t); buf = caption(load(fr[k][1]), t).tobytes()
         ff.stdin.write(buf); done += 1
     rows.append((s["text"], [min(fr, key=lambda q: abs(q[0] - end * (j + .5) / 8))[1] for j in range(8)]))
-still(["order_joined.png"], "a commander has joined the squad", 4)
+if glob.glob(D + "order_joined.png"): still(["order_joined.png"], "a commander has joined the squad", 4)
+for f, words in (("20_empty", "three squads beside it"), ("21_full", "two are inside, the third finds no room"), ("22_drives", "drives off with them"), ("24_out", "unloaded: both beside it"),
+                 ("25_thrown_out", "destroyed with both inside: thrown out")):   # hull_test.sh
+    if os.path.exists(f"{D}order_{f}.png"): still([f"order_{f}.png"], words, 3)
 ff.stdin.close()
 if ff.wait(): sys.exit("ffmpeg failed")
 open(OUT + "/index.txt", "w").write("\n".join(index) + "\n"); print("\n".join(index)); print(f"{done / FPS:.0f} s  {OUT}/film.mp4")

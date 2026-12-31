@@ -345,7 +345,7 @@ def units_problems(doc, pid):
         else:
             out.append(f"stats {prefix}: must be an object")
     for uid, e in doc.get("extra", {}).items():
-        out += stat_problems(f"extra {uid}", e, extra=("donor", "card", "cardFrom"))
+        out += stat_problems(f"extra {uid}", e, extra=("donor", "card", "cardFrom", "equipment"))
     for i, e in enumerate(doc.get("offers", [])):
         w = f"offers #{i} {e.get('unit', '')}".rstrip()
         out += [f"{w}: unknown key {k!r}" for k in e if k not in ("at", "like", "unit", "price", "time", "needs", "marks", "rating") and not k.startswith("_")]

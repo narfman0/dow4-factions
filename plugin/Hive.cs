@@ -139,7 +139,16 @@ namespace DoW4Factions
             foreach (var x in pack.Native.Extra)
             {
                 if (UnitData.TryGetData(x.Donor, out var from) && from != null) items.Add(new Item { Kind = "unit", Donor = x.Donor, Twin = x.Id, Src = from, Of = from, Extra = x });
-                else Plugin.Note($"hive {pack.Id}: extra unit {x.Id}: the game has no {x.Donor}");
+                else
+                {
+                    Plugin.Note($"hive {pack.Id}: extra unit {x.Id}: the game has no {x.Donor}");
+                    continue;
+                }
+
+                if (x.Equipment == null) continue;
+                var shown = DoW4Factions.Native.Loadout(from)?.PreInstalledUpgradeData;
+                if (shown == null) Plugin.Note($"hive {pack.Id}: {x.Donor} shows no weapon in its panel, \"equipment\" of {x.Id} does nothing");
+                else items.Add(new Item { Kind = "upgrade", Donor = shown._identifier, Twin = x.Equipment, Src = shown, Of = shown, Extra = x });
             }
 
             foreach (var a in pack.Native.Altars)
@@ -220,7 +229,7 @@ namespace DoW4Factions
                     }
 
                     // an ability of the pack's own has its picture under its own id, and its button shows the upgrade's
-                    Icons.Apply(pack, it.Rule != null && it.Rule.Own && it.Kind == "ability" ? it.Twin : it.Donor, it.Clone);
+                    Icons.Apply(pack, (it.Rule != null && it.Rule.Own && it.Kind == "ability") || (it.Kind == "upgrade" && pack.Icons.ContainsKey(it.Twin)) ? it.Twin : it.Donor, it.Clone);
                     if (it.Rule?.Carrier != null && it.Rule.By == null) it.Rule.Carrier.Icon = it.Rule.Made.Icon;
                     if (!it.Added) twinOf[it.Of.Pointer] = it.Clone;
                 }
@@ -269,6 +278,14 @@ namespace DoW4Factions
 
                     if (it.Rule?.Calls != null && it.Clone is AbstractAbilityData)
                         DoW4Factions.Abilities.SetCalled(pack, it.Rule, items.Find(x => x.Clone is UnitData && (x.Twin == it.Rule.Calls || (x.Extra == null && x.Donor == it.Rule.Calls)))?.Clone as UnitData);
+                    if (it.Kind == "unit" && it.Extra?.Equipment != null && items.Find(x => x.Kind == "upgrade" && x.Extra == it.Extra)?.Clone is UpgradeData own &&
+                        DoW4Factions.Native.Loadout((UnitData)it.Clone) is { } gun)
+                    {
+                        gun.PreInstalledUpgradeData = own;
+                        pack.EquipmentUpgrades.Add((items.Find(x => x.Clone == own).Donor, own._identifier));
+                        Plugin.Note($"hive {pack.Id}: {it.Twin} shows its weapon as {own._identifier}");
+                    }
+
                     shared += FixUp(pack, it);
                 }
                 catch (Exception e)
@@ -348,7 +365,7 @@ namespace DoW4Factions
             {
                 if (it.Clone != null && Registered(it))
                 {
-                    if (it.Extra != null) pack.ExtraUnits.Add((it.Donor, it.Twin));
+                    if (it.Extra != null && it.Kind == "unit") pack.ExtraUnits.Add((it.Donor, it.Twin));
                     else if (it.Added) continue;
                     else if (it.Kind == "unit") pack.TwinUnits.Add((it.Donor, it.Twin));
                     else if (it.Kind == "structure") pack.TwinStructures.Add((it.Donor, it.Twin));

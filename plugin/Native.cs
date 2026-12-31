@@ -120,6 +120,12 @@ namespace DoW4Factions
                 var s = new Units.Spec { Id = e.Name, Donor = e.Value.GetProperty("donor").GetString() };
                 if (e.Value.TryGetProperty("card", out var c)) s.Card = c.GetString();
                 if (e.Value.TryGetProperty("cardFrom", out var cf)) s.CardFrom = cf.GetString();
+                if (e.Value.TryGetProperty("equipment", out var eq))
+                {
+                    s.Equipment = eq.GetString();
+                    if (!s.Equipment.StartsWith("upg" + p.Infix, StringComparison.Ordinal)) throw new Exception("\"equipment\" must start with upg" + p.Infix);
+                }
+
                 Units.ReadStats(p, "extra " + e.Name, e.Value, s);
                 n.Extra.Add(s);
             });
@@ -304,6 +310,16 @@ namespace DoW4Factions
         {
             var w = upgrade.Split('_', 3);
             return w.Length == 3 && w[0] == "upg" ? "upg" + pack.Infix + w[2] : null;
+        }
+
+        /// <summary>The upgrade in the slot that stands for the weapon a unit comes with, or null.</summary>
+        internal static UpgradeSlotData Loadout(UnitData u)
+        {
+            foreach (var sys in Units.Find<UpgradeSlotsData>(u.UnitySystemData))
+                if (sys.UpgradeSlots?._list != null)
+                    foreach (var slot in sys.UpgradeSlots._list)
+                        if (slot != null && slot.IgnoreUpgradeActions && slot.PreInstalledUpgradeData != null) return slot;
+            return null;
         }
 
         /// <summary>"dropResearch": takes the research out of a building twin (ids inside are the pack's by now).</summary>

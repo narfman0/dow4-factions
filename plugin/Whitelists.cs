@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using KingArt.BattleLib.Config;
 using ConstructionOptionStatus = KingArt.BattleLib.Production.ConstructionOptionModel.ConstructionOptionStatus;
 using IL = Il2CppSystem.Collections.Generic;
@@ -240,20 +241,20 @@ namespace DoW4Factions
                         u++;
                     }
 
-                // and a squad leader's own copy of his upgrade, as free as what it was made from
+                // and a squad leader's own copy of his upgrade, an extra unit's of its weapon's, as free as what it was made from
                 if (un > 0)
-                    foreach (var copy in pack.LeaderUpgrades)
+                    foreach (var (of, own) in pack.LeaderUpgrades.Select(x => (x.Of, x.Upgrade._identifier)).Concat(pack.EquipmentUpgrades))
                     {
                         UpgradesWhitelistEntry like = null;
                         bool there = false;
                         for (int i = 0; i < l.Count; i++)
                         {
-                            if (l[i]?.Identifier == copy.Of) like = l[i];
-                            if (l[i]?.Identifier == copy.Upgrade._identifier) there = true;
+                            if (l[i]?.Identifier == of) like = l[i];
+                            if (l[i]?.Identifier == own) there = true;
                         }
 
                         if (there || like == null) continue;
-                        l.Add(new UpgradesWhitelistEntry(copy.Upgrade._identifier, like.Status));
+                        l.Add(new UpgradesWhitelistEntry(own, like.Status));
                         u++;
                     }
             }

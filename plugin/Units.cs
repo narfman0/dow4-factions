@@ -23,6 +23,8 @@ namespace DoW4Factions
         internal class Spec
         {
             public string Id, Donor, Card, CardFrom;
+            /// <summary>"equipment" of an extra unit: the id of its own copy of the upgrade that shows its weapon in the panel, so that it has its own name and icon.</summary>
+            public string Equipment;
             public float Squad = 1, Hp = 1, Speed = 1, Damage = 1, Cost = 1, Time = 1;
             // combat keys (absent = the donor's value): armour and AP are points added, the others are set
             public int Armor, Ap;

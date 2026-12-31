@@ -327,10 +327,12 @@
   "tau/sky_ray": ["adm_dunecrawler_daedalus", "adm_dunecrawler_neutronlaser", "adm_dunecrawler_eradicbeamer"],
   "tau/piranha": ["adm_ironstrider_cognisauto"],
   "tau/crisis_suit": ["adm_kastelan_hvyphosphor"],
+  "tau/devilfish": ["adm_skorpius_ferrumitecannon"],
   "tau/hammerhead": ["adm_skorpius_ferrumitecannon"],
   "sisters/incarcerator": ["spm_repulsorexec_lasdestroyer", "spm_repulsorexec_plasmainci"],
   "sisters/penitent_engine": ["spm_dreadnoughtrdm_onsgatling", "spm_invictor_twinautocannon", "spm_dreadnoughtrdm_plasmainci", "spm_invictor_incendium"],
   "sisters/immolator": ["spm_gladiator_reaper"],
+  "sisters/rhino": ["spm_gladiator_reaper"],
   "sisters/arcoflagellant": ["spm_outridersgt_standard", "spm_outrider_standard"],
   "sisters/confessor": ["spm_chaplainuniq_base"],
   "sisters/exorcist": ["spm_gladiator_valiant"],
@@ -349,6 +351,7 @@
   "daemons/brass_scorpion": ["ork_gorkanaut_megashoota"],
   "daemons/blight_drone": ["ork_deffkopta_rokkit"],
   "chaos,death-guard,thousand-sons,world-eaters,emperors-children/predator": ["spm_gladiator_reaper"],
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/rhino": ["spm_gladiator_reaper"],
   "chaos/defiler": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
   "chaos/biker": ["spm_outridersgt_standard", "spm_outrider_standard"],
   "chaos,world-eaters/apostle": ["spm_chaplainuniq_base"],
@@ -558,6 +561,11 @@
    "eff_rokkit_0*": "hln_aim_fire_l",
    "aim_target": "hln_aim_fire_r"
   },
+  "tau/devilfish": {
+   "eff_weapon_cognis*_L": "bone_leftt_chaingun_move",
+   "eff_weapon_cognis*_R": "bone_right_chaingun_move",
+   "eff_*": "bone_mid_chaingun_turret"
+  },
   "tau/hammerhead": {
    "eff_weapon_fer*": "bone_main_turret",
    "eff_weapon_bell*": "bone_main_turret",
@@ -620,6 +628,10 @@
    "eff_heavybolter": "bip01 l hand",
    "eff_twinautocannon_01": "bip01 l hand",
    "eff_*": "bip01 r hand"
+  },
+  "sisters/rhino": {
+   "_": "its two side bolters fire out of the storm bolter on the roof",
+   "eff_*": "rhino_turr"
   },
   "sisters/immolator": {
    "eff_L_heavy_*": "immo_aim_vert:l",
@@ -708,6 +720,10 @@
    "eff_R_twin_*": "predator_twin_linked:r",
    "eff_L_*": "predator_lascannon_l",
    "eff_R_*": "predator_lascannon_r"
+  },
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/rhino": {
+   "_": "its two side bolters fire out of the gunner's combi-bolter",
+   "eff_*": "land_speeder_double_heavy_bolter"
   },
   "chaos,death-guard,thousand-sons,world-eaters,emperors-children/predator": {
    "eff_L_heavy_*": "autocannon_barel_1",
