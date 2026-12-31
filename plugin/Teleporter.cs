@@ -15,8 +15,7 @@ namespace DoW4Factions
     /// The Space Marines' Thunderhawk Relay puts a squad that walks in into the reserve; what brings it back is a list of actions in the
     /// building's own data (EnterableData, AddUnitToReserveActionConfigData.DeployActions): there one that sends a Thunderhawk. The pack's
     /// copy gets the actions with which a Terminator captain comes back from the reserve instead: the squad stands there, with the flash.
-    /// Who may go in, how many, the order, the time and the price stay the building's. No reserve place is used, as before: the game counts
-    /// none for squads that wait in a building, so a full reserve does not matter.
+    /// Who may go in, how many, the order, the time and the price stay the building's. No reserve place is used, as before.
     /// </summary>
     internal static class Teleporter
     {
@@ -41,6 +40,9 @@ namespace DoW4Factions
                     var put = into[k]?.TryCast<AddUnitToReserveActionConfigData>();
                     if (put == null) continue;
                     put.DeployActions = from;
+                    // AddUnitToReserveAction.Execute spares squads in a building a reserve place, and the look whether one is free, only when
+                    // they leave by Thunderhawk. With a full reserve the squad would not go in and nothing would say so.
+                    put.SimulationData.DoesNotUseSlot = true;
                     n++;
                 }
             }
