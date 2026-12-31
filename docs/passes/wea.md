@@ -121,7 +121,7 @@ Space Marines proposal.
 | Blood Slaughterer | "Frag Launcher" | no | **Swap: Claw Rush.** Charge up to 35 m, knocks enemies down, cd 35. As the CSM's Defiler, which has the same rules. |
 | Chaos Predator, Chaos Vindicator | nothing | - | **New: Smoke Launchers** (CSM). 8 s of -35 % damage taken, cd 45. |
 | Chaos Land Raider | "Frag Launcher", "Plasma Destroyer Overcharge" | yes | Keep. |
-| Burners | cannot be built | - | Leave. |
+| Burners | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Blood Price: [flamer-squads.md](flamer-squads.md). |
 
 Possessed and Bloodcrushers have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
 

@@ -117,7 +117,7 @@ Space Marines proposal.
 | | nothing else | - | **New: Corroding Fog.** Enemies within 50 m take 15 % more damage and lose 1 armour for 8 s, cd 50. Several count once. As the Daemons' Blight Drone, in the place of the CSM's Claw Rush. |
 | Chaos Predator, Chaos Vindicator | nothing | - | **New: Smoke Launchers** (CSM). 8 s of -35 % damage taken, cd 45. |
 | Chaos Land Raider | "Frag Launcher", "Plasma Destroyer Overcharge" | yes | Keep. |
-| Plague Spewers | cannot be built | - | Leave. |
+| Plague Spewers | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Unfeeling March: [flamer-squads.md](flamer-squads.md). |
 
 Plaguebearers and Blight Drones have no upgrade slots, so Creeping Rot has no button. The units' descriptions will name it.
 

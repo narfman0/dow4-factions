@@ -28,6 +28,9 @@ for m in re.finditer(r"unit film (\d+) (walk|fight|ability): unit #(\d+) (\S+?),
     n, kind = int(m[1]), m[2]
     frames = sorted((int(p.rsplit("_", 1)[1][:-5]), p) for p in glob.glob(f"{D}uf_{n:02d}_*.rgbz"))
     used = re.search(rf"unit film {n:02d}: USED \S+ at (\d+) ms", log)
+    if kind == "ability" and used and re.search(rf"unit film {n:02d} ability done: .* started by the game 0 times", log):
+        print(f"left out: {m[6]} was ordered, but the enemy was upon them before it began")
+        continue
     if frames: scenes.append(dict(n=n, kind=kind, frames=frames, ability=m[6], used=int(used[1]) if used else None,
                                   text={"walk": "walking", "fight": "fighting"}.get(kind) or title(m[6], "tooltip_{}_title", "{}_name")))
 if not scenes: sys.exit("no scene with frames")

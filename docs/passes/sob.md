@@ -130,7 +130,7 @@ of some faction with its own numbers, name and text; none needs an animation the
 | Exorcist | nothing | - | **New: Missile Salvo.** 8 s of +35 % attack rate, cd 40. As the Tau's Sky Ray. |
 | Incarcerator | "Frag Launcher" | no: it carries a caged daemon | **Swap: Captive's Scream.** Enemies within 50 m deal 20 % less damage for 8 s, cd 45. |
 | | "Plasma Overcharge" | yes | Keep. |
-| Flamer Sisters | cannot be built | - | Leave. Once they are on sale, they get Purging Heat. |
+| Flamer Sisters | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Purging Heat: [flamer-squads.md](flamer-squads.md). |
 
 Celestians and Arco-flagellants have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
 

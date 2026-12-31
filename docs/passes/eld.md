@@ -132,7 +132,7 @@ of some faction with its own numbers, name and text; none needs an animation the
 | Falcon, Fire Prism | nothing | - | **New: Holo-fields.** 8 s of -35 % damage taken, cd 45. The other packs' Smoke Launchers and Night Veil. |
 | Wave Serpent | "Shuriken Cannon": a salvo of grenades | no | **Swap: Serpent Shield.** 8 s of -35 % damage taken, cd 45. |
 | | "Starcannon Overcharge" with the starcannons | yes | Keep. |
-| Storm Guardians | cannot be built | - | Leave. Once they are on sale, they get Fleet of Foot. |
+| Storm Guardians | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Fleet of Foot: [flamer-squads.md](flamer-squads.md). |
 
 Scorpions and Jetbikes have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
 

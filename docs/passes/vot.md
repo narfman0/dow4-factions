@@ -150,7 +150,7 @@ of some faction with its own numbers, name and text; none needs an animation the
 | Sagitaur (Autocannon), Sagitaur (Beamer) | nothing | - | **New: Hit and Run.** 6 s of +40 % speed and -25 % damage taken, cd 35. As the Tau's Piranha. |
 | Hekaton Land Fortress | "Grenade Launchers", "Ion Overcharge" | yes | Keep. |
 | | nothing else | - | **New, passive: Rolling Bastion.** Kin within 20 m take 10 % less damage. Several count once. The numbers of the Sisters' Sacred Guardians. |
-| Hearthkyn Warriors (Blasters) | cannot be built | - | Leave. Once they are on sale, they get Judged Wanting. |
+| Hearthkyn Warriors (Blasters) | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Judged Wanting: [flamer-squads.md](flamer-squads.md). |
 
 Gauntlet Beserks and Pioneers have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
 

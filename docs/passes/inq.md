@@ -123,7 +123,7 @@ of some faction with its own numbers, name and text; none needs an animation the
 | Dreadknight | "Frag Launchers" | no: it has none | **Swap: Crushing Stride.** Charge up to 35 m, knocks enemies down, cd 35. Name and numbers of the Eldar's Wraithlord. |
 | Razorback, Predator | nothing | - | **New: Smoke Launchers.** 8 s of -35 % damage taken, cd 45. As the Chaos tanks. |
 | Land Raider | "Frag Launchers", "Plasma Overcharge" | yes | Keep. |
-| Incinerator Squad | cannot be built | - | Leave. Once it is on sale, it gets the Sisters' Purging Heat. |
+| Incinerator Squad | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Purging Heat: [flamer-squads.md](flamer-squads.md). |
 
 Purifiers have no upgrade slots, so Purifying Fire has no button. The unit's description will name it.
 

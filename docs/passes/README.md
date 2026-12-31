@@ -91,4 +91,4 @@ Seen and not seen:
 - An ability that calls a squad sets it down 10 m in front of the caster and is free; the computer player uses it as soon as the
   120 s are over, a free squad every two minutes for as long as the caster lives, so each pass has to weigh that in its prices. The simulator does not count called squads or leaders.
 
-The flamer squad that no building makes (csm 4) is a task of its own for all ten packs on Space Marine rules.
+The flamer squad that no building made (csm 4) is on sale in all ten packs on Space Marine rules since 2026-12-31: [flamer-squads.md](flamer-squads.md).

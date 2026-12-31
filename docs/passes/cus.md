@@ -140,7 +140,7 @@ of some faction with its own numbers, name and text; none needs an animation the
 | Caladius | nothing | - | **New: Flare Shield.** 8 s of -35 % damage taken, cd 45. The other packs' Smoke Launchers. |
 | Coronus | "Frag Launchers" | no: it has none | **Swap: Flare Shield**, the same. |
 | | "Plasma Overcharge" with the plasma cannon | yes | Keep. |
-| Custodian Guard (Pyrithite Spears) | cannot be built | - | Leave. Once they are on sale, they get the Sisters' Purging Heat. |
+| Custodian Guard (Pyrithite Spears) | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Purging Heat: [flamer-squads.md](flamer-squads.md). |
 
 Sentinel Blades and Praetors have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
 

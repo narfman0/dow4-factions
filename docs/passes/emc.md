@@ -121,7 +121,7 @@ Space Marines proposal.
 | Seducer | "Frag Launcher" | no | **Swap: Fatal Embrace.** Kills one member of a living squad within 6 m and heals itself by up to 800; 400 damage to anything not alive. cd 50. As the Daemons' Soul Grinder, in the place of the CSM's Claw Rush. |
 | Chaos Predator, Chaos Vindicator | nothing | - | **New: Smoke Launchers** (CSM). 8 s of -35 % damage taken, cd 45. |
 | Chaos Land Raider | "Frag Launcher", "Plasma Destroyer Overcharge" | yes | Keep. |
-| Tormentors | cannot be built | - | Leave. |
+| Tormentors | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Rapture: [flamer-squads.md](flamer-squads.md). |
 
 Daemonettes and Fiends have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
 

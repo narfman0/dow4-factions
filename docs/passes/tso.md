@@ -120,7 +120,7 @@ Space Marines proposal.
 | Deceiver | "Frag Launcher" | no | **Swap: False Visions.** Enemies within 25 m: -30 % speed, -15 % damage for 8 s, cd 45. In the place of the CSM's Claw Rush. |
 | Chaos Predator, Chaos Vindicator | nothing | - | **New: Smoke Launchers** (CSM). 8 s of -35 % damage taken, cd 45. |
 | Chaos Land Raider | "Frag Launcher", "Plasma Destroyer Overcharge" | yes | Keep. |
-| Pink Horrors | cannot be built | - | Leave. Once they are on sale, they take the Daemons' Splitting Flesh. |
+| Pink Horrors | cannot be built | - | Left as it was in this pass. **On sale since 2026-12-31**, with Splitting Flesh: [flamer-squads.md](flamer-squads.md). |
 
 Possessed and Heralds have no upgrade slots, so their passive abilities have no button. The units' descriptions will name them.
 
