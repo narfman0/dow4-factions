@@ -1,0 +1,295 @@
+# Weapon effects and other visual effects of the packs
+
+Task #63. Looks only: range, damage, timing and the simulation stay as they are. State: **the Eldar are the sample and wait for the owner's yes; the other packs are not
+changed.** The code and the Eldar table are on the branch `effects-sample` of dow4-factions and dow4-eldar, outside the players' version. Without a file
+`pack/effects.json` a pack looks as before.
+
+## What was decided (owner, 2026-12-31: "yes to all")
+
+- Change what is plainly wrong, leave what fits. The colour belongs to the faction, not to the paint scheme a player picks.
+- Besides the shots four things, in this order: abilities, damage, deaths, engines. When it gets crowded the last goes first.
+- At most 1 ms more a frame on average in a large battle, 2 ms in the busiest seconds.
+- Only effects the game ships; recoloured where that works. A changed shot takes the sound of the weapon it borrows.
+- Sample: Eldar. The other packs become a task of their own after his yes, for 0.7.0 only if they do not delay it.
+
+## 1. What is missing
+
+Read from the game's data and our mapping tables (which model carries which gun, which look that gun has), for all 15 packs. The rows below the shots are the same for
+every pack, because they have one cause: the overlay hides everything that hangs under the donor.
+
+| What a player sees, most seen first | Today | Verdict |
+|---|---|---|
+| Shots, muzzle flashes, hits | the donor's | by pack, next table |
+| Deaths of vehicles | the donor's explosion | fits machines; wrong for Tyranids and Daemons (burning scrap) |
+| Damaged vehicles and buildings | the game's smoke and fire hang under the donor and are hidden | missing |
+| Abilities that run | most show nothing | missing |
+| Engines, hover, exhaust, dust | hidden with the donor | missing |
+| Melee hits | the game's sparks and blood, by what is hit | fits |
+| Buildings at work (vents, generators) | hidden with the donor | missing, left out by decision |
+| Glow painted onto models | none | left out by decision |
+
+| Pack | Built on | Wrong today | Fits | What it is to become |
+|---|---|---|---|---|
+| Eldar | Space Marines | bolters, gatling guns, stubbers, autocannon (orange tracers, muzzle fire); las-talon and melta of the Fire Prism | melta of the Fire Dragons, plasma, flamers | pale blue darts without muzzle fire, blue lances: **done, section 5** |
+| Dark Eldar | Orks | sluggas, shootas, big shootas, rokkits, kannons | the green beams | thin green darts, green (violet) lances |
+| Tau | Mechanicus | stubbers, radium and galvanic guns, eradication beam | phosphor, plasma | blue pulse shots, a blue rail beam, light blue ion |
+| Tyranids | Orks | all guns, rokkits, kannons | the green beams of Hive Tyrant and Zoanthrope | green spit, no muzzle fire, no rockets |
+| Chaos Daemons | Orks | shootas of the Horrors, rokkits and sluggas of the Blight Drones | Soul Grinder | blue and pink fire, green spit |
+| Thousand Sons | Space Marines | bolter tracers, orange flames | plasma, tanks | blue bolts, blue-white flames, pink for the Pink Horrors |
+| Emperor's Children | Space Marines | melta, las fusil and snipers of the sonic weapons | bolters | pink sound waves |
+| Death Guard | Space Marines | flames and snipers of Plague Spewers and Blight Launchers | bolters | green |
+| Leagues of Votann | Space Marines | flames of the blasters, melta of the beamers, las fusil of the rail rifles | bolters | blue |
+| Custodes | Space Marines | las-talon and melta of the Caladius, snipers of the Sagittarum | bolters, melta of the Wardens | blue beams |
+| Inquisition | Space Marines | flames of the incinerators | the rest | white flames |
+| Chaos Space Marines, World Eaters, Sisters of Battle, Imperial Guard | | nothing | all | stay |
+
+## 2. What the game has
+
+129 looks of guns are carried by at least one weapon of the game (one of them is empty). The other 128 were photographed firing side by side, with the hit at the end, by
+`tools/effect_sheet.py`, and so were 291 other effects (explosions, fire, smoke, sparks, buffs, engine flames). The pictures show the game's own art, so they are not in the
+repository: run `vfx-cat2`, or run the tool again.
+
+What the pictures settled:
+
+- **Blue:** arc weapons, neutron laser, plasma, the lascannon's hit. **Light blue:** phosphor and gamma. **Green:** every Necron beam, the Eye of Mork. **Orange and yellow:** everything
+  that fires bullets, the melta. **Red:** the time freeze and Aeon stave. Violet and pink do not exist.
+- **Recolouring works** (seen: plasma in violet and pink, a green Necron beam in pink, a flamer's sparks in blue). It does not reach a hue that is
+  painted into a picture: the tracer of a bolt rifle stays orange, and so do the red cores of the plasma hit and the green flash of the big particle beamer. For those another effect
+  has to be taken.
+- The flames of the flamers did not show in the test lanes, so whether they take a colour is **not known yet** (needed for Thousand Sons, Inquisition, Death Guard).
+- The bright red burst that can fill the screen is one of two: `Ability_TermCpt_FearMadeManifest_Base` (sits on the Terminator Captain's models only) or
+  `Debuff_AnglesOfDeath_Large`. No Eldar unit showed either in these runs; the packs that do get the smaller one with their own tables.
+
+<details><summary>All looks with their colours, read from the effects' own settings</summary>
+
+| Look (`weapon_` left out) | Kind | Shot or beam | Muzzle |
+|---|---|---|---|
+| `aeonstaff_base` | shot, 75 m/s | red | red |
+| `autocannon_base` | shot, 200 m/s | orange | yellow, orange, white |
+| `autocannon_cognis` | shot, 200 m/s | orange | yellow, orange, white |
+| `autocannon_ironhail` | shot, 200 m/s | orange | yellow, orange, white |
+| `beam_deathray` | beam or flame | white, green | green, white |
+| `beam_electrostaticgauntlets` | beam or flame | white, cyan | - |
+| `beam_eradication` | beam or flame | white, yellow | yellow, white |
+| `beam_eradication_small` | beam or flame | white, yellow | yellow, white |
+| `beam_eyezofmork` | beam or flame | white, green | - |
+| `beam_fluxarc` | beam or flame | white, green | green |
+| `beam_gaussannihilator` | beam or flame | white, green | green |
+| `beam_gaussblaster` | beam or flame | white, green | green |
+| `beam_gausscannon` | beam or flame | white, green | green, white, light white |
+| `beam_gausscannon_twin_linked` | beam or flame | white, green | green |
+| `beam_gaussdestructor` | beam or flame | white, green | green |
+| `beam_gaussflayer` | beam or flame | white, green | green |
+| `beam_gaussreaper` | beam or flame | white, green | green |
+| `beam_heatray` | beam or flame | - | green |
+| `beam_heavyarcpistol` | beam or flame | white, cyan | white, cyan |
+| `beam_heavygravcannon` | beam or flame | white, green, blue | green |
+| `beam_heavylaserdestroyer` | beam or flame | blue, white | orange, red, yellow |
+| `beam_heavymelta` | beam or flame | white, orange | white, blue, orange |
+| `beam_lascannon` | beam or flame | blue | blue |
+| `beam_lastalon` | beam or flame | blue, white | orange, white, light white |
+| `beam_melta` | beam or flame | white, orange | white, blue, orange |
+| `beam_melta_small` | beam or flame | white, orange | white, blue, orange |
+| `beam_melta_twin` | beam or flame | white, orange | white, blue, orange |
+| `beam_neutron` | beam or flame | cyan, white | cyan, dark |
+| `beam_particlebeamer` | beam or flame | white, green | green, white, light white |
+| `beam_particlecaster` | beam or flame | white, green | green, white, light white |
+| `beam_particlewhip` | beam or flame | white, green | green, dark |
+| `beam_shokkrifle` | beam or flame | white, cyan | light orange, orange, cyan |
+| `beam_teslacannon` | beam or flame | white, green | green |
+| `beam_teslacarbine` | beam or flame | white, green | green |
+| `beam_timefreeze` | beam or flame | white, red | red, pink, light white |
+| `beam_torsioncannon` | beam or flame | white, green | cyan |
+| `beam_transdimensional` | beam or flame | white, green | green, white |
+| `beam_volcanolance` | beam or flame | yellow, orange, blue | red, white, light orange |
+| `beam_zzapgun` | beam or flame | white, cyan | light orange, orange, cyan |
+| `bolter_carbine` | shot, 125 m/s | yellow, white | orange, red, white |
+| `bolter_carbine_debuff` | shot, 125 m/s | - | orange, red, white |
+| `bolter_heavy` | shot, 100 m/s | - | orange, red, white |
+| `bolter_heavy_vehicle` | shot, 100 m/s | yellow, white | orange, red, white |
+| `bolter_heavypistol` | shot, 100 m/s | yellow, white | orange, white, light white |
+| `bolter_rifle` | shot, 125 m/s | yellow, white | orange, red, white |
+| `bolter_rifle_auto` | shot, 125 m/s | yellow, white | orange, red, white |
+| `bolter_sniper` | shot, 150 m/s | yellow, white | orange, red, white |
+| `bolter_sniper_ability` | shot, 200 m/s | - | orange, red, white |
+| `bolter_sniper_stalker` | shot, 150 m/s | - | orange, red, white |
+| `bolter_storm` | shot, 100 m/s | yellow, white | orange, red, white |
+| `bolter_tempest` | shot, 100 m/s | yellow, white | orange, red, white |
+| `cannon_base` | shot, 60 m/s | - | white |
+| `cannon_belleros` | shot, 60 m/s | - | white, cyan, blue |
+| `cannon_daedalus` | shot, 60 m/s | - | white |
+| `cannon_disruptor` | shot, 60 m/s | - | white |
+| `cannon_ferrumite` | shot, 60 m/s | - | white, orange, blue |
+| `cannon_kannon` | shot, 60 m/s | - | white, red, orange |
+| `cannon_killkannon` | shot, 60 m/s | - | white, red, orange |
+| `cannon_lobba` | shot, 60 m/s | - | white, orange, red |
+| `cannon_opressor` | shot, 60 m/s | - | white, red, orange |
+| `cannon_ordnance` | shot, 60 m/s | - | white, red, orange |
+| `cannon_siegebreaker` | shot, 150 m/s | - | white, red |
+| `empty` | shot, 150 m/s | - | - |
+| `flamethrower_flamer` | beam or flame | - | white |
+| `flamethrower_flamer_cognis` | beam or flame | white | - |
+| `flamethrower_heatray` | beam or flame | white, green | - |
+| `flamethrower_heavyflamer` | beam or flame | - | white, orange |
+| `flamethrower_heavyflamer_dreadnought` | beam or flame | white | - |
+| `flamethrower_incendinecombustor` | beam or flame | white | - |
+| `flamethrower_incendiumcannon` | beam or flame | white, orange | - |
+| `flamethrower_pyreblaster` | beam or flame | - | white |
+| `flamethrower_pyreblaster_small` | beam or flame | - | white |
+| `flamethrower_skorcha` | beam or flame | - | white, red |
+| `flamethrower_skorcha_deffdread` | beam or flame | white, red | - |
+| `gatling_assaultcannon` | shot, 100 m/s | - | orange, red, white |
+| `gatling_assaultcannon_beam` | beam or flame | - | orange, red, white |
+| `gatling_assaultcannon_termcpt` | shot, 100 m/s | - | orange, red, white |
+| `gatling_bulletstorm` | beam or flame | - | orange, red, white |
+| `gatling_castigator` | shot, 100 m/s | - | orange, red, white |
+| `gatling_heavyonslaught` | shot, 100 m/s | orange | orange, red, white |
+| `gatling_onslaught` | shot, 150 m/s | - | orange, red, white |
+| `grenade_autolauncher` | shot, 150 m/s | - | white |
+| `grenade_auxgrenade` | shot, 150 m/s | - | white |
+| `grenade_fragstorm` | shot, 150 m/s | - | white |
+| `grenade_lobba` | shot, 150 m/s | - | white |
+| `grenade_rokkitlauncha` | shot, 150 m/s | - | white |
+| `grenade_thumpgun` | shot, 150 m/s | - | white |
+| `heavystubber_base` | shot, 75 m/s | - | orange, red, white |
+| `heavystubber_cognis` | shot, 75 m/s | - | orange, red, white |
+| `heavystubber_icarusironhail` | shot, 75 m/s | - | orange, red, white |
+| `heavystubber_ironhail` | shot, 75 m/s | - | orange, red, white |
+| `phosphor_blaster` | shot, 75 m/s | cyan, white | - |
+| `phosphor_heavyblaster` | shot, 100 m/s | cyan, white | - |
+| `pistol_base` | shot, 150 m/s | orange | orange, red, white |
+| `pistol_bigslugga` | shot, 80 m/s | orange | - |
+| `pistol_gamma` | shot, 85 m/s | cyan | light cyan, orange, cyan |
+| `pistol_grotpistol` | shot, 75 m/s | - | - |
+| `pistol_kustommegablasta` | shot, 80 m/s | cyan, white | white, cyan, blue |
+| `pistol_kustommegacannon` | shot, 80 m/s | - | white, cyan, blue |
+| `pistol_slugga` | shot, 80 m/s | - | - |
+| `pistol_snazzgun` | shot, 150 m/s | - | orange, red, white |
+| `plasma_caliver` | shot, 100 m/s | - | - |
+| `plasma_cannon` | shot, 90 m/s | blue, white | white, blue |
+| `plasma_culverin` | shot, 100 m/s | cyan, white | white, blue |
+| `plasma_decimator` | shot, 90 m/s | - | - |
+| `plasma_decimator_supercharged` | shot, 100 m/s | - | blue, white |
+| `plasma_doomsdayblaster` | shot, 120 m/s | - | white, green |
+| `plasma_gun` | shot, 100 m/s | - | - |
+| `plasma_gun_Imp` | shot, 100 m/s | blue | white, blue |
+| `plasma_macroplasmaincinerator` | shot, 90 m/s | - | - |
+| `plasma_macroplasmaincinerator_abi` | shot, 100 m/s | - | blue, white |
+| `plasma_shot_abi` | shot, 100 m/s | - | blue, white |
+| `plasma_voiddragon` | shot, 120 m/s | - | white, green |
+| `radium_serpenta` | shot, 150 m/s | cyan | light cyan, orange, cyan |
+| `rifle_bigshoota` | shot, 100 m/s | orange | orange, red, white |
+| `rifle_deffstormmegashoota` | shot, 100 m/s | red | - |
+| `rifle_enmiticexterminator` | shot, 100 m/s | green | cyan, green, white |
+| `rifle_galvanic` | shot, 150 m/s | - | - |
+| `rifle_heavylaserdestroyer` | shot, 250 m/s | - | orange, red, yellow |
+| `rifle_kustomshoota` | shot, 85 m/s | orange | orange, red, white |
+| `rifle_lasfusil` | shot, 150 m/s | orange | orange, white, light white |
+| `rifle_lasgun` | shot, 150 m/s | orange | - |
+| `rifle_lastalon` | shot, 150 m/s | orange | orange, white, light white |
+| `rifle_multilas` | shot, 150 m/s | orange | white |
+| `rifle_shoota` | shot, 85 m/s | - | - |
+| `rifle_synapticdisintegrator` | shot, 300 m/s | green | cyan, green, white |
+| `rifle_transuranicarquebus` | shot, 175 m/s | - | orange, red, white |
+| `rifle_twinbigshoota` | shot, 100 m/s | orange | orange, red, white |
+| `wurrjaw_aoe` | beam or flame | - | - |
+
+</details>
+
+## 3. How it works
+
+**Shots** (`plugin/Shots.cs`). The game draws a gun through a `VisualPuppetWeapon`, made for every model from the `WeaponData` of its unit. For a model of a pack it is handed
+a copy of that `WeaponData` that names another weapon's look (flash, shot, beam, hit). The simulation keeps its own object, made earlier from the same data, so nothing it
+reads changes, and an ability finds its gun as before. The sound is asked for by the gun's number (`CombatSoundModule.TryGetWeaponData`) and gets the same copy. Stock
+factions keep the game's objects.
+
+- A gun that fires single shots can look like a beam: it stands for `beam` seconds at each shot.
+- A gun that fires without a break (flamers) can only look like another beam or flame.
+- Rockets, grenades and other things that fly as objects of their own (`ProjectileData`) are not changed by this. Nor are the shots of abilities that throw such an object.
+
+**Colours** (`plugin/EffectColour.cs`). The game keeps one pool of effects per asset id. A colour gets an id of its own that Unity's asset system is told to answer with the
+same effect, so the coloured ones fill a pool of their own and are coloured once, when the pool makes them, not at every shot. Start colours, colours over the life of a particle,
+lights, material and graph colours take the new hue and keep their brightness; white cores and black smoke stay. **It works**, violet and pink included.
+
+**Glow, damage, engines** (`plugin/Extras.cs`). Four times a second a list is made of what could be shown; the first `MostEffects` (40) of it are: near before far, nothing off the
+screen or beyond 130 m, glow before damage before engines. Taken from the game's pool and given back. At effects quality "low" there are none.
+
+**Switches** in the config file: `OwnEffects = false` turns everything off (the look of 0.6.0), `MostEffects` is the limit.
+
+### `pack/effects.json`
+
+| Key | Meaning |
+|---|---|
+| `shots` | a list; the first line whose `gun` fits is taken |
+| `gun` | the game's weapon ids or names of looks (`weapon_bolter_rifle`), `*` and `?` allowed |
+| `like` | the weapon or look it takes; without it only the colour changes |
+| `colour` | `"#rrggbb"`, then `whites=0..1` (colours the white parts too) and `light=` (brighter or darker) |
+| `flash` | `false` = no muzzle fire and no shells; or another weapon's |
+| `hit`, `sound` | another weapon's; `false` = the gun's own |
+| `beam` | `[shortest, longest]` seconds a beam stands |
+| `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow) |
+
+## 4. The budget
+
+Measured on the player's machine (RTX 5070 Ti, no window, 1080p medium, normal speed, another test running beside it): 25 Eldar units against 24 Ork units, more Orks coming in
+twice, saved as the fight begins and loaded nine times in one launch, with the effects off, with the shots only, and with everything, in turn. 25 s are measured each time
+(`tools/effect_cost.py`). Two launches, three windows for each state in each. In launch 1 the smoke and fire on damaged vehicles did not work yet, so only launch 2 has
+everything; after it only the smoke of the Eldar vehicles was made bigger (not measured again).
+
+| | Average, launch 1 | Average, launch 2 | 95 of 100 frames under, 1 / 2 |
+|---|---|---|---|
+| Off (as in 0.6.0) | 24.6 ms | 27.0 ms | 31.2 / 34.3 ms |
+| Shots only | 22.8 ms | 26.3 ms | 28.0 / 32.6 ms |
+| Everything | 23.8 ms | 25.1 ms | 29.6 / 32.0 ms |
+
+- **Everything against off, window by window: 1.4 ms less on average** (from 5.0 less to 0.5 more), 2.0 ms less in the busiest frames. The allowed 1 and 2 ms are not used. The
+  likely reason: the darts have no muzzle fire and no shells, which cost more than what is added.
+- **How sure that is:** the same state differed by up to 5 ms from window to window, because each fight goes its own way and another test ran beside it. Six pairs show no rise; they
+  cannot rule out a small one of about half a millisecond. It was one battle with one pack.
+- The limits: 40 extras at once on the whole screen (reached in this battle, 1050 wishes left out), nothing beyond 130 m or off the screen, engines dropped first, then damage, then
+  glow. One glow for each man, one or two fires for each vehicle or building. The list costs 0.25 ms four times a second.
+- Not done yet: the thinner smoke for more than two units which he agreed to. The Eldar have no smoke; eight other packs do.
+
+## 5. The sample: Eldar
+
+Table: `pack/effects.json` of dow4-eldar.
+
+| What | Before | Now |
+|---|---|---|
+| Shuriken weapons (guardians, rangers, jetbikes, Falcon, turrets, ...) | yellow tracers, muzzle fire, bolter noise | pale blue darts without muzzle fire, plasma sound |
+| Reaper launchers, long rifles | yellow tracers | a pale blue streak, las fusil sound |
+| Fire Prism, Wave Serpent's lance, War Walker's bright lance | orange flash, yellow tracers, melta | a blue beam of 0.25 to 0.45 s with a blue burst, laser sound |
+| Fire Dragons | melta beam | unchanged, by decision |
+| Flamers (Storm Guardians, Wraithlord, one War Walker), grenades | stock | unchanged |
+| A unit whose ability runs | nothing | a soft blue glow at the feet, 8 s at most |
+| Vehicle under 60 % and under 30 % health | nothing | smoke, then fire as well |
+| Building under half its health | nothing | two fires |
+| Falcon, Fire Prism, Wave Serpent, jetbike | nothing | a faint blue light under the hull, dust |
+| Death of a vehicle | the game's explosion | unchanged, it fits a machine |
+
+**Film:** `out/runs/vfx-film5/film/both_small.mp4` (40 s, before above, after below; not in the repository). The same saved battle is loaded twice, but the two fights then go their
+own way, so it is not the same shot side by side. The test script sets the two tanks to 55 % and 28 % health and the headquarters to 40 %, and it blows up the Fire Prism.
+
+![Before (left) and after (right), every 3 seconds](img/effects-eldar.jpg)
+
+What the film shows that could be better:
+
+- The lances' hit is a blue burst as large as a stock tank shell's. It stands for about an eighth of a second and is the brightest thing in the picture.
+- The fire on a tank sits at the edge of the hull, not on its back; the smoke is hard to see from the usual camera.
+
+**Replay:** recorded with the effects on, played again with `OwnEffects = false`: 3841 ticks (240 s) with equal checksums (`vfx-det3`, plugin `67ddc1688c6bffd1`). While it was recorded 22 guns
+were drawn as others, 4242 sounds were asked for, and hull lights and ability glows were playing. No vehicle was damaged enough to smoke or burn. Two earlier replays (`vfx-det1`,
+`vfx-det2`) are also equal but prove little: at the low picture quality of these runs our effects are off. `tools/determinism.sh` has `PICTURE=` for that now.
+
+### Not proven
+
+- The sound was never heard: the test machines have none. The log says which sound each gun was given and that the game asked for it.
+- A whole match against the computer with the sample, and a match between two packs with effects of their own.
+- Shots of abilities that throw an object of their own (the Autarch's charged shot, the Wave Serpent's salvo) stay stock.
+
+## 6. After his yes
+
+1. The branch goes to `main`, rebased, with one short match (`plugin/Pack.cs` has changed there since).
+2. A task of its own: tables for the ten other packs by the list in section 1, the smoke, one round of matches with films. Test first whether flames take a colour.
+3. Flamer squads, Krieg and Genestealer Cults use the same keys.
+
