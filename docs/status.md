@@ -161,8 +161,8 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 
 **6. Begun: transports**
 
-Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs, 12 of which have a hull already. The Imperial Guard
-Chimera does it, seen in the game, on `main` for 0.7.0 (point 5); passengers stay off the reserve bar of factions that have one; the other hulls are open. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
+Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs. Every hull does it, on `main` for 0.7.0 (point 5): the ones that were there, and since
+2026-12-31 the new Rhinos (five Chaos packs, Sisters) and the Devilfish (Tau), each seen in a match, saved and loaded with squads inside too. Open: computer players. Result, plan and to-do list: [transports-plan.md](transports-plan.md).
 
 ## Rules that hold
 

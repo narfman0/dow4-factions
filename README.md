@@ -57,10 +57,14 @@ destroyed its passengers are thrown out with 40 % less health. The computer play
 | Eldar | Falcon | Wave Serpent |
 | Dark Eldar | Raider | |
 | Inquisition | Razorback | Land Raider |
-| Sisters of Battle | Immolator | |
+| Sisters of Battle | Immolator | Rhino |
 | Adeptus Custodes | | Coronus Grav-Carrier |
 | Leagues of Votann | Sagitaur | Hekaton Land Fortress |
-| Chaos Space Marines, World Eaters, Death Guard, Thousand Sons, Emperor's Children | | Chaos Land Raider |
+| Chaos Space Marines, World Eaters, Death Guard, Thousand Sons, Emperor's Children | | Chaos Land Raider, Chaos Rhino |
+| Tau Empire | | Devilfish |
+
+The Rhinos and the Devilfish are bought for carrying: cheap, fast, lightly armed, from the first vehicle building (Rhino, 280 requisition and 20 power) and from
+the Fire Caste Barracks (Devilfish, 200 and 15). Computer players do not buy them.
 
 **The game's own Space Marines and Orks** have them in skirmish, as soon as one faction pack is installed. `StockTransports = false` under `[General]` in
 `BepInEx/config/narfman0.dow4.factions.cfg` leaves both as the game made them. Campaign, crusade and Last Stand are never changed; online it counts only
@@ -130,6 +134,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | Imperial Guard | **-2** | -2 | -2 | |
 | *Necrons (stock)* | *-5* | *-4* | *-6* |  |
 
+The table does not count the flamer squads and transports on sale since 31 December; each moves a faction by 2 points at most ([measured](https://github.com/narfman0/dow4-balance#readme)).
 Differences under about 5 points mean nothing, and the stock rows show the simulator's own lean (it underrates Necrons). The real fights are
 few per faction (± = 95 % range). Squad fights only: no commanders, upgrades, economy or map control, and pack against pack is not
 measured yet. To try other numbers, change a pack's `units.json` and run `battle.py pack <id>` there: seconds, without the game.
