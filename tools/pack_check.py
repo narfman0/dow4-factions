@@ -20,7 +20,7 @@ Reports, each with a count and the list:
   6. units.json values the plugin refuses or ignores: multipliers that are not positive numbers (or far outside
      0.5-2.0), combat keys out of range or of the wrong type (armor/ap whole points -10..10, invuln 0..1, concealed
      0..200 m, aoc 0..5, melee true/false, tag a DamageModelTag name, stealth, style, silent), unknown keys, unit ids
-     without the pack infix; the tables "abilities", "leaders", "dropResearch" and "ownUpgrades".
+     without the pack infix; the tables "abilities", "leaders", "dropUnits", "dropResearch" and "ownUpgrades".
   7. pack.json "resource" (the pack's own income rule for its donor's faction resource, docs/resources.md): wrong
      types, unknown keys and entity kinds, amounts that are no number >= 0 or suspiciously large, "perStructure"
      stems that no building twin of the pack starts with, a rule that switches the donor's income off and earns nothing.
@@ -312,9 +312,9 @@ def leader_problems(doc, pid, names=None, keys=None):
 
 
 def list_problems(doc, word):
-    """units.json "dropResearch" and "ownUpgrades": lists of the game's ids."""
+    """units.json "dropUnits", "dropResearch" and "ownUpgrades": lists of the game's ids."""
     out = []
-    for key, start in (("dropResearch", "res_"), ("ownUpgrades", "upg_")):
+    for key, start in (("dropUnits", "unit_"), ("dropResearch", "res_"), ("ownUpgrades", "upg_")):
         v = doc.get(key, [])
         if not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
             out.append(f"{key}: must be a list of ids")
@@ -540,7 +540,13 @@ def main():
     if not twins_file:  # without a twin list the donor's buildings from the dump, spelled as the pack's twins
         structures = sorted(d.replace(f"_{word}_", f"_{pid}_", 1) for d in donor_structures)
     if dump:
-        bare, side = [], []
+        bare, side, removed = [], [], []
+        try:
+            cuts = load_jsonc(os.path.join(pd, "units.json")).get("dropUnits", [])
+        except (OSError, ValueError):
+            cuts = []  # section 6 reports malformed units.json
+        if not isinstance(cuts, list):
+            cuts = []
         for ident in sorted(donor_models):
             hit = keys.resolve(ident)
             if hit:
@@ -548,7 +554,14 @@ def main():
                 continue
             us = donor_models[ident]
             line = f"{ident}   <- {', '.join(us[:3])}" + (f" +{len(us) - 3} more" if len(us) > 3 else "")
-            (side if side_show(us) else bare).append(line)
+            # Report explicitly dropped production options separately, never hide a second live default.
+            defaults = [u for u in us if u.endswith("_default")]
+            if defaults and all(u in cuts for u in defaults):
+                removed.append(line)
+            else:
+                (side if side_show(us) else bare).append(line)
+        if removed:
+            section("Donor models with all default production options dropped (verify in game)", removed)
         section("1a. donor unit models no key matches", bare, f"of {len(donor_models)} model identifiers in the dump")
         section("1b. the same, used only by test dummies and Last Stand copies", side)
         summary["unit models without key"] = len(bare)
@@ -635,7 +648,10 @@ def main():
 
     # 4. voice sets
     vpath, spath = os.path.join(pd, "voices.json"), os.path.join(pd, "sources.json")
-    if os.path.exists(vpath) and os.path.exists(spath):
+    if pack.get("localArt") == "retribution":
+        print("\n4. voices: local only; check with pack_dow2_voices.py --check")
+        summary["voice sets not found"] = "n/a (local)"
+    elif os.path.exists(vpath) and os.path.exists(spath):
         voices, src = load_jsonc(vpath), load_jsonc(spath)
         names = pack_audio.wanted(voices)
         _files, seen = pack_audio.find(src.get("speech", src["race"]), names, names)

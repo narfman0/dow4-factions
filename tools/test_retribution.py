@@ -1,0 +1,67 @@
+"""Run with a Tyranids checkout; never writes to it or a game folder."""
+import json
+from pathlib import Path
+import subprocess, sys, tempfile, unittest
+import package_pack
+
+HERE = Path(__file__).resolve().parent
+repo = Path(sys.argv.pop(1)).resolve()
+def load(p): return json.loads(p.read_text(encoding='utf-8'))
+def pack(name): return load(repo / 'pack' / (name + '.json'))
+
+class Tyranids(unittest.TestCase):
+    def test_roster(self):
+        units, mapping = pack('units'), pack('mapping')
+        cuts = {'unit_ork_stormboy_choppa_default', 'unit_ork_deffkopta_rokkit_default'}
+        self.assertEqual(set(units.get('dropUnits', [])), cuts)
+        self.assertNotIn('abi_tyr_shrill_cry', units['abilities'])
+        self.assertIn('abi_tyr_leaping_assault', units['abilities'])
+        self.assertFalse(cuts.intersection(x['donor'] for x in units['units']))
+        self.assertNotRegex(json.dumps(pack('ai')), 'harpies|gargoyle|stormboy|deffkopta')
+        names=set(load(HERE/'dow2.json')['tyr']['models'])
+        self.assertEqual(set(mapping['models']), names)
+        self.assertEqual(set(mapping['units'].values()), names)
+        self.assertFalse(set(mapping['cards'].values())-names)
+        self.assertNotIn('gargoyle',json.dumps(load(HERE/'dow2_voices.json')))
+        self.assertNotRegex(json.dumps(pack('names')), 'Gargoyle|Harpy|Harpies|Norn|Trygon|Biovore')
+        self.assertTrue('Ids("dropUnits", n.DropUnits)' in (HERE.parent/'plugin/Native.cs').read_text())
+
+    def test_packaging(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as temp:
+            tmp = Path(temp)
+            shutil.copytree(repo/'pack', tmp/'pack')
+            for kind, file in [('models','old.tyrm'),('audio','sfx/old.ogg'),('cards','old.png'),('hud','tyr/a.png')]:
+                old = tmp/'out'/kind/file
+                old.parent.mkdir(parents=True)
+                old.touch()
+            _, files = package_pack.pack_files(temp, False)
+            self.assertFalse(any('/'+f+'/' in path for f in ['audio','models','cards','hud'] for path in files))
+
+    def test_upgrade(self):
+        import retribution as rt
+        import shutil
+        if not (repo/'out/override/cards/faction.png').exists(): self.skipTest('convert locally first')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/'BepInEx/plugins/DoW4Factions/packs/tyr'
+            shutil.copytree(repo/'pack',root)
+            src = repo/'out/override'
+            for k in ['audio','cards','models','hud']:
+                old=root/k/'override/old'
+                old.parent.mkdir(parents=True)
+                old.write_text('preserve')
+            with self.assertRaises(ValueError): rt.install(root,src,False)
+            self.assertTrue((root/'hud/override/old').exists())
+            backup=rt.install(root,src,True)
+            for k in ['audio','cards','models','hud']:
+                self.assertEqual((backup/k/'override/old').read_text(),'preserve')
+                self.assertFalse((root/k/'override/old').exists())
+            self.assertFalse((root/'hud').exists())
+            self.assertEqual(len(list((root/'models/override').glob('*.paint'))),31)
+            self.assertEqual(len(list((root/'cards/override').rglob('*.png'))),67)
+            self.assertTrue((root/'audio/override/index.json').exists())
+            self.assertTrue((root/'icons.json').exists())
+            rt.install(root,None,True)
+            self.assertFalse((root/'models').exists())
+
+if __name__ == '__main__': unittest.main()

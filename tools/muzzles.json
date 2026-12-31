@@ -389,8 +389,7 @@
   "tyranids/swarmlord": ["vehicle_ork_bbosssquiguniq_thumpgun", "vehicle_ork_bbosssquiguniq_kustomshoota", "vehicle_ork_bbosssquiguniq_bigthumpgun", "ork_bbosssquiguniq_base"],
   "tyranids/carnifex": ["ork_deffdread_skorcha", "ork_deffdread_megablasta", "vehicle_ork_deffdread_rokkit", "ork_deffdread_bigshoota", "vehicle_ork_deffdread_dummy"],
   "tyranids/biovore": ["ork_gunwagon_killkannon", "ork_gunwagon_zzapgun", "ork_gunwagon_kannon"],
-  "tyranids/trygon": ["ork_gorkanaut_megashoota"],
-  "tyranids/gargoyle_tm05": ["ork_deffkopta_rokkit"]
+  "tyranids/trygon": ["ork_gorkanaut_megashoota"]
  },
  "models": {
   "custodes/custodian_guard": {"*": "grey_knight_hallebarde!1.15,2.04,1.33"},
@@ -961,23 +960,10 @@
    "eff_R_gun": "hull@-0.35,1.9,1.8",
    "rider_*": "hull@-0.35,1.9,1.8"
   },
-  "tyranids/swarmlord": {
-   "_": "no gun on it: its mouth",
-   "eff_*": "bip01 head!-0.2,3.6,2.1"
-  },
-  "tyranids/carnifex": {
-   "eff_*": "carnifexvenomr2"
-  },
-  "tyranids/biovore": {
-   "eff_*": "biovorechest"
-  },
-  "tyranids/trygon": {
-   "eff_*": "trygon_head"
-  },
-  "tyranids/gargoyle_tm05": {
-   "eff_*": "bone31",
-   "aim_target": "bone31"
-  },
+  "tyranids/swarmlord*": {"eff_*": "bip01_lowerjaw"},
+  "tyranids/carnifex*": {"eff_*": "bip01_hand_lowerr"},
+  "tyranids/biovore*": {"eff_*": "bip01_hand_lowerr"},
+  "tyranids/trygon*": {"eff_*": "bip01 jaw"},
   "eldar/falcon*": {
    "eff_L_heavy_*": "turretweaponshaker_r",
    "eff_R_heavy_*": "turretweaponshaker_r",
@@ -1062,20 +1048,6 @@
    "eff_onslaughtgatling*": "ARM2R",
    "eff_*_L*": "ARM2R",
    "eff_*_R*": "ARM2R"
-  },
-  "tyranids/biovore*": {
-   "eff_*": "Head_TopSHJnt"
-  },
-  "tyranids/carnifex*": {
-   "eff_*L": "thornback_l_GunArms_WristSHJnt",
-   "eff_*L_0*": "thornback_l_GunArms_WristSHJnt",
-   "eff_*": "thornback_r_GunArms_WristSHJnt"
-  },
-  "tyranids/gargoyle_tm05*": {
-   "*": "Gargoyle_l_BotArms_WristSHJnt"
-  },
-  "tyranids/trygon*": {
-   "eff_*": "trygon_head_JawSHJnt"
   },
   "chaos,death-guard,thousand-sons,world-eaters/dreadnought": {
    "eff_R_heavyonslaught*": "weapon_autocannon",

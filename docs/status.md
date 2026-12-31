@@ -146,8 +146,7 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - **0.6.0: published on GitHub on 2026-12-31**, all packs, Tyranids included. On Nexus still to come, without the Tyranids. **Next release: 0.7.0.**
 - **0.7.0: transports and avatars.** With them the flamer squads on sale in ten packs and computer players that play each faction as a whole,
   because computer players need both before they can use transports; also the rest of the Custodes feedback.
-- **0.8.0: Tyranids and new factions.** Tyranid models and voices from Ultimate Apocalypse in place of the Tyranid Mod's (no other pack changes its
-  art for it), Genestealer Cults, Death Korps of Krieg as a faction of its own.
+- **0.8.0: Tyranids and new factions.** Tyranids use only locally converted Retribution art and sound, without the flying broods (no other pack changes its art), Genestealer Cults, Death Korps of Krieg as a faction of its own.
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.

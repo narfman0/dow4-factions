@@ -17,6 +17,7 @@ namespace DoW4Factions
     ///   "icons"  donor upgrade id -> the stock upgrade whose icons it shows, or a picture of the game (atlas$$name).
     ///   "looks"  donor unit id prefix -> the stock unit whose unit card, icon and voice name it takes.
     ///   "drop"   donor unit id prefix (or an extra unit's id) -> donor upgrade ids its twins do not offer; "*" = all.
+    ///   "dropUnits" donor unit ids to remove from all cloned production menus.
     ///   "dropResearch"  donor research ids no building of the pack offers.
     ///   "ownUpgrades"   upgrades of another faction that stand on the donor's units (the Stealth of the Mechanicus' assassins is the
     ///            Space Marines'): the pack gets a twin, so it can give it a name and a picture of its own.
@@ -45,7 +46,7 @@ namespace DoW4Factions
         public readonly Dictionary<string, string> Icons = new Dictionary<string, string>(StringComparer.Ordinal);
         public readonly List<(string prefix, string unit)> Looks = new List<(string, string)>();
         public readonly List<(string prefix, HashSet<string> upgrades)> Drop = new List<(string, HashSet<string>)>();
-        public readonly List<string> DropResearch = new List<string>(), OwnUpgrades = new List<string>();
+        public readonly List<string> DropUnits = new List<string>(), DropResearch = new List<string>(), OwnUpgrades = new List<string>();
         public readonly HashSet<string> Dropped = new HashSet<string>(StringComparer.Ordinal);
         public readonly List<Units.Spec> Extra = new List<Units.Spec>();
         public readonly List<Offer> Offers = new List<Offer>();
@@ -56,7 +57,7 @@ namespace DoW4Factions
         /// <summary>The same by identifier, for the ids the simulation data repeats.</summary>
         public readonly Dictionary<string, string> SwapIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count + Altars.Count + DropResearch.Count + OwnUpgrades.Count > 0;
+        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count + Altars.Count + DropUnits.Count + DropResearch.Count + OwnUpgrades.Count > 0;
 
         public T Swapped<T>(T donor) where T : U => donor != null && Swap.TryGetValue(donor.Pointer, out var s) ? (T)s : donor;
 
@@ -112,6 +113,7 @@ namespace DoW4Factions
                 else Plugin.Note($"{p.Id}: units.json \"{key}\" must be a list of ids; ignored");
             }
 
+            Ids("dropUnits", n.DropUnits);
             Ids("dropResearch", n.DropResearch);
             Ids("ownUpgrades", n.OwnUpgrades);
             Each("extra", e =>

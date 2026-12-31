@@ -44,7 +44,7 @@ GITHUB = 2 ** 31  # a release file has to be smaller
 def pack_files(repo, tables):
     """-> pack id, zip name part, {name in the zip: file}"""
     pack = json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(repo, "pack", "pack.json")).read(), flags=re.M))
-    name = "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
+    name = "DoW4Tyranids" if pack.get("localArt") == "retribution" else "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
     inside = f"{TOP}packs/{pack['id']}/"
     files = {inside + "README.md": os.path.join(repo, "README.md"), inside + "needs-plugin.txt": VERSION.encode()}
     credits = os.path.join(repo, "CREDITS.md")
@@ -55,7 +55,7 @@ def pack_files(repo, tables):
             files[inside + os.path.basename(p)] = p
     for p in glob.glob(os.path.join(repo, "pack", "icons", "*.png")):  # our own drawings, in the repository like the tables
         files[inside + "icons/" + os.path.basename(p)] = p
-    if tables:
+    if tables or pack.get("localArt") == "retribution":  # including checkouts with old DoW1 files under out/
         return name, files
     for kind, ends in ART.items():
         base = os.path.join(repo, "out", *(("hud", pack["id"]) if kind == "hud" else (kind,)))
@@ -107,6 +107,8 @@ def split_files(repo, files):
     """a pack's files for a zip without the plugin: its own README text and always a CREDITS.md"""
     inside = next(n for n in files if n.endswith("/pack.json"))[:-len("pack.json")]
     pack = json.loads(re.sub(r"^\s*//.*$", "", open(files[inside + "pack.json"]).read(), flags=re.M))
+    if pack.get("localArt") == "retribution":
+        return files  # retain instructions for local conversion and upgrades
     files.setdefault(inside + "CREDITS.md", os.path.join(ROOT, "CREDITS.md"))
     files[inside + "README.md"] = SPLIT_README.format(name=pack["name"], id=pack["id"], repo=os.path.basename(repo), version=VERSION).encode()
     return files

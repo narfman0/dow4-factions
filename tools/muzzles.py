@@ -31,7 +31,7 @@ def repo(pack):
     """(folder with pack/, folder with out/): a worktree has no art of its own"""
     root = os.path.join(os.environ.get("MUZZLE_ROOT", ""), f"dow4-{pack}")
     if os.environ.get("MUZZLE_ROOT") and os.path.isdir(root + "/pack"):
-        return root, root if os.path.isdir(root + "/out/models") else os.path.join(SIDE, f"dow4-{pack}")
+        return root, root if os.path.isdir(root + "/out/override/models") or os.path.isdir(root + "/out/models") else os.path.join(SIDE, f"dow4-{pack}")
     own = os.path.join(SIDE, f"dow4-{pack}-muzzle")
     main = os.path.join(SIDE, f"dow4-{pack}")
     return (own if os.path.isdir(own) else main), main
@@ -194,6 +194,15 @@ def spots(table, pack, name, spec, path, guns):
             else:
                 out.append((d, bone, was, None, None, None))
     return m, out
+
+
+def local_guns(pack, key, spec, path):
+    table = jsonc(TABLE)
+    guns = table["models"].get(f"{pack}/{key}*")
+    if not guns:
+        return {}
+    _, rows = spots(table, pack, key, spec, path, guns)
+    return {b: [j, *(round(float(x), 5) for x in p)] for _, b, _, j, p, _ in rows if j}
 
 
 def write(path, names):

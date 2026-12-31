@@ -465,6 +465,22 @@ namespace DoW4Factions
             return false;
         }
 
+        // On the rewritten clone only, before Register creates the simulation's production options.
+        static void DropUnits(Pack pack, StructureData s)
+        {
+            var list = s.UnitySystemData?._list;
+            if (list == null || pack.Native.DropUnits.Count == 0) return;
+            for (int i = list.Count - 1; i >= 0; --i)
+            {
+                var option = list[i]?.TryCast<UnitBuildOptionData>();
+                if (option == null) continue;
+                var id = OptionUnit(option);
+                if (id == null || !pack.Native.DropUnits.Exists(x => x == id || (pack.ToTwin.TryGetValue(x, out var twin) && id == twin))) continue;
+                list.RemoveAt(i);
+                Plugin.Note($"native {pack.Id}: {s._identifier} no longer offers {id}");
+            }
+        }
+
         static string OptionUnit(UnitBuildOptionData b) => b.Unit != null ? b.Unit._identifier : b.SimulationData?.UnitIdentifier;
 
         /// <summary>
@@ -671,6 +687,7 @@ namespace DoW4Factions
                     var src = (StructureData)it.Src;
                     s.SpawnlordTags = null;
                     shared += Shared(src.UnitySystemData, s.UnitySystemData);
+                    DropUnits(pack, s);
                     Native.DropResearch(pack, s);
                     Units.ScaleStructure(pack, src, s);
                     if (it.Altar != null) it.Altar.Speed(src, s);

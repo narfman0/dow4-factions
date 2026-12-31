@@ -33,6 +33,28 @@ from battlesector2glb import png, shrink, srgb_to_linear  # noqa: E402
 GAIN = 0.9  # judged on photos from the game: 1.5 burns bone colours out to white there
 
 
+def painted_in(tint):
+    """Paint.cs counts from the actual bake, including per-model tint overrides."""
+    for c in "rgba":
+        if len(tint.get(c, "")) != 6 or len(bytes.fromhex(tint[c])) != 3:
+            raise ValueError(f"tint {c}: expected six hex digits")
+    return [x for c in "bga" for x in bytes.fromhex(tint[c])]
+
+
+def paint_shares(zones, colour, own):
+    """DoW2 teamtex -> Paint.cs primary (flesh), secondary (both shell shades), trim (edges).
+
+    The tint pass below paints r, g, b, a in order, each covering earlier layers.
+    The plugin adds differences in sRGB, not linear light. Limit the shares to
+    the colour actually present so dark markings stay dark in a pale scheme.
+    """
+    r, g, b, a = np.moveaxis(zones, -1, 0)
+    shell = (g + r * (1 - g)) * (1 - b)
+    share = np.stack((b * (1 - a), shell * (1 - a), a), -1)
+    baked = share @ (np.asarray(own, np.float32).reshape(3, 3) / 255)
+    return share * np.minimum(1, (colour / np.maximum(baked, 1e-6)).min(-1, keepdims=True))
+
+
 def path_of(game, name, ending=".model"):
     """race_tyranid/troops/hormagaunt -> art/race_tyranid/troops/hormagaunt/hormagaunt.model, or None. Some files are not
     called like their folder: then `folder/file`."""
@@ -43,10 +65,42 @@ def path_of(game, name, ending=".model"):
     return None
 
 
+def expand_parents(names, parents, values, bones):
+    """Put Havok tracks relative to the actual .model parents. In talons_crushing
+    the head and upper arms are relative to Spine3; the mesh retains a neck
+    and clavicles. Invert those static links before playing the clip."""
+    index = {b[0]: i for i, b in enumerate(bones)}
+    tracks = set(names)
+    out = values
+    for i, name in enumerate(names):
+        if name not in index or parents[i] < 0:
+            continue
+        parent = bones[index[name]][1]
+        target = index.get(names[parents[i]])
+        if parent == target or target is None:
+            continue
+        chain = np.eye(4)
+        while parent >= 0 and parent != target and bones[parent][0] not in tracks:
+            chain = bones[parent][3] @ chain
+            parent = bones[parent][1]
+        if parent != target:
+            continue  # not a collapsed chain
+        if out is values:
+            out = values.copy()
+        inv = np.linalg.inv(chain)
+        out[:, i, :3] = values[:, i, :3] @ inv[:3,:3].T + inv[:3,3]
+        q = dg.quat(inv[:3,:3])
+        v, w = values[:,i,4:7], values[:,i,7]
+        out[:,i,4:7] = q[3]*v + w[:,None]*q[:3] + np.cross(q[:3], v)
+        out[:,i,7] = q[3]*w - v @ q[:3]
+    return out
+
+
 class Clips:
     """The animations of one skeleton by name (set/clip)."""
 
-    def __init__(self, b):
+    def __init__(self, b, bones):
+        self.bones = bones
         self.at = {k: v for k, v in d2.read_pack(b).items() if not k.endswith("/ragdoll")}
         self.done = {}
 
@@ -58,7 +112,10 @@ class Clips:
 
     def clip(self, name):
         if name not in self.done:
-            self.done[name] = d2.Havok(self.at[name]).clip()
+            names, parents, rest, length, values, adds = d2.Havok(self.at[name]).clip()
+            if not adds:
+                values = expand_parents([n.lower() for n in names], parents, values, self.bones)
+            self.done[name] = names, parents, rest, length, values, adds
         return self.done[name]
 
     def info(self, name):
@@ -85,7 +142,7 @@ class Unit(dg.Unit):
         self._bones(d2.read_skeleton(game.read(at)) or [("skeleton_root", -1, np.eye(4))], skeleton)  # props have none
         clips = path_of(game, skeleton, ".hkanim")
         if clips:
-            self.clips = Clips(game.read(clips))
+            self.clips = Clips(game.read(clips), self.bones)
         for name in meshes:
             at = path_of(game, name)
             if at is None:
@@ -99,7 +156,7 @@ class Unit(dg.Unit):
                 self.meshes.append(m)
 
     @staticmethod
-    def pictures(game, var, tint, gain, maxtex, maxmap, swap=()):
+    def pictures(game, var, tint, gain, maxtex, maxmap, swap=(), paint=False):
         """-> {slot: (name, png)}: colour + shine + gloss turned into glTF's colour + metal + roughness"""
         from PIL import Image
 
@@ -119,8 +176,25 @@ class Unit(dg.Unit):
         gloss = table(shine)[..., 3] if shine else np.full(size[::-1], 0.3)
         if swap:
             d = dg.swap_colours(d, swap)
-        if zones and tint:
+        if paint and zones is None:
+            # Only these scenery textures have no teamtex in Retribution. Use
+            # their own diffuse: red membranes vs olive plates; the burrow is
+            # a dirt splat, so restrict it to its visible, alpha-masked rim.
+            if name not in ("capillary_tower_medium_dif", "capillary_vein_cap_dif", "capillary_vein_01_dif",
+                            "tyranid_burrow_02_dif") or var.get("teamtex"):
+                raise ValueError(f"{name}: missing teamtex {var.get('teamtex')}")
+            print(f"paint: {name}: no teamtex in Retribution; deriving zones from diffuse")
+            red, green, _, alpha = np.moveaxis(table(colour), -1, 0)
+            flesh = np.clip((red - green) * 6, 0, 1)
+            amount = alpha * gain
+            if name == "tyranid_burrow_02_dif":
+                amount *= 0.5
+            z = np.stack((amount * (1 - flesh), np.zeros_like(red), amount * flesh, np.zeros_like(red)), -1)
+        elif zones and tint:
             z = table(zones)
+        else:
+            z = None
+        if z is not None:
             for k, c in enumerate("rgba"):
                 if c in tint:
                     t = srgb_to_linear(np.array([int(tint[c][i:i + 2], 16) for i in (0, 2, 4)]) / 255)
@@ -129,22 +203,112 @@ class Unit(dg.Unit):
                     # the picture is grey there: keep its light and dark against the zone's middle, put the colour in
                     middle = max(float((grey * m).sum() / max(m.sum(), 1e-6)), 1e-3)
                     d = d * (1 - m) + m * t * np.clip(grey / middle, 0, 3.0) / gain ** 2.2
-        out = {"color": (name, png(shrink(Image.fromarray(np.round(255 * np.clip(
-            dg.linear_to_srgb(d + 0.5 * s) * gain, 0, 1)).astype(np.uint8), "RGB"), maxtex)))}
+        rgb = np.clip(dg.linear_to_srgb(d + 0.5 * s) * gain, 0, 1)
+        out = {"color": shrink(Image.fromarray(np.round(255 * rgb).astype(np.uint8)), maxtex)}
+        if paint:
+            share = paint_shares(z, rgb, painted_in(tint))
+            if not np.any(share > .01):
+                raise ValueError(f"{name}: no paintable pixels")
+            out["paint"] = shrink(Image.fromarray(np.round(255 * share).astype(np.uint8)), maxtex)
+        if not maxmap:
+            return out if paint else {"color": (name, png(out["color"]))}
         orm = np.full((size[1], size[0], 3), 255, np.uint8)
         orm[..., 1] = np.round(255 * np.clip(0.85 - 0.6 * gloss, 0.25, 1))
         orm[..., 2] = 0  # flesh and shell: nothing of it is metal
-        out["orm"] = (name + "_orm", png(shrink(Image.fromarray(orm, "RGB"), maxmap)))
+        out["orm"] = shrink(Image.fromarray(orm), maxmap)
         if normal is not None:
-            out["normal"] = (name + "_normal", png(shrink(normal.convert("RGB"), maxmap)))
+            out["normal"] = shrink(normal.convert("RGB"), maxmap)
         power = var.get("emissivemultiplier")
         power = float(np.frombuffer(power, "<f4")[0]) if isinstance(power, bytes) and len(power) == 4 else 1.0
         if light is not None:
             glow = np.clip(table(light)[..., :3] * power, 0, 1)
             if glow.max() > 0.2 and glow.mean() < 0.3:  # a picture that is bright all over is no glow, it is a mask
-                out["glow"] = (name + "_glow", png(shrink(Image.fromarray(np.round(255 * glow).astype(np.uint8), "RGB"),
-                                                          maxmap)))
-        return out
+                out["glow"] = shrink(Image.fromarray(np.round(255 * glow).astype(np.uint8)), maxmap)
+        return out if paint else textures(out, name)
+
+
+def textures(images, name):
+    return {k: (name if k == 'color' else name + '_' + k, png(im)) for k, im in images.items()}
+
+
+def painted_unit(unit, hide, tint, gain, maxtex, maxmap, swap):
+    """Paint.With replaces only the first colour texture. Give *all* parts the
+    same atlas, moving colour, shares and surface maps together. Work on copies
+    so a second conversion of the same unit still sees its original UVs."""
+    from copy import copy
+    from PIL import Image
+
+    result = copy(unit)
+    result.meshes = []
+    tiles = {}
+    for m in unit.meshes:
+        if not any(n not in hide for n, _ in m.parts):
+            continue
+        v = m.variables.copy()
+        # The forward base binds a blank placeholder even though the matching
+        # hive node mask is in the archive and used on the standalone node.
+        if v.get('teamtex') == 'art/defaults/defaulttexture_tem':
+            v['teamtex'] = v['diffusetex'].removesuffix('_dif') + '_tem'
+            print(f"paint: default teamtex; using {v['teamtex']}")
+        key = (v['diffusetex'], v.get('teamtex'))
+        if key not in tiles:
+            tiles[key] = unit.pictures(unit.game, v, tint, gain, maxtex, maxmap, swap, paint=True)
+            if not tiles[key]:
+                raise ValueError(f"{m.source}: missing diffuse {key[0]}")
+        part = copy(m)
+        part.variables = {'diffusetex': 'atlas', 'tile': key}
+        result.meshes.append(part)
+    if len(tiles) == 1:
+        images = next(iter(tiles.values()))
+    else:
+        # Split a square along its longer axis, giving larger pictures more
+        # room. Keep boundaries aligned to DXT blocks, with a wrapped border.
+        sizes = {k: im['color'].width * im['color'].height for k, im in tiles.items()}
+        side = min(maxtex, 1 << (int(np.sqrt(sum(sizes.values()))) - 1).bit_length())
+        rects = {}
+
+        def split(keys, origin, size):
+            if len(keys) == 1:
+                rects[keys[0]] = (origin, size)
+                return
+            axis = size.argmax()
+            mid = np.cumsum([sizes[k] for k in keys])
+            i = np.abs(mid[:-1] - mid[-1] / 2).argmin() + 1
+            half = size.copy()
+            half[axis] //= 2
+            split(keys[:i], origin, half)
+            split(keys[i:], origin + size - half, half)
+
+        split(sorted(tiles, key=sizes.get, reverse=True), np.zeros(2, int), np.array([side, side]))
+        gutter = min(2, min(min(size) for _, size in rects.values()) // 4)
+        images = {}
+        defaults = {'normal': (128, 128, 255), 'orm': (255, 180, 0)}
+        for slot in sorted(set().union(*tiles.values())):
+            length = side if slot in ('color', 'paint') else min(side, maxmap)
+            atlas = Image.new('RGB', (length, length), defaults.get(slot, 0))
+            for key, (origin, size) in rects.items():
+                if slot not in tiles[key]:
+                    continue
+                start = origin * length // side
+                end = (origin + size) * length // side
+                pad = round(gutter * length / side)
+                extent = end - start - 2 * pad
+                if min(extent) <= 0:
+                    raise ValueError(f"{slot}: texture limit too small for {len(tiles)} parts")
+                tile = tiles[key][slot].resize(tuple(extent))
+                border = np.pad(np.asarray(tile), ((pad, pad), (pad, pad), (0, 0)), mode='wrap')
+                atlas.paste(Image.fromarray(border), tuple(start))
+            images[slot] = atlas
+        for part in result.meshes:
+            origin, size = rects[part.variables['tile']]
+            uv = part.uv - np.floor(np.median(part.uv, axis=0))
+            if uv.min() < -.01 or uv.max() > 1.01:
+                raise ValueError(f"{part.source}: repeating UVs do not fit in the paint atlas")
+            part.uv = (origin + gutter + uv * (size - 2 * gutter)) / side
+    share = images.pop('paint')
+    pictures = textures(images, 'dow2_atlas')
+    result.pictures = lambda *args: pictures
+    return result, share
 
 
 def convert(unit, out, clips=None, hide=(), tint=None, gain=GAIN, maxtex=1024, maxmap=1024, swap=()):

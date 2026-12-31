@@ -1,7 +1,7 @@
 {
  "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. lighten = a part made lighter (tools/lighten_glb.py). moveSpeed is measured on the planted foot unless it is given.",
  "tyr": {
-  "_none": "No unit of that game fits gargoyle_tm05: nothing Tyranid flies there. broodlord, trygon, norn and biovore are the nearest relatives (Genestealer, Ravener, Tyrant Guard, a small Carnifex with a barbed strangler), not units of their own there.",
+  "_ids": "Stable save keys: trygon = Ravener Alpha, biovore = Barbed Strangler Carnifex, norn = Tyrant Guard. Broodlord is a Genestealer with scything claws.",
   "tint": {
    "b": "cdbb98",
    "g": "5e3070",
@@ -274,9 +274,9 @@
    "trygon": {
     "skeleton": "race_tyranid/troops/ravener",
     "meshes": [
-     "race_tyranid/troops_wargear/armour/ravener_armour_common"
+     "race_tyranid/troops_wargear/armour/ravener_armour_epic"
     ],
-    "scale": 2.0,
+    "scale": 1.28,
     "idle": [
      "melee_talons_talons/fb_idle_stand_01",
      "melee_talons_talons/fb_idle_stand_02",
@@ -290,7 +290,7 @@
      "melee_talons_talons/fb_melee_attack_02",
      "melee_talons_talons/fb_melee_attack_03"
     ],
-    "fire": [],
+    "fire": ["melee_talons_talons/fb_fire_stand"],
     "die": [
      "melee_talons_talons/fb_die_normal_b",
      "melee_talons_talons/fb_die_normal_f"
@@ -407,7 +407,7 @@
      "race_tyranid/troops_wargear/armour/carnifex_armour_common",
      "race_tyranid/troops_wargear/weapons_ranged/carnifex_alpha_barb_strangler"
     ],
-    "scale": 0.5,
+    "scale": 0.64,
     "idle": [
      "talons_venomcannon/fb_idle_stand_01",
      "talons_venomcannon/fb_idle_stand_02",
@@ -433,7 +433,7 @@
     "meshes": [
      "race_tyranid/troops_wargear/armour/tyrant_guard_armour_common"
     ],
-    "scale": 1.6,
+    "scale": 1.2,
     "idle": [
      "melee_blade/fb_idle_stand_01",
      "melee_blade/fb_idle_stand_02",

@@ -42,15 +42,13 @@ PAGES = {
         "known": ["There is no advisor voice.", "The Iron-master's Field Repair does nothing while he has joined a squad."]},
     "tyranids": {
         "intro": "The swarm as a faction of its own: big, frail broods that live on what they kill.",
-        "summary": "Adds the Tyranids to skirmish, for you or the AI: Hive Tyrant, Broodlord, Swarmlord and Neurothrope, 15 kinds of creatures from Rippers to the Norn, own abilities and icons, a Biomass meter, living buildings, voices and a purple interface. Needs the DoW4 Factions plugin.",
-        "units": ["Termagants", "Hormagaunts", "Rippers", "Genestealers", "Tyranid Warriors", "Gargoyles", "Raveners", "Zoanthropes", "Lictor", "Biovore", "Spore Mines", "Harpy", "Trygon", "Carnifex", "Old One Eye", "Norn"],
-        "buildings": ["Hive Node", "Spawning Pool", "Brood Nest", "Hive Cyst", "Evolution Chamber", "Ripper Burrow", "Synapse Spire", "Capillary Tower", "Bio-Artillery Node", "Regeneration Sac", "Trygon Tunnel"],
+        "summary": "Adds the Tyranids to skirmish, for you or the AI: Hive Tyrant, Broodlord, Swarmlord and Neurothrope, broods from Rippers to Tyrant Guard, own abilities and icons, a Biomass meter, living buildings, voices and a purple interface. Requires Retribution and the DoW4 Factions plugin.",
+        "units": ["Termagants", "Hormagaunts", "Rippers", "Genestealers", "Tyranid Warriors", "Raveners", "Zoanthropes", "Lictor", "Barbed Strangler Carnifex", "Spore Mines", "Ravener Alpha", "Carnifex", "Old One Eye", "Tyrant Guard"],
+        "buildings": ["Hive Node", "Spawning Pool", "Brood Nest", "Hive Cyst", "Evolution Chamber", "Ripper Burrow", "Synapse Spire", "Capillary Tower", "Bio-Artillery Node", "Regeneration Sac", "Ravener Tunnel"],
         "extra": ["Among the abilities: Synaptic Web, Leaping Assault, Burrow, Mind Lance, Battering Charge, Birth Spore Mines.",
                   ],
         "resource": "fills from enemies killed (soldiers, vehicles, buildings, heroes) and from nothing else.",
-        "credits": ["[b]Tyranid Mod[/b] team, v0.5b3: most units, and voices ([url=https://www.moddb.com/mods/tyranid-mod]ModDB[/url])", UA.format("the other models, unit pictures and voices, except the sculpts below"),
-                    "[b]VOD[/b]: the 3D-print sculpts of the Zoanthrope / Neurothrope, Swarmlord and Old One Eye", "[b]Kaitech[/b]: the 3D-print sculpt of the Norn",
-                    HUDPICS],
+        "credits": ["Local conversion from Dawn of War II: Retribution (Relic Entertainment). No converted art or sounds included."],
         "known": ["Weapon and impact sounds and effects are still Ork.", "Synaptic Surge works, but shows no effect on your units.",
                   "Do you still have the old standalone plugin (BepInEx/plugins/DoW4Tyranids)? Delete it first, the two clash."]},
     "eldar": {
@@ -195,6 +193,9 @@ def faction(key):
           f"Data tables and source: https://github.com/narfman0/dow4-{key}", "", AI.format(d["ai"] + " " if "ai" in d else ""), "", FAN]
     shots = [(c, p) for c, p in re.findall(r"!\[([^]]*)\]\((docs/[^)]+\.jpg)\)", readme) if "angron-optional" not in p and "better_models" not in p and "biomass" not in p]
     first = [(f"{name} in the game", "docs/base.jpg")] + ([("Tyranid interface in a battle", "docs/hud.jpg")] if key == "tyranids" else [(f"{name} fighting in a test match", "docs/match.jpg")])
+    if key == "tyranids":
+        first = []
+        t = [s.replace("[*]Pick Tyranids", "[*]Read the pack README and run better_models.py to convert Retribution locally.\n[*]Pick Tyranids") for s in t]
     pics = first + [s for s in shots if "/units/" in s[1]][:10] + [s for s in shots if "/buildings/" in s[1]][:4]
     return name, "\n".join(t), d["summary"], [(c, os.path.join(repo, p)) for c, p in pics]
 

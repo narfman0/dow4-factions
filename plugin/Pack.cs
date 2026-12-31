@@ -276,6 +276,31 @@ namespace DoW4Factions
                         if (p.Heroes.Count > 0 && p.Commanders.Count == 0) throw new Exception("every hero is marked \"primarch\": the lobby needs a commander to offer");
                     }
 
+                    // A previous install can leave the old models AND an incomplete set of overrides.
+                    // Never silently show either in a pack that requires local conversion.
+                    if (r.TryGetProperty("localArt", out var source) && source.GetString() == "retribution")
+                    {
+                        bool Ready(string kind, string path) => File.Exists(Path.Combine(d, kind, "override", path));
+                        using var mapping = JsonDocument.Parse(File.ReadAllText(Path.Combine(d, "mapping.json")), opts);
+                        bool complete = Ready("cards", "faction.png") && Ready("audio", "index.json") && Ready("audio", "voices.json");
+                        foreach (var model in mapping.RootElement.GetProperty("models").EnumerateObject())
+                            complete &= Ready("models", model.Name + ".tyrm") && Ready("models", model.Name + ".paint") &&
+                                        Ready("models", model.Name + ".json") && Ready("cards", model.Name + ".png") &&
+                                        Ready("cards", Path.Combine("cut", model.Name + ".png"));
+                        foreach (var folder in new[] { "models", "cards", "audio", "hud" })
+                        {
+                            var path = Path.Combine(d, folder);
+                            if (!Directory.Exists(path)) continue;
+                            foreach (var entry in Directory.EnumerateFileSystemEntries(path))
+                                if (folder == "hud" || Path.GetFileName(entry) != "override") complete = false;
+                        }
+                        if (!complete)
+                        {
+                            Plugin.Note($"pack {p.Id}: incomplete Retribution conversion or old art present; run better_models.py before playing");
+                            continue;
+                        }
+                    }
+
                     p.Map = new Mapping(p);
                     p.Map.Load();
                     Units.Load(p);

@@ -49,7 +49,7 @@ SOURCES = [  # in this order: a model comes from the first game that is there an
     {"key": "dow2", "app": DOW2, "name": "Warhammer 40,000: Dawn of War II: Retribution", "size": "6 GB",
      "licence": "https://store.steampowered.com/eula/15620_eula_0, Modding Terms 2 and 3(c)"},
 ]
-NEEDS = {"texture2ddecoder": "texture2ddecoder", "UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow"}
+NEEDS = {"texture2ddecoder": "texture2ddecoder", "UnityPy": "UnityPy==1.25.4", "numpy": "numpy", "PIL": "Pillow>=11.2"}
 MANIFEST = "_better_models.json"  # beside the overrides: the files this script put there, with their checksums
 
 
@@ -333,8 +333,13 @@ def main():
     repo = os.path.abspath(os.path.expanduser(a.repo))
     pack = read_json(os.path.join(repo, "pack", "pack.json"))
     pid, name = pack["id"], pack.get("name", pack["id"])
+    local = pack.get("localArt") == "retribution"
+    if local and (a.no_voices or 'dow2' in a.without or a.first not in (None, 'dow2')):
+        sys.exit('This pack needs the complete Retribution conversion, including voices.')
     found = []
     for source in sorted(SOURCES, key=lambda s: s["key"] != a.first):
+        if local and source['key'] != 'dow2':
+            continue
         table = read_json(os.path.join(HERE, source["key"] + ".json")).get(pid)
         if isinstance(table, dict) and source["key"] not in a.without:
             found.append((source, table))
@@ -350,6 +355,15 @@ def main():
     dow4 = os.path.expanduser(a.dow4) if a.dow4 else find_app(libs, DOW4)[0]
     targets = plugin_folders(dow4, pid) if dow4 else []
 
+    if local:
+        import retribution
+        from pathlib import Path
+        roots = [Path(t).parents[1] for t in targets]
+        if a.remove:
+            for root in roots:
+                if ask(f'Archive all art under {root}, including overrides, and disable this pack?', a):
+                    retribution.install(root, None, True)
+            return 0
     if a.remove:
         if not targets:
             print(f"{name}: not installed in Dawn of War IV, nothing to remove.")
@@ -387,6 +401,8 @@ def main():
                   + (", and the voices" if speaks and source["key"] == "dow2" else ""))
         return 0
     if not plan:
+        if local:
+            sys.exit("Install Retribution first or set --dow2 DIR.")
         print("The pack's own models stay; nothing was changed.")
         return 0
     if not a.build_only and not targets:
@@ -409,6 +425,11 @@ def main():
         return 0
 
     py = python_with_packages(a.no_venv)
+    if local:
+        try:
+            return retribution.build(Path(repo), agreed[0][1], py, a.maxtex, [] if a.build_only else roots, a.force)
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            sys.exit(str(error))
     out = os.path.join(repo, "out", "override", "models")
     env = dict(os.environ, SM2_TOOLS=tools) if tools else None
     made = []

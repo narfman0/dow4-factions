@@ -76,7 +76,7 @@ A game saved before there were transports loads as before; in it nobody boards.
 
 | | |
 |---|---|
-| [![Tyranids](https://raw.githubusercontent.com/narfman0/dow4-tyranids/main/docs/hud.jpg)](https://github.com/narfman0/dow4-tyranids)<br>[Tyranids](https://github.com/narfman0/dow4-tyranids) | [![Eldar](https://raw.githubusercontent.com/narfman0/dow4-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-eldar)<br>[Eldar](https://github.com/narfman0/dow4-eldar) |
+| Requires local Retribution conversion<br>[Tyranids](https://github.com/narfman0/dow4-tyranids) | [![Eldar](https://raw.githubusercontent.com/narfman0/dow4-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-eldar)<br>[Eldar](https://github.com/narfman0/dow4-eldar) |
 | [![Dark Eldar](https://raw.githubusercontent.com/narfman0/dow4-dark-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-dark-eldar)<br>[Dark Eldar](https://github.com/narfman0/dow4-dark-eldar) | [![Tau Empire](https://raw.githubusercontent.com/narfman0/dow4-tau/main/docs/base.jpg)](https://github.com/narfman0/dow4-tau)<br>[Tau Empire](https://github.com/narfman0/dow4-tau) |
 | [![Sisters of Battle](https://raw.githubusercontent.com/narfman0/dow4-sisters/main/docs/base.jpg)](https://github.com/narfman0/dow4-sisters)<br>[Sisters of Battle](https://github.com/narfman0/dow4-sisters) | [![Inquisition](https://raw.githubusercontent.com/narfman0/dow4-inquisition/main/docs/base.jpg)](https://github.com/narfman0/dow4-inquisition)<br>[Inquisition](https://github.com/narfman0/dow4-inquisition) |
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
@@ -533,9 +533,9 @@ The game's Combat Director decides who strikes when, and pairs fighters for kill
 of the model's `melee` clips for each strike, stretched to the time the game gives it. After adding a model run
 `tools/sync_check.py`, and `tools/hand_check.py`: a figure with its blade in the left hand needs `"leftHanded": true`, or it may cut with its pistol; how it all works is in [docs/sync-kills.md](docs/sync-kills.md).
 
-If you own Warhammer 40,000: Battlesector, the Tyranid, Tau, Sisters, Daemon and Chaos repositories each have a
-`better_models.py` that does this for every model with a match in that game (11, 16, 17, 6 and 1; the list is
-`tools/battlesector.json`). If you own Warhammer 40,000: Space Marine 2, 13 Tyranid, 8 Chaos and 1 Daemon models come from
+If you own Warhammer 40,000: Battlesector, the Tau, Sisters, Daemon and Chaos repositories each have a
+`better_models.py` that does this for every model with a match in that game (16, 17, 6 and 1; the list is
+`tools/battlesector.json`). If you own Warhammer 40,000: Space Marine 2, 8 Chaos and 1 Daemon models come from
 that instead (`tools/sm2.json`; it also needs that game's free Mod Tools from Steam and the .NET 8 SDK):
 
 ```bash
@@ -572,13 +572,13 @@ handles single units, `tools/dow3_files.py` reads that game's files. The same ru
 [licence](https://store.steampowered.com/eula/285190_eula_1) (6(e)) does not allow copying, modifying or derivative works,
 so using it is your decision, and the results are for your machine only.
 
-Dawn of War II: Retribution holds 17 Tyranid units and 14 Tyranid buildings and props that fit the Tyranid pack
-(`tools/dow2.json`), so with it the pack needs no model of an older mod except the Gargoyle, which that game does not have.
-`better_models.py --first dow2` prefers it where several games can make a model. `tools/pack_dow2.py` only converts,
+**Tyranids are the exception:** run `python ../dow4-tyranids/better_models.py` to make all 17 creature and 14 structure models,
+colour masks, cards and voices from Retribution. Older installs need `--force` to archive previous art. See the pack README.
+No Tyranid game art goes into a release. `tools/pack_dow2.py` converts the models and masks,
 `tools/dow2_glb.py list|show|convert` handles single models, `tools/dow2_files.py` reads that game's archives, models and
 Havok 4.5.1 clips, with no other program. It brings voices as well (`tools/pack_dow2_voices.py`, table `tools/dow2_voices.json`):
 the creatures' calls, sorted by that game's own sound lists, and its Tyranid announcer as the advisor, each spoken line
-matched to one of Dawn of War IV's notifications (`--no-voices` leaves them out). Nothing of that game is here. Its
+matched to one of Dawn of War IV's notifications (required for this pack). Nothing of that game is here. Its
 [licence](https://store.steampowered.com/eula/15620_eula_0) (Modding Terms 2 and 3(c)) allows mods for that game only, so
 using it is your decision, and the results are for your machine only.
 

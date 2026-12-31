@@ -9,6 +9,10 @@ Without model names it makes every model tools/dow2.json lists for the pack. The
 (git-ignored, left out by tools/package_pack.py) and count once they are in
 BepInEx/plugins/DoW4Factions/packs/<pack id>/models/override/ in the game folder.
 
+Each override is a set: .tyrm, .json (including paintedIn) and .paint. Colour textures are limited to the largest
+power of two up to --maxtex, to store DXT blocks with matching mipmaps. Requires Pillow 11.2 or newer. For scenery
+without a Retribution team mask the converter reports which diffuse texture it uses to estimate the paint zones.
+
 Nothing of that game is in this repository. Read its licence first (https://store.steampowered.com/eula/15620_eula_0): it
 allows mods for that game only, not its content in another one, so running this is your decision. Do not pass the results
 on. Needs: pip install UnityPy numpy Pillow
@@ -25,7 +29,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from lighten_glb import lighten  # noqa: E402
+from pack_paint import write as write_paint  # noqa: E402
 import dow2_files as d2  # noqa: E402
+from muzzles import local_guns
 import dow2_glb as dg2  # noqa: E402
 
 KINDS = ("idle", "move", "melee", "fire", "die")
@@ -72,6 +78,11 @@ def main():
     ap.add_argument("--drop-glb", action="store_true", help="do not keep the GLBs in <repo>/out/dow2")
     ap.add_argument("--dry", action="store_true", help="check names against the game's files, write nothing")
     a = ap.parse_args()
+    # Recolour.cs requires DXT, hence power-of-two dimensions even for
+    # an arbitrary --maxtex ceiling (glb2tyrm otherwise falls back to PNG).
+    if a.maxtex < 16 or a.maxmap < 0:
+        ap.error("--maxtex must be at least 16 and --maxmap non-negative")
+    limit = 1 << (a.maxtex.bit_length() - 1)
     repo = os.path.abspath(os.path.expanduser(a.repo))
     pack = read(os.path.join(repo, "pack", "pack.json"))["id"]
     table = read(os.path.join(HERE, "dow2.json")).get(pack)
@@ -105,8 +116,10 @@ def main():
             print(f"ok   {name} <- {t['meshes'][0].rsplit('/', 1)[-1]}, {len(clips)} clips, {spec}")
             continue
         glb = os.path.join(repo, "out", "dow2", name + ".glb")
-        info = dg2.convert(unit, glb, clips, set(t.get("hide", [])), {**table.get("tint", {}), **t.get("tint", {})},
-                           t.get("gain", dg2.GAIN), a.maxtex, a.maxmap, t.get("swap", []))
+        tint = {**table.get("tint", {}), **t.get("tint", {})}
+        hide = set(t.get("hide", []))
+        unit, share = dg2.painted_unit(unit, hide, tint, t.get("gain", dg2.GAIN), limit, a.maxmap, t.get("swap", []))
+        info = dg2.convert(unit, glb, clips, hide)
         if "lighten" in t:
             lighten(glb, t["lighten"])
         cmd = [sys.executable, os.path.join(HERE, "pack_override.py"), repo, name, glb, "--maxtex", str(a.maxtex),
@@ -128,9 +141,13 @@ def main():
         js = os.path.join(a.out or os.path.join(repo, "out", "override", "models"), name + ".json")
         spec = read(js)
         spec["aim"] = t.get("aim", [])
+        if guns := local_guns("tyranids", name, spec, os.path.splitext(js)[0] + ".tyrm"):
+            spec["muzzle"] = guns
+        spec["paintedIn"] = dg2.painted_in(tint)
+        write_paint(os.path.splitext(js)[0] + ".paint", np.asarray(share, np.float32) / 255)
         with open(js, "w", encoding="utf-8") as f:
             json.dump(spec, f, indent=1)
-        print("ok   " + r.stdout.strip().splitlines()[0], flush=True)
+        print("ok   " + r.stdout.strip().splitlines()[0] + f" + {name}.paint {share.width}x{share.height}", flush=True)
     if bad:
         sys.exit(f"{len(bad)} of {len(want)} failed: {', '.join(bad)}")
 
