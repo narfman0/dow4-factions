@@ -10,7 +10,7 @@ All rights stay with its authors:
 - **Ultimate Apocalypse** by the Ultimate Apocalypse mod team (https://www.moddb.com/mods/ultimate-apocalypse-mod): most units
   of the first eight factions but the Tyranids, and many of the other factions' voices,
   with the work of the mods it carries.
-- **Tyranids:** no game art or sound is shipped. The local converter reads Dawn of War II: Retribution (Relic Entertainment). Earlier versions have their own credits.
+- **Tyranids:** see the pack's [CREDITS.md](https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md).
 - **The four Chaos legions** (World Eaters, Death Guard, Thousand Sons, Emperor's Children) and Abaddon in the Chaos
   pack: models, animations and voices from the same Ultimate Apocalypse, Chaos Daemons mod and Dawn of War files as the Chaos and Daemon
   packs. Angron is Ultimate Apocalypse's own model; the other leaders are 3D-print sculpts, see below.
