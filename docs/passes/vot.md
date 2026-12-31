@@ -9,7 +9,7 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 ## Result
 
 **As approved, except where it says so here. Everything works in a match but for one limit: Field Repair does nothing while the Iron-master has joined a squad.** Decision 3, the
-bought weapons, is a task of its own (#43); its names (marked "3" below) are not in.
+bought weapons, was a task of its own (#43): section "The bought weapons" below. Its names (marked "3") came in with the models.
 
 | | |
 |---|---|
@@ -61,8 +61,30 @@ Shattering Blows, abilities somebody has to use, and commanders.
 
 - How much the bonuses to damage, attack rate and armour penetration add: only that they are on.
 - Ancestors' Reckoning and Seismic Survey were not used (the slot takes two stratagems at a time). Seven pictures were not on screen: Seismic Survey, four squad bonuses (`crew`, `riders`, `ward`, `oathguard`), and `abi_corrode` and `abi_missile`, whose abilities have no button or no unit.
-- How the computer player fares when its Iron-master joins a squad and wants to repair: in the match he worked alone.
+- How the computer player fares when its Iron-master joins a squad and wants to repair: he was only seen repairing alone. That he does it **by himself with the pushed reach of 0.5 m** was seen
+  later (`votwep-repair1`: the computer player's Iron-master started Field Repair on a damaged Sagitaur; the game counted two uses in the match). How much it healed there could not be told apart:
+  the car was under fire.
 - Balance: a match against an easy opponent says nothing about it.
+
+### The bought weapons (decision 3, #43)
+
+Eleven new models from the print kits the pack already uses; buying the weapon puts them on the unit.
+
+| Upgrade | What changes |
+|---|---|
+| Rapid-fire Bolters, Ion Blasters | the guns of all Hearthkyn Warriors |
+| Missile Launcher | one Warrior; the launcher is up to a quarter larger than printed, else it looks like the bolter from the game's camera. It still fires the game's grenade |
+| Theyn: Concussion Gauntlet, on foot and with jump pack | the fist in place of the axe |
+| Beserk Leader: Concussion Maul | the maul in place of the axe, both hands on it; no pistol to see |
+| Thunderkyn: Heavy Graviton Blast Cannons | the guns of the whole squad |
+| Einhyr Champion | starts with axe and gun gauntlet, on his card and in the lobby too; Mass Hammer and Shield; the gun upgrade shows him as he was before |
+| Steeljack: Heavy Volkanite Disintegrator | the Hearthguard's gun, enlarged, in place of the autocannon |
+| Hekaton: Heavy Magna-rail Cannon | the long gun in the turret |
+
+Still not shown: the leaders' hand flamers (the kits have none) and what Grimnyr, Iron-master, Trailmaster and the Steeljack with gauntlets buy.
+
+Seen in a match (`votwep-film3`): each of the eleven upgrades bought as a player buys it, the model before and after, then a walk and a fight against Orks, no `SimulationException`.
+Film, sheet and pictures from the game's camera: `out/passes/votwep/` on `ai`. How to film a purchase: [abilities-plan.md](../abilities-plan.md) section 6, step 7.
 
 **A matter of taste:** Coil Surge takes the Trailmaster alone, the Pioneers he has joined stay where they are. Judged Wanting is a bright red flash. Forge-tuned Guns and the High Kâhl's bonus light the Kin up in yellow for a
 moment and leave a yellow ring. Shattering Blows shows nothing, so nothing Necron either.

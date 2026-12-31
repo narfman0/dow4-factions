@@ -14,7 +14,8 @@ namespace DoW4Factions
     /// <summary>
     /// Test ([Test] UnitFilm = "unit id=model|..."): films units of the spawn slot in the running battle, in real time: an
     /// upgrade bought and finished (BuyUpgrade), a walk past a standing camera, a fight; or with "unit id=model=ability>target" one
-    /// ability, used by order. Orders go to the simulation, so what
+    /// ability, used by order; or with "unit id=model=bought>upgrade>new model" a weapon as a player buys it: before, after (the
+    /// wait between is not filmed), a walk, a fight. Orders go to the simulation, so what
     /// is seen is the game's own movement and melee. UnitFilmScenes picks the scenes (walk, retreat, fight). Frames: debug/uf_NN_scene_mmmmmm.rgbz (mmmmmm = milliseconds; zlib, 1280x720
     /// RGB24, bottom row first).
     /// The simulation runs on a thread of its own and stops the match when its tables are read from another one at the wrong
@@ -30,7 +31,7 @@ namespace DoW4Factions
         internal static float Step = 1f / 24f, Walk = 26f;
         internal static bool On => Spec.Length > 0;
         /// <summary>For Pace: a scene is being filmed or about to be; all are through and written.</summary>
-        internal static bool Filming => On && _wanted && (_scenes == null || _i < _scenes.Count);
+        internal static bool Filming => On && _wanted && !_hold && (_scenes == null || _i < _scenes.Count);
         internal static bool Done => !On || (_scenes != null && _i >= _scenes.Count && Frames.Count == 0);
         static bool _wanted;
 
@@ -134,6 +135,12 @@ namespace DoW4Factions
                 {
                     // unit=model=ability>target[>upgrade that brings it[>unit id+unit id: own units beside it]]
                     var a = p[2].Split('>');
+                    if (a[0].Trim() == "bought" && a.Length == 3)
+                    {
+                        _scenes.Add(new Scene { Kind = "bought", Unit = unit, Model = model, Upgrade = a[1].Trim(), Target = a[2].Trim(), Friends = Array.Empty<string>() });
+                        continue;
+                    }
+
                     string to = a.Length > 1 ? a[1].Trim() : "self";
                     _scenes.Add(new Scene
                     {
@@ -233,6 +240,12 @@ namespace DoW4Factions
 
         static void Run(Scene sc, float dt)
         {
+            if (sc.Kind == "bought")
+            {
+                Bought(sc, dt);
+                return;
+            }
+
             var ids = SpawnTest.OfSlot(sc.Unit, SpawnTest.Slot);
             if (sc.Kind == "upgrade" && ids.Count == 0) ids = SpawnTest.OfSlot(SpawnTest.BuyTarget, SpawnTest.Slot);
             if (ids.Count == 0) ids = Drawn(sc.Model);
@@ -565,6 +578,212 @@ namespace DoW4Factions
             Next();
         }
 
+        /// <summary>For Pace: nothing to film while the upgrade is being made.</summary>
+        static bool _hold;
+        static volatile int _unit = -1;
+        static volatile Scene _asking;
+        static int _phase, _older;
+        static readonly float[] Lengths = { 0f, 2.5f, 0f, 3.5f, 6f, 11f };
+        static readonly string[] Phases = { "", "before", "", "after", "walk", "fight" };
+        static float _phaseEnd;
+
+        /// <summary>The member of that unit that is drawn with this model.</summary>
+        static Instance Wearing(int id, string model)
+        {
+            foreach (var i in Overlay.All)
+                if (i.Slot == SpawnTest.Slot && i.Holder != null && i.Shown && !i.Downed && i.Spec.Name == model && KingArt.BattleLib.Battle.UnitSystem.TryGetUnit(i.Entity, out int unit) && unit == id) return i;
+            return null;
+        }
+
+        static void Phase(int to, Vector3 from, float up)
+        {
+            _phase = to;
+            _phaseEnd = _s + Lengths[to];
+            var here = _inst.Holder.transform.position;
+            _look = here + Vector3.up * up;
+            _from = here + from;
+            Plugin.Note($"unit film {_n:00} bought {Phases[to]}: {_inst.Spec.Name} at {(int)(_s * 1000f)} ms");
+        }
+
+        static void Bought(Scene sc, float dt)
+        {
+            if (_jobError != null)
+            {
+                Plugin.Note("unit film: the simulation refused: " + _jobError);
+                _jobError = null;
+            }
+
+            if (!sc.Made)
+            {
+                sc.Made = true;
+                _unit = -1;
+                _phase = 0;
+                _hold = false;
+                Jobs.Enqueue(() =>
+                {
+                    int last = -1;
+                    foreach (int u in SimRead.Units(SpawnTest.Slot)) last = Math.Max(last, u);
+                    _older = last;
+                    _unit = -1;          // a question of the scene before may have been answered meanwhile, with the unit just removed
+                    _asking = sc;
+                    _onMain = () => Lobby.CurrentGame.SpawnUnit(sc.Unit, (BattleSlotId)SpawnTest.Slot, 0, new Vectrics.Vector2D(SpawnTest.X, SpawnTest.Y), (float)(Math.PI / 2), 1f,
+                        KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
+                });
+                return;
+            }
+
+            if (_asking != sc) return;
+            _wait += dt;
+            _nextAsk -= dt;
+            if (_nextAsk <= 0f)
+            {
+                _nextAsk = 0.25f;
+                Jobs.Enqueue(() =>
+                {
+                    if (_unit < 0 && _asking == sc)
+                        foreach (int u in SimRead.Units(SpawnTest.Slot))
+                            if (u > _older && SimRead.Id(u) == sc.Unit) _unit = u;
+                    var l = new List<int>();
+                    foreach (int e in SimRead.Units(SpawnTest.EnemySlot))
+                        if (SimRead.Far(e, SpawnTest.X, SpawnTest.Y) < 70f) l.Add(e);
+                    _near = l;
+                });
+                if (_unit >= 0) Ask(new List<int>(_near) { _unit });
+            }
+
+            int id = _unit;
+            if (id < 0 || !_known.TryGetValue(id, out var known))
+            {
+                if (_wait < 20f) return;
+                Plugin.Note($"unit film: bought {sc.Unit}: not there, left out");
+                Clear(sc, id);
+                Next();
+                return;
+            }
+
+            if (_phase == 0)
+            {
+                if (!_bought)
+                {
+                    _bought = true;
+                    _wait = 0f;
+                    Lobby.CurrentGame.VeterancyLevelUp(id);   // a squad's leader upgrade needs its first level
+                    SpawnTest.Look(known.X, known.Y);
+                    Jobs.Enqueue(() => SelectShots.Pay((BattleSlotId)SpawnTest.Slot));
+                }
+
+                _inst = Wearing(id, sc.Model);
+                if (_wait < 3f || (_inst == null && _wait < 20f)) return;
+                if (_inst == null)
+                {
+                    Plugin.Note($"unit film: bought {sc.Unit}: model {sc.Model} not drawn, left out");
+                    Clear(sc, id);
+                    Next();
+                    return;
+                }
+
+                _ready = true;
+                _n++;
+                Plugin.Note($"unit film {_n:00} bought: unit #{id} {sc.Unit}, {sc.Upgrade}: {sc.Model} > {sc.Target}");
+                Phase(1, new Vector3(1f, 0.42f, -0.75f) * (Math.Max(_inst.Height, 2.6f) * 2.3f), _inst.Height * 0.5f);
+                Screen($"bought_{_n:00}_before");
+                Buy(id, sc.Upgrade);
+            }
+
+            if (_phase == 2)
+            {
+                _inst = Wearing(id, sc.Target);
+                if (_inst == null)
+                {
+                    if (_wait < 150f) return;
+                    _hold = false;
+                    Plugin.Note($"unit film {_n:00} bought: {sc.Target} NEVER DRAWN, the scene ends");
+                    Clear(sc, id);
+                    Next();
+                    return;
+                }
+
+                if (_hold)
+                {
+                    _hold = false;                              // back to normal speed, and the puppet has stood for a moment
+                    _wait = 148.5f;
+                    return;
+                }
+
+                if (_wait < 150f) return;
+                Phase(3, new Vector3(1f, 0.42f, -0.75f) * (Math.Max(_inst.Height, 2.6f) * 2.3f), _inst.Height * 0.5f);
+                Screen($"bought_{_n:00}_after");
+            }
+
+            _s += dt;
+            if (_inst == null || _inst.Holder == null || !_inst.Shown) _inst = Wearing(id, _phase < 2 ? sc.Model : sc.Target) ?? _inst;
+            if (_phase == 5 && _s >= _nextOrder && _near.Count > 0)
+            {
+                _nextOrder = _s + 1f;
+                int best = -1;
+                float bd = 1e9f;
+                foreach (var f in _near)
+                {
+                    if (!_known.TryGetValue(f, out var q)) continue;
+                    float d = (q.X - known.X) * (q.X - known.X) + (q.Y - known.Y) * (q.Y - known.Y);
+                    if (d < bd) { bd = d; best = f; }
+                }
+
+                if (best >= 0 && !_near.Contains(_target))
+                {
+                    _target = best;
+                    Jobs.Enqueue(() => KingArt.BattleLib.Battle.BehaviourSystem.OrderAttack(id, best));
+                }
+            }
+
+            if (_s >= _nextNote)
+            {
+                _nextNote = _s + 1f;
+                Plugin.Note($"unit film {_n:00} {_s:0.0}s {Phases[_phase]}: at {known.X:0.0},{known.Y:0.0}, health {known.Health}, " +
+                            $"model {(_inst == null ? "-" : _inst.Spec.Name + " " + _inst.State + " clip " + (_inst.Clip == null ? "-" : _inst.Clip.Name))}, {_near.Count} enemies");
+            }
+
+            if (_s >= _next)
+            {
+                _next = Math.Max(_next + Step, _s);
+                Shoot(sc);
+            }
+
+            if (_s < _phaseEnd) return;
+            if (_phase == 1)
+            {
+                _phase = 2;
+                _hold = true;
+                _wait = 0f;
+                return;
+            }
+
+            if (_inst != null && _inst.Holder != null)
+            {
+                float h = Math.Max(_inst.Height, 3f);
+                if (_phase == 3)
+                {
+                    Phase(4, new Vector3(9f, 0f, 0f) + new Vector3(0.45f, 0.4f, -1f) * (h * 2.8f), h * 0.45f);
+                    var to = new Vectrics.Vector2D(known.X + 20f, known.Y);
+                    Jobs.Enqueue(() => KingArt.BattleLib.Battle.BehaviourSystem.OrderMoveTo(id, to, new Vectrics.Vector2D(1f, 0f)));
+                    return;
+                }
+
+                if (_phase == 4)
+                {
+                    Phase(5, new Vector3(4f, 0f, 0f) + new Vector3(0.45f, 0.5f, -1f) * (h * 3f), h * 0.45f);
+                    for (int k = 0; k < Foes.Length; k++)
+                        Lobby.CurrentGame.SpawnUnit(Foes[k], (BattleSlotId)SpawnTest.EnemySlot, 0, new Vectrics.Vector2D(known.X + 14f, known.Y + (k - (Foes.Length - 1) * 0.5f) * 8f), 180f, 1f,
+                            KingArt.BattleLib.Messages.Public.EntitySpawnedSource.Production, 1f);
+                    return;
+                }
+            }
+
+            Plugin.Note($"unit film {_n:00} bought done: {_frames} frames in {_s:0.0} s ({_dropped} dropped so far)");
+            Clear(sc, id);
+            Next();
+        }
+
         static void Clear(Scene sc, int id)
         {
             foreach (var f in _near) Lobby.CurrentGame.RemoveUnit(f);
@@ -630,9 +849,11 @@ namespace DoW4Factions
                         if (slots[i].UpgradeOptions[j].Equals(model))
                         {
                             int sid = slots[i].Id;
+                            bool taken = slots[i].SlotState == KingArt.BattleLib.Public.Upgrades.UpgradeSlotState.Installed;
                             _onMain = () =>
                             {
-                                Lobby.CurrentGame.StartUpgrade(id, slot, model, sid);
+                                if (taken) Lobby.CurrentGame.ReplaceUpgrade(id, slot, model, sid);   // as the game's button: a commander's weapon
+                                else Lobby.CurrentGame.StartUpgrade(id, slot, model, sid);
                                 Plugin.Note($"unit film: unit #{id} asks for {upgrade}: {string.Join(" + ", price)}, {time:0.#} s");
                             };
                             return;

@@ -251,6 +251,7 @@ Tyranids need nothing more here; their ability pictures are done too ([icons-pla
    safety"). Keep them under about 25 letters, or they run into the portrait.
 7. Film each ability: `[Test] UnitFilm` with `unit id=model=ability id>self|enemy|metres[>upgrade[>own units beside it]]`, `HumanPlayer`,
    `AbilityLog`, `UnitFilmFoes`, on open ground (`SpawnPos=-32;-198` on the test map; beside the base the turrets' shots hide everything).
+   A weapon that is bought: `unit id=model=bought>upgrade id>model it becomes` shows before, after, a walk and a fight, with `HumanPlayer`; `tools/bought_film.py` cuts it.
    Spells and grenades are refused to a unit held in melee, by the game's own rule. `tools/ability_film.py` cuts film and stills.
 8. Run the simulator (`dow4-balance`, `sim/battle.py pack <id>`) and set prices for the abilities that work unasked.
 
