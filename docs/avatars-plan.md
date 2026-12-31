@@ -94,7 +94,7 @@ Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Bl
 
 ![Three drafts each for avatar and tower, close and from the game's camera height beside Mortarion and the Daemon Pit](img/avatars-drafts.jpg)
 
-**Waiting for the owner: one letter and one number.** Scripts: [`art/avatars/`](../art/avatars/README.md).
+**The owner chose C, The Drowned Bell, and 1, The Crooked Finger (2026-12-31).** Scripts: [`art/avatars/`](../art/avatars/README.md).
 
 - Rough shapes only: too many triangles for the game (200,000 to 240,000), no skeleton, no movements, in no pack, never in a match. The pictures are Blender's, not the game's;
   the lower rows look down at 45 degrees, close to the game's camera but not measured from it.
