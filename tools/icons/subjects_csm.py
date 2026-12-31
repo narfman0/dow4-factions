@@ -331,11 +331,12 @@ def csm_hellfire():
         csm_spike(0.30, z, -0.40, 0.30 if z > 0 else -0.30, 0.13)
 
 
-def csm_missiles():
-    """The turret's missile launcher: six tubes, one missile leaving."""
+def csm_missiles(star=True):
+    """The turret's missile launcher: six tubes, one missile leaving. star=False for a pack that is not Chaos."""
     csm_slab([(-0.05, -0.62), (1.40, -0.62), (1.62, -0.36), (1.62, 0.36), (1.40, 0.62), (-0.05, 0.62)], 0.80)
     csm_box(-0.16, -0.72, 0.04, 0.72, 0.90, "trim", 0, 0.035)
-    csm_star(0.80, 0.0, 0.42, "trim", -0.44, 0.10)
+    if star:
+        csm_star(0.80, 0.0, 0.42, "trim", -0.44, 0.10)
     for z in (0.40, 0.0, -0.40):
         tube([(-0.05, 0, z, 0.18), (-0.36, 0, z, 0.18)], "main", 1, n=6)
         blob(-0.37, 0, z, 0.03, 0.13, 0.13, "dark")

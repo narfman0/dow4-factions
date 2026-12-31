@@ -39,7 +39,8 @@ The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), num
 - **Decision 5, the figures:** Guard's leader with axe or pyrithite spear, Allarus with pyrithite spear, Allarus Shield-Captain with a guardian spear,
   Telemon firing from its fist. Not only table entries, as the page said: three needed a new model. The print kits are not on the build machine, so
   `art/swap_arm.py` in the pack's repository puts the arm and weapon of one finished figure on another. The leader keeps his white plume.
-- **The Allarus Shield-Captain's first weapon** is called Auric Castellan Axe until the figures are in, as the page provides.
+- **The Allarus Shield-Captain's first weapon** is called Guardian Spear, as the page provides, since his figure with the spear went in on 2026-12-30
+  ([models.md](models.md#result)).
 - **Teleport Strike and Interceptor Charge** say in their texts what happens to an attached commander.
 - **100 pictures instead of 104:** some things share one. Run Them Down has the runner, as with the Chaos Bikers.
 - **Walking speeds** set by hand were only in `mapping.json`; they are in `sources.json` too now, so a redraft keeps them. The same for the Tyranids' Carnifex.

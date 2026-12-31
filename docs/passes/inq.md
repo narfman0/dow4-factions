@@ -207,7 +207,7 @@ the ability pictures, which the check does not count. "Own" = sculpted for this 
 | Group | Sisters or CSM | Own |
 |---|---|---|
 | Points (6) | Sisters: listening post I to III, generator I to III | - |
-| Buildings (3) | Sisters: expanded building, heavy flamers; CSM: missile launcher | - |
+| Buildings (3) | Sisters: expanded building, heavy flamers; CSM: missile launcher, with a purity seal in place of the star | - |
 | Tanks (4) | - | assault cannon, twin lascannon (Predator and Land Raider), plasma cannon |
 | Dreadnought (2) | - | the tanks' assault cannon and plasma cannon |
 | Dreadknight (2) | Sisters: heavy flamers | gatling psilencer |

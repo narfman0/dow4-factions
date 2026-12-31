@@ -314,6 +314,12 @@ def inq_launcher():
     placed(gun, 0, 0.04, 0.66, 32)
 
 
+def inq_missiles():
+    """The small turret's missile launcher: that of subjects_csm.py with a purity seal in place of the star."""
+    csm_missiles(star=False)
+    inq_seal(0.80, 0.26, 1.35, -0.46, 0.60)
+
+
 def inq_longlas():
     """A long-las: slim, a scope, power cable."""
     csm_slab([(0.10, -0.18), (1.10, -0.18), (1.84, -0.46), (1.90, -0.06), (1.20, 0.20), (0.10, 0.20)], 0.30, "dark")
