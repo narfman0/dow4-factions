@@ -507,6 +507,9 @@ New in the plugin, off for every model that does not ask for it in `mapping.json
 - The fall of a tower that is still under construction, and what the enemy sees of the stages.
 - His wargear row shows the donor's gatling gun, though he has no gun. That row belongs to steps 5 and 6.
 
+Builds: films and pictures come from `out/runs/avart-film3`, before steps 5 and 6 were on `main`. The whole way ran once more with them, `out/runs/avart-main-all` (DLL `25de20e0`);
+a normal Tyranid match before that merge, `avart-main-tyr` (DLL `9cf44d6f`), had no plugin fault.
+
 Films: `tools/avatar_film.sh`, then `tools/stage_film.py`.
 
 ## Result of steps 5 and 6: the computer player and the numbers
