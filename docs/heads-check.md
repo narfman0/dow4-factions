@@ -10,13 +10,13 @@ the 15 packs were looked at, 104 of them better local models.
 | Broodlord (Tyranids) | no head, horn and upper claws in the 0.5.0 download | repaired before this check, dow4-tyranids `bcff277`; in no release yet |
 | Vigilator squad leader, Prosecutor squad leader (Custodes) | head there, neck missing: the helmet floated above the collar with a gap one could see through | repaired, `dow4-custodes/art/neck.py`; in no release yet |
 | Sagittarum Guard (Custodes) | head there, neck missing: under the helmet the collar was an empty black hole, about 12 cm of nothing on a 2.1 m figure. The first round of this check had listed him as faultless, its review found him | repaired, `dow4-custodes/art/neck.py`; in no release yet |
-| Tyranid Warrior | none: head, teeth and tongue are in the model. From the game camera the hood covers them, from behind and above always, and in the dark scheme `moloch` from the front too | nothing changed; proposal below, the owner decides |
+| Tyranid Warrior | none: head, teeth and tongue are in the model. From the game camera the hood covered them, from behind and above always, and in the dark scheme `moloch` from the front too | head made lighter (the owner's choice, 2026-12-30), see below; in no release yet |
 | the other models | none. Two things seen and left as they are: the bare-headed leader of the Sagittarum has a neck, but it stands far back in the same deep collar, so there is black shadow under his chin; the sensor head of the two Votann Steeljacks hovers 2 to 3 cm above its turning ring, on a walker 4 m tall | |
 
-So the feedback holds for the Broodlord. For the Warrior it is not a missing part but a head nobody can make out. Which of the two the
+So the feedback holds for the Broodlord. For the Warrior it was not a missing part but a head nobody could make out. Which of the two the
 player meant is not known.
 
-**The next release notes name:** the Broodlord, the Vigilator leader, the Prosecutor leader and the Sagittarum Guard.
+**The next release notes name:** the Broodlord, the Vigilator leader, the Prosecutor leader, the Sagittarum Guard and the Tyranid Warrior (lighter head).
 
 The README pictures of these three Custodes (`docs/units/` in dow4-custodes) still show the old models.
 
@@ -41,13 +41,33 @@ The game's own Ork Boyz look headless in the same pictures from behind and above
 
 Not looked at in the game: the other packs in motion (their clips were only measured, see below), paired kills, more than two schemes.
 
-## Proposal for the Warrior (nothing of it is made)
+## The Warrior's lighter head
 
-Picture: `out/runs/heads-check/warrior-proposal.jpg` (Blender, not the game).
+Asked with `out/runs/heads-check/warrior-proposal.jpg` (Blender): a lighter head, or one of the three unused crests over the hood. The owner
+chose the lighter head, 2026-12-30.
 
-- **A, lighter head** (recommended): head and face about twice as bright. The only one that shows the face; does not help from behind.
-- **B, C, D, one of the unused crests** `crest1` to `crest3` over the hood: something head-like from every side, `crest3` stands out most.
-  From above they cover the face even more.
+- **The pack's model:** every point held by the head's joint times 1.9 plus 18 of 255, `"surface": {"lighten": "head:1.9:18"}` in
+  `dow4-tyranids/pack/sources.json`. In every colour scheme, by as much: in `moloch` the head is a light red, not a pale one. Everything
+  but the head is as it was: measured, the colour picture differs on 5.8 % of its points, all on the head, and the scheme shares nowhere else.
+- **Better local models:** the Warriors made from Battlesector and Dawn of War II have a crest on the head that stands clear of the back
+  already, and pale skin that burns out at 1.9, so they get `head:1.5:12` (`tools/battlesector.json`, `tools/dow2.json`). They look the
+  same in every scheme, as before. The Space Marine 2 one was not touched: that game is not on the build machine.
+- **Pictures:** new card, cut-out and portrait of the pack's model and of the Battlesector one, new README picture.
+
+Seen in the game, at the game's own camera height (`tools/turn_shots.sh`), 1080p medium:
+
+| Run | What |
+|---|---|
+| `whead-leviathan`, `whead-moloch` | the new model in two schemes: whoever faces the camera shows a light face under the hood |
+| `whead-before-leviathan`, `whead-before-moloch` | the same orders with the old model, to compare: a dark hole there |
+| `whead-standin-bs`, `whead-standin-dow2` | the two better local models |
+| `whead-final` | the new model on the merged main, with close-ups and the card in the unit bar |
+
+Side by side: `out/runs/heads-check/warrior-after.jpg`, `warrior-standins.jpg`, `warrior-card.jpg`. The first six runs used plugin sha256
+`44edc2b1...`, built from dow4-factions `3f514b5`, the last one `03854060...`, built from `e8a82b0`; the plugin's code was not changed for this.
+
+Limits: **from behind the hood still hides the head**, and a squad that walks away from the camera shows none; only a crest would
+change that. The seven other colour schemes were looked at in Blender (Behemoth, Kraken and Titan) or not at all, not in the game.
 
 ## How it was checked
 
