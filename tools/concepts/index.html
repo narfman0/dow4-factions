@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept review</title>
+<style>
+:root { --bg:#14161a; --panel:#1c1f25; --line:#2c313a; --fg:#e6e8eb; --dim:#8b93a1; --acc:#e0a13a; --ok:#4fb477; --no:#d9605a; --warn:#d6a04a; }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
+body { display:flex; flex-direction:column; }
+button, select, textarea, input { font:inherit; color:inherit; }
+button { background:#2a2f38; border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }
+button:hover { border-color:#56606f; }
+button.ok { background:#1f3a2b; border-color:#2f6a48; } button.no { background:#3d2222; border-color:#743a36; }
+button.on { background:var(--acc); color:#1a1408; border-color:var(--acc); }
+header { display:flex; gap:14px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+header h1 { font-size:16px; margin:0 8px 0 0; }
+.pill { padding:2px 8px; border-radius:10px; background:#2a2f38; color:var(--dim); font-size:12px; white-space:nowrap; }
+.pill.good { color:var(--ok); } .pill.bad { color:var(--no); } .pill.warn { color:var(--warn); }
+.wrap { display:grid; grid-template-columns:270px 1fr; flex:1; min-height:0; }
+aside { border-right:1px solid var(--line); overflow:auto; background:var(--panel); }
+.unit { display:flex; align-items:center; gap:8px; padding:7px 10px; border-bottom:1px solid #23272e; cursor:pointer; }
+.unit.sel { background:#262b34; box-shadow:inset 3px 0 var(--acc); }
+.unit .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.unit .n { font-size:12px; color:var(--dim); white-space:nowrap; }
+.unit .n b { color:var(--ok); font-weight:600; }
+main { overflow:auto; padding:12px 14px 60px; }
+.tabs { display:flex; gap:6px; margin-bottom:10px; align-items:center; flex-wrap:wrap; }
+.edit { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:12px; display:none; }
+.edit.show { display:block; }
+.edit textarea { width:100%; min-height:86px; background:#12141a; border:1px solid var(--line); border-radius:6px; padding:8px; resize:vertical; }
+.edit .row { display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+.edit select { background:#12141a; border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+.note { color:var(--dim); font-size:12px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; flex-direction:column; }
+.card.focus { outline:2px solid var(--acc); }
+.card img.main { width:100%; aspect-ratio:7/9; object-fit:contain; background:#fff; cursor:zoom-in; display:block; }
+.card .meta { padding:6px 8px 0; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.card .meta .u { font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.card .acts { display:flex; gap:6px; padding:8px; }
+.card .acts button { flex:1; }
+.views { display:grid; grid-template-columns:repeat(4, 1fr); gap:2px; background:#fff; }
+.views img { width:100%; aspect-ratio:1; object-fit:contain; cursor:zoom-in; display:block; }
+.views .wait { aspect-ratio:1; display:flex; align-items:center; justify-content:center; color:#888; font-size:11px; background:#f0f0f0; }
+.empty { color:var(--dim); padding:40px 0; text-align:center; }
+#box { position:fixed; inset:0; background:rgba(0,0,0,.88); display:none; align-items:center; justify-content:center; z-index:9; cursor:zoom-out; }
+#box img { max-width:96vw; max-height:96vh; background:#fff; }
+#err { color:var(--no); font-size:12px; max-width:420px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+kbd { background:#2a2f38; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Concept review</h1>
+  <span class="pill" id="gpu">GPU ?</span>
+  <span class="pill" id="job">idle</span>
+  <button id="pause">Pause and free the GPU</button>
+  <label class="note">waiting per unit <select id="target"></select></label>
+  <span id="err"></span>
+  <span class="note" style="margin-left:auto"><kbd>←</kbd><kbd>→</kbd> move <kbd>A</kbd> yes <kbd>X</kbd> no <kbd>V</kbd> more like it <kbd>Z</kbd> zoom</span>
+</header>
+<div class="wrap">
+  <aside id="units"></aside>
+  <main>
+    <div class="tabs">
+      <button data-tab="pending" class="on">To review</button>
+      <button data-tab="approved">Approved</button>
+      <button data-tab="rejected">Rejected</button>
+      <span class="note" id="scope"></span>
+    </div>
+    <div class="edit" id="edit">
+      <textarea id="brief" spellcheck="false"></textarea>
+      <div class="row">
+        <label>Drawn from <select id="source">
+          <option value="dummy">brief over our dummy figure (fast, keeps build and pose)</option>
+          <option value="brief">brief only (fast, free pose)</option>
+          <option value="reference">the current model, redrawn in detail (slow; its credit stays)</option>
+        </select></label>
+        <label>Build <select id="build"><option>stocky</option><option>human</option><option>heavy</option></select></label>
+        <label><input type="checkbox" id="active"> keep drawing</label>
+        <button id="save" class="on">Save brief</button>
+        <span class="note" id="saved"></span>
+      </div>
+      <div class="note" id="refnote" style="margin-top:6px"></div>
+    </div>
+    <div class="edit" id="pal">
+      <div class="note" style="margin-bottom:6px">Colour line, added to every unit's brief</div>
+      <textarea id="palette" spellcheck="false" style="min-height:44px"></textarea>
+      <div class="row"><button id="savepal" class="on">Save colours</button><span class="note" id="savedpal"></span></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty"></div>
+  </main>
+</div>
+<div id="box"><img alt=""></div>
+<script>
+const $ = s => document.querySelector(s);
+let S = null, cands = [], tab = 'pending', unit = '', focus = 0, editing = false, editingPal = false, sig = '';
+const api = (p, body) => fetch(p, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {}).then(r => r.json());
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const thumb = f => '/thumb/' + f.slice(4, -4) + '.jpg';
+const SRC = {brief:'own brief', dummy:'own brief + dummy', reference:'redrawn from current model'};
+
+for (let i = 1; i <= 8; i++) $('#target').insertAdjacentHTML('beforeend', `<option>${i}</option>`);
+
+async function poll() {
+  try {
+    S = await api('/api/state');
+    const r = await api(`/api/cands?status=${tab}&unit=${encodeURIComponent(unit)}`);
+    cands = r.cands;
+    draw();
+  } catch (e) { $('#gpu').textContent = 'server not answering'; $('#gpu').className = 'pill bad'; }
+}
+
+function draw() {
+  $('#title').textContent = 'Concept review: ' + S.pack;
+  const g = $('#gpu');
+  if (S.paused) { g.textContent = 'paused'; g.className = 'pill warn'; }
+  else if (!S.gpu) { g.textContent = 'GPU box not answering'; g.className = 'pill bad'; }
+  else { g.textContent = `GPU up, ${S.gpu.vram_free_gb} of ${S.gpu.vram_total_gb} GB free`; g.className = 'pill good'; }
+  const j = S.job, name = id => (S.units.find(u => u.id === id) || {}).title || id;
+  $('#job').textContent = S.paused ? 'not drawing' : j ? `${j.type === 'view' ? 'drawing the ' + j.view + ' view of' : j.type === 'vary' ? 'drawing a variant of' : 'drawing'} ${name(j.unit)}, ${Math.round(S.now - j.since)} s` : 'nothing to draw' + (S.avg_secs ? ` (last ones ${S.avg_secs} s each)` : '');
+  $('#pause').textContent = S.paused ? 'Resume drawing' : 'Pause and free the GPU';
+  $('#pause').className = S.paused ? 'on' : '';
+  if (document.activeElement !== $('#target')) $('#target').value = S.target_pending;
+  const e = S.errors[S.errors.length - 1];
+  $('#err').textContent = e && S.now - e.ts < 120 ? e.msg : ''; $('#err').title = e ? e.msg : '';
+
+  const tot = S.units.reduce((a, u) => (a.p += u.counts.pending, a.a += u.counts.approved, a), {p:0, a:0});
+  let h = `<div class="unit ${unit === '' ? 'sel' : ''}" data-u=""><span class="t"><b>All units</b></span><span class="n">${tot.p} waiting · <b>${tot.a}</b> yes</span></div>`;
+  for (const u of S.units) h += `<div class="unit ${unit === u.id ? 'sel' : ''}" data-u="${esc(u.id)}">
+      <input type="checkbox" ${u.active ? 'checked' : ''} data-act="${esc(u.id)}" title="keep drawing this unit">
+      <span class="t" title="${esc(u.title)}">${esc(u.title)}</span>
+      <span class="n">${u.counts.pending} · <b>${u.counts.approved}</b></span></div>`;
+  $('#units').innerHTML = h;
+
+  const cur = S.units.find(u => u.id === unit);
+  $('#edit').classList.toggle('show', !!cur);
+  $('#pal').classList.toggle('show', !cur && tab === 'pending');
+  if (!editingPal) $('#palette').value = S.palette;
+  if (cur && !editing) {
+    $('#brief').value = cur.brief; $('#source').value = cur.source; $('#build').value = cur.build; $('#active').checked = cur.active;
+    $('#build').parentElement.style.display = cur.kind === 'figure' ? '' : 'none';
+    $('#source').querySelector('[value=reference]').disabled = !cur.has_reference;
+    $('#source').querySelector('[value=dummy]').disabled = cur.kind !== 'figure';
+    $('#refnote').textContent = cur.source === 'reference' ? `Pictures redrawn from the current model stay marked "after ${S.reference_credit || 'the current model'}"; that credit stays with the unit.` : '';
+  }
+  $('#scope').textContent = cur ? cur.title : 'all units';
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+
+  const now = cands.map(c => c.id + c.status + (c.views_state || '') + Object.keys(c.views || {}).length + (c.vary_queued || 0)).join('|') + tab + unit;
+  if (now !== sig) { sig = now; drawGrid(); }
+  focus = Math.max(0, Math.min(focus, cands.length - 1));
+  document.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('focus', i === focus && tab === 'pending'));
+  $('#empty').textContent = cands.length ? '' : tab === 'pending' ? (S.units.some(u => u.active) ? 'Nothing waiting yet. New pictures appear here as they are drawn.' : 'No unit is set to draw. Tick a unit on the left.') : 'None yet.';
+}
+
+function drawGrid() {
+  const VO = ['front', 'back', 'left', 'right'];
+  $('#grid').innerHTML = cands.map((c, i) => {
+    const u = S.units.find(x => x.id === c.unit) || {title:c.unit};
+    const own = !c.derived_from;
+    let views = '', acts = '';
+    if (tab === 'approved') {
+      views = '<div class="views">' + VO.map(v => c.views && c.views[v] ? `<img loading="lazy" src="${thumb(c.views[v])}" data-full="/${c.views[v]}" title="${v}">` : `<div class="wait">${c.views_state === 'failed' ? 'failed' : v + '…'}</div>`).join('') + '</div>';
+      const st = {queued:'views being drawn', review:'views ready: look at them', ok:'views accepted', failed:'views failed'}[c.views_state] || '';
+      acts = `<button class="ok" data-do="viewsok" data-id="${c.id}" ${c.views_state === 'review' ? '' : 'disabled'}>Views good</button>
+              <button data-do="viewsredo" data-id="${c.id}">Redraw views</button><button class="no" data-do="rejected" data-id="${c.id}">Drop</button>`;
+      views += `<div class="meta"><span class="pill ${c.views_state === 'ok' ? 'good' : c.views_state === 'failed' ? 'bad' : 'warn'}">${st}</span></div>`;
+    } else if (tab === 'pending') {
+      acts = `<button class="ok" data-do="approved" data-id="${c.id}">Yes</button><button data-do="vary" data-id="${c.id}" title="draw two variants of this one (slow model, about 90 s each)">More${c.vary_queued ? ' (' + c.vary_queued + ')' : ''}</button><button class="no" data-do="rejected" data-id="${c.id}">No</button>`;
+    } else acts = `<span class="note">only the small picture is kept</span>`;
+    const src = tab === 'rejected' ? thumb(c.file) : '/' + c.file;
+    return `<div class="card" data-i="${i}">
+      <img class="main" loading="lazy" src="${thumb(c.file)}" data-full="${src}" alt="">
+      <div class="meta"><span class="u" title="${esc(c.prompt)}">${esc(u.title)}</span>
+        <span class="pill ${own ? 'good' : 'warn'}" title="${own ? 'drawn from our own words' + (c.source === 'dummy' ? ' over our own dummy figure' : '') : 'credit stays: after ' + esc(c.derived_from)}">${own ? SRC[c.source] || c.source : 'after ' + esc(c.derived_from)}</span>
+        <span class="pill">${c.secs || '?'} s</span></div>
+      ${views}<div class="acts">${acts}</div></div>`;
+  }).join('');
+}
+
+async function act(what, id) {
+  if (what === 'vary') await api('/api/vary', {id, n:2});
+  else if (what === 'viewsok') await api('/api/views', {id, action:'ok'});
+  else if (what === 'viewsredo') await api('/api/views', {id, action:'redo'});
+  else await api('/api/vote', {id, status:what});
+  poll();
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.act !== undefined) { api('/api/unit', {id:t.dataset.act, active:t.checked}).then(poll); e.stopPropagation(); return; }
+  const u = t.closest('.unit'); if (u) { unit = u.dataset.u; editing = false; focus = 0; sig = ''; poll(); return; }
+  if (t.dataset.tab) { tab = t.dataset.tab; focus = 0; sig = ''; poll(); return; }
+  if (t.dataset.do) { act(t.dataset.do, t.dataset.id); return; }
+  if (t.dataset.full) { $('#box img').src = t.dataset.full; $('#box').style.display = 'flex'; return; }
+  if (t.closest('#box')) $('#box').style.display = 'none';
+});
+['brief', 'source', 'build', 'active'].forEach(id => $('#' + id).addEventListener('input', () => { editing = true; $('#saved').textContent = 'not saved'; }));
+$('#save').onclick = async () => {
+  await api('/api/unit', {id:unit, brief:$('#brief').value, source:$('#source').value, build:$('#build').value, active:$('#active').checked});
+  editing = false; $('#saved').textContent = 'saved; the next pictures use it'; poll();
+};
+$('#palette').addEventListener('input', () => { editingPal = true; $('#savedpal').textContent = 'not saved'; });
+$('#savepal').onclick = async () => { await api('/api/control', {palette:$('#palette').value}); editingPal = false; $('#savedpal').textContent = 'saved; the next pictures use it'; poll(); };
+$('#pause').onclick = () => api('/api/control', {paused:!S.paused}).then(poll);
+$('#target').onchange = e => api('/api/control', {target_pending:+e.target.value}).then(poll);
+document.addEventListener('keydown', e => {
+  if (/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === 'Escape') { $('#box').style.display = 'none'; return; }
+  if (tab !== 'pending' || !cands.length) return;
+  const cols = Math.max(1, Math.floor($('#grid').clientWidth / 262)), c = cands[focus], k = e.key.toLowerCase();
+  if (e.key === 'ArrowRight') focus++; else if (e.key === 'ArrowLeft') focus--; else if (e.key === 'ArrowDown') focus += cols; else if (e.key === 'ArrowUp') focus -= cols;
+  else if (k === 'a') act('approved', c.id); else if (k === 'x') act('rejected', c.id); else if (k === 'v') act('vary', c.id);
+  else if (k === 'z') { const b = $('#box'); if (b.style.display === 'flex') b.style.display = 'none'; else { $('#box img').src = '/' + c.file; b.style.display = 'flex'; } }
+  else return;
+  e.preventDefault(); focus = Math.max(0, Math.min(focus, cands.length - 1));
+  document.querySelectorAll('.card').forEach((el, i) => { el.classList.toggle('focus', i === focus); if (i === focus) el.scrollIntoView({block:'nearest'}); });
+  if ($('#box').style.display === 'flex' && cands[focus]) $('#box img').src = '/' + cands[focus].file;
+});
+poll(); setInterval(poll, 2000);
+</script>
+</body>
+</html>

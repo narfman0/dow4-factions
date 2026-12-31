@@ -1,0 +1,50 @@
+# Concept review
+
+A small web app that keeps drawing concept pictures for a pack's units on a GPU box and lets you say yes or no to each one.
+Approved pictures get four turnaround views (front, back, left, right), which are the input for a 3D generator.
+
+```
+/usr/bin/python3 tools/concepts/server.py --pack ~/workspace/dow4-votann
+```
+
+Then open `http://<this machine>:8790`. Needs Python 3 with Pillow and a ComfyUI that answers at `--comfy`
+(default `http://127.0.0.1:18188`, a tunnel to the GPU box). No login: keep it on the home network.
+
+## What it does
+
+- Each unit has a **brief**: our own description of the unit in plain words. The brief, the pack's colour line and a fixed style
+  ending make the prompt. Edit a brief in the app; the next pictures use it.
+- For every unit that is ticked it keeps a few pictures waiting (`waiting per unit`), and draws a new one whenever you vote.
+  A unit stops by itself after its first yes; tick it again for more.
+- **Yes** keeps the picture and orders its four views. **No** deletes the full picture (a small one stays under Rejected).
+  **More** orders two variants of that picture.
+- Under **Approved**, look at the four views and press **Views good**, or **Redraw views**. `GET /api/export` lists the
+  approved pictures with accepted views: that list is what goes on to the 3D step.
+- **Pause and free the GPU** stops the running job at once and unloads the models, so the box is free for a game.
+  With nothing to draw for five minutes it unloads them by itself.
+
+## Where a picture comes from
+
+Every picture records what it was drawn from, and the card shows it:
+
+| Drawn from | How | Speed | Credit |
+|---|---|---|---|
+| brief over our dummy figure | the fast model draws over a grey figure of capsules that only gives build, pose and framing | about 6 s | ours |
+| brief only | the fast model from the text alone (vehicles, or figures in a free pose) | about 6 s | ours |
+| the current model, redrawn | the edit model redraws the pack's present model (`out/portraits/<model>.png`) with more detail | about 90 s | stays with the maker of that model (`reference_credit` in the brief file) |
+
+A variant, and the views of a picture, inherit its origin. The point of the record: a unit whose concept was redrawn from somebody
+else's model is still "after" that model, and its credit line has to stay. Only units drawn from our own words can drop it.
+
+## Files
+
+- `<pack>/art/concepts.json`: pack id, colour line, `reference_credit`, and the units (`id`, `title`, `kind` figure or object,
+  `build` stocky, human or heavy, `model` = model key for the current picture, `brief`, `source`, `active`). New units in this file
+  appear on the next start; a unit already known keeps the brief edited in the app.
+- `--data` (default `~/.cache/dow4-build/concepts/<pack>`): `state.json` (votes, briefs as edited), `img/`, `thumb/`. Art: never commit it.
+- `engines.py`: the ComfyUI graphs and model file names (`MODELS`), the dummy figure, the view prompts.
+
+## Models
+
+Fast model: an SDXL checkpoint (image-to-image over the dummy at 0.84 to 0.92 strength, or text only). Slow model:
+Qwen-Image-Edit 2509, for variants, views and redraws. Both must already be in the ComfyUI on the GPU box.
