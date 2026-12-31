@@ -8,16 +8,16 @@ pack's tables, its models and the game's data (Patch 2), no match was run for th
 
 ## Result
 
-**As approved, except where it says so here.** Three models wait for the owner and are not in the pack: the Bloodletters' and the Pink Horrors'
-own leaders (decision 2) and the Obelisk Wall (decision 4). Until his yes a Daemonette leads both squads under her old name, and the wall on
-the field stays the Orks'; its picture in the build menu is the pack's own already. The three were seen in a match, on a trial copy of the pack.
+**As approved, except where it says so here.** Three models came last: the Bloodletters' and the Pink Horrors' own leaders (decision 2) and the
+Obelisk Wall (decision 4). The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 6 to 8), and they are in the pack since `46bd563`; none was refused.
+Daemonettes no longer appear in the game.
 
 | | |
 |---|---|
 | Abilities | all 8 new, 6 swapped and 2 changed ones are in, with own names and texts, and each was seen working |
 | Computer player | uses every one of them |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the match showed (`--census`); 80 pictures, each the pack's own |
-| Names | the table "Names left over" is in, but for the two leaders; `tools/text_check.py` is clean and now also reads titles ending in "repair" |
+| Names | the table "Names left over" is in, since the models also the two leaders; `tools/text_check.py` is clean and now also reads titles ending in "repair" |
 | Research *Gathering Storm* | off the menu |
 | Prices | Pink Horrors 1.0 times the Shoota Boyz' price (was 0.9), Plaguebearers 1.1 times the Meganobz' (was 1.0) |
 
@@ -56,8 +56,11 @@ step pays for, and counts neither abilities on a button nor called squads.
 
 **Weak spots:** buffs on oneself (Hunger for Skulls, Fires of Spite, Wards of Blood, Blind Rage) show no effect on the unit. Stupefying Musk and Corroding Fog
 are a bright red burst on every enemy in reach, white for a moment when thirty Orks stand close together: a stock effect, its colour cannot
-be changed. The second effect of Corroding Fog (-1 armour) and Veil of Fate's 10 % are set by the log, but were not measured. That several
-squads of Plaguebearers count once is set (`"stack": false`), not measured. Nobody clicked a button with a mouse.
+be changed. Veil of Fate's 10 % are set by the log, but were not measured. That several
+squads of Plaguebearers count once is set (`"stack": false`), not measured; within one squad it does: three entries of *Creeping Rot* on a Gunwagon took 2 armour (7 to 5), not 6.
+
+**Corroding Fog did nothing in the runs above** and works since the plugin's repair (`7515fbc`). Measured in `models56-dae` with single blows of 100 on a Gunwagon near the Blight
+Drones: before it armour 7 and 44 health lost; under it armour 6, damage taken x1.15 and 59.8 lost; ten seconds later 7 and 44 again. Nobody clicked a button with a mouse.
 
 ## Summary
 

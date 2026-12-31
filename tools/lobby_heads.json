@@ -1,6 +1,7 @@
 {
   "csm/abaddon": {"zoom": 1.2, "shift": [0.2, -0.12]},
   "cus/allarus_captain": {"yaw": 35},
+  "cus/allarus_captain_spear": {"yaw": 35},
   "dae/bloodthirster": {"yaw": -30, "up": -15, "zoom": 1.25, "shift": [0, -0.05]},
   "dae/changer": {"zoom": 0.9, "shift": [-0.12, -0.05]},
   "dae/herald": {"bone": "zerkhub03", "shift": [-0.05, -0.15]},

@@ -1,6 +1,6 @@
 # Emperor's Children: abilities and icons
 
-Pack `emc`, Space Marine rules. Proposed, approved, **built and tested 2026-12-30**; the bought weapons' models wait for the owner. The section
+Pack `emc`, Space Marine rules. Proposed, approved, **built and tested 2026-12-30**; the bought weapons' models went in last. The section
 "Result" says what was built and what the matches showed; everything below it is the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. What all five Chaos packs share is settled in the
@@ -9,8 +9,8 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 
 ## Result
 
-**Built as approved, except where it says so here, and tested in five matches without a repair.** One thing waits for the owner: the models with bought
-weapons (decision 3) are built and are not in the pack.
+**Built as approved, except where it says so here, and tested in five matches without a repair.** The models with bought weapons
+(decision 3) came last: The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 25 to 31), and they are in the pack since `61e49fb`; none was refused.
 
 | | |
 |---|---|
@@ -34,8 +34,6 @@ weapons (decision 3) are built and are not in the pack.
 - **Stupefying Musk needed a change in the shared plugin.** The ability it is made from deals its damage in a step of its own, which a table could not take
   out. `"without"` in `units.json` now reaches the steps too. The proposal feared a Necron look; it has none, red marks over the weakened enemies are all there is to see.
 - **Fatal Embrace reaches 12 m instead of 6,** with the computer player's setting for ranged abilities from the start: the Daemons' Soul Grinder needed both.
-- **The new weapon names are in, the new weapons are not.** Until the owner has said yes to the models, *Sonic Blaster* and *Blastmaster* stand on a Dreadnought
-  that still shows its autocannon, *Plasma Pistol* on a Lord and a Kakophonist with bolt pistols.
 - **Legionaries have six places in the panel**, as in the Chaos Space Marines' pack, where the sixth was tried with mouse and key.
 - **98 pictures instead of 104:** some things share one.
 

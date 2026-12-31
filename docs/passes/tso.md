@@ -8,8 +8,8 @@ Marines' page](csm.md); it is listed here, but explained there. Other shared nam
 
 ## Result
 
-**As approved, except where it says so here.** The bought weapons and the Herald in front of the Screamers (decisions 2 and 3) are built and not in
-the pack; they wait for the owner's eye.
+**As approved, except where it says so here.** The bought weapons and the Herald in front of the Screamers (decisions 2 and 3) came last:
+The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 45 to 52), and they are in the pack since `fbd4b83`; none was refused.
 
 | | |
 |---|---|
@@ -25,12 +25,11 @@ the pack; they wait for the owner's eye.
 
 - **Crimson King's Design does not shorten the others' waiting times.** The game has code for that bonus on one unit, on a whole player and by unit
   type, but none for an area round somebody. The fallback named below is in: 10 % more damage dealt and 10 % less taken within 25 m, as Abaddon has it.
-- **The leader of the Screamers** is called an Aspiring Sorcerer with khopesh and pistol, as on foot, because he still is one. If the owner takes the
-  Herald (decision 2), the two names *Herald: Warp Lance* and *Herald: Witchfire* and their pictures go in with him.
+- **The leader of the Screamers** is a Herald on his disc (decision 2), with the names *Herald: Warp Lance* and *Herald: Witchfire* and their pictures.
 - **Cabal Doombolt keeps its 540.** The squad of three fires one bolt together, not three: the Orks it hit lost 560 health, some of it to ordinary fire.
 - **Magnus and the Lord of Change cast without trouble:** both start the spell in the air where they stand.
 - **Rubric Marines have six places in the panel**, as the main squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
-- **97 pictures instead of 102:** some things share one.
+- **98 pictures instead of 102:** some things share one.
 
 **Kept as approved: Crimson King's Command, 80 % less damage taken.** It stood at 60 % on `main` for a quarter of an hour (1cf8c37), because the log showed `x0.00`
 near Magnus and that was taken for "no damage at all". It is not: shares of damage taken add up, here to 100 % with Crimson King's Design and Veil of Fate

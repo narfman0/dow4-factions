@@ -9,8 +9,9 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 
 ## Result
 
-**As approved, except where it says so here.** One thing waits for the owner: the bought weapons shown on the models (decision 4) are built, were seen in a
-match on a trial copy, and are not in the pack.
+**As approved, except where it says so here.** The bought weapons shown on the models (decision 4) came last:
+The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 9 to 15), and they are in the pack since `fe968c9`; none was refused. With them the plain grey
+grenade launcher is repaired, on the Plague Marine who buys one and on the Blight Launchers.
 
 | | |
 |---|---|

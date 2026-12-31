@@ -8,8 +8,8 @@ have the names of the [Chaos Space Marines](csm.md) (same donor), [Dark Eldar](d
 
 ## Result
 
-**As approved, except where it says so here.** One thing waits for the owner: the models of decisions 3 and 4 (Exarchs, winged Autarch with three weapons,
-Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are not in the pack.
+**As approved, except where it says so here.** The models of decisions 3 and 4 (Exarchs, winged Autarch with three weapons,
+Wraithlord, Warlock) came last: The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 16 to 24), and they are in the pack since `262a12b`; none was refused.
 
 | | |
 |---|---|
@@ -17,7 +17,7 @@ Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are no
 | Computer player | used every one that has to be used; *Hollow Armour* and *Missile Salvo* only in a fifth match, *Missile Salvo* with another rule (see below) |
 | Phoenix Lord | on sale at the headquarters for 1200 requisition and 150 power, not in the lobby (Inquisition decision 4, price from #49); bought and on the field in two matches |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the four matches showed (`--census`); 91 pictures, 58 of them from 54 sculpts of this pack; 84 of the 91 were shown in the matches |
-| Names | the table "Names left over" is in, without the rows marked "4"; `tools/text_check.py`: 0 names, 0 texts open |
+| Names | the table "Names left over" is in, since the models also the rows marked "4"; `tools/text_check.py`: 0 names, 0 texts open |
 | Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: all passed |
 | Prices | unchanged, as approved |
 | Simulator | run again on the finished pack: +3 % (±1) against all four stock factions, the same as the stock Space Marines; +5 % before the pass. It leaves out Run Them Down and the Phoenix Lord |
@@ -28,7 +28,6 @@ Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are no
 
 - **The Phoenix Lord can be bought from the start.** "Only after the third production building is upgraded", his population and his upkeep come for all
   greatest heroes together (#49).
-- **The weapon names marked "4" wait with the models.** The Autarch has no wings yet when he leaps.
 - **Missile Salvo has another rule for the computer player** (`"auto": "allied_target_buff"`): it uses it whenever the Dark Reapers fight, however far the enemy is. The stock
   rule wants an enemy within 52 m, and Dark Reapers shoot from up to 90 m [read in the game's data and code]; in `eldpass-ai` they never used it. Nothing changes for the player.
 - **Hollow Armour keeps the stock rule.** It works: with more to fight the computer player used it 7 times (`eldpass-ai2`). Why not in `eldpass-ai` is not certain. The Wraithguard are the
@@ -37,7 +36,7 @@ Wraithlord, Warlock) are built, were seen in a match on a trial copy, and are no
 - **Burning Aura counts once** on an enemy, however many Avatars stand near, and leaves out the Necrons' status effect. So does Living Legend count once.
 - **Path of Command's second half**, the uncovering of hidden enemies, cannot be taken off the upgrade; its radius is 0.1 m now, so it finds nobody.
 - **Guardian Defenders have six places in the panel**, as the Chaos Legionaries, where the sixth was tried with mouse and key.
-- **91 pictures instead of 98:** some things share one, and two wait with the models.
+- **93 pictures instead of 98:** some things share one.
 - The Banshees' line "Can become Swooping Hawks" ran under their portrait; it says "Can become Hawks" now.
 
 **Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/eld/` on `ai`; no plugin fault and no `SimulationException` in any of them):

@@ -9,8 +9,8 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 ## Result
 
 **As approved, except where it says so here. The matches showed one fault that mattered, in the plugin: the Shield-Captain's double health was never there.
-It is repaired, for the commanders of other packs too.** One thing waits for the owner: the figures with their bought weapons (decision 5) are built, were seen
-in a match on a trial copy, and are not in the pack.
+It is repaired, for the commanders of other packs too.** The figures with their bought weapons (decision 5) came last:
+The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 1 to 5), and they are in the pack since `b59a0b7`; none was refused.
 
 | | |
 |---|---|
@@ -20,7 +20,7 @@ in a match on a trial copy, and are not in the pack.
 | Silent guns | Knight-Centura and Vigilators; both start in melee |
 | Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the matches showed (`--census`); 100 pictures, 65 of them sculpted for this pack; the game asked for 93 of the 100 in the matches |
 | Building cards | the 8 missing ones and 3 more for points, generator and power node; the build menu shows its 8 |
-| Names | the table "Names left over" is in, without the entries marked 5; `tools/text_check.py`: 0 names, 0 texts open |
+| Names | the table "Names left over" is in, since the models also the entries marked 5; `tools/text_check.py`: 0 names, 0 texts open |
 | Tables | `tools/pack_check.py`: no problem; `tools/selftest.py`: 323 of 323 |
 | Prices | Vigilators to Venatari four times dearer, Trajann 700 and 60, as approved |
 | Simulator | +2 % (±1) against all four stock factions, before +4 %; early +2 % (before +4 %), late +2 % (before +3 %) |

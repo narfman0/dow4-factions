@@ -8,8 +8,9 @@ packs share is settled in the [Chaos Space Marines' page](csm.md); it is listed 
 
 ## Result
 
-**As approved, except where it says so here.** One thing waits for the owner: the bought weapons on Red Butchers and Dreadnought and the Khorne hull
-(decision 5) are built, were seen in a match on a trial copy, and are not in the pack.
+**As approved, except where it says so here.** The bought weapons on Red Butchers and Dreadnought and the Khorne hull
+(decision 5) came last:
+The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 53 to 56), and they are in the pack since `28b0e8a`; none was refused.
 
 | | |
 |---|---|

@@ -7,8 +7,8 @@ Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons
 
 ## Result
 
-**As approved, except where it says so here. The matches showed no fault, so the pack's tables are the ones that were built.** One thing waits for the owner:
-the four models with bought weapons (decision 4) are built, were seen in a match on a trial copy, and are not in the pack.
+**As approved, except where it says so here. The matches showed no fault, so the pack's tables are the ones that were built.** The four models with
+bought weapons (decision 4) came last: The owner said yes to all of them on 2026-12-30 ([picture sheet](models.md), numbers 41 to 44), and they are in the pack since `18d3ddb`; none was refused.
 
 | | |
 |---|---|
