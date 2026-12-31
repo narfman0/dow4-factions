@@ -11,7 +11,7 @@ and a tested/not-tested list. Order: Eldar, Dark Eldar, Tau, Sisters of Battle, 
 Space Marines last.
 
 Rules from the owner: no more pre-releases (nothing is packaged or published as a release until he asks);
-every completed step is shown with a screenshot from the game; game runs on `9900x` are short and batched.
+every completed step is shown with a screenshot from the game; game runs on `mars` are short and batched.
 
 ## Layout
 
@@ -31,14 +31,14 @@ is, shows it, and says how to install plugin + pack.
 | Plugin features and fixes | one engine worker at a time (plugin code is never edited by two sessions) | `dow4-factions`, machine `ai` |
 | A faction's tables, README, review of its built art | one worker per faction, in parallel | its own repository, machine `ai` |
 | Building art from the source files (models, voices, pictures) | the owner, by command | machine `ai` (`tools/pack_all.sh`) |
-| Game runs and screenshots | the coordinator only, from a queue | `9900x` |
+| Game runs and screenshots | the coordinator only, from a queue | `mars` |
 | Checking workers' claims, merging requests, reports to the owner | the coordinator | |
 
 The art build is not run by the coordinator or by any worker. Workers prepare the tables it reads and review what
 it produced (render sheets, logs, game screenshots), then hand the owner the exact rebuild command for what
 changed (`tools/pack_convert.sh <repo> <model> ...`). Built art never enters a repository.
 
-Workers do not touch `9900x`, do not edit `dow4-factions/plugin/` unless they are the engine worker, do not touch
+Workers do not touch `mars`, do not edit `dow4-factions/plugin/` unless they are the engine worker, do not touch
 another faction's repository, and commit with explicit paths. What a faction needs from the plugin goes into
 `dow4-factions/docs/requests.md` as one line (faction, need, evidence); the coordinator hands it to the engine
 worker.
@@ -79,7 +79,7 @@ a stand-in.
 ### Stage 2: art built (owner; hours of machine time on `ai`, no game runs)
 
 `tools/pack_all.sh ~/workspace/dow4-<race>` per faction, Eldar first. Voices for Eldar, Dark Eldar, Tau and Sisters
-need Soulstorm's two speech archives (installed on `9900x`) unpacked on `ai` first.
+need Soulstorm's two speech archives (installed on `mars`) unpacked on `ai` first.
 
 ### Stage 3: review and fix (faction workers; 1-2 game runs per faction)
 
@@ -100,7 +100,7 @@ Done when: the showcase screenshots show every roster entry as itself, and the o
 
 No release is cut. When every faction is at stage 4 the coordinator says so and waits.
 
-## 9900x
+## mars
 
 It is the only machine with the game, it is the owner's desktop, and a run takes over his monitor.
 
@@ -113,7 +113,7 @@ It is the only machine with the game, it is the owner's desktop, and a run takes
   when hunting a crash.
 - Runs are grouped into windows he names (for example "tonight after 22:00"); outside a window the queue only
   grows. The machine is suspended overnight, so an unattended night batch needs him to leave it on.
-- Nothing else heavy runs there. Builds, Blender, audio and reviews run on `ai`. `9900x` has Blender and 24 idle
+- Nothing else heavy runs there. Builds, Blender, audio and reviews run on `ai`. `mars` has Blender and 24 idle
   cores; using it to shorten the owner's art build is his choice, and never while a run is queued.
 
 ## Workers
@@ -135,4 +135,4 @@ numbers on top); abilities did too until 2026-12-29, see [abilities-plan.md](abi
 1. One shared plugin (this plan) or a standalone plugin per faction like the Tyranid one.
 2. The model the workers run on: subagents inherit the coordinator's model unless `delegation.model` is set in
    the Hermes config.
-3. The run windows on `9900x`.
+3. The run windows on `mars`.

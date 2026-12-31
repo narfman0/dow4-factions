@@ -148,7 +148,7 @@ If the pilot fails three rounds: Kin bodies get their own short-legged skeleton 
 
 ## 8. Machines
 
-`ai` has 131 GB free since two games were removed there on 2026-12-29, but its matches need the processor. Kits, seating and bakes go to `9900x`
+`ai` has 131 GB free since two games were removed there on 2026-12-29, but its matches need the processor. Kits, seating and bakes go to `mars`
 (746 GB free, idle at the time), under the limits of [custodes-plan.md](custodes-plan.md) section 7. Matches stay on `ai`, in turn with the other sessions.
 
 ## 9. Limits to know
@@ -160,5 +160,5 @@ If the pilot fails three rounds: Kin bodies get their own short-legged skeleton 
 ## 10. Owner's decisions (2026-12-29)
 
 1. Print kits go into the public zip as baked models, with credit; never the original files. The repository is public from the start.
-2. The agent starts the art builds itself. `ai` has room again and does the work; `9900x` may be used too.
+2. The agent starts the art builds itself. `ai` has room again and does the work; `mars` may be used too.
 3. Generated voices are fine.

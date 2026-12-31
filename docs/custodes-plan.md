@@ -119,13 +119,13 @@ and weapons on Grey Knight bodies.
 
 - The stock Space Marine AI builds almost nothing on Medium, and a small elite army makes that worse. As an opponent the pack needs VeryHard.
 - Rules, abilities and weapon effects stay the donor's under new names. Single player only.
-- Disk on `ai`: 37 GB free of 929 (97 % full), 41 GB of it old test runs in `out/runs`. Kits and bakes go to `9900x` (751 GB free).
+- Disk on `ai`: 37 GB free of 929 (97 % full), 41 GB of it old test runs in `out/runs`. Kits and bakes go to `mars` (751 GB free).
 - Another session has uncommitted plugin changes in the main checkout and is using the sandbox: work in the new repo, tool changes in a worktree.
 
 ## 7. Unattended run
 
 **Owner's decisions (2026-12-28):** print kits go into the public zip as baked models under plain names; Sisters of Silence are the cheap infantry; the agent starts
-the art builds itself, for this pack; `9900x` may be used for this task.
+the art builds itself, for this pack; `mars` may be used for this task.
 
 **Names.** The faction is "Adeptus Custodes" in public, units carry their Games Workshop names. Models get plain names after the unit.
 
@@ -137,11 +137,11 @@ changed or deleted; a rebuild unpacks them again.
 
 | Machine | Work | Limits |
 |---|---|---|
-| `9900x` (24 threads, 56 GB free memory, Blender 5.3.1) | unpacking kits, fitting, bakes, Blender films | no game launches. 16 threads while nobody uses it, 6 while somebody does, none while a game runs. `nice 19`, in a systemd user unit |
+| `mars` (24 threads, 56 GB free memory, Blender 5.3.1) | unpacking kits, fitting, bakes, Blender films | no game launches. 16 threads while nobody uses it, 6 while somebody does, none while a game runs. `nice 19`, in a systemd user unit |
 | `ai` (22 threads, 31 GB, shared) | tables, base-look conversion, all matches | Blender gets 8 threads while a match runs, one job at a time; never core 4. Sandbox through `box_wait`, other sessions first |
 
 - Look at load, memory, disk and who is using the machine before every job, not once at the start.
-- `9900x` gone or asleep: go on alone on `ai`, look again every 30 minutes. Block sleep there only while a job runs.
+- `mars` gone or asleep: go on alone on `ai`, look again every 30 minutes. Block sleep there only while a job runs.
 - `ai` under 15 GB free: stop bakes there and copy results over one at a time. Never delete another session's files or old runs to make room.
 - Two kit workers at most, one kit each in its own folder. Workers never launch the game.
 

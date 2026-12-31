@@ -11,9 +11,9 @@ You are the host. The other player gets the zip; his page is `READ ME FIRST.txt`
 2. Your PC, game closed. This puts all your plugins (map plugins too) and settings aside and the test version in:
 
    ```
-   ssh 9900x mkdir -p dow4-evening && scp <zip> 9900x:dow4-evening/test.zip
-   ssh 9900x 'bash -s' -- prepare < tools/online_evening.sh
-   ssh 9900x 'bash -s' -- differ < tools/online_evening.sh
+   ssh mars mkdir -p dow4-evening && scp <zip> mars:dow4-evening/test.zip
+   ssh mars 'bash -s' -- prepare < tools/online_evening.sh
+   ssh mars 'bash -s' -- differ < tools/online_evening.sh
    ```
 
    `differ` makes your Death Guard another version on purpose, for part 1. If a command is cut off (network, a closed window), give the same one again;
@@ -29,7 +29,7 @@ message comes after it.
 before the game is started again: he copies `factions.log` as his page says, and for you
 
 ```
-ssh 9900x 'bash -s' -- collect < tools/online_evening.sh
+ssh mars 'bash -s' -- collect < tools/online_evening.sh
 ```
 
 **Part 1: a start that must not work (15 min).**
@@ -62,7 +62,7 @@ If the match ends with a connection or async error, note the minute. If a messag
 1. Your recordings, the last log and your normal install, game closed. It checks file by file (place and size) that everything is as before:
 
    ```
-   ssh 9900x 'bash -s' -- restore < tools/online_evening.sh
+   ssh mars 'bash -s' -- restore < tools/online_evening.sh
    ```
 
    It can be given again at any time and deletes nothing but the test version. What came in during the evening (another plugin, changed settings) is kept in

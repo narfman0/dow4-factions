@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 S=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}
 OUT=$(realpath -m "$1"); SECS=$2; shift 2
-export DOW4_HOST=${DOW4_HOST:-9900x}
+export DOW4_HOST=${DOW4_HOST:-mars}
 G=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx
 SSH="ssh -o BatchMode=yes $DOW4_HOST"
 SCEN=${SCEN:-HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01}

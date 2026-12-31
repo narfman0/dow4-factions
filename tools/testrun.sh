@@ -6,7 +6,7 @@
 #   (a key written General.<key>=value goes to the [General] section, e.g. General.HideDonorEffects=false)
 # env: PACKS   pack repos to install, space-separated (default: every ../dow4-*/pack/pack.json);
 #              a pack repo holds pack/ (pack.json, mapping.json, units.json, names.json) and out/{models,cards}
-#      DOW4_HOST (default 9900x), KEEP=1 leaves the plugin installed, EXTRA (AutoPlay request fields, JSON object),
+#      DOW4_HOST (default mars), KEEP=1 leaves the plugin installed, EXTRA (AutoPlay request fields, JSON object),
 #      WAIT=<seconds> wait this long for another test run on the host to finish (default 1500),
 #      DRY=1 print host, packs and config, then stop before any ssh/scp (nothing is installed, nothing runs),
 #      OVERRIDE=1 also installs each pack's local stand-in models and pictures, <repo>/out/override/{models,cards}
@@ -14,7 +14,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SCEN=$1; SECS=$2; OUT=$(realpath -m "$3"); shift 3
-export DOW4_HOST=${DOW4_HOST:-9900x}
+export DOW4_HOST=${DOW4_HOST:-mars}
 G=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx
 SSH="ssh -o BatchMode=yes $DOW4_HOST"
 P=$G/plugins/DoW4Factions

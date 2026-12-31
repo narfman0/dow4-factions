@@ -5,8 +5,8 @@
 # could not. It never stops a running game: it waits for it to end.
 #   tools/host_restore.sh            try now
 #   WAIT=1440 tools/host_restore.sh  wait up to that many minutes for the host to answer first
-# DOW4_HOST (default 9900x).
-H=${DOW4_HOST:-9900x}
+# DOW4_HOST (default mars).
+H=${DOW4_HOST:-mars}
 G=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx
 for i in $(seq 1 ${WAIT:-0}); do
   if timeout 10 ssh -o BatchMode=yes -o ConnectTimeout=6 $H true 2>/dev/null; then break; fi

@@ -369,7 +369,7 @@ Run `av2-c`, read from the running battle:
 | Run (`out/runs/`) | Build | What for |
 |---|---|---|
 | `av2-c` | commit `a8047d5`, DLL sha256 `a4b087b4`, on `ai` | everything above |
-| `av2-b` | DLL `dc9b6cf4`, the same change before it was merged with the abilities work, on `9900x` | the same script: same numbers at the same ticks |
+| `av2-b` | DLL `dc9b6cf4`, the same change before it was merged with the abilities work, on `mars` | the same script: same numbers at the same ticks |
 | `av2-a` | first build | first try, no close pictures |
 
 To repeat: `tools/avatar_test.sh <death guard repo> <out dir>`. Staged: 7,000 requisition and 1,500 power as a gift, orders by script through

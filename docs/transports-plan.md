@@ -197,7 +197,7 @@ display. No online match. Necron rules: same code, no pack uses them.
 At 5x speed the game itself can miss a change of the reserve bar (it is announced for one tick only, and a frame may skip that tick): in `tr2-r3` the squad in
 the Teleportarium appeared late. At normal speed every tick has its frame.
 
-**Runs** (`out/runs/`, on `9900x` through `tools/box_away.sh`), first digits of the plugin's sha256: `tr2-r4` reserve, all steps and pictures, `49575569` = the
+**Runs** (`out/runs/`, on `mars` through `tools/box_away.sh`), first digits of the plugin's sha256: `tr2-r4` reserve, all steps and pictures, `49575569` = the
 committed code; `tr2-ai3` computer player, `243232d2` (before the repair of the rings); `tr2-save1` Guard save and load, `53e74d90`; `tr2-old` the plugin without the filter.
 
 ## Result of step 3: every built hull

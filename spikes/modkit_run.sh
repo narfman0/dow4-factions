@@ -3,7 +3,7 @@
 # Needs both zips (Nexus mods 12 and 13) in ~/Downloads on the game host and ../dow4-mods for AutoPlay.
 #   modkit_run.sh <run name> [allow]      "allow" sets Compat/AllowUnknownBuild = true
 set -uo pipefail
-export DOW4_HOST=${DOW4_HOST:-9900x}; H=$DOW4_HOST; D=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4; B=$D/BepInEx
+export DOW4_HOST=${DOW4_HOST:-mars}; H=$DOW4_HOST; D=.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4; B=$D/BepInEx
 OUT=$(cd "$(dirname "$0")/.." && pwd)/out/runs/$1; mkdir -p "$(dirname "$OUT")"
 clean() { ssh $H "rm -rf ~/$B/plugins/DoW4.ModKit ~/$B/plugins/DoW4.ModKit.Packs ~/$B/ModKit ~/$B/config/*odkit*.cfg ~/$B/config/*ModKit*.cfg 2>/dev/null; ls ~/$B/plugins | tr '\n' ' '"; }
 trap clean EXIT

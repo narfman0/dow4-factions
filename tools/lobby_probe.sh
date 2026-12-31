@@ -28,7 +28,7 @@ STEAM_DIR=$HOME/.local/share/Steam; NEXT=$HOME/.config/dow4-test/next; APP=22723
 MANIFEST=$STEAM_DIR/steamapps/appmanifest_$APP.acf
 LOGIN_MAX=${LOGIN_MAX:-150}; START_MAX=${START_MAX:-150}; GAME_MAX=${GAME_MAX:-480}; STALL_MAX=${STALL_MAX:-45}; SETTLE=${SETTLE:-10}
 DLL=$ROOT/build/DoW4Factions
-HOST=${DOW4_AWAY:-$(cat "$HOME/.config/dow4/game-host" 2>/dev/null || echo 9900x)}
+HOST=${DOW4_AWAY:-$(cat "$HOME/.config/dow4/game-host" 2>/dev/null || echo mars)}
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 
 refuse() { echo "REFUSED: $*" >&2; exit 2; }

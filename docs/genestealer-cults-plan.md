@@ -145,7 +145,7 @@ One after the other about 12 to 13 h, with voices and buildings alongside 8 to 1
 - **Ambush has no digging effect:** the squad is simply gone and there again, as with the Tyranids' Burrow.
 - The computer player drives the Truck as a gun truck; it will not load it. Transports have not run on Ork rules yet.
 - Weapon effects and sounds stay the Orks'.
-- `9900x` did not answer today, so the plan counts on `ai` alone (123 GB free). Kits are unpacked one at a time.
+- `mars` did not answer today, so the plan counts on `ai` alone (123 GB free). Kits are unpacked one at a time.
 - The faction passes (tasks 18 to 31, 44) use the same sandbox and come first in the queue.
 
 ## 8. Owner's decisions (2026-12-30)
