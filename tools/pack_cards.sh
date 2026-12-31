@@ -18,6 +18,9 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(realpath "$1"); shift
+if grep -Eq '"id"[[:space:]]*:[[:space:]]*"tyr"' "$REPO/pack/pack.json"; then
+  echo "Tyranids: art only from Retribution, ../dow4-tyranids/better_models.py --build-only" >&2; exit 2
+fi
 BLENDER=${BLENDER:-$ROOT/tools/blender_away.py}
 # numpy and Pillow: the system python when it has them (a scratch venv can be pruned mid-build), else the scratch
 # venv, else whatever python3 is on PATH

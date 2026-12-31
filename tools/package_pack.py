@@ -8,7 +8,8 @@ to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin an
 pictures, icons, voices and HUD pictures (owner's decision, 2026-12-27; where they come from: CREDITS.md). Several can be
 unpacked over each other: the plugin in them is the same file and each pack has its own folder.
 
-Never packed: stand-ins made from other games by better_models.py (the "override" folders).
+Never packed: stand-ins made from other games by better_models.py (the "override" folders). The Tyranids are the exception: their art is the
+Retribution conversion in out/override and nothing else (tools/retribution.py art() checks it); an incomplete one or a withdrawn file stops the packing.
 --all also makes DoW4Factions-<version>-all.zip with every pack: one file to test them together, not for a release (GitHub
 takes less than 2 GiB a file).
 --tables leaves the art out: dist/tables/, to test what the plugin does without models.
@@ -32,6 +33,7 @@ import re
 import sys
 import zipfile
 
+import retribution
 import text_check
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,7 +47,7 @@ GITHUB = 2 ** 31  # a release file has to be smaller
 def pack_files(repo, tables):
     """-> pack id, zip name part, {name in the zip: file}"""
     pack = json.loads(re.sub(r"^\s*//.*$", "", Path(repo, "pack", "pack.json").read_text(encoding="utf-8"), flags=re.M))
-    name = "DoW4Tyranids" if pack.get("localArt") == "retribution" else "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
+    name = "DoW4Tyranids" if pack["id"] in retribution.PACKS else "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
     inside = f"{TOP}packs/{pack['id']}/"
     files = {inside + "README.md": os.path.join(repo, "README.md"), inside + "needs-plugin.txt": VERSION.encode()}
     credits = os.path.join(repo, "CREDITS.md")
@@ -55,7 +57,13 @@ def pack_files(repo, tables):
             files[inside + os.path.basename(p)] = p
     for p in glob.glob(os.path.join(repo, "pack", "icons", "*.png")):  # our own drawings, in the repository like the tables
         files[inside + "icons/" + os.path.basename(p)] = p
-    if tables or pack.get("localArt") == "retribution":  # including checkouts with old DoW1 files under out/
+    if tables:
+        return name, files
+    if pack["id"] in retribution.PACKS:  # never from out/models and the like: an old checkout still has the withdrawn art there
+        try:
+            files.update({inside + n: p for n, p in retribution.art(repo).items()})
+        except (OSError, ValueError) as e:
+            sys.exit(f"{name}: {e}")
         return name, files
     for kind, ends in ART.items():
         base = os.path.join(repo, "out", *(("hud", pack["id"]) if kind == "hud" else (kind,)))
@@ -107,7 +115,7 @@ def split_files(repo, files):
     """a pack's files for a zip without the plugin: its own README text and always a CREDITS.md"""
     inside = next(n for n in files if n.endswith("/pack.json"))[:-len("pack.json")]
     pack = json.loads(re.sub(r"^\s*//.*$", "", Path(files[inside + "pack.json"]).read_text(encoding="utf-8"), flags=re.M))
-    if pack.get("localArt") == "retribution":
+    if pack["id"] in retribution.PACKS:
         return files  # retain instructions for local conversion and upgrades
     files[inside + "README.md"] = SPLIT_README.format(name=pack["name"], id=pack["id"], repo=os.path.basename(repo), version=VERSION).encode()
     return files

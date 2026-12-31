@@ -85,8 +85,30 @@ class Tyranids(unittest.TestCase):
                 old = tmp/'out'/kind/file
                 old.parent.mkdir(parents=True)
                 old.touch()
+            with self.assertRaisesRegex(SystemExit, 'no out/override'): package_pack.pack_files(temp, False)  # old art alone: nothing to pack
+            if not (repo/'out/override/hud').exists(): self.skipTest('convert locally first')
+            (tmp/'out/override').symlink_to(repo/'out/override')
             _, files = package_pack.pack_files(temp, False)
-            self.assertFalse(any('/'+f+'/' in path for f in ['audio','models','cards','hud'] for path in files))
+            art = [p for p in files if any('/'+f+'/' in p for f in ['audio','models','cards','hud'])]
+            self.assertGreater(len(art), 700)
+            self.assertFalse([p for p in art if '/override/' not in p or '/old.' in p])
+            cfg = tmp/'pack/pack.json'
+            cfg.write_text(cfg.read_text(encoding='utf-8').replace('  "localArt": "retribution",\n', ''), encoding='utf-8')
+            with self.assertRaisesRegex(SystemExit, 'localArt'): package_pack.pack_files(temp, False)  # how the wrong 0.6.0 zip came about
+
+    def test_withdrawn_art(self):
+        import hashlib
+        import retribution as rt
+        with tempfile.TemporaryDirectory() as temp:
+            known = Path(temp)/'here'; known.mkdir()
+            src = Path(temp)/'src/models'; src.mkdir(parents=True)
+            (src/'termagant.tyrm').write_bytes(b'an old model')
+            (known/'tyr_retired_art.txt').write_text('# x\n'+hashlib.sha256(b'an old model').hexdigest()[:16]+'\n')
+            here, rt.HERE = rt.HERE, known
+            try:
+                with self.assertRaisesRegex(ValueError, 'withdrawn art'): rt.validate(src.parent)
+            finally: rt.HERE = here
+        if (repo/'out/override').exists(): self.assertEqual(rt.retired(repo/'out/override'), [])
 
     def test_upgrade(self):
         import retribution as rt

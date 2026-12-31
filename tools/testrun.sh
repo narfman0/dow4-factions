@@ -48,11 +48,12 @@ for repo in $PACKS; do
   id=$(python3 -c "import json,re,sys;print(json.loads(re.sub(r'^\s*//.*$','',open(sys.argv[1]).read(),flags=re.M))['id'])" "$repo/pack/pack.json")
   $SSH "mkdir -p ~/$P/packs/$id/models ~/$P/packs/$id/cards"
   rsync -a "$repo/pack/" "$DOW4_HOST:$P/packs/$id/"
-  [ -d "$repo/out/models" ] && rsync -a "$repo/out/models/" "$DOW4_HOST:$P/packs/$id/models/"
-  [ -d "$repo/out/cards" ] && rsync -a "$repo/out/cards/" "$DOW4_HOST:$P/packs/$id/cards/"
-  [ -d "$repo/out/audio" ] && rsync -a "$repo/out/audio/" "$DOW4_HOST:$P/packs/$id/audio/"
-  [ -d "$repo/out/hud/$id" ] && rsync -a "$repo/out/hud/$id/" "$DOW4_HOST:$P/packs/$id/hud/"
-  if [ "${OVERRIDE:-0}" = 1 ]; then
+  art=$repo/out over=${OVERRIDE:-0}; [ "$id" != tyr ] || { art=/nonexistent; over=1; }   # Tyranids: only the Retribution conversion
+  [ -d "$art/models" ] && rsync -a "$art/models/" "$DOW4_HOST:$P/packs/$id/models/"
+  [ -d "$art/cards" ] && rsync -a "$art/cards/" "$DOW4_HOST:$P/packs/$id/cards/"
+  [ -d "$art/audio" ] && rsync -a "$art/audio/" "$DOW4_HOST:$P/packs/$id/audio/"
+  [ -d "$art/hud/$id" ] && rsync -a "$art/hud/$id/" "$DOW4_HOST:$P/packs/$id/hud/"
+  if [ "$over" = 1 ]; then
     for k in models cards audio hud; do
       [ -d "$repo/out/override/$k" ] && rsync -a "$repo/out/override/$k/" "$DOW4_HOST:$P/packs/$id/$k/override/"
     done

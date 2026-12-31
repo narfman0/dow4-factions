@@ -33,6 +33,9 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(realpath "$1"); shift
+if grep -Eq '"id"[[:space:]]*:[[:space:]]*"tyr"' "$REPO/pack/pack.json"; then
+  echo "Tyranids: art only from Retribution, ../dow4-tyranids/better_models.py --build-only" >&2; exit 2
+fi
 SCR=${DOW4_SCRATCH:-$HOME/.hermes/cache/scratch}/ua
 TC_ROOT=${TC_ROOT:-$SCR/survey/sga_art/art/team_colours}
 SURVEY=${SURVEY:-$ROOT/../dow4-tyranids/out/ua-survey}

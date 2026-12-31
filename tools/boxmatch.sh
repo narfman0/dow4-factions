@@ -120,12 +120,14 @@ KEEPIDS=" "
 for repo in $PACKS; do
   id=$(packid "$repo" id); KEEPIDS="$KEEPIDS$id "; mkdir -p "$P/packs/$id"
   rsync -aL --delete --exclude /models --exclude /cards --exclude /audio "$repo/pack/" "$P/packs/$id/"
+  # Tyranids: only the Retribution conversion, never what an old checkout has in out/models (tools/retribution.py)
+  art=$repo/out over=${OVERRIDE:-0}; [ "$id" != tyr ] || { art=/nonexistent; over=1; }; [ "${NOART:-0}" != 1 ] || [ "$id" != tyr ] || over=0
   for k in models cards audio; do
-    if [ "${NOART:-0}" != 1 ] && [ -d "$repo/out/$k" ]; then rsync -aL --delete "$repo/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
+    if [ "${NOART:-0}" != 1 ] && [ -d "$art/$k" ]; then rsync -aL --delete "$art/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
   done
-  if [ "${NOART:-0}" != 1 ] && [ -d "$repo/out/hud/$id" ]; then mkdir -p "$P/packs/$id/hud"; rsync -aL "$repo/out/hud/$id/" "$P/packs/$id/hud/"; fi   # tools/make_hud.py
+  if [ "${NOART:-0}" != 1 ] && [ -d "$art/hud/$id" ]; then mkdir -p "$P/packs/$id/hud"; rsync -aL "$art/hud/$id/" "$P/packs/$id/hud/"; fi   # tools/make_hud.py
   # OVERRIDE=1: the local stand-in models too (tools/pack_override.py), as in testrun.sh
-  if [ "${OVERRIDE:-0}" = 1 ]; then for k in models cards audio hud; do
+  if [ "$over" = 1 ]; then for k in models cards audio hud; do
     if [ -d "$repo/out/override/$k" ]; then mkdir -p "$P/packs/$id/$k/override"; rsync -aL "$repo/out/override/$k/" "$P/packs/$id/$k/override/"; fi
   done; fi
   echo "pack $id from $repo"

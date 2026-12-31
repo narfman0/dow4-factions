@@ -203,6 +203,8 @@ def main():
     ap.add_argument("-j", type=int, default=8)
     a = ap.parse_args()
     repo = os.path.abspath(os.path.expanduser(a.repo))
+    if load_jsonc(os.path.join(repo, "pack", "pack.json"))["id"] == "tyr":
+        sys.exit("Tyranids: voices only from Retribution, ../dow4-tyranids/better_models.py --build-only")
     src = load_jsonc(os.path.join(repo, "pack", "sources.json"))
     voices = load_jsonc(os.path.join(repo, "pack", "voices.json"))
     names = wanted(voices)

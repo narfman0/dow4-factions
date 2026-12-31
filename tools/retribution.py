@@ -1,4 +1,5 @@
 """Local Tyranids conversion. Build in an empty directory; never layer art onto an old pack."""
+import hashlib
 import json
 import shutil
 import subprocess
@@ -9,13 +10,36 @@ from hud_names import NEEDED
 
 HERE = Path(__file__).resolve().parent
 KINDS = ('models', 'cards', 'audio', 'hud')
+PACKS = ('tyr',)  # packs whose art comes from Retribution and from nowhere else, whatever their pack.json says
 
 
 def read(p):
     return json.loads(p.read_text(encoding='utf-8'))
 
 
+def retired(src):
+    """files of the art that was withdrawn on 2026-12-31, under any name"""
+    known = {s for s in (HERE/'tyr_retired_art.txt').read_text(encoding='utf-8').split('\n') if s and s[0] != '#'}
+    return sorted(p.relative_to(src).as_posix() for p in src.rglob('*')
+                  if p.suffix in ('.tyrm', '.paint', '.png') and p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()[:16] in known)
+
+
+def art(repo):
+    """-> {kind/override/file: path}: the complete conversion in out/override for a release zip. Never looks at out/models, out/cards, out/audio, out/hud."""
+    repo = Path(repo)
+    if read(repo/'pack/pack.json').get('localArt') != 'retribution':
+        raise ValueError('pack.json has lost "localArt": "retribution": this pack has no other art')
+    src = repo/'out/override'
+    if not src.is_dir():
+        raise ValueError('no out/override: run better_models.py --build-only first')
+    validate(src)
+    return {f'{k}/override/{p.relative_to(src/k).as_posix()}': str(p) for k in KINDS for p in sorted((src/k).rglob('*')) if p.is_file()}
+
+
 def validate(src):
+    old = retired(src)
+    if old:
+        raise ValueError(f'withdrawn art, not from Retribution: {old[:5]} ({len(old)} files)')
     names = set(read(HERE/'dow2.json')['tyr']['models'])
     models = src/'models'
     expect = {name+ext for name in names for ext in ('.tyrm','.paint','.json')}

@@ -21,8 +21,8 @@ STEPS=${STEPS:-models sheet audio cards}
 DRY=${DRY:-0}
 for repo in "${REPOS[@]}"; do
   repo=$(realpath "$repo"); name=$(basename "$repo"); mkdir -p "$repo/out"
-  if grep -Eq '"localArt"[[:space:]]*:[[:space:]]*"retribution"' "$repo/pack/pack.json"; then
-    echo "$name: player-local only; use better_models.py --build-only, never the old art pipeline"
+  if grep -Eq '"id"[[:space:]]*:[[:space:]]*"tyr"' "$repo/pack/pack.json"; then
+    echo "$name: art only from Retribution; use better_models.py --build-only, never the old art pipeline"
     continue
   fi
   for step in $STEPS; do
