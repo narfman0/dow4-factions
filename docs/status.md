@@ -145,8 +145,9 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 **5. What goes into which release (the owner, 2026-12-30 and 2026-12-31)**
 
 - **0.6.0: published on GitHub on 2026-12-31**, all packs originally included. The old Tyranid art downloads are retired. No Tyranid upload to Nexus. **Next release: 0.7.0.**
-- **0.7.0: transports, avatars and Retribution-only Tyranids.** With them the flamer squads on sale in ten packs and computer players that play each faction as a whole,
-  because computer players need both before they can use transports; also the rest of the Custodes feedback.
+- **0.7.0: transports and avatars,** computer players that use transports, the Retribution-only Tyranids (task #68), the flamer squads on sale in ten packs
+  and the rest of the Custodes feedback. Build orders of each faction's own (task #46) are optional since 2026-12-31: what is good enough at the freeze goes in,
+  pack by pack; a pack without `pack/ai.json` plays its base faction's order. As much as is ready goes into every release.
   Tyranids require a [local conversion](https://github.com/narfman0/dow4-tyranids#install-or-upgrade) of Dawn of War II: Retribution. No game art or audio in the Tyranid ZIP. Gargoyles and Harpy are retired. Ravener Alpha, Barbed Strangler Carnifex and Tyrant Guard replace Trygon, Biovore and Norn. Performance profiling and LODs are separate (#81).
 - **0.8.0: new factions.** Genestealer Cults and Death Korps of Krieg.
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
