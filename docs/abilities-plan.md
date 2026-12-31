@@ -113,6 +113,9 @@ What was learned from the game:
   now it does, for packs with this table (`plugin/Ai.cs`, `OptionalUpgrades`).
 - **Several squads with the Skorpekh aura count once, measured** (Purifying Fire; also Creeping Rot and Burning Aura): with `stack: false` one blow does the same on a target beside one
   squad and beside three, 2 armour less, though the game lists up to nine entries. The entries come from the members, so do not read the `buffs` line as a sum. [checked, `inqpass-final`]
+- **A repair on a commander works only while he walks alone** (`abi_adm_datasmith_repair` on the Iron-master). Joined to a squad it heals nothing: with the stock reach of 0.5 m the squad never
+  gets near enough to begin, with `"range": 6` it begins on the way, walks on past the vehicle and is out of reach at the first healing step. Say so in the ability's text.
+  When measuring it, look who else repairs: an allied Datasmith healed the same vehicle. [checked, `votpass-panels`, `votpass-final`]
 - **Area buffs that count once** (`stack: false`) work only for armour, damage taken, speed and the damage stats: the game
   has no code for the others. It also passes over a buff that is marked as a whole as "processed by its owner" (`abi_spm_termcptuniq_offense_debuff`,
   `..._battlecry`): with `stack: false` such a copy did nothing to damage taken, armour or speed until 2026-12-30, now the plugin moves the mark

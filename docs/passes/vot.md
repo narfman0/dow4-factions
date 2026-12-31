@@ -1,31 +1,38 @@
 # Leagues of Votann: abilities and icons
 
-Pack `vot`, Space Marine rules. Proposed and approved 2026-12-30, **built 2026-12-30 on the branch `pass/vot`, not tested in a match yet**. The section
-"Result" says what was built; everything below it is the proposal as approved.
+Pack `vot`, Space Marine rules. Proposed and approved 2026-12-30, built and tested in four matches the same day. The section
+"Result" says what was built and seen; everything below it is the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the
 pack's tables, its models and the game's data (Patch 2), no match was run for it. Shared things have the names of the
 [Chaos Space Marines](csm.md) (same donor), [Inquisition](inq.md), [Sisters](sob.md), [Tau](tau.md), [Guard](gua.md) and [Eldar](eld.md) proposals.
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** Decision 3, the
+**As approved, except where it says so here. Everything works in a match but for one limit: Field Repair does nothing while the Iron-master has joined a squad.** Decision 3, the
 bought weapons, is a task of its own (#43); its names (marked "3" below) are not in.
 
 | | |
 |---|---|
-| Abilities | all 13 new ones, the swapped one and the changed ones are in, with own names and texts; the Iron-master has lost his Stealth |
+| Abilities | all 13 new ones, the swapped one and the changed ones are in, with own names and texts, and each was seen in a match; the Iron-master has lost his Stealth |
+| Computer player | used every new, swapped and changed one that has to be used |
 | Pioneers, Beserks | Pioneers start as shooters, damage 1.3 times as before; both kinds of Beserks have their pistols switched off; *Pioneers' Momentum* is out of the menu |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 95 pictures from 57 sculpts of this pack and 34 shared signs |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the four matches showed (`--census`); 95 pictures from 57 sculpts of this pack and 34 shared signs; 88 of the 95 were shown in the matches |
 | Names | the table "Names left over" is in, without the rows marked "3"; `tools/text_check.py`: 0 names, 0 texts open |
-| Tables | `tools/pack_check.py`: no problem (one key it cannot see, below); `tools/selftest.py`: 321 of 321 |
+| Tables | `tools/pack_check.py`: no problem (one key it cannot see, below); `tools/selftest.py`: 323 of 323 |
 | Prices | axe Beserks 500 to 540 requisition, as approved |
-| Simulator | +0.9 % (±0.6) against all four stock factions, before +1.6 %; early +3.6 % (before +4.9), late -1.6 % (unchanged). Axe Beserks at the old price: +1.9 % |
+| Simulator | run again on the finished pack: +0.9 % (±0.6) against all four stock factions, before +1.6 %; early +3.6 % (before +4.9), late -1.6 % (unchanged). Axe Beserks at the old price: +1.9 % |
+
+![Wargear of Einhyr Champion, Grimnyr, Iron-master and Trailmaster; Hearthkyn Warriors, Steeljack, Hekaton, research](https://raw.githubusercontent.com/narfman0/dow4-votann/main/docs/panels.jpg)
 
 The simulator counts the shooting Pioneers, the silent pistols and Rolling Bastion on the Hekaton itself. It leaves out what Rolling Bastion does for others,
 Shattering Blows, abilities somebody has to use, and commanders.
 
 **Different from the plan:**
 
+- **Field Repair works only while the Iron-master walks alone.** Alone he mends about 110 health a second on a Steeljack once he is at full speed. With a squad he has joined it heals nothing, tried
+  twice: with the ability's own reach of 0.5 m the squad never gets close enough to begin; with 6 m it begins while still walking up, walks on past the vehicle and is out of reach
+  when the first healing is due, which ends it [read in the code]. The 6 m were taken out again; the ability's text now says "Not while he has joined a squad".
+- **Steady Aim has another rule for the computer player** (`allied_target_buff`, the Eldar's for the same squad): the stock one wants an enemy within 52 m, and Rail Rifles shoot from farther away.
 - **Shattering Blows reaches 15 m, not 12.** The stock ability has its reach in two places no table entry gets at; the Inquisition's Purifying Fire, which it
   follows, has 15 m too. The Necron glow on those hit is taken out from the start.
 - **95 pictures instead of 101:** the autocannon, the twin beamer, the forge flamer and the disintegrator each serve two weapons.
@@ -34,6 +41,31 @@ Shattering Blows, abilities somebody has to use, and commanders.
 - **The Rail Rifles' leader** gets the Salvagers' rifle with his carbine, as planned. `pack_check.py` calls that table key dead: its list does not know models that
   only an upgrade brings. The game's own data names it.
 - **Hearthkyn Warriors have six places in the panel**, as the same squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/vot/` on `ai`; no `SimulationException` in any). The first three ran on plugin `8a8d0338`, `deaf523` of `main`, and the pack's
+`499c8d3`; the last on plugin `55cb7d61`, `cb36ce7`, and the pack with the 6 m. **The pack as pushed is `499c8d3` plus the sentence in Field Repair's text**, which was not on screen.
+
+- `votpass-ai`: the computer player, won. It was given the units and the commanders' equipment by order; the use was its own: Judged Wanting, Stimm Surge, Steady Aim, Braced Fire,
+  Teleport Strike, Breaching Charge, Hit and Run on both Sagitaurs, Forge-tuned Guns, Coil Surge and Outrun and Outgun.
+- `votpass-panels`: every unit and commander with its buttons, the ability tooltips, the wargear menus, research and buildings, and each effect measured. Damage taken: Stimm Surge 0.75, Hit and Run
+  0.75, Redline 1.2, beside the High Kâhl or the Hekaton 0.9. Sagitaur 12.1 m/s with Hit and Run instead of 8.6, Thunderkyn about 2.3 m/s with Braced Fire instead of 5.1. Hearthguard 20 m away within
+  a second. The Iron-master has no Stealth, Rail Rifles have theirs. Beserks' pistols are off. Prospect Barrage and Mining Laser from Orbit by order.
+- **Pan-spectral Scanner:** Space Marine Infiltrators far from the Pioneers are hidden (40 m, 20 m up close); a squad of them beside the Pioneers has no Stealth.
+- `votpass-film`: 16 scenes, the active abilities by a player's order; all started. Film: `film1/film.mp4`.
+- `votpass-final` (Votann on slot 1 by order and on slot 3 by the computer player): the computer player used Redline and Field Repair, the two missing before. Pioneers stop about 27 m from the Orks
+  and shoot, and move on when these are dead. Hearthguard by Teleport Crest and Eye of the Ancestors by order.
+- **Several gauntlet Beserk squads count once:** the same blow of 300 on three Ork walkers with 5 armour. Without Beserks 60 % of it gets through, beside one squad 76 %, beside three squads 76 % as
+  well. After Judged Wanting the blow does 1.15 times as much.
+
+**Not proven:**
+
+- How much the bonuses to damage, attack rate and armour penetration add: only that they are on.
+- Ancestors' Reckoning and Seismic Survey were not used (the slot takes two stratagems at a time). Seven pictures were not on screen: Seismic Survey, four squad bonuses (`crew`, `riders`, `ward`, `oathguard`), and `abi_corrode` and `abi_missile`, whose abilities have no button or no unit.
+- How the computer player fares when its Iron-master joins a squad and wants to repair: in the match he worked alone.
+- Balance: a match against an easy opponent says nothing about it.
+
+**A matter of taste:** Coil Surge takes the Trailmaster alone, the Pioneers he has joined stay where they are. Judged Wanting is a bright red flash. Forge-tuned Guns and the High Kâhl's bonus light the Kin up in yellow for a
+moment and leave a yellow ring. Shattering Blows shows nothing, so nothing Necron either.
 
 ## Summary
 
