@@ -51,7 +51,10 @@ namespace DoW4Factions
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
     /// Verbs that stage a test and are no orders of a player (nothing of them is in a recording, so not for determinism.sh):
     ///   grant requisition power [own [command points]]
-    ///   save | load                          (the game's own quick save, and the last one loaded; the orders go on after it)
+    ///   save | load [name]                   (the game's own quick save, and the last one loaded, or &lt;name&gt;.bytes out of a pack's folder; the orders go on after it)
+    ///   keep name                            (the newest quick save copied to debug/&lt;name&gt;.bytes; wait 80 ticks after "save")
+    ///   restart                              (what "restart" in the game's menu does)
+    ///   slots                                (log only: money, units and buildings of every slot)
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
@@ -96,6 +99,9 @@ namespace DoW4Factions
         static volatile bool _screen;
         static float _screenUntil = -1f;
         static int _screenFrame;
+        /// <summary>"load" and "restart": the orders behind them are for the new battle.</summary>
+        static volatile bool _loading;
+        internal static void NewBattle() => _loading = false;
         static bool ForScreen(string verb) => verb == "select" || verb == "selectfoe" || verb == "look" || verb == "lookat" || verb == "shot";
 
         static void Followed(string verb)
@@ -168,7 +174,7 @@ namespace DoW4Factions
         }
 
         /// <summary>Everything ordered and nothing of it still at work (Pace.cs).</summary>
-        internal static bool Done => _next >= Orders.Count && Main.IsEmpty && !TipTour.Busy && !StratagemTest.Busy && !_screen && _track.id == null && _paid.id == null;
+        internal static bool Done => _next >= Orders.Count && !_loading && Main.IsEmpty && !TipTour.Busy && !StratagemTest.Busy && !_screen && _track.id == null && _paid.id == null;
         internal static int TickNow => _tick;
 
         /// <summary>Main thread, every frame of a battle.</summary>
@@ -202,6 +208,8 @@ namespace DoW4Factions
         public static void BeforeTick(int __0)
         {
             _tick = __0;
+            if (_loading) return;           // the battle that is being left still runs for a few seconds
+            if (__0 < _last) _last = __0;   // a loaded battle can be earlier than the one before it
             if (_paid.id != null) Paid();
             if (_track.id != null && __0 % 16 == 0) Track();
             if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
@@ -445,7 +453,20 @@ namespace DoW4Factions
                     return () => KingArt.GameCore.ServiceLocator.GetService<Assets.Code.Serialization.ISaveGameManager>().QuickSave();
 
                 case "load":
+                    _loading = true;
+                    if (w.Length > 2 && w[2] != "x") return () => SaveTest.LoadKept(w[2]);
                     return () => KingArt.GameCore.ServiceLocator.GetService<Assets.Code.Serialization.ISaveGameManager>().LoadLatestQuickSave();
+
+                case "keep":
+                    return () => SaveTest.Keep(w[2]);
+
+                case "restart":
+                    _loading = true;
+                    return () => KingArt.GameCore.ServiceLocator.GetService<KingArt.Application.ILoadingManager>().RestartScenario(0);
+
+                case "slots":
+                    foreach (var line in SaveTest.Slots(_tick)) Notes.Enqueue(line);
+                    return () => { };
 
                 case "fell":
                 {

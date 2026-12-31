@@ -251,7 +251,7 @@ owned) and "in the network" (Tau; every living pylon counts, connected or not).
   `ManableStructure` (captures and `perStructure` depend on it: the census line's `resource points seen` says), and
   whether a building upgrade removes and spawns the entity (the `buildings counted` numbers say).
 - The title keys of the two tooltips, and whether the command point counter has a tooltip in skirmish at all.
-- Saves: the rule's running sums are not saved; after a load the damage total restarts from the broker's saved value
+- Saves: since 2026-12-30 a loaded battle has its packs and counts the buildings that stand again (`saved-games.md`). The rule's running sums are not saved; after a load the damage total restarts from the broker's saved value
   and at most one second of pending income is lost.
 - A match with the Tyranid plugin installed beside this one on Ork-donor pack slots: both hook the same Ork broker
   methods (each acts only on its own slots).

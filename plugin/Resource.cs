@@ -273,6 +273,8 @@ namespace DoW4Factions
         static Watch[] _watch = new Watch[MaxSlots];
         static Dictionary<int, (int slot, string id)> _structures = new Dictionary<int, (int, string)>();
         static bool _any, _track, _kills;
+        /// <summary>A loaded battle: the buildings that stand already are counted at the first tick, no message comes for them.</summary>
+        static volatile bool _recount;
         static int _faults, _notes, _points;
         static float[] _levels;
 
@@ -409,12 +411,12 @@ namespace DoW4Factions
             _states = new State[MaxSlots];
             _watch = new Watch[MaxSlots];
             _structures = new Dictionary<int, (int, string)>();
-            _any = _track = _kills = false;
+            _any = _track = _kills = _recount = false;
             _faults = _notes = _points = 0;
         }
 
         /// <summary>Game.SetupBattle, after the pack slots are known: a state per pack slot that has a rule.</summary>
-        public static void Begin()
+        public static void Begin(bool loaded)
         {
             if (!On) return;
             try
@@ -438,6 +440,7 @@ namespace DoW4Factions
 
                 _states = states;
                 _track = track;
+                _recount = loaded && track;
                 _kills = kills;
                 _any = any;
             }
@@ -545,6 +548,7 @@ namespace DoW4Factions
         /// <summary>One simulation tick of a pack slot: damage every tick, everything else once a second.</summary>
         static void Tick(State s, AbstractFactionResourceBroker b, float donorDamage)
         {
+            if (_recount) Recount();
             var r = s.R;
             s.Ticks++;
             // damage as the donor's broker counts it (its FinalizeTick adds this tick's damage of the slot's entities to its total)
@@ -825,6 +829,45 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>
+        /// First tick of a loaded battle: what StatisticSystem.OnEntitySpawned told in the battle that was saved. Without it a pack earned
+        /// nothing for its old buildings, and an old resource point it took was no capture.
+        /// </summary>
+        static void Recount()
+        {
+            _recount = false;
+            try
+            {
+                for (int slot = 0; slot <= 12; slot++)
+                    foreach (int e in SimRead.Structures(slot))
+                    {
+                        if (_structures.ContainsKey(e)) continue;
+                        var id = SimRead.Id(e);
+                        _structures[e] = (slot, id);
+                        if (IsPoint(id)) _points++;
+                        Count(slot, id, 1);
+                    }
+
+                _recounted = $"resource: saved game: {_structures.Count} buildings counted again, {_points} resource points among them";
+            }
+            catch (Exception e)
+            {
+                Fault("counting the buildings of a saved game", e);
+            }
+        }
+
+        /// <summary>Written on the simulation thread, logged by the main one.</summary>
+        static volatile string _recounted;
+
+        /// <summary>The buildings the pack's rule pays for now, "hq x1, pylon x2".</summary>
+        internal static string CountedFor(int slot)
+        {
+            var s = Get(slot);
+            var r = new List<string>();
+            for (int i = 0; s != null && i < s.Stems.Length; i++) r.Add($"{s.R.Stems[i]} x{s.Stems[i]}");
+            return string.Join(", ", r);
+        }
+
         static void Count(int slot, string id, int by)
         {
             var s = Get(slot);
@@ -987,6 +1030,8 @@ namespace DoW4Factions
 
         internal static string Status()
         {
+            if (_recounted != null) Plugin.Note(_recounted);
+            _recounted = null;
             if (!_any) return "resource -";
             var parts = new List<string>();
             var states = _states;

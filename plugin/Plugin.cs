@@ -221,6 +221,8 @@ namespace DoW4Factions
             Pace.On = Config.Bind("Test", "Pace", false, "Test: a scripted run (PlayerOrders, UnitFilm) goes at normal speed only while it films or reads tooltips, and closes the game when the script is through. tools/boxmatch.sh sets it.").Value && (PlayerOrders.On || UnitFilm.On);
             Pace.Grace = Config.Bind("Test", "PaceGrace", 20f, "Test, with Pace: seconds of game time after the last order.").Value;
 
+            Saves.On = Config.Bind("Test", "SavedPacks", true, "Test: false = as before 2026-12-30: every slot of a loaded or restarted battle counts as a stock one.").Value;
+            SaveTest.Load = Config.Bind("Test", "LoadSave", false, "Test: loads the save.bytes that lies in a pack's folder from the main menu (AutoPlay without a scenario), with a picture of the list of saved games.").Value;
             LobbyProbe.On = Config.Bind("Test", "LobbyProbe", false, "Test, ONLINE: opens one private lobby on the account Steam is logged in with, tries two user properties, leaves and closes the game (debug/lobby_probe.tsv, docs/multiplayer.md). Nothing else of the plugin runs. Only for tools/lobby_probe.sh.").Value;
             LobbyProbe.OwnRequest = Config.Bind("Test", "LobbyProbeOwnRequest", false, "Test: with LobbyProbe: the probe may make the lobby with a request of its own that is private from the start (the game's own request is public and cannot be hooked). false = it stops before it makes a lobby.").Value;
 
@@ -280,6 +282,7 @@ namespace DoW4Factions
             Combat.Install(h);
             Wargear.Install(h);
             Transports.Install(h);
+            Saves.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
             TwoHeroes.Install(h);
@@ -447,6 +450,7 @@ namespace DoW4Factions
             FactionList.Tick();
             ListTest.Tick();
             Lobby.Tick();
+            SaveTest.Tick();
             Preview.Tick(UnityEngine.Time.deltaTime);
             if (Lobby.CurrentGame == null) return;
             Arena.Tick();

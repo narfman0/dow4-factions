@@ -324,8 +324,7 @@ Sisters 7390 -> 5392.
 **Open.**
 
 - Smoke Barrage showed nothing on Guardsmen. Done the same day: [abilities-plan.md](abilities-plan.md#smoke-30-december).
-- After loading a saved game the plugin no longer knows which slots play a pack (`battle slot 1: AdeptusMechanicus`, all slots `stock`). Stratagems work, but
-  whatever asks for the slot's pack (computer player, resource, build menu) does not. Older than this fix, not looked into.
+- Loading a saved game made every pack's slot a stock one. Repaired on 2026-12-30: `saved-games.md`.
 
 ## What one match shows
 
