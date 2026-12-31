@@ -231,6 +231,7 @@ namespace DoW4Factions
             var r = new IL.List<string>();
             for (int i = 0; i < src.Count; i++)
             {
+                if (pack.Native.DropAiUpgrades.Contains(src[i])) continue;
                 r.Add(Map(pack, src[i], t));
                 foreach (var own in Copies(pack, src[i])) r.Add(own);
             }
@@ -290,7 +291,8 @@ namespace DoW4Factions
         {
             if (src == null) return null;
             var want = new List<(string id, int a, int b)>();
-            foreach (var (id, weight, _) in AiPlan.Read(src)) want.Add((Composition(pack, id, t), weight, 0));
+            foreach (var (id, weight, _) in AiPlan.Read(src))
+                if (!pack.Native.DropAiCompositions.Contains(id)) want.Add((Composition(pack, id, t), weight, 0));
             return AiPlan.Make<CompositionSet>(want);
         }
 
@@ -300,6 +302,7 @@ namespace DoW4Factions
             var want = new List<(string id, int a, int b)>();
             foreach (var (id, priority, _) in AiPlan.Read(src))
             {
+                if (pack.Native.DropAiUpgrades.Contains(id)) continue;
                 want.Add((Map(pack, id, t), priority, 0));
                 foreach (var own in Copies(pack, id)) want.Add((own, priority, 0));
             }

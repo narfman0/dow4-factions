@@ -314,7 +314,7 @@ def leader_problems(doc, pid, names=None, keys=None):
 def list_problems(doc, word):
     """units.json "dropUnits", "dropResearch" and "ownUpgrades": lists of the game's ids."""
     out = []
-    for key, start in (("dropUnits", "unit_"), ("dropResearch", "res_"), ("ownUpgrades", "upg_")):
+    for key, start in (("dropUnits", "unit_"), ("dropAiCompositions", "comp_"), ("dropAiUpgrades", "upg_"), ("dropResearch", "res_"), ("ownUpgrades", "upg_")):
         v = doc.get(key, [])
         if not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
             out.append(f"{key}: must be a list of ids")

@@ -46,6 +46,7 @@ namespace DoW4Factions
         public readonly Dictionary<string, string> Icons = new Dictionary<string, string>(StringComparer.Ordinal);
         public readonly List<(string prefix, string unit)> Looks = new List<(string, string)>();
         public readonly List<(string prefix, HashSet<string> upgrades)> Drop = new List<(string, HashSet<string>)>();
+        public readonly List<string> DropAiCompositions = new List<string>(), DropAiUpgrades = new List<string>();
         public readonly List<string> DropUnits = new List<string>(), DropResearch = new List<string>(), OwnUpgrades = new List<string>();
         public readonly HashSet<string> Dropped = new HashSet<string>(StringComparer.Ordinal);
         public readonly List<Units.Spec> Extra = new List<Units.Spec>();
@@ -57,7 +58,7 @@ namespace DoW4Factions
         /// <summary>The same by identifier, for the ids the simulation data repeats.</summary>
         public readonly Dictionary<string, string> SwapIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count + Altars.Count + DropUnits.Count + DropResearch.Count + OwnUpgrades.Count > 0;
+        public bool Any => Use.Count + UseUpgrades.Count + Icons.Count + Looks.Count + Drop.Count + Extra.Count + Offers.Count + Altars.Count + DropAiCompositions.Count + DropAiUpgrades.Count + DropUnits.Count + DropResearch.Count + OwnUpgrades.Count > 0;
 
         public T Swapped<T>(T donor) where T : U => donor != null && Swap.TryGetValue(donor.Pointer, out var s) ? (T)s : donor;
 
@@ -114,6 +115,8 @@ namespace DoW4Factions
             }
 
             Ids("dropUnits", n.DropUnits);
+            Ids("dropAiCompositions", n.DropAiCompositions);
+            Ids("dropAiUpgrades", n.DropAiUpgrades);
             Ids("dropResearch", n.DropResearch);
             Ids("ownUpgrades", n.OwnUpgrades);
             Each("extra", e =>

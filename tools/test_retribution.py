@@ -23,10 +23,21 @@ class Tyranids(unittest.TestCase):
         self.assertIn('distinct first takes and advisor clips', log)
         self.assertFalse([line for line in report.splitlines() if 'its lines are still being decoded' in line])
 
+    @unittest.skipUnless(os.getenv('TYR_FILM'), 'set TYR_FILM to a completed combat run')
+    def test_film(self):
+        log = (Path(os.environ['TYR_FILM'])/'factions/factions.log').read_text()
+        self.assertIn('unit film: all scenes done', log)
+        tyr = [s for s in log.splitlines() if 'ai tyr: phase ' in s]
+        self.assertTrue(tyr)
+        self.assertFalse([s[:135] for s in tyr if 'stormboy' in s.lower() or 'deffkopta' in s.lower()])
+
     def test_roster(self):
         units, mapping = pack('units'), pack('mapping')
         cuts = {'unit_ork_stormboy_choppa_default', 'unit_ork_deffkopta_rokkit_default'}
         self.assertEqual(set(units.get('dropUnits', [])), cuts)
+        self.assertIn('comp_ork_t2_stormBoyz', units.get('dropAiCompositions', []))
+        self.assertEqual(set(units.get('dropAiUpgrades', [])), {
+            'upg_ork_'+u+'_moremodels'+v for u in ('stormboy','deffkopta') for v in ('','2')})
         self.assertNotIn('abi_tyr_shrill_cry', units['abilities'])
         self.assertIn('abi_tyr_leaping_assault', units['abilities'])
         self.assertFalse(cuts.intersection(x['donor'] for x in units['units']))
