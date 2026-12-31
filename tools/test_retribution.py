@@ -42,9 +42,10 @@ class Tyranids(unittest.TestCase):
         self.assertIn('comp_ork_t2_stormBoyz', units.get('dropAiCompositions', []))
         self.assertEqual(set(units.get('dropAiUpgrades', [])), {
             'upg_ork_'+u+'_moremodels'+v for u in ('stormboy','deffkopta') for v in ('','2')})
-        self.assertNotIn('abi_tyr_shrill_cry', units['abilities'])
+        self.assertEqual(units['abilities']['abi_tyr_shrill_cry']['give'], ['unit_ork_deffkopta'])   # for saved games too, on a unit nobody can buy
         self.assertIn('abi_tyr_leaping_assault', units['abilities'])
-        self.assertFalse(cuts.intersection(x['donor'] for x in units['units']))
+        # unit_tyr_gargoyle is known for saved games of 0.6.0 (without it they do not load) and, being in dropUnits, sold nowhere
+        self.assertEqual([x['id'] for x in units['units'] if x['donor'] in cuts], ['unit_tyr_gargoyle'])
         self.assertNotRegex(json.dumps(pack('ai')), 'harpies|gargoyle|stormboy|deffkopta')
         names=set(load(HERE/'dow2.json')['tyr']['models'])
         self.assertEqual(set(mapping['models']), names)
