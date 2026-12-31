@@ -90,6 +90,18 @@ He took the recommendation for every question. Numbers marked \* may move by up 
 
 Order after the Death Guard: World Eaters, Thousand Sons, Emperor's Children, Black Legion.
 
+### Drafts for the choice, 2026-12-31
+
+![Three drafts each for avatar and tower, close and from the game's camera height beside Mortarion and the Daemon Pit](img/avatars-drafts.jpg)
+
+**Waiting for the owner: one letter and one number.** Scripts: [`art/avatars/`](../art/avatars/README.md).
+
+- Rough shapes only: too many triangles for the game (200,000 to 240,000), no skeleton, no movements, in no pack, never in a match. The pictures are Blender's, not the game's;
+  the lower rows look down at 45 degrees, close to the game's camera but not measured from it.
+- The towers are drawn 15 m high. Nobody has decided that number; the headquarters has 16.5, the Daemon Pit 12.
+- The water stands above the ground inside a stone rim, because a building cannot dig into the map [inferred].
+- Not drawn yet: the building's other states (under construction, bell tolling, water rising with each sacrifice).
+
 ## What the game and plugin offer
 
 | Need | Found | State |
