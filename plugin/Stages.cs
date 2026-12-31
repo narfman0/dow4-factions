@@ -92,6 +92,7 @@ namespace DoW4Factions
             Now.Clear();
             Casting.Clear();
             Shown.Clear();
+            GiveBack(true);
             while (Casts.TryDequeue(out _)) { }
         }
 
@@ -157,6 +158,7 @@ namespace DoW4Factions
         internal static void Tick(float now)
         {
             while (Notes.TryDequeue(out var s)) Plugin.Note(s);
+            GiveBack(false);
             while (Casts.TryDequeue(out var c)) Casting[c.entity] = (c.ability, now);
         }
 
@@ -207,6 +209,7 @@ namespace DoW4Factions
                     return site;
                 }
 
+                NoFire(inst.Root.position, Overlay.Now - inst.Born);
                 float room = inst.CollapseLeft - Sinking(inst);
                 inst.T += dt * (room > 0.5f ? Math.Max(1f, fall.Length / room) : 1f);
                 t = Math.Min(inst.T, fall.Length);
@@ -254,6 +257,64 @@ namespace DoW4Factions
             }
 
             inst.HiddenLights.Clear();
+        }
+
+        static readonly Dictionary<IntPtr, (Renderer r, Light l, float until)> Quiet = new Dictionary<IntPtr, (Renderer, Light, float)>();
+        static float _nextQuiet;
+        static int _quieted;
+
+        /// <summary>
+        /// The game blows a falling donor building up with explosions made for its fuel and ammunition, objects of their own beside the collapse.
+        /// Where a model falls by a clip of its own their fire and flashes are not drawn, dust and splinters stay. The effects are pooled: each is
+        /// given back some seconds later.
+        /// </summary>
+        static void NoFire(Vector3 at, float age)
+        {
+            if (age > 3f || (age > 0.6f && Overlay.Now < _nextQuiet)) return;
+            _nextQuiet = Overlay.Now + 0.1f;
+            bool Fire(Transform t)
+            {
+                if ((t.position - at).sqrMagnitude > 18f * 18f) return false;
+                for (int n = 0; t != null && n < 7; t = t.parent, n++)
+                    if (t.name.StartsWith("Explosion_", StringComparison.Ordinal) && t.name.EndsWith("(Clone)", StringComparison.Ordinal)) return true;
+                return false;
+            }
+
+            foreach (var r in UnityEngine.Object.FindObjectsOfType<ParticleSystemRenderer>())
+            {
+                if (r == null || r.forceRenderingOff || r.name.StartsWith("Debris", StringComparison.Ordinal) || r.name.StartsWith("Smoke_Explosion", StringComparison.Ordinal) || !Fire(r.transform)) continue;
+                r.forceRenderingOff = true;
+                Quiet[r.Pointer] = (r, null, Overlay.Now + 8f);
+                _quieted++;
+            }
+
+            foreach (var l in UnityEngine.Object.FindObjectsOfType<Light>())
+            {
+                if (l == null || !l.enabled || !Fire(l.transform)) continue;
+                l.enabled = false;
+                Quiet[l.Pointer] = (null, l, Overlay.Now + 8f);
+                _quieted++;
+            }
+        }
+
+        static void GiveBack(bool all)
+        {
+            if (Quiet.Count == 0) return;
+            foreach (var kv in new List<KeyValuePair<IntPtr, (Renderer r, Light l, float until)>>(Quiet))
+            {
+                if (!all && Overlay.Now < kv.Value.until) continue;
+                Quiet.Remove(kv.Key);
+                try
+                {
+                    if (kv.Value.r != null) kv.Value.r.forceRenderingOff = false;
+                    if (kv.Value.l != null) kv.Value.l.enabled = true;
+                }
+                catch
+                {
+                }
+            }
+
+            if (Quiet.Count == 0 && Plugin.CensusOn) Plugin.Note($"stages: {_quieted} fires and flashes of falling buildings were not drawn, all given back");
         }
 
         static float Sinking(Instance inst) => Math.Min(SinkSeconds, inst.CollapseLeft * 0.35f);
