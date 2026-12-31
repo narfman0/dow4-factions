@@ -5,6 +5,7 @@
   tools/muzzles.py --write [...]                     put "muzzle" into the packs' pack/mapping.json (and into the .json of local stand-ins)
   tools/muzzles.py --joints <pack>/<model>[*]        the joints with something drawn on them: the front end and the size of each, in metres
   tools/muzzles.py --pictures <dir> [...]            side, top and front of every model: red = the donor's gun, green = the end chosen for it
+  tools/muzzles.py --missing [<pack> ...]            vehicles without an entry: run it after a pack got new models
   tools/muzzles.py --md [...]                        the list as a table for docs/muzzles.md
 
 The table is tools/muzzles.json. "donors": the effect bones of the game's vehicles, metres from the middle of the unit when it aims ahead
@@ -155,6 +156,19 @@ def models(only):
                 print(f"{label}: no {path}", file=sys.stderr)
 
 
+def missing(only):
+    """vehicles of the game that a pack draws as a model without an entry in the table: a new model, or one that really has no gun"""
+    table = jsonc(TABLE)
+    have = {(p, k.split("/")[1]) for k in table["models"] for p in k.split("/")[0].split(",")}
+    for pack in sorted({p for p, _ in have}):
+        units = {k.lower(): v for k, v in jsonc(repo(pack)[0] + "/pack/mapping.json")["units"].items()}
+        for d in table["donors"]:
+            keys = [k for k in units if k == d or k.endswith("*") and d.startswith(k[:-1])]
+            model = units[max(keys, key=len)] if keys else None
+            if model not in (None, "none") and (pack, model) not in have and (not only or pack in only):
+                print(f"{pack}/{model} stands for {d} and is not in tools/muzzles.json")
+
+
 def donors_of(table, pack, name, guns):
     """the game's vehicles this model stands for"""
     return next((d for k, d in table["drawn"].items() if name.rstrip("*") == k.split("/")[1] and pack in k.split("/")[0].split(",")), [])
@@ -243,6 +257,8 @@ def main():
     a = sys.argv[1:]
     if "-h" in a or "--help" in a:
         return print(__doc__)
+    if a[:1] == ["--missing"]:
+        return missing(a[1:])
     if a[:1] == ["--joints"]:
         for pack, name in (x.split("/") for x in a[1:]):
             where, art = repo(pack)
