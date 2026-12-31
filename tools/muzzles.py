@@ -14,7 +14,7 @@ stand-in (out/override/models). A place is a joint of our model: the front end o
 half (twin barrels on one joint), "joint:u" / "joint:d" of the upper or lower one, "joint@x,y,z" the front end of what lies within half a metre
 of that point (a gun that is part of a body), "joint!x,y,z" that very point (metres, in the pose of the first firing clip). "-" = leave it at the donor's gun. "_" is a remark. The first name that fits counts.
 Men on foot have one gun: their donor is "infantry" with the one bone "eff_*" (all of them), nothing measured.
-Packs are looked for beside this checkout; MUZZLE_ROOT=<dir> looks for dow4-<pack> there first (a worktree: dow4-<pack>-muzzle).
+Packs are looked for beside this checkout; MUZZLE_ROOT=<dir> looks for dow4-<pack> there first, its out/ too when it has models.
 """
 import collections, fnmatch, gzip, json, os, re, struct, sys
 import numpy as np
@@ -29,6 +29,9 @@ def jsonc(path):
 
 def repo(pack):
     """(folder with pack/, folder with out/): a worktree has no art of its own"""
+    root = os.path.join(os.environ.get("MUZZLE_ROOT", ""), f"dow4-{pack}")
+    if os.environ.get("MUZZLE_ROOT") and os.path.isdir(root + "/pack"):
+        return root, root if os.path.isdir(root + "/out/models") else os.path.join(SIDE, f"dow4-{pack}")
     own = os.path.join(SIDE, f"dow4-{pack}-muzzle")
     main = os.path.join(SIDE, f"dow4-{pack}")
     return (own if os.path.isdir(own) else main), main
