@@ -69,6 +69,7 @@ namespace DoW4Factions
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16; writes the health, so a replay does not have it)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
+    ///   film name seconds x,y|unit [distance height heading aim]     (a camera of its own, normal speed: debug/uf_NN_name_ms.rgbz; StageFilm.cs)
     ///   frames name seconds                  (log only: how long a frame takes from now on; real seconds)
     ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
@@ -564,6 +565,29 @@ namespace DoW4Factions
                     var who = Owned(w[2]);
                     if (who.Count == 0 || !SimRead.At(who[0], out float x, out float y)) { why = "no such unit"; return null; }
                     return () => SpawnTest.Look(x, y);
+                }
+
+                case "film":
+                {
+                    int whom = -1, member = -1;
+                    float fx = 0f, fy = 0f;
+                    if (w[4].IndexOf(',') > 0)
+                    {
+                        var xy = w[4].Split(',');
+                        fx = Num(xy[0]);
+                        fy = Num(xy[1]);
+                    }
+                    else
+                    {
+                        var who = Owned(w[4]);
+                        if (who.Count == 0) { why = "no such unit"; return null; }
+                        whom = who[0];
+                        if (!SimRead.Id(whom).StartsWith("bdg_", StringComparison.Ordinal) && SimRead.Members(whom) is { Count: > 0 } men) member = men[0].id;
+                        SimRead.At(who[0], out fx, out fy);
+                    }
+
+                    float O(int i, float or) => w.Length > i ? Num(w[i]) : or;
+                    return () => StageFilm.Start(w[2], Num(w[3]), whom, member, fx, fy, O(5, 36f), O(6, 16f), O(7, 0f), O(8, 6f));
                 }
 
                 case "frames":

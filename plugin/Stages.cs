@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Text.Json;
+using HarmonyLib;
+using KingArt.BattleLib;
+using KingArt.BattleLib.Systems;
+using UnityEngine;
+
+namespace DoW4Factions
+{
+    /// <summary>
+    /// A building that shows what it is doing, and a unit that shows its ability. mapping.json, both optional:
+    ///
+    ///   "stages": { "build": clip, "fill": clip, "full": clip, "fall": clip }
+    ///        build = shown by how far the construction is, in place of growing out of the ground; fill = only the joints this clip moves, by how
+    ///        full an altar's meter is (Altars.cs), over whatever else plays; full = the idle clip while its bell tolls; fall = played where it is
+    ///        destroyed, then the rubble sinks
+    ///   "cast": { ability id: clip }
+    ///
+    /// Only looks: the simulation is read on its own thread, once every few ticks, and never changed.
+    /// </summary>
+    internal sealed class StageSpec
+    {
+        public string Build, Fill, Full, Fall;
+        public Dictionary<string, string> Cast;
+
+        internal static StageSpec Read(JsonElement v)
+        {
+            bool st = v.TryGetProperty("stages", out var s), ca = v.TryGetProperty("cast", out var c);
+            if (!st && !ca) return null;
+            string S(string k) => st && s.TryGetProperty(k, out var x) ? x.GetString() : null;
+            var r = new StageSpec { Build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall") };
+            if (!ca) return r;
+            r.Cast = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var e in c.EnumerateObject()) r.Cast[e.Name] = e.Value.GetString();
+            return r;
+        }
+    }
+
+    internal static class Stages
+    {
+        const int Every = 4;            // ticks between two looks
+        const float FillSpeed = 0.25f;  // of the whole meter a second: the water rises, it does not jump
+        const float SinkSeconds = 4f;
+
+        struct Seen
+        {
+            public float Built, Fill;
+            public bool Full;
+        }
+
+        static readonly ConcurrentDictionary<int, byte> Asked = new ConcurrentDictionary<int, byte>();
+        static readonly ConcurrentDictionary<int, Seen> Now = new ConcurrentDictionary<int, Seen>();
+        static readonly ConcurrentQueue<(int entity, string ability)> Casts = new ConcurrentQueue<(int, string)>();
+        static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
+        static readonly Dictionary<int, (string ability, float at)> Casting = new Dictionary<int, (string, float)>();
+        static readonly Dictionary<int, (float built, float fill)> Shown = new Dictionary<int, (float, float)>();
+        static readonly HashSet<string> CastIds = new HashSet<string>(StringComparer.Ordinal);
+        static readonly Dictionary<Clip, bool[]> Moved = new Dictionary<Clip, bool[]>();
+        static int _errors;
+
+        internal static void Install(Harmony h)
+        {
+            bool stages = false;
+            foreach (var p in Packs.All)
+                foreach (var m in p.Map.Models.Values)
+                {
+                    if (m.Stages == null) continue;
+                    stages |= m.Stages.Build != null || m.Stages.Fill != null || m.Stages.Full != null;
+                    if (m.Stages.Cast != null) CastIds.UnionWith(m.Stages.Cast.Keys);
+                }
+
+            try
+            {
+                if (stages) h.Patch(AccessTools.Method(typeof(KingArt.BattleLib.Control.ActionLauncher), "Process"), postfix: new HarmonyMethod(typeof(Stages), nameof(EachTick)));
+                if (CastIds.Count > 0) h.Patch(AccessTools.Method(typeof(KingArt.BattleLib.Public.Abilities.AutoAbilitySystem), "HandleAbilityStartedMessage"), postfix: new HarmonyMethod(typeof(Stages), nameof(Started)));
+                if (stages || CastIds.Count > 0) Plugin.Note($"stages: buildings {(stages ? "followed" : "none")}, abilities with a clip {CastIds.Count}");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("stages: no hook, those models only stand: " + e.Message);
+            }
+        }
+
+        internal static void Reset()
+        {
+            Asked.Clear();
+            Now.Clear();
+            Casting.Clear();
+            Shown.Clear();
+            while (Casts.TryDequeue(out _)) { }
+        }
+
+        // ---- simulation thread
+
+        public static void EachTick()
+        {
+            if (Asked.IsEmpty || Battle.Instance.CurrentTick % Every != 0) return;
+            try
+            {
+                foreach (int e in Asked.Keys)
+                {
+                    if (!SimRead.Alive(e) || !Battle.StructureSystem.IsStructure(e, out var s)) continue;     // the last state stays: the fall starts from it
+                    var phase = Battle.StructureSystem.GetCurrentPhase(s);
+                    var n = new Seen { Built = phase == StructurePhase.FinishedStructure ? 1f : phase == StructurePhase.ConstructionSite ? Math.Clamp(Battle.StructureSystem.GetPhaseProgressNormalized(s), 0f, 1f) : 0f };
+                    if (n.Built >= 1f) Meter(e, ref n);
+                    if (Plugin.CensusOn && (!Now.TryGetValue(e, out var was) || was.Full != n.Full || was.Built < 1f != n.Built < 1f || Math.Abs(was.Fill - n.Fill) > 0.001f))
+                        Notes.Enqueue(FormattableString.Invariant($"stages, tick {Battle.Instance.CurrentTick}: {SimRead.Name(e)} built {n.Built:0.00}, full to {n.Fill:0.00}{(n.Full ? ", the bell tolls" : "")}"));
+                    Now[e] = n;
+                }
+            }
+            catch (Exception x)
+            {
+                if (_errors++ < 5) Notes.Enqueue("stages FAILED: " + x);
+            }
+        }
+
+        /// <summary>The meter is the production of the altar's unit: "full" points of it, then the bell's seconds (Altar).</summary>
+        static void Meter(int e, ref Seen n)
+        {
+            var id = SimRead.Id(e);
+            var rule = Packs.ForSlot(SimRead.Slot(e))?.Native.Altars.Find(a => a.Id == id);
+            if (rule == null) return;
+            var ps = Battle.ProductionSystem;
+            var ids = ps._productionProgress._activeList;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (!ps.TryGetActiveProductionProgressModel(ids[i], out var m) || m == null || m.ProducerEntityId != e || m.UnitIdentifier != rule.Unit) continue;
+                float points = m.ProductionTime - rule.Bell * 16f;
+                if (points <= 0f) return;
+                n.Fill = Math.Clamp(m._ProductionProgress_k__BackingField / points, 0f, 1f);
+                n.Full = n.Fill >= 1f;
+                return;
+            }
+        }
+
+        public static void Started(KingArt.BattleLib.Messages.Public.AbilityStartedMessage __0)
+        {
+            try
+            {
+                if (!CastIds.Contains(__0.AbilityIdentifier)) return;
+                Casts.Enqueue((__0.EntityId, __0.AbilityIdentifier));
+                foreach (var (m, _) in SimRead.Members(__0.EntityId)) Casts.Enqueue((m, __0.AbilityIdentifier));
+            }
+            catch (Exception x)
+            {
+                if (_errors++ < 5) Notes.Enqueue("stages, ability FAILED: " + x);
+            }
+        }
+
+        // ---- main thread
+
+        internal static void Tick(float now)
+        {
+            while (Notes.TryDequeue(out var s)) Plugin.Note(s);
+            while (Casts.TryDequeue(out var c)) Casting[c.entity] = (c.ability, now);
+        }
+
+        /// <summary>The clip of an ability it is using, or null.</summary>
+        internal static Clip Cast(Instance inst, float now)
+        {
+            var names = inst.Spec.Stages?.Cast;
+            if (names == null || !Casting.TryGetValue(inst.Entity, out var c) || !names.TryGetValue(c.ability, out var n) || !inst.M.Clips.TryGetValue(n, out var clip)) return null;
+            if (now - c.at < clip.Length) return clip;
+            Casting.Remove(inst.Entity);
+            return null;
+        }
+
+        static Clip Of(Instance inst, string name) => name != null && inst.M.Clips.TryGetValue(name, out var c) ? c : null;
+
+        internal static bool Builds(Instance inst) => Of(inst, inst.Spec.Stages?.Build) != null;
+
+        internal static bool Falls(Instance inst) => Of(inst, inst.Spec.Stages?.Fall) != null;
+
+        /// <summary>A building's idle clip while its bell tolls, else null.</summary>
+        internal static Clip Idle(Instance inst) => inst.Spec.Stages?.Full != null && Now.TryGetValue(inst.Entity, out var n) && n.Full ? Of(inst, inst.Spec.Stages.Full) : null;
+
+        static (float built, float fill) Follow(Instance inst, float dt)
+        {
+            Asked.TryAdd(inst.Entity, 0);
+            if (!Now.TryGetValue(inst.Entity, out var n)) return Shown.TryGetValue(inst.Entity, out var old) ? old : (0f, 0f);
+            var s = Shown.TryGetValue(inst.Entity, out var x) ? x : (built: n.Built, fill: n.Fill);
+            s.built = n.Built < s.built ? n.Built : s.built + (n.Built - s.built) * Math.Min(1f, dt * 5f);
+            s.fill = Mathf.MoveTowards(s.fill, n.Fill, dt * FillSpeed);
+            Shown[inst.Entity] = s;
+            return s;
+        }
+
+        /// <summary>Building site and fall have a pose of their own: clip and time; null = the usual way.</summary>
+        internal static Clip Pose(Instance inst, float dt, out float t)
+        {
+            t = 0f;
+            if (inst.Spec.Stages == null) return null;
+            if (inst.Collapse != null)
+            {
+                var fall = Of(inst, inst.Spec.Stages.Fall);
+                if (fall == null) return null;
+                float built = Now.TryGetValue(inst.Entity, out var n) ? n.Built : 1f;
+                if (built < 0.95f && Builds(inst))
+                {
+                    var site = Of(inst, inst.Spec.Stages.Build);   // it never stood
+                    t = built * site.Length;
+                    return site;
+                }
+
+                float room = inst.CollapseLeft - Sinking(inst);
+                inst.T += dt * (room > 0.5f ? Math.Max(1f, fall.Length / room) : 1f);
+                t = Math.Min(inst.T, fall.Length);
+                return fall;
+            }
+
+            if (inst.BuildStart < 0f || !Builds(inst)) return null;
+            var build = Of(inst, inst.Spec.Stages.Build);
+            t = Follow(inst, dt).built * build.Length;
+            return build;
+        }
+
+        static float Sinking(Instance inst) => Math.Min(SinkSeconds, inst.CollapseLeft * 0.35f);
+
+        /// <summary>How far the rubble has gone down, 0 to 1: only at the end of the time the game gives the collapse.</summary>
+        internal static float Sunk(Instance inst, float left)
+        {
+            float s = Sinking(inst);
+            return s > 0.05f ? Mathf.Clamp01(1f - left / s) : 0f;
+        }
+
+        /// <summary>Lays the meter's joints over the pose just sampled.</summary>
+        internal static void Fill(Instance inst, float dt)
+        {
+            var c = Of(inst, inst.Spec.Stages?.Fill);
+            if (c == null || inst.Collapse != null || inst.BuildStart >= 0f) return;
+            int nj = inst.M.JointCount, last = (c.Frames - 1) * nj * 10;
+            if (!Moved.TryGetValue(c, out var moved))
+            {
+                moved = new bool[nj];
+                for (int j = 0; j < nj; j++)
+                    for (int k = 0; k < 3; k++) moved[j] |= Math.Abs(c.Data[j * 10 + k] - c.Data[last + j * 10 + k]) > 1e-4f;
+                Moved[c] = moved;
+            }
+
+            float f = Follow(inst, dt).fill * (c.Frames - 1);
+            int a = Math.Min((int)f, c.Frames - 1), b = Math.Min(a + 1, c.Frames - 1);
+            float w = f - a;
+            for (int j = 0; j < nj; j++)
+            {
+                if (!moved[j]) continue;
+                int p = a * nj * 10 + j * 10, q = b * nj * 10 + j * 10;
+                for (int k = 0; k < 3; k++) inst.Pose[j * 10 + k] = c.Data[p + k] * (1f - w) + c.Data[q + k] * w;     // its place only: the water goes on turning
+            }
+        }
+    }
+}

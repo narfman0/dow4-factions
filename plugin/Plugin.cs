@@ -313,6 +313,7 @@ namespace DoW4Factions
             AltarAi.Install(h);
             Giants.Install(h);
             Saves.Install(h);
+            Stages.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
             TwoHeroes.Install(h);
@@ -504,6 +505,8 @@ namespace DoW4Factions
             try
             {
                 var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                Stages.Tick(Overlay.Now);
+                StageFilm.Tick(UnityEngine.Time.deltaTime);
                 Overlay.Tick(UnityEngine.Time.deltaTime);
                 DonorWatch.Tick();
                 SpawnTest.Tick(UnityEngine.Time.deltaTime);

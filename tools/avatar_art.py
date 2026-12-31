@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Puts an avatar and his sacrificial building, built with art/leaders/build.sh, into a pack repo (docs/avatars-plan.md, step 7).
+
+    tools/avatar_art.py <pack repo> <avatar leader> <building leader> [--no-cards]        e.g. ../dow4-death-guard-avart last_toll rotting_belfry
+
+Copies the GLBs to out/glb/{avatar,belfry}.glb, packs them (tools/pack_models.py), makes their cards (tools/pack_cards.sh) and adds the avatar's
+sounds (<leader>/sounds.py) to out/audio. What the pack's tables need is in its pack/mapping.json, sources.json and voices.json. A worktree
+of a pack has no out/: it gets one here with links to the main checkout's files, so nothing there is changed.
+"""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LEADERS = os.environ.get("LEADERS_OUT", os.path.expanduser("~/.cache/dow4-build/leaders"))
+PY = "/usr/bin/python3"
+
+
+def own_out(repo):
+    """out/ of a worktree: real folders, a link for every file of the main checkout."""
+    out = os.path.join(repo, "out")
+    if os.path.isdir(out) and not os.path.islink(out):
+        return
+    main = os.path.dirname(subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"], check=True, capture_output=True, text=True).stdout.strip())
+    if os.path.islink(out):
+        os.unlink(out)
+    for part in ("models", "cards", "audio"):
+        for folder, _, files in os.walk(os.path.join(main, "out", part)):
+            to = os.path.join(out, os.path.relpath(folder, os.path.join(main, "out")))
+            os.makedirs(to, exist_ok=True)
+            for f in files:
+                os.symlink(os.path.realpath(os.path.join(folder, f)), os.path.join(to, f))
+    os.makedirs(os.path.join(out, "glb"), exist_ok=True)
+
+
+def put(src, dst):
+    if os.path.islink(dst):
+        os.unlink(dst)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copy2(src, dst)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a != "--no-cards"]
+    if len(args) != 3:
+        sys.exit(__doc__)
+    repo, names = os.path.abspath(os.path.expanduser(args[0])), dict(zip(("avatar", "belfry"), args[1:]))
+    own_out(repo)
+    for model, leader in names.items():
+        put(os.path.join(LEADERS, leader, leader + ".glb"), os.path.join(repo, "out", "glb", model + ".glb"))
+        old = os.path.join(repo, "out", "models", model + ".tyrm")
+        if os.path.islink(old):
+            os.unlink(old)
+    subprocess.run([PY, os.path.join(HERE, "pack_models.py"), repo, "--force", *names], check=True)
+
+    voice, sounds = args[1], os.path.join(LEADERS, args[1], "audio")
+    subprocess.run([PY, os.path.join(HERE, "..", "art", "leaders", voice, "sounds.py"), sounds], check=True, stdout=subprocess.DEVNULL)
+    index = os.path.join(repo, "out", "audio", "index.json")
+    with open(index, encoding="utf-8") as f:
+        table = json.load(f)
+    table["speech"][voice] = {ev: [f"speech/{voice}/{f}" for f in files] for ev, files in json.load(open(os.path.join(sounds, "index.json"))).items()}
+    for f in glob.glob(os.path.join(sounds, "*", "*.ogg")):
+        put(f, os.path.join(repo, "out", "audio", "speech", voice, os.path.relpath(f, sounds)))
+    if os.path.islink(index):
+        os.unlink(index)
+    with open(index, "w", encoding="utf-8") as f:
+        json.dump(table, f, indent=1)
+    print(voice, "sounds:", sum(len(v) for v in table["speech"][voice].values()))
+
+    if "--no-cards" not in sys.argv:
+        from PIL import Image
+        tint = ",".join(str(c) for c in Image.open(os.path.join(repo, "out", "cards", "bld_hq.png")).convert("RGB").getpixel((0, 0)))
+        for model in names:
+            for folder in ("cards", "cards/cut"):
+                p = os.path.join(repo, "out", folder, model + ".png")
+                if os.path.islink(p):
+                    os.unlink(p)
+        subprocess.run([os.path.join(HERE, "pack_cards.sh"), repo, *names], check=True, env=dict(os.environ, TINT=tint))
+
+
+if __name__ == "__main__":
+    main()

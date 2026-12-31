@@ -134,6 +134,7 @@ namespace DoW4Factions
         static readonly HashSet<string> Censused = new HashSet<string>();
         static readonly List<IntPtr> Drop = new List<IntPtr>();
         static float _now, _nextScan;
+        internal static float Now => _now;
         static int _seed = 12345;
         static float _nextPhoto = -1f, _galleryDump;
         static int _photoN;
@@ -1057,6 +1058,12 @@ namespace DoW4Factions
 
         static void Grow(Instance inst)
         {
+            if (Stages.Builds(inst))
+            {
+                inst.Holder.transform.localPosition = new Vector3(0f, inst.Spec.Lift, 0f); // it is built piece by piece (Stages.Pose)
+                return;
+            }
+
             float f = inst.BuildFloor == 0.05f ? 0.05f : Mathf.Clamp(inst.BuildFloor + (_now - inst.BuildStart) / GrowSeconds, inst.BuildFloor, 1f);
             if (f >= 1f) inst.BuildStart = -1f;
             inst.Holder.transform.localPosition = new Vector3(0f, inst.Spec.Lift - inst.Height * (1f - f), 0f);
@@ -1067,6 +1074,7 @@ namespace DoW4Factions
         {
             inst.CollapseLeft = Math.Max(inst.CollapseLeft, inst.Collapse._remainingLifetime);
             float p = inst.CollapseLeft > 0.1f ? Mathf.Clamp01(1f - inst.Collapse._remainingLifetime / inst.CollapseLeft) : 0f;
+            if (Stages.Falls(inst)) p = Stages.Sunk(inst, inst.Collapse._remainingLifetime);
             inst.Holder.transform.localPosition = new Vector3(0f, inst.Spec.Lift - (inst.Height + inst.Spec.Lift) * p * p, 0f);
         }
 
@@ -1999,6 +2007,7 @@ namespace DoW4Factions
         /// </summary>
         internal static Clip Pick(Instance inst, Anim a)
         {
+            if (a == Anim.Idle && Stages.Idle(inst) is { } tolls) return tolls;
             var names = a == Anim.Move && inst.Running && inst.Spec.Run.Length > 0 ? inst.Spec.Run : ClipsFor(inst.Spec, a);
             for (int round = 0; round < 2; round++)
             {
@@ -2108,8 +2117,19 @@ namespace DoW4Factions
 
             if (inst.BuildStart >= 0f) Grow(inst);
             if (inst.Collapse != null) Sink(inst);
+            var stage = Stages.Pose(inst, dt, out float stageT);
+            if (stage != null)
+            {
+                Sample(inst, stage, stageT);
+                Apply(inst, dt);
+                return;
+            }
 
-            if (a != inst.State)
+            // an ability with a clip of its own is shown in the place of a shot
+            var cast = Stages.Cast(inst, _now);
+            if (cast != null && sync == null) a = Anim.Fire;
+            bool other = a == Anim.Idle && inst.State == Anim.Idle && inst.Clip != null && Stages.Idle(inst) is { } full && !ReferenceEquals(full, inst.Clip);
+            if (a != inst.State || other)
             {
                 if (inst.Logged < 8 && Plugin.CensusOn && Instances.Count <= 40)
                 {
@@ -2121,7 +2141,7 @@ namespace DoW4Factions
                 if (inst.State < 0) inst.BlendT = Blend;
                 else NoteChange(inst);
                 inst.State = a;
-                if (sync == null) inst.Clip = Pick(inst, a);
+                if (sync == null) inst.Clip = cast ?? Pick(inst, a);
                 inst.T = inst.Downed ? inst.DownT : 0f;
             }
 
@@ -2264,6 +2284,7 @@ namespace DoW4Factions
 
             Sample(inst, clip, a == Anim.Die ? Math.Min(inst.T, clip.Length) : inst.T);
             if (inst.Downed) inst.M.RestOnFloor(inst.Pose, clip, Math.Min(inst.T, clip.Length));
+            Stages.Fill(inst, step);
             long s1 = Stopwatch.GetTimestamp();
             Apply(inst, step);
             if (inst.Aim != null && inst.BuildStart < 0f && sync == null) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);

@@ -30,6 +30,8 @@ namespace DoW4Factions
         public MuzzleSpot[] Muzzle = Array.Empty<MuzzleSpot>(); // the ends of its barrels, by the donor's effect bone ("muzzle")
         /// <summary>The nine colour numbers the model was converted in ("paintedIn"), 0..1, when they are not those of the pack's first scheme; else null.</summary>
         public float[] PaintedIn;
+        /// <summary>"stages" and "cast" (Stages.cs); null for nearly every model.</summary>
+        public StageSpec Stages;
         public TyrModel Model;
         public bool Failed;
         /// <summary>Set on a local override (models/override/): the packaged model it stands in for.</summary>
@@ -126,6 +128,7 @@ namespace DoW4Factions
                 }
             }
 
+            s.Stages = StageSpec.Read(v) ?? s.Stages;
             Arr(v, "run", ref s.Run);
             Arr(v, "idle", ref s.Idle);
             Arr(v, "move", ref s.Move);

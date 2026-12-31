@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Avatars 5 (docs/avatars-plan.md, step 7): films of the finished avatar and his building, in a test copy of the pack (avatar_pack.py --belfry).
+#   tools/avatar_film.sh <death guard repo whose out/ has the art (tools/avatar_art.py)> <out dir> [key=value...]
+#   WHAT=all (default)  built, squads go in, the water rises, the bell, he comes, walks, fights, Death Knell, falls; a second belfry is destroyed
+#   WHAT=look           both only stand there, from several sides: a short run to judge size, light and colours
+# Then: tools/stage_film.py <out dir> puts the films together. Read: grep -aE "stages|film|altar|player order" <out>/factions/factions.log
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ $# -ge 2 ] || { sed -n '2,7p' "$0"; exit 2; }
+REPO=$(realpath "$1") OUT=$2; shift 2
+COPY=${ALTAR_COPY:-$HOME/.cache/dow4-build/avatar-$(basename "$OUT")/dow4-death-guard}
+/usr/bin/python3 tools/avatar_pack.py --belfry "$REPO" "$COPY"
+export PACKS=$COPY
+A=unit_dgu_avatar T=bdg_dgu_belfry_s1 C=con_dgu_belfry_s1 P3=bdg_dgu_production3 FOE=${FOE:-unit_spm_intercessor_boltrifle_default}
+POX=unit_dgu_infiltrat_boltcarbine_default PM=unit_dgu_intercessor_boltrifle_default BL=unit_dgu_terminator_stormbolter_default MO=unit_dgu_mortarion
+X=63.2 Y=228.2 HEAD=${HEAD:-150}      # a building place beside the headquarters; where the camera stands, degrees
+N=100 W=0 ORDERS=
+o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); [ "$1" != wait ] || W=$((W + $2)); }
+case "${WHAT:-all}" in
+all)
+  o grant 9000 1500; o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 20
+  o build $C $X $Y 0; o wait 10; o film built 62 $X,$Y 40 20 $HEAD 6; o wait 990
+  o spawn $BL 46 204; o wait 16; o board $BL $T; o film goes-in 11 $X,$Y 38 19 $HEAD 5; o wait 190
+  o spawn $PM 46 204; o wait 16; o board $PM $T; o wait 160; o spawn $POX 46 204; o wait 16; o board $POX $T; o wait 160; o select $T; o wait 30; o shot 1_belfry_panel
+  o spawn $POX 46 204; o wait 16; o board $POX $T; o film bell 44 $X,$Y 38 19 $HEAD 6; o wait 740
+  o select $A; o wait 20; o shot 2_avatar_panel; o film walk 12 $A 34 13 $((HEAD + 20)) 5; o move $A 20 180; o wait 210; o wait 260
+  o foes $FOE 0 178; o foes $FOE -2 170; o wait 6; o film fight 16 $A 34 15 $HEAD 5; o attackmove $A 0 175; o wait 270; o shot 3_game_camera
+  o foes $FOE -6 190; o wait 8; o film knell 8 $A 34 15 $HEAD 5; o wait 16; o ability $A abi_dgu_death_knell self; o wait 130
+  o film falls 10 $A 34 15 $HEAD 4; o wait 16; o fell $A; o wait 180
+  o raise $T $X $Y; o wait 40; o look 55 215; o film destroyed 16 $X,$Y 40 20 $HEAD 6; o wait 24; o raze $T; o wait 40; o shot 4_destroyed; o wait 260 ;;
+look)
+  o grant 9000 1500; o look 55 210; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o spawn $A 40 200; o spawn $MO 26 200; o spawn $PM 30 190; o wait 60; o shot 1_game
+  for h in 0 90 180 270; do o film tower-$h 2 $X,$Y 40 18 $h 6; o wait 40; o film avatar-$h 2 $A 34 12 $h 5; o wait 40; done ;;
+*) echo "all or look, not '$WHAT'" >&2; exit 2 ;;
+esac
+export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1200} SHOT=60 SLOT=1
+export EXTRA='{"scenario": "HiveCity_HighStratum_mp_2p_01", "untilFinished": false, "difficulty": {"1": 0, "2": 0}}'
+exec tools/box_away.sh dgu "$OUT" LobbySlots=1:dgu HumanPlayer=true OrderLog=true AbilityLog=true Census=true "PlayerOrders=$ORDERS" "$@"

@@ -145,6 +145,8 @@ namespace DoW4Factions
             bool online = __5 || Online.Pretending;
             OrderLog.Reset(online);
             Abilities.Reset();
+            Stages.Reset();
+            StageFilm.Reset();
             Transports.Reset();
             StockTransports.Undo();
             Altars.Reset();

@@ -42,6 +42,19 @@ KNELL_NAMES = {"tooltip_abi_dgu_death_knell_title": "Death Knell", "tooltip_abi_
 NAMES = {ID + "_name": "Avatar (placeholder)", ID + "_description": "A test unit: one at a time, bought at the headquarters.", ID + "_role": "Avatar"}
 
 
+def finished(repo, edit, belfry):
+    """A repo that has the finished art (tools/avatar_art.py) keeps its own looks, card and voice."""
+    def own(name):
+        with open(os.path.join(repo, "pack", name), encoding="utf-8") as f:
+            return json.load(f)
+    models, voices = own("mapping.json")["models"], own("voices.json")["ids"]
+    if "avatar" not in models:
+        return
+    edit("mapping.json", lambda d: d["models"].update({m: models[m] for m in ("avatar", "belfry") if m in models}))
+    edit("units.json", lambda d: d["extra"][ID].update(card="avatar"))
+    edit("voices.json", lambda d: d["ids"].update({ID: voices.get(ID, ["daemons/nurgle_herald"])}))
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--belfry"]
     belfry = len(args) != len(sys.argv) - 1
@@ -99,14 +112,15 @@ def main():
     os.symlink(os.path.join(built, "audio"), os.path.join(out, "audio"))
     shutil.copytree(os.path.join(built, "cards"), os.path.join(out, "cards"))
     for card in ("", "cut/"):   # the build menu's picture goes by the model's name
-        if belfry and os.path.exists(os.path.join(out, "cards", card + TOWER_BODY + ".png")):
+        if belfry and os.path.exists(os.path.join(out, "cards", card + TOWER_BODY + ".png")) and not os.path.exists(os.path.join(out, "cards", card + "belfry.png")):
             shutil.copy(os.path.join(out, "cards", card + TOWER_BODY + ".png"), os.path.join(out, "cards", card + "belfry.png"))
     for name in os.listdir(os.path.join(built, "models")):
         src = os.path.join(built, "models", name)
         os.symlink(src, os.path.join(out, "models", name))
         for body, copied in ((BODY, "avatar"), (TOWER_BODY, "belfry")):
-            if name.split(".")[0] == body:
+            if name.split(".")[0] == body and not os.path.exists(os.path.join(built, "models", name.replace(body, copied, 1))):
                 os.symlink(src, os.path.join(out, "models", name.replace(body, copied, 1)))
+    finished(repo, edit, belfry)
     print(dest)
 
 

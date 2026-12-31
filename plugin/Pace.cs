@@ -36,7 +36,7 @@ namespace DoW4Factions
             if (!On || _quit) return;
             try
             {
-                var want = UnitFilm.Filming || TipTour.Busy ? "normal" : "fast";
+                var want = UnitFilm.Filming || StageFilm.Busy || TipTour.Busy ? "normal" : "fast";
                 if (want != _asked && (want == "normal" || Now - _askedAt > 1f))
                 {
                     Ask("pace " + want);
@@ -44,7 +44,7 @@ namespace DoW4Factions
                     _askedAt = Now;
                 }
 
-                bool done = PlayerOrders.Done && UnitFilm.Done && SelectShots.Done;
+                bool done = PlayerOrders.Done && !StageFilm.Busy && UnitFilm.Done && SelectShots.Done;
                 if (!done)
                 {
                     _doneSince = -1f;
