@@ -87,6 +87,7 @@ namespace DoW4Factions
         public static void Tick(CombatSystem __instance)
         {
             if (!On || __instance == null) return;
+            Extras.Read(__instance);
             var watch = _watch;
             var next = new Dictionary<int, WeaponSnap>(watch.Length);
             try

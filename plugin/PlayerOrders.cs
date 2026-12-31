@@ -66,11 +66,16 @@ namespace DoW4Factions
     ///   unstow slot                          (all transports of that slot unload, whoever plays it)
     ///   reserve slot                         (log only: who is in that slot's reserve and in its transports, and what the player's reserve bar and unit bar show)
     ///   cardclick unit | cardfocus unit      (a click, a double click on its card in the unit bar)
+    ///   health units share      (written, so a replay does not have it)
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16; writes the health, so a replay does not have it)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
     ///   film name seconds x,y|unit [distance height heading aim]     (a camera of its own, normal speed: debug/uf_NN_name_ms.rgbz; StageFilm.cs)
-    ///   frames name seconds                  (log only: how long a frame takes from now on; real seconds)
+    ///   frames name seconds                  (log only: how long a frame takes from 3 s on, at normal speed; real seconds)
+    ///   screen n name seconds                (what the game's camera sees, without the HUD, at normal speed: debug/uf_n_name_ms.rgbz; tools/effect_film.py)
+    ///   measured                             (until "frames" or "screen" is through)
+    ///   own off | shots | on                 (the pack's own effects, effects.json, for models made from now on: before "load")
+    ///   guns a,b x y seconds | fx id,id x y seconds [size]   (the catalogue: EffectTest.cs)
     ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
@@ -506,6 +511,11 @@ namespace DoW4Factions
                     foreach (var line in SaveTest.Slots(_tick)) Notes.Enqueue(line);
                     return () => { };
 
+                case "health":
+                    foreach (int e in Owned(w[2]))
+                        if (Battle.CombatSystem.TryGetDamageModelId(e, out var hurt)) Battle.CombatSystem.SetHealthRatio(hurt, Num(w[3]));
+                    return () => { };
+
                 case "fell":
                 {
                     if (Battle.HeroSystem.IsHeroDowned(Me, w[2])) return () => { };
@@ -592,6 +602,28 @@ namespace DoW4Factions
 
                 case "frames":
                     return () => Smoke.Frames(w[2], Num(w[3]));
+
+                case "screen":
+                    return () => UnitFilm.FromScreen((int)Num(w[2]), w[3], Num(w[4]));
+
+                case "measured":
+                    why = "still measuring or filming";
+                    if (Smoke.Measuring || UnitFilm.ScreenFilming) return null;
+                    why = null;
+                    return () => { };
+
+                case "own":   // off | shots | on: for models made from now on, so before "load"
+                    return () =>
+                    {
+                        Shots.On = w[2] != "off";
+                        Extras.On = w[2] == "on";
+                    };
+
+                case "guns":
+                    return () => EffectTest.Guns(w[2], Num(w[3]), Num(w[4]), Num(w[5]));
+
+                case "fx":
+                    return () => EffectTest.Fx(w[2], Num(w[3]), Num(w[4]), Num(w[5]), w.Length > 6 ? Num(w[6]) : 1f);
 
                 case "effect":
                 {

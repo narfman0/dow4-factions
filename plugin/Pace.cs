@@ -36,7 +36,7 @@ namespace DoW4Factions
             if (!On || _quit) return;
             try
             {
-                var want = UnitFilm.Filming || StageFilm.Busy || TipTour.Busy ? "normal" : "fast";
+                var want = UnitFilm.Filming || StageFilm.Busy || TipTour.Busy || EffectTest.Busy || Smoke.Measuring || UnitFilm.ScreenFilming ? "normal" : "fast";
                 if (want != _asked && (want == "normal" || Now - _askedAt > 1f))
                 {
                     Ask("pace " + want);

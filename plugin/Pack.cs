@@ -99,6 +99,8 @@ namespace DoW4Factions
         public readonly Dictionary<IntPtr, int> AiPhaseTypes = new Dictionary<IntPtr, int>();
         /// <summary>ai.json: the pack's own build order (AiPlan.cs); null = the donor's.</summary>
         public AiPlan AiPlan;
+        /// <summary>effects.json: shots, glows, damage and engines (Shots.cs, Extras.cs).</summary>
+        public Effects Effects = new Effects();
         public readonly HashSet<IntPtr> AiPhaseCopyPointers = new HashSet<IntPtr>();
         public readonly Dictionary<string, string> AiCompositions = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -322,6 +324,15 @@ namespace DoW4Factions
                     catch (Exception e)
                     {
                         Plugin.Note($"pack {p.Id}: icons.json not used: {e.Message}");
+                    }
+
+                    try
+                    {
+                        p.Effects = Effects.Load(d);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note($"pack {p.Id}: effects.json not used: {e.Message}");
                     }
 
                     try

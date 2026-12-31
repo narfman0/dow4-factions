@@ -294,21 +294,41 @@ namespace DoW4Factions
         internal static void Frames(string name, float seconds)
         {
             _framesName = name;
-            _framesFrom = Time.unscaledTime;
+            _framesFrom = Time.unscaledTime + 3f;   // the change to normal speed (Pace) settles first
             _framesUntil = _framesFrom + seconds;
             _frames = 0;
             _worst = 0f;
+            Took.Clear();
+        }
+
+        internal static bool Measuring => _framesName != null;
+        static readonly List<float> Took = new List<float>();
+
+        static float At(float share)
+        {
+            Took.Sort();
+            return Took.Count == 0 ? 0f : Took[Math.Min(Took.Count - 1, (int)(share * Took.Count))];
+        }
+
+        /// <summary>Particle systems at work in the scene, and their particles.</summary>
+        static string Busy()
+        {
+            int n = 0, p = 0;
+            foreach (var x in UnityEngine.Object.FindObjectsOfType<ParticleSystem>())
+                if (x != null && x.isPlaying && x.particleCount > 0) { n++; p += x.particleCount; }
+            return $"{n} with {p} particles";
         }
 
         internal static void Tick()
         {
-            if (_framesName != null)
+            if (_framesName != null && Time.unscaledTime >= _framesFrom)
             {
                 _frames++;
                 _worst = Math.Max(_worst, Time.unscaledDeltaTime);
+                Took.Add(Time.unscaledDeltaTime * 1000f);
                 if (Time.unscaledTime >= _framesUntil)
                 {
-                    Plugin.Note(FormattableString.Invariant($"frames {_framesName}: {_frames} in {Time.unscaledTime - _framesFrom:0.00} s = {(Time.unscaledTime - _framesFrom) * 1000f / _frames:0.0} ms each, the longest {_worst * 1000f:0.0} ms"));
+                    Plugin.Note(FormattableString.Invariant($"frames {_framesName}: {_frames} in {Time.unscaledTime - _framesFrom:0.00} s = {(Time.unscaledTime - _framesFrom) * 1000f / _frames:0.00} ms each, the longest {_worst * 1000f:0.0} ms; median {At(0.5f):0.00}, 95 of 100 under {At(0.95f):0.00}, 99 under {At(0.99f):0.00} ms, effects playing {Busy()}"));
                     _framesName = null;
                 }
             }

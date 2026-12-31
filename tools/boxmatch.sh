@@ -67,7 +67,7 @@ SLOT=${SLOT:-$DS}
 
 ARGS=()
 # a script of orders or a film ends the run by itself (plugin/Pace.cs); Pace=false = play on until SECS. A film also needs AutoPlay's speed control
-case " $* " in *" UnitFilm="*|*" HumanPlayer=true "*" PlayerOrders="*|*" PlayerOrders="*" HumanPlayer=true "*) PACE="Pace=true" ;; *) PACE= ;; esac
+case " $* " in *" UnitFilm="*|*" HumanPlayer=true"*" PlayerOrders="*|*" PlayerOrders="*" HumanPlayer=true "*) PACE="Pace=true" ;; *) PACE= ;; esac
 case " $* " in *" Pace=false "*) PACE= ;; esac
 [ -z "$PACE" ] || [ -z "${SLOW:-}" ] || { echo "SLOW is not needed with Pace=true and is left out (Pace=false to use it)"; SLOW=; }
 [ -z "$PACE" ] || [ "${SECS%.*}" -ge 1500 ] || SECS=1500      # the script ends the run; MAXREAL stays the limit in real time

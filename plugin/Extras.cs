@@ -1,0 +1,381 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using HarmonyLib;
+using KingArt.BattleLib.Messages.Public;
+using KingArt.Dow.Pool;
+using KingArt.VFX;
+using KingArt.VFX.Pooling;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+
+namespace DoW4Factions
+{
+    /// <summary>One line of effects.json "glow", "damage" or "engine".</summary>
+    internal sealed class ExtraRule
+    {
+        /// <summary>The order in which they are left out when it gets crowded: the last first.</summary>
+        internal enum Kinds { Glow, Damage, Engine }
+
+        public Kinds Kind;
+        public AssetReferenceGameObject What;
+        public EffectColour.Tone Colour;
+        /// <summary>Glow: the abilities (of the pack or the donor); the others: the pack's models (mapping.json names) or bdg_ ids.</summary>
+        public Regex[] For;
+        public float Size = 1f, Below = 1f, Seconds = 8f, Pitch;
+        /// <summary>Places on the model: metres to the right, share of its height, metres forward.</summary>
+        public Vector3[] At = { Vector3.zero };
+        AssetReferenceGameObject _made;
+        public AssetReferenceGameObject Made => _made ??= EffectColour.Of(What, Colour);
+
+        internal static List<ExtraRule> Load(JsonElement l, Kinds kind)
+        {
+            var r = new List<ExtraRule>();
+            foreach (var x in l.EnumerateArray())
+            {
+                var e = new ExtraRule { Kind = kind };
+                foreach (var p in x.EnumerateObject())
+                    switch (p.Name)
+                    {
+                        case "for": e.For = p.Value.EnumerateArray().Select(y => Shots.Glob(y.GetString())).ToArray(); break;
+                        case "effect": e.What = new AssetReferenceGameObject(p.Value.GetString()); break;
+                        case "colour": e.Colour = EffectColour.Parse(p.Value.GetString()); break;
+                        case "size": e.Size = p.Value.GetSingle(); break;
+                        case "below": e.Below = p.Value.GetSingle(); break;
+                        case "seconds": e.Seconds = p.Value.GetSingle(); break;
+                        case "pitch": e.Pitch = p.Value.GetSingle(); break;
+                        case "at": e.At = p.Value.EnumerateArray().Select(y => new Vector3(y[0].GetSingle(), y[1].GetSingle(), y[2].GetSingle())).ToArray(); break;
+                        case "note": break;
+                        default: throw new Exception($"{kind}: not known: {p.Name}");
+                    }
+
+                if (e.What == null || e.For == null) throw new Exception($"{kind}: needs \"effect\" and \"for\"");
+                r.Add(e);
+            }
+
+            return r;
+        }
+
+        public bool Fits(string s) => s != null && For.Any(f => f.IsMatch(s));
+    }
+
+    /// <summary>
+    /// What a pack's models show besides their shots (effects.json, docs/effects-plan.md): a glow at the feet while an ability runs, smoke and fire on
+    /// what is badly damaged, a glow under what hovers. Effects the game ships, from its own pool, hung on an empty object under the donor.
+    ///
+    /// Four times a second a list is made of what could be shown and only the first few of it are (Most): near before far, nothing off the screen,
+    /// and glow before damage before engines. The simulation is only read: an ability's start and end are heard from its messages.
+    /// </summary>
+    internal static class Extras
+    {
+        internal static bool On = true;
+        /// <summary>At most so many at once, over all packs; and how far from the camera, metres.</summary>
+        internal static int Most = 40;
+        const float Far = 130f, Every = 0.25f;
+
+        /// <summary>By this name Smoke.Is knows it, and the overlay does not hide it with the donor.</summary>
+        const string Name = Smoke.Name + "_fx";
+
+        sealed class Live
+        {
+            public ExtraRule Rule;
+            public Transform Anchor;
+            public AbstractPooledVFX Now;
+            public int Seen;
+            public float Next;
+        }
+
+        struct Wish
+        {
+            public Instance Inst;
+            public ExtraRule Rule;
+            public int Place;
+            public float Rank;
+        }
+
+        static readonly ConcurrentQueue<(bool on, int unit, string ability, int[] members)> Heard = new ConcurrentQueue<(bool, int, string, int[])>();
+        static readonly Dictionary<int, (string ability, int unit, float until)> Running = new Dictionary<int, (string, int, float)>();
+        static readonly Dictionary<(IntPtr, ExtraRule, int), Live> Lives = new Dictionary<(IntPtr, ExtraRule, int), Live>();
+        static readonly List<Wish> Wishes = new List<Wish>();
+        static readonly List<(IntPtr, ExtraRule, int)> Gone = new List<(IntPtr, ExtraRule, int)>();
+        static readonly Dictionary<(Pack, string), ExtraRule[]> ByModel = new Dictionary<(Pack, string), ExtraRule[]>();
+        static readonly HashSet<string> Told = new HashSet<string>(StringComparer.Ordinal);
+        static float _next;
+        static int _stamp, _errors, _started, _left, _mostAtOnce;
+        static double _ms;
+        static int _looks;
+        static bool _low;
+
+        public static void Install(Harmony h)
+        {
+            if (!On || !Packs.All.Exists(p => p.Effects.Extras.Count > 0)) return;
+            foreach (var (name, by) in new[] { ("HandleAbilityStartedMessage", nameof(Started)), ("HandleAbilityFinishedMessage", nameof(Finished)), ("HandleAbilityCanceledMessage", nameof(Canceled)) })
+                try
+                {
+                    h.Patch(AccessTools.Method(typeof(KingArt.BattleLib.Public.Abilities.AutoAbilitySystem), name), postfix: new HarmonyMethod(typeof(Extras), by));
+                    Plugin.Note($"hooked AutoAbilitySystem.{name} (glow)");
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note($"effects: AutoAbilitySystem.{name}: {e.Message}");
+                }
+        }
+
+        // ---- on the simulation thread: only read, only told on ----
+
+        public static void Started(AbilityStartedMessage __0)
+        {
+            // the hidden ones are the game's own housekeeping: healing out of a fight, repairs, reinforcements
+            if (__0.AbilityExecutionType != KingArt.BattleLib.Abilities.AbilityExecution.Hidden) Hear(true, __0.EntityId, __0.AbilityIdentifier);
+        }
+
+        public static void Finished(AbilityFinishedMessage __0) => Hear(false, __0.EntityId, __0.AbilityIdentifier);
+        public static void Canceled(AbilityCanceledMessage __0) => Hear(false, __0.EntityId, __0.AbilityIdentifier);
+
+        static void Hear(bool on, int unit, string ability)
+        {
+            try
+            {
+                if (Heard.Count > 200) return;
+                var pack = Packs.ForSlot(SimRead.Slot(unit));
+                if (pack == null || pack.Effects.Extras.Count == 0) return;
+                Heard.Enqueue((on, unit, ability, on ? SimRead.Members(unit).ConvertAll(m => m.id).ToArray() : null));
+            }
+            catch
+            {
+                // a glow less
+            }
+        }
+
+        // ---- on the main thread ----
+
+        internal static void Tick()
+        {
+            if (!On || Heard.IsEmpty && Overlay.Drawn.Count == 0 && Lives.Count == 0) return;
+            float t = Time.time;
+            if (t < _next && t > _next - 5f) return;
+            _next = t + Every;
+            var w = Stopwatch.StartNew();
+            try
+            {
+                Look(t);
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 8) Plugin.Note("effects: " + e);
+            }
+
+            _ms += w.Elapsed.TotalMilliseconds;
+            _looks++;
+        }
+
+        static void Look(float t)
+        {
+            while (Heard.TryDequeue(out var m))
+                if (m.on)
+                    foreach (int id in m.members) Running[id] = (m.ability, m.unit, t + 12f);
+                else
+                    foreach (var id in Running.Where(x => x.Value.unit == m.unit && x.Value.ability == m.ability).Select(x => x.Key).ToList()) Running.Remove(id);
+
+            var cam = Camera.main;
+            _stamp++;
+            Wishes.Clear();
+            Asking.Clear();
+            if (_stamp % 20 == 1) _low = IsLow();
+            if (cam != null && !_low)
+                foreach (var inst in Overlay.Drawn)
+                {
+                    if (inst.Ghost || inst.Parked || !inst.Shown || inst.Root == null || inst.Collapse != null) continue;
+                    var pack = Packs.ForSlot(inst.Slot);
+                    if (pack == null || pack.Effects.Extras.Count == 0) continue;
+                    bool runs = Running.TryGetValue(inst.Entity, out var run);
+                    var rules = RulesFor(pack, inst);
+                    if (rules.Length == 0 && !runs) continue;
+                    var at = cam.WorldToViewportPoint(inst.Root.position);
+                    if (at.z <= 0f || at.z > Far || at.x < -0.08f || at.x > 1.08f || at.y < -0.12f || at.y > 1.08f) continue;
+                    if (runs)
+                    {
+                        var rule = pack.Effects.Extras.Find(r => r.Kind == ExtraRule.Kinds.Glow && r.Fits(run.ability));
+                        if (rule == null || t > run.until - 12f + rule.Seconds) Running.Remove(inst.Entity);
+                        else Wishes.Add(new Wish { Inst = inst, Rule = rule, Rank = at.z });
+                    }
+
+                    float health = -1f;
+                    foreach (var r in rules)
+                    {
+                        if (r.Kind == ExtraRule.Kinds.Damage)
+                        {
+                            if (health < 0f) health = Health(inst);
+                            if (health <= 0f || health > r.Below) continue;
+                        }
+
+                        for (int i = 0; i < r.At.Length; i++) Wishes.Add(new Wish { Inst = inst, Rule = r, Place = i, Rank = 1000f * (int)r.Kind + 40f * i + at.z });
+                    }
+                }
+
+            _ask = Asking.Count == 0 ? Array.Empty<int>() : Asking.ToArray();
+            Wishes.Sort((a, b) => a.Rank.CompareTo(b.Rank));
+            int n = Math.Min(Wishes.Count, Most);
+            _left += Wishes.Count - n;
+            _mostAtOnce = Math.Max(_mostAtOnce, n);
+            for (int i = 0; i < n; i++) Show(Wishes[i], t);
+
+            Gone.Clear();
+            foreach (var kv in Lives) if (kv.Value.Seen != _stamp) Gone.Add(kv.Key);
+            foreach (var k in Gone)
+            {
+                End(Lives[k]);
+                Lives.Remove(k);
+            }
+        }
+
+        /// <summary>The game's effects quality at its lowest: none of ours.</summary>
+        static bool IsLow()
+        {
+            try
+            {
+                return ModelInstanceVfxController.EffectManager.Cast<EffectManagerBase>()._qualityLevel == VfxQualityFlags.Low;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        static ExtraRule[] RulesFor(Pack pack, Instance inst)
+        {
+            var name = inst.Id != null && inst.Id.StartsWith("bdg_", StringComparison.Ordinal) ? inst.Id : inst.Spec?.Name;
+            if (name == null) return Array.Empty<ExtraRule>();
+            if (!ByModel.TryGetValue((pack, name), out var l)) ByModel[(pack, name)] = l = pack.Effects.Extras.Where(r => r.Kind != ExtraRule.Kinds.Glow && r.Fits(name)).ToArray();
+            return l;
+        }
+
+        /// <summary>Whose health is wanted (display thread), and what it was when last looked at (simulation thread).</summary>
+        static volatile int[] _ask = Array.Empty<int>();
+        static readonly List<int> Asking = new List<int>();
+        static readonly ConcurrentDictionary<int, float> Healths = new ConcurrentDictionary<int, float>();
+        static int _simTick, _healthNotes;
+
+        static float Health(Instance inst)
+        {
+            Asking.Add(inst.Entity);
+            if (!Healths.TryGetValue(inst.Entity, out var now)) return 1f;
+            if (now < 0.95f && _healthNotes < 12 && Told.Add(inst.Key + (int)(now * 4f)))
+            {
+                _healthNotes++;
+                Plugin.Note(FormattableString.Invariant($"effects: {inst.Key} is at {now:0.00} of its health"));
+            }
+
+            return now;
+        }
+
+        /// <summary>Simulation thread (Combat.Tick), four times a second: reads the health of what the display asked for.</summary>
+        internal static void Read(KingArt.BattleLib.Combat.CombatSystem cs)
+        {
+            var ask = _ask;
+            if (ask.Length == 0 || ++_simTick % 4 != 0) return;
+            try
+            {
+                foreach (int e in ask)
+                {
+                    KingArt.BattleLib.Combat.DamageModelId dm;
+                    if (cs.TryGetDamageModelMemberId(e, out var member)) dm = cs.GetDamageModelIdForMemberId(member);
+                    else if (!cs.TryGetDamageModelId(e, out dm)) continue;
+                    Healths[e] = cs.GetHealthRatio(dm);
+                }
+            }
+            catch
+            {
+                _ask = Array.Empty<int>();
+            }
+        }
+
+        static void Show(Wish w, float t)
+        {
+            var key = (w.Inst.Ptr, w.Rule, w.Place);
+            if (!Lives.TryGetValue(key, out var l))
+            {
+                l = new Live { Rule = w.Rule };
+                var a = new GameObject(Name).transform;
+                a.SetParent(w.Inst.Root, false);
+                var p = w.Rule.At[w.Place];
+                var s = w.Inst.Root.lossyScale;
+                float k = s.x > 0.01f ? 1f / s.x : 1f;
+                a.localPosition = new Vector3(p.x, w.Inst.Spec.Lift + p.y * w.Inst.Height, p.z) * k;
+                a.localRotation = Quaternion.Euler(w.Rule.Pitch, 0f, 0f);
+                a.localScale = Vector3.one * (w.Rule.Size * k);
+                l.Anchor = a;
+                Lives[key] = l;
+            }
+
+            l.Seen = _stamp;
+            if (l.Anchor == null || t < l.Next || Ours(l)) return;
+            l.Next = t + 1f;
+            l.Now = ModelInstanceVfxController.EffectManager.SpawnVisualEffect(w.Rule.Made, l.Anchor);
+            _started++;
+            if (Told.Add(w.Inst.Key + w.Rule.Kind)) Plugin.Note($"effects: {w.Rule.Kind} on {w.Inst.Key}: {(l.Now == null ? "nothing came" : l.Now.gameObject.name)}");
+        }
+
+        /// <summary>Still hanging where we put it (one that has run out goes back to the game's pool, and may be somebody else's by now).</summary>
+        static bool Ours(Live l) => l.Now != null && l.Anchor != null && l.Now.gameObject.activeInHierarchy && l.Now.transform.parent != null && l.Now.transform.parent.Pointer == l.Anchor.Pointer;
+
+        static void End(Live l)
+        {
+            try
+            {
+                if (Ours(l)) l.Now.Stop();
+                if (l.Anchor == null) return;
+                // the effect fades out on its place first, then the game takes it back; the empty place goes later
+                if (l.Anchor.childCount == 0) UnityEngine.Object.Destroy(l.Anchor.gameObject);
+                else Ending.Add((Time.time, l.Anchor));
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 8) Plugin.Note("effects: " + e);
+            }
+        }
+
+        static readonly List<(float at, Transform anchor)> Ending = new List<(float, Transform)>();
+
+        internal static void Sweep()
+        {
+            for (int i = Ending.Count - 1; i >= 0; i--)
+            {
+                var a = Ending[i].anchor;
+                if (a != null && a.childCount > 0) continue;
+                if (a != null) UnityEngine.Object.Destroy(a.gameObject);
+                Ending.RemoveAt(i);
+            }
+        }
+
+        /// <summary>The overlay lets go of this donor: nothing of ours may stay on it.</summary>
+        internal static void Leave(Instance inst)
+        {
+            if (Lives.Count == 0) return;
+            Gone.Clear();
+            foreach (var k in Lives.Keys) if (k.Item1 == inst.Ptr) Gone.Add(k);
+            foreach (var k in Gone)
+            {
+                End(Lives[k]);
+                Lives.Remove(k);
+            }
+        }
+
+        internal static void Clear()
+        {
+            if (_started > 0) Plugin.Note(Status());
+            Running.Clear();
+            Healths.Clear();
+            _ask = Array.Empty<int>();
+            Lives.Clear();
+            Ending.Clear();
+            while (Heard.TryDequeue(out _)) { }
+        }
+
+        internal static string Status() => _started == 0 ? "effects -" : FormattableString.Invariant($"effects: {_started} started, {Lives.Count} now, most at once {_mostAtOnce} of {Most}, left out {_left}, {_ms / Math.Max(1, _looks):0.00} ms a look (4 a second), errors {_errors}{(_low ? ", none at low effects quality" : "")}");
+    }
+}

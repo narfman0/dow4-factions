@@ -179,6 +179,8 @@ namespace DoW4Factions
         internal static int BuildingsScaled;
         /// <summary>Clone model/vehicle identifier -> donor's (the overlay mapping is keyed by donor models).</summary>
         internal static readonly Dictionary<string, string> ModelAlias = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>A twin's copy of a gun -> the donor's (Shots.cs: effects.json names the game's guns).</summary>
+        internal static readonly Dictionary<string, string> WeaponAlias = new Dictionary<string, string>(StringComparer.Ordinal);
         internal static int AiMapped, TagMapped, BbMapped;
 
         public static void Load(Pack p)
@@ -1239,6 +1241,7 @@ namespace DoW4Factions
         {
             var g = U.Instantiate(ws);
             g.name = g._identifier = name;
+            WeaponAlias[name] = ws._identifier;
             var o = g._skirmishOverrides;
             var parts = new List<string>();
             if (c.DamageOn)

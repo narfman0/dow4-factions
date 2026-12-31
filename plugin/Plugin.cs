@@ -196,6 +196,8 @@ namespace DoW4Factions
 
             CodiMoves.On = Config.Bind("Models", "MeleeStrikes", true, "Units in close combat play their own strike animation whenever the game has them strike. false: as before 0.4 (big units mostly stood there).").Value;
             CodiMoves.MoveEffects = Config.Bind("Test", "StrikeEffects", true, "Test: the effects of a blow start at the end of the model's own weapon. false = at the donor's hidden arm, as up to 0.6.0.").Value;
+            Extras.On = Shots.On && !Config.Bind("Test", "NoExtras", false, "Only the shots of effects.json, none of the glows, damage and engines.").Value;
+            Extras.Most = Config.Bind("General", "MostEffects", 40, "At most so many glows, fires and engine lights of the factions at once, near ones first. Fewer = faster.").Value;
             CodiMoves.ManyBlows = Config.Bind("Test", "Blows", true, "Test: a long close combat action is shown as several blows at their own speed, timed to the donor's. false = one stretched clip, as up to 0.6.0.").Value;
             SpawnTest.Showcase = Config.Bind("Test", "Showcase", "", "Test: pack id. For the slot playing that pack: its commanders, one unit per pack model and every building twin are spawned near slot 1's start SpawnAt seconds after the battle's first unit models appear and photographed one by one (debug/photo_NN_<pack>_<model>_<state>.png). Positions: StructPositions / UnitPositions, else rings around slot 1's headquarters.").Value.Trim();
             SpawnTest.ShowcaseOnly = Config.Bind("Test", "ShowcaseOnly", "", "Test: 'units' or 'buildings' to showcase only those.").Value.Trim().ToLowerInvariant();
@@ -227,6 +229,7 @@ namespace DoW4Factions
             Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
             PlayerOrders.Human = Config.Bind("Test", "HumanPlayer", false, "Test: in a battle AutoPlay starts from the lobby, the local player's slot gets a human operator, as with the start button; without it a computer plays that slot too (docs/multiplayer.md).").Value;
             PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list, heroes; see plugin/PlayerOrders.cs, also for the verbs that stage a test). Wants HumanPlayer.").Value.Trim();
+            Shots.On = Config.Bind("General", "OwnEffects", true, "The factions' own look of shots, abilities, damage and engines (effects.json of a pack). false = everything looks like the faction it is built on, as up to 0.6.0.").Value;
             Muzzle.On = !Config.Bind("Test", "StockMuzzles", false, "Test: shots of a pack's models start at the donor's guns, as before 2026-12-31.").Value;
             Muzzle.Check = Config.Bind("Test", "MuzzleCheck", false, "Test: log how far from the end of the model's own barrel every flash, shell and beam starts (mapping.json \"muzzle\").").Value;
             Teleporter.Off = Config.Bind("Test", "StockRelay", false, "Test: squads come out of a pack's Teleportarium by Thunderhawk, as up to 0.6.0.").Value;
@@ -306,6 +309,8 @@ namespace DoW4Factions
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Combat.Install(h);
             Muzzle.Install(h);
+            Shots.Install(h);
+            Extras.Install(h);
             Wargear.Install(h);
             Transports.Install(h);
             Teleporter.Install(h);
@@ -495,6 +500,10 @@ namespace DoW4Factions
             Smoke.Tick();
             Muzzle.Tick();
             Giants.Tick();
+            EffectTest.Tick();
+            UnitFilm.ScreenTick();
+            Extras.Tick();
+            Extras.Sweep();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run
@@ -532,7 +541,7 @@ namespace DoW4Factions
                     Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count} ({Overlay.ParkedCount} out of view), dying {Overlay.GhostCount}, vehicles laid {Overlay.WrecksLaid} (remains not drawn {Overlay.RemainsHidden}, parts {Overlay.PartsHidden}), {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
                                 $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} phases {Ai.PhasesSwapped} plots {Ai.PlotsMapped} whitelist {Whitelists.Added} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
-                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}, {SyncMoves.Status()}");
+                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}, {SyncMoves.Status()}, {Shots.Status()}, {Extras.Status()}");
                     Plugin.Note(Overlay.SmoothReport(_ticks - _lastTicks));
                     _ms = 0;
                     _lastTicks = _ticks;

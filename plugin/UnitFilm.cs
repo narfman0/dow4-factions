@@ -942,6 +942,39 @@ namespace DoW4Factions
             _frames++;
         }
 
+        static int _screenN;
+        static string _screenName;
+        static float _screenFrom, _screenUntil, _screenNext;
+
+        /// <summary>Order "screen": what the game's own camera sees, 24 pictures a second at normal speed, without the HUD.</summary>
+        internal static void FromScreen(int n, string name, float seconds)
+        {
+            _screenN = n;
+            _screenName = name;
+            _screenFrom = _screenNext = Time.time + 1.5f;
+            _screenUntil = _screenFrom + seconds;
+        }
+
+        internal static bool ScreenFilming => _screenName != null;
+
+        internal static void ScreenTick()
+        {
+            if (_screenName == null || Time.time < _screenNext) return;
+            var c = Camera.main;
+            if (c == null) return;
+            if (Time.time > _screenUntil)
+            {
+                Plugin.Note($"film {_screenN:00} {_screenName}: done, {_dropped} pictures dropped so far");
+                _screenName = null;
+                return;
+            }
+
+            _screenNext = Math.Max(_screenNext + 1f / 24f, Time.time - 0.1f);
+            Camera_();
+            _cam.fieldOfView = c.fieldOfView;
+            Frame(c.transform.position, c.transform.position + c.transform.forward * 10f, _screenN, _screenName, (int)((Time.time - _screenFrom) * 1000f));
+        }
+
         /// <summary>One picture of a film: debug/uf_[n]_[kind]_[ms].rgbz.</summary>
         internal static void Frame(Vector3 from, Vector3 look, int n, string kind, int ms)
         {

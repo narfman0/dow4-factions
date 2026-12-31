@@ -1164,8 +1164,11 @@ namespace DoW4Factions
 
         internal static int CrewsHidden;
 
+        internal static Dictionary<IntPtr, Instance>.ValueCollection Drawn => Instances.Values;
+
         static void RestoreDonor(Instance inst)
         {
+            Extras.Leave(inst);
             if (inst.Smoke != null)
             {
                 try { DoW4Factions.Smoke.Take(inst.Smoke, inst.SmokeWas); } catch { }
@@ -1311,6 +1314,8 @@ namespace DoW4Factions
             Blanks.Clear();
             Combat.Clear();
             Muzzle.Clear();
+            Shots.Clear();
+            Extras.Clear();
             SyncMoves.Clear();
             Entities.Clear();
             Owners.Clear();
