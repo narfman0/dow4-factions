@@ -9,7 +9,8 @@ pack's tables, its models and the game's data (Patch 2), no match was run for it
 ## Result
 
 **As approved, except where it says so here. Everything works in a match but for one limit: Field Repair does nothing while the Iron-master has joined a squad.** Decision 3, the
-bought weapons, was a task of its own (#43): section "The bought weapons" below. Its names (marked "3") came in with the models.
+bought weapons, was a task of its own (#43): approved by the owner after sheet and film on 2026-12-30 ("yes to all") and in the pack, section
+"The bought weapons" below. Its names (marked "3") came in with the models.
 
 | | |
 |---|---|
@@ -36,8 +37,8 @@ Shattering Blows, abilities somebody has to use, and commanders.
 - **Shattering Blows reaches 15 m, not 12.** The stock ability has its reach in two places no table entry gets at; the Inquisition's Purifying Fire, which it
   follows, has 15 m too. The Necron glow on those hit is taken out from the start.
 - **95 pictures instead of 101:** the autocannon, the twin beamer, the forge flamer and the disintegrator each serve two weapons.
-- **The hammer's picture shows the shield** already, though the Champion carries none before #43; the upgrade protects him today. The Theyn's picture shows
-  the hammer, as its name does.
+- **The hammer's picture shows the shield** already, though the Champion carried none before #43; the upgrade protected him already. The Theyn's picture showed
+  the hammer, as its name did; since #43 both say gauntlet.
 - **The Rail Rifles' leader** gets the Salvagers' rifle with his carbine, as planned. `pack_check.py` calls that table key dead: its list does not know models that
   only an upgrade brings. The game's own data names it.
 - **Hearthkyn Warriors have six places in the panel**, as the same squad of the Chaos Space Marines, where the sixth was tried with mouse and key.
@@ -84,6 +85,9 @@ Eleven new models from the print kits the pack already uses; buying the weapon p
 Still not shown: the leaders' hand flamers (the kits have none) and what Grimnyr, Iron-master, Trailmaster and the Steeljack with gauntlets buy.
 
 Seen in a match (`votwep-film3`): each of the eleven upgrades bought as a player buys it, the model before and after, then a walk and a fight against Orks, no `SimulationException`.
+Champion and missile launcher were bought again in `votwep-rebased` (plugin `d167bbc7`), after the swap of weapon models had changed on `main`. The finished pack, art included,
+as it lies in the main checkout: `votwep-readme`, `votwep-readme2` (plugin `8654d731`, `9e49373` of `main`, pack `aefaf06`), nine of the eleven photographed. Where the shots of
+Steeljack and Hekaton leave the new, longer barrels is not corrected yet: that goes with the muzzle positions of all vehicles (#61).
 Film, sheet and pictures from the game's camera: `out/passes/votwep/` on `ai`. How to film a purchase: [abilities-plan.md](../abilities-plan.md) section 6, step 7.
 
 **A matter of taste:** Coil Surge takes the Trailmaster alone, the Pioneers he has joined stay where they are. Judged Wanting is a bright red flash. Forge-tuned Guns and the High Kâhl's bonus light the Kin up in yellow for a

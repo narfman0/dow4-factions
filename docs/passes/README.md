@@ -2,7 +2,7 @@
 
 **Approved by the owner on 2026-12-30, every recommendation.** The shared plugin additions below are built, and so are the Dark Eldar, the Chaos Daemons,
 the Tau, the Imperial Guard, the Chaos Space Marines, the Emperor's Children, the World Eaters, the Thousand Sons, the Death Guard, the Eldar, the Inquisition, the Sisters of Battle, the Leagues of Votann and the Adeptus Custodes: all 14, all tested. New or
-changed models are shown to him before they go in: [picture sheet](models.md), 56 numbers in nine packs, waiting for his answer. Votann's nine weapon models (vot 3) are a task of their own, after its pass.
+changed models are shown to him before they go in: [picture sheet](models.md), 56 numbers in nine packs, waiting for his answer. Votann's weapon models (vot 3), a task of their own, are approved and in the pack.
 
 | Pack | Decisions | They are about |
 |---|---|---|
@@ -19,7 +19,7 @@ changed models are shown to him before they go in: [picture sheet](models.md), 5
 | [Sisters of Battle](sob.md) | 5 | Legatines in melee, Stealth, Living Saint, bought weapons shown, prices. Built and tested; four models wait for the owner |
 | [Inquisition](inq.md) | 6 | Land Speeders, Assassins, Interceptors, missing greatest heroes (also Eldar, Sisters), weapons shown, prices. Built and tested; nine models wait for the owner |
 | [Adeptus Custodes](cus.md) | 6 | Knight-Centura, Stealth, grenades, Trajann, weapons shown, price of the Venatari. Built and tested; four models and the Telemon's second gun wait for the owner |
-| [Leagues of Votann](vot.md) | 4 | Pioneers, Iron-master, bought weapons shown, prices. Built and tested in matches; its weapon models are a task of their own |
+| [Leagues of Votann](vot.md) | 4 | Pioneers, Iron-master, bought weapons shown, prices. Built and tested in matches, its eleven weapon models too |
 
 72 decisions in all. [Tyranids](tyr.md): the abilities are built; the icon style is approved for all packs (decision 5 of the Dark Eldar).
 
