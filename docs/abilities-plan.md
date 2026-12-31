@@ -4,8 +4,7 @@ Owner's request, 2026-12-29: every unit gets abilities that fit its lore, in the
 plan for it: how the plugin does it, the Tyranid table (first pack), what is proven, and how the next pack is done.
 It changes the earlier rule in [faction-plan.md](faction-plan.md) that ability mechanics stay the donor's.
 
-**State:** Tyranids are done and on `main` of `dow4-tyranids`; the owner approved the table on 2026-12-29. Not in a release yet.
-The other 14 packs are not started.
+**Historical design and test notes (pre-0.7.0).** The [current Tyranid roster and abilities](https://github.com/narfman0/dow4-tyranids#roster) supersede the original table below. The flying broods are no longer available.
 
 ## 1. Tyranids: the table, as built
 

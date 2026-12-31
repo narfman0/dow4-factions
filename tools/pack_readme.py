@@ -21,6 +21,9 @@ def main():
     repo = os.path.abspath(os.path.expanduser(sys.argv[1]))
     status = sys.argv[2] if len(sys.argv) > 2 else "Names and commanders only so far: units and buildings still look and play like the donor's."
     pack = load_jsonc(os.path.join(repo, "pack", "pack.json"))
+    if pack.get("localArt") == "retribution":
+        print("Keeping the hand-written local conversion instructions and in-game gallery.")
+        return
     names = load_jsonc(os.path.join(repo, "pack", "names.json"))
     pid, donor = pack["id"], pack["donor"]
     dn = DONOR_NAME.get(donor, donor)

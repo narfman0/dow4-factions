@@ -24,7 +24,7 @@ against the armies of the game's own four factions at the same level and minute,
 | [Sisters of Battle](sob.md) | 12 / 13 of 13 | 10 of 11 | 48 / **53 %** | 45 / **47 %** | 47 / **52 %** |
 | [Tau Empire](tau.md) | 10 / 10 of 10 | 8 of 8 | 31 / **51 %** | 35 / **40 %** | 39 / **41 %** |
 | [Thousand Sons](tso.md) | 12 / 13 of 13 | 12 of 12 | 40 / **53 %** | 39 / **44 %** | 49 / **56 %** |
-| [Tyranids](tyr.md) | 13 / 13 of 13 | 7 of 7 | 48 / **52 %** | 44 / **46 %** | 48 / **52 %** |
+| [Tyranids](tyr.md) (pre-0.7.0 roster) | 13 / 13 of 13 | 7 of 7 | 48 / **52 %** | 44 / **46 %** | 48 / **52 %** |
 | [Leagues of Votann](vot.md) | 12 / 13 of 13 | 12 of 13 | 41 / **57 %** | 39 / **56 %** | 49 / **54 %** |
 | [World Eaters](wea.md) | 12 / 13 of 13 | 11 of 11 | 30 / **52 %** | 37 / **42 %** | 44 / **53 %** |
 

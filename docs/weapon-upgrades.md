@@ -70,7 +70,9 @@ followed up). The other packs were not run; they use the same code. `StockWargea
 After such an upgrade a dead copy lay beside the new one: the Tau Commander after every weapon, a second Dreadnought, three dead Noise
 Marines at the feet of the living ones.
 
-![Before and after: Tau, Chaos and Tyranid units 3 seconds after the upgrade, and killed afterwards](img/swap-bodies.jpg)
+![Tau and Chaos units before and after the weapon swap fix](img/swap-bodies-tau-chaos.jpg)
+
+For the current Tyranid models, see the [Retribution gallery](https://github.com/narfman0/dow4-tyranids#in-game-gallery).
 
 **Cause [code, game].** The game never changes the weapon on the vehicle that stands there. It makes a new entity and takes the old one out of
 the battle, and the plugin took "the entity is gone" for a death (`Overlay.Release`). Two ways lead there, and squads go the second one too:

@@ -192,9 +192,9 @@ def faction(key):
     t += ["Everything here stays its makers' property. If something of yours is in here and you want it credited differently or taken out, leave a comment and it will be done.",
           f"Data tables and source: https://github.com/narfman0/dow4-{key}", "", AI.format(d["ai"] + " " if "ai" in d else ""), "", FAN]
     shots = [(c, p) for c, p in re.findall(r"!\[([^]]*)\]\((docs/[^)]+\.jpg)\)", readme) if "angron-optional" not in p and "better_models" not in p and "biomass" not in p]
-    first = [(f"{name} in the game", "docs/base.jpg")] + ([("Tyranid interface in a battle", "docs/hud.jpg")] if key == "tyranids" else [(f"{name} fighting in a test match", "docs/match.jpg")])
+    first = [(f"{name} in the game", "docs/base.jpg"), (f"{name} fighting in a test match", "docs/match.jpg")]
     if key == "tyranids":
-        first = []
+        first = [(c, p) for c, p in shots if p in ("docs/swarm.jpg", "docs/battle.jpg")]
         t = [s.replace("[*]Pick Tyranids", "[*]Read the pack README and run better_models.py to convert Retribution locally.\n[*]Pick Tyranids") for s in t]
     pics = first + [s for s in shots if "/units/" in s[1]][:10] + [s for s in shots if "/buildings/" in s[1]][:4]
     return name, "\n".join(t), d["summary"], [(c, os.path.join(repo, p)) for c, p in pics]
@@ -238,7 +238,8 @@ def collage(out, names):
     im = Image.new("RGB", (w * 3, h * ((len(names) + 2) // 3)))
     d = ImageDraw.Draw(im)
     for i, key in enumerate(ORDER):
-        p = Image.open(os.path.join(WS, "dow4-" + key, "docs", "base.jpg")).convert("RGB")
+        cover = "swarm.jpg" if key == "tyranids" else "base.jpg"
+        p = Image.open(os.path.join(WS, "dow4-" + key, "docs", cover)).convert("RGB")
         s = max(w / p.width, h / p.height)
         p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS)
         x, y = i % 3 * w, i // 3 * h

@@ -8,8 +8,9 @@ and test runs on game Patch 2. Fifteen factions, on Space Marine, Ork and Adeptu
 their AI builds a base and an army, and each has won its test matches. What a pack changes: its lobby entry,
 commanders, the names of units and buildings, unit numbers (squad size, health, speed, damage, cost), a resource of
 its own (name and how it is earned; it fills the stock faction's meter and pays for the same things) and the colour of
-the in-game HUD. The release zips also bring each faction's own models, unit pictures and voices, as in the pictures below;
-without them (a pack built from this repository alone) it looks and sounds like its donor.
+the in-game HUD. Most faction downloads include their models, unit pictures and voices.
+
+**Tyranids (0.7.0 development version):** the old art downloads are retired. [Convert the models, pictures and audio locally](https://github.com/narfman0/dow4-tyranids#install-or-upgrade) from Dawn of War II: Retribution. Use matching plugin and pack versions. Without the conversion, this pack stays out of the lobby.
 
 Skirmish battles can be saved and loaded with factions in them since 0.6.0. Not tested: Windows, a match online. Not tried:
 Necron donor. Known faults and what is next: [docs/status.md](docs/status.md). Downloads:
@@ -76,7 +77,7 @@ A game saved before there were transports loads as before; in it nobody boards.
 
 | | |
 |---|---|
-| Requires local Retribution conversion<br>[Tyranids](https://github.com/narfman0/dow4-tyranids) | [![Eldar](https://raw.githubusercontent.com/narfman0/dow4-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-eldar)<br>[Eldar](https://github.com/narfman0/dow4-eldar) |
+| [![Tyranids in battle](https://raw.githubusercontent.com/narfman0/dow4-tyranids/main/docs/swarm.jpg)](https://github.com/narfman0/dow4-tyranids#in-game-gallery)<br>[Tyranids](https://github.com/narfman0/dow4-tyranids) · Requires Retribution | [![Eldar](https://raw.githubusercontent.com/narfman0/dow4-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-eldar)<br>[Eldar](https://github.com/narfman0/dow4-eldar) |
 | [![Dark Eldar](https://raw.githubusercontent.com/narfman0/dow4-dark-eldar/main/docs/base.jpg)](https://github.com/narfman0/dow4-dark-eldar)<br>[Dark Eldar](https://github.com/narfman0/dow4-dark-eldar) | [![Tau Empire](https://raw.githubusercontent.com/narfman0/dow4-tau/main/docs/base.jpg)](https://github.com/narfman0/dow4-tau)<br>[Tau Empire](https://github.com/narfman0/dow4-tau) |
 | [![Sisters of Battle](https://raw.githubusercontent.com/narfman0/dow4-sisters/main/docs/base.jpg)](https://github.com/narfman0/dow4-sisters)<br>[Sisters of Battle](https://github.com/narfman0/dow4-sisters) | [![Inquisition](https://raw.githubusercontent.com/narfman0/dow4-inquisition/main/docs/base.jpg)](https://github.com/narfman0/dow4-inquisition)<br>[Inquisition](https://github.com/narfman0/dow4-inquisition) |
 | [![Chaos Daemons](https://raw.githubusercontent.com/narfman0/dow4-daemons/main/docs/base.jpg)](https://github.com/narfman0/dow4-daemons)<br>[Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [![Chaos Space Marines](https://raw.githubusercontent.com/narfman0/dow4-chaos/main/docs/base.jpg)](https://github.com/narfman0/dow4-chaos)<br>[Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
@@ -115,7 +116,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | faction | simulator | early | late | real fights |
 |---|---|---|---|---|
 | Sisters of Battle | **+9** | +8 | +9 | +8 (±7) |
-| Tyranids | **+8** | +9 | +7 | +16 (±9) |
+| Tyranids (pre-0.7.0 roster) | **+8** | +9 | +7 | +16 (±9) |
 | Death Guard | **+8** | +11 | +4 | +6 (±9) |
 | Chaos Space Marines (30 December) | **+4** | +5 | +4 | +10 (±8), before the abilities |
 | Emperor's Children (30 December) | **+3** | +3 | +2 | +4 (±8), before the abilities |
@@ -679,9 +680,9 @@ the model is first drawn, 10 to 80 ms each, and leaves the default untouched. `t
 runs that code without the game against the Python version. What the source never gave a team colour (most daemon
 flesh, a few buildings) looks the same in every scheme.
 
-The two extra conversions have to go the way the model itself went. A model with an `out/glb/<model>.job` beside it came
-through `pack/art.tsv` (`pack_convert.sh`); one without came from the Tyranid repository's older converter
-(`tools/convert_all.sh`), also when a generated `art.tsv` names it. The tool then checks that the shares give the model's
+For other packs, the two extra conversions have to follow the original model conversion. A model with an `out/glb/<model>.job` beside it came
+through `pack/art.tsv` (`pack_convert.sh`). Models from the retired converter lack that file even if a generated `art.tsv` names them.
+The tool then checks that the shares give the model's
 own picture back and reports the model as `FAILED`, with the reason, when more than 8 % of its painted surface does not fit.
 The shares then take the light and shade the finished model has. `tools/surface_glb.py --keep` writes the factor it put on the colour
 of every point (`times.npy`), and that factor is used, not the change in brightness: the step also lays a little grey over dark places,

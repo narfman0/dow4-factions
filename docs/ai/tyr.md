@@ -11,14 +11,18 @@ Ork rules. The table it plays by is [`pack/ai.json`](https://github.com/narfman0
 | opening | as the Ork computer player | 2 Hormagaunts, 1 Termagants; 3 Hormagaunts |
 | early | as the Ork computer player | 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 2 Termagants |
 | early mid game | as the Ork computer player | 3 Genestealers; 2 Hormagaunts, 1 Termagants; 2 Termagants; 2 Tyranid Warrior Brood, 1 Termagants |
-| mid game | as the Ork computer player | 3 Genestealers; 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 2 Harpy; 2 Raveners; 2 Gargoyles; 2 Hormagaunts, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Termagants; 2 Spore Mines |
+| mid game | as the Ork computer player | 3 Genestealers; 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 2 Raveners; 2 Hormagaunts, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Termagants; 2 Spore Mines |
 | from the late mid game | as the Ork computer player | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
-- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Tyranid Warriors, 1 Hormagaunts; 1 Biovore, 1 Termagants
-- **swarm**: 3 Genestealers; 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 2 Gargoyles; 1 Carnifex, 1 Hormagaunts; 2 Harpy
-- **synapse**: 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 1 Biovore, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Harpy
+- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Tyranid Warriors, 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants
+- **swarm**: 3 Genestealers; 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 1 Carnifex, 1 Hormagaunts
+- **synapse**: 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants; 1 Zoanthropes, 1 Termagants
+
+## Historical results
+
+The measurements below used the pre-Retribution roster, including flying broods. They are not balance results for the current build.
 
 ## Before: with the donor's build order
 
