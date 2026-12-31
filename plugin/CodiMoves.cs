@@ -124,6 +124,7 @@ namespace DoW4Factions
             int uid = *(int*)(o + OAction + 16);
             if (uid == play.UId)
             {
+                if (SyncMoves.Mirrors(inst)) return; // its effects are where its own hand is: SyncMoves.MirrorEffects
                 if (play.Strike && MoveEffects && ManyBlows) Follow(p, u.Go, play);
                 return;
             }
@@ -184,6 +185,12 @@ namespace DoW4Factions
 
             play.Point = t;
             if (play.Taken.Count > 0 && Plugin.CensusOn && Told.Add(play.Inst.Spec.Name + "/effects")) Plugin.Note($"strike effects {play.Inst.Spec.Name}: {string.Join(", ", play.Taken.ConvertAll(x => x.name))} go with the model's own weapon");
+        }
+
+        /// <summary>SyncMoves takes the effects over.</summary>
+        internal static void Release(SyncPuppet p, Instance inst)
+        {
+            if (Plays.TryGetValue(inst.Ptr, out var play) && ReferenceEquals(play.Inst, inst)) Give(p, play);
         }
 
         /// <summary>The action is over: the donor's bones are his own again.</summary>
@@ -375,7 +382,7 @@ namespace DoW4Factions
         /// oppA starts an exchange, oppB takes it (docs/sync-kills.md). A clash between two that are already
         /// locked together is a blow from both sides unless this one goes down in it.
         /// </summary>
-        static bool IsStrike(ActionType type, string name, CanDieType die)
+        internal static bool IsStrike(ActionType type, string name, CanDieType die)
         {
             if (die == CanDieType.Dying) return false;
             if (die == CanDieType.Killing) return true;

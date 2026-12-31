@@ -19,11 +19,18 @@ namespace DoW4Factions
         public int ActionUId = -1;
         public string Action = "";
         public CanDieType Die;
+        public bool Strike;
         public int ClipId;
         public AnimationClip Clip;
         public float T, Rate = 1f;
         /// <summary>Frames so far without a clip in the donor's animator.</summary>
         public int Wait;
+        public int AimUId = -1;
+
+        // the effects of a mirrored move (SyncMoves.MirrorEffects)
+        public List<(string name, Transform bone, Transform point)> Points;
+        public int PointsUId = -1;
+        public int EffectsUId = -1;
         /// <summary>The game replaced the donor by its animated corpse: our model goes on with the move on that object.</summary>
         public GameObject Corpse;
         public bool Switched;
@@ -77,12 +84,26 @@ namespace DoW4Factions
     internal static unsafe class SyncMoves
     {
         internal static bool On = true;
+        /// <summary>[Test] LeftHanded=false: marked models (mapping.json "leftHanded") are turned like the others.</summary>
+        internal static bool LeftHanded = true;
+        /// <summary>
+        /// The donors that strike with the right hand. The others have their blade or fist in the left (assault intercessors, jump packs, terminators,
+        /// the captain with the assault cannon) or strike with a rifle in both hands: a model with its blade in the left is right on those as it is
+        /// (tools/blade_check.py measures how far its blade travels either way).
+        /// </summary>
+        internal static readonly string[] RightHanded = { "spm_bladeguard", "spm_termcptuniq_base", "spm_termcptuniq_hammer", "spm_chflibruniq", "spm_primarch" };
+        /// <summary>
+        /// Moves that stay as they are for left-handed models too. The game turns and moves the unit itself, and that is not mirrored; mostly the
+        /// opponent stands before the unit's front when the blade lands, so it lands in the mirror as well. Here he stands well to one side, and the
+        /// mirrored blade would land 1.8 m beside him (tools/mirror_check.py measures all moves of these donors in the game's own clips).
+        /// </summary>
+        internal static readonly HashSet<string> NotMirrored = new HashSet<string>(StringComparer.Ordinal) { "SE_1vs1_HI_CS21_oppA_var02" };
         internal static readonly HashSet<string> PackIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // SyncPuppet: _model 0x28, _sharedState 0x48 (PlayingAction +0x100), _stateFlag 0x3C8. ModelInstance: _animator 0x50.
         // WrappedAnimator: _currentlyPlayedClipInstanceId 0x50. Read raw: the interop getters box the whole state struct.
         // _currentlyPlayedPlayable 0x58 (its handle; zero until the animator plays its first clip).
-        const int OModel = 0x28, OAction = 0x48 + 0x100, OFlag = 0x3C8, OAnimator = 0x50, OClipId = 0x50, OPlayable = 0x58;
+        const int OModel = 0x28, OAction = 0x48 + 0x100, OFlag = 0x3C8, OAnimator = 0x50, OClipId = 0x50, OPlayable = 0x58, OId = 0x48 + 0x4C, OTarget = 0x48 + 0x2CC;
 
         sealed class Puppet
         {
@@ -136,7 +157,7 @@ namespace DoW4Factions
         }
 
         internal static string Status() =>
-            $"sync moves {Shown} own {OwnShown} waits {Waits} ({WaitFrames} frames, longest {LongestWait}) faults {_faults} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+            $"sync moves {Shown} own {OwnShown} waits {Waits} ({WaitFrames} frames, longest {LongestWait}) faults {_faults} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} mirrored {MirroredShown}, effects {EffectsMirrored}, frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
 
         static float Travel()
         {
@@ -150,6 +171,7 @@ namespace DoW4Factions
         public static void Frame(SyncPuppet __instance)
         {
             _scope = 0;
+            EffectsBack();
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
@@ -186,6 +208,7 @@ namespace DoW4Factions
                 // the corpse takes the donor's place in the same puppet
                 if (u.Play != null && (*(int*)(o + OFlag) & 1) != 0 && u.Go != null && !u.Play.Switched)
                 {
+                    GiveBack(p, u.Play);
                     u.Play.Switched = true;
                     u.Play.Corpse = u.Go;
                     u.Play.SwitchAt = t.position;
@@ -195,6 +218,7 @@ namespace DoW4Factions
             }
 
             if (u.Go == null) return;
+            if (Plugin.CensusOn) ById[*(int*)(o + OId)] = u;
             var play = u.Play;
             if (play != null && play.Switched)
             {
@@ -234,16 +258,146 @@ namespace DoW4Factions
                 var bucket = *(IntPtr*)(o + OAction + 8);
                 play.Action = "";
                 play.Die = CanDieType.None;
+                play.Strike = false;
                 if (bucket != IntPtr.Zero && id >= 0)
                 {
                     var b = new ActionDataBucket(bucket);
                     play.Action = b.Name[id];
                     play.Die = b.CanDie[id];
-                    if (play.Die == CanDieType.Killing || play.Die == CanDieType.Dying) SyncFilm.Offer(play);
+                    play.Strike = CodiMoves.IsStrike(b.Type, play.Action, play.Die);
+                    if (play.Die == CanDieType.Killing || play.Die == CanDieType.Dying || SyncFilm.Of.Count > 0) SyncFilm.Offer(play);
                 }
             }
 
             ReadClip(model, p, play);
+            if (play.Points != null || (play.Baked != null && play.Baked.Mirrored)) MirrorEffects(o, p, play, u.Go.transform);
+            if (Plugin.CensusOn && play.Strike) Aim(o, play);
+        }
+
+        // ActionDataBucket.VfxInfo 0xA8 as in CodiMoves: per action its list of VfxEffect, 0x50 bytes each.
+        const int OVfx = 0xA8, OItems = 0x20, OLength = 0x18, VfxSize = 0x50;
+        internal static int EffectsMirrored, MirroredShown;
+
+        /// <summary>
+        /// The effects of a mirrored move (the flash of a fist, the sparks where a blade meets armour) go to the other side as well: a bone they
+        /// hang on gives way to a point that stands where the bone would in the mirror, and EffectsBegin turns their places round.
+        /// </summary>
+        static void MirrorEffects(byte* o, SyncPuppet p, SyncPlay play, Transform unit)
+        {
+            bool want = play.Baked != null && play.Baked.Mirrored;
+            var bones = p._vfxBones;
+            if (bones == null) return;
+            if (!want)
+            {
+                GiveBack(p, play);
+                return;
+            }
+
+            if (play.Points == null || play.PointsUId != play.ActionUId)
+            {
+                play.PointsUId = play.ActionUId;
+                CodiMoves.Release(p, play.Inst);
+                play.Points ??= new List<(string, Transform, Transform)>();
+                var found = new List<(string, Transform)>();
+                foreach (var kv in bones)
+                    if (kv.Value != null && !kv.Value.name.StartsWith("fac_", StringComparison.Ordinal)) found.Add((kv.Key, kv.Value));
+                foreach (var (n, bone) in found)
+                {
+                    play.Points.RemoveAll(x => x.name == n);
+                    var point = unit.Find("fac_mirror_" + n);
+                    if (point == null)
+                    {
+                        point = new GameObject("fac_mirror_" + n).transform;
+                        point.SetParent(unit, false);
+                    }
+
+                    play.Points.Add((n, bone, point));
+                    bones[n] = point;
+                }
+
+                if (Plugin.CensusOn && found.Count > 0 && OwnNoted.Add(play.Inst.Spec.Name + "/mirror")) Plugin.Note($"left-handed: effects of {play.Inst.Spec.Name} mirrored, bones {string.Join(", ", found.ConvertAll(x => x.Item1))}");
+            }
+
+            foreach (var (_, bone, point) in play.Points)
+                if (bone != null && point != null) Reflect(unit, bone.position, bone.rotation, point);
+        }
+
+        // The game reads where an effect stands from the move's own data, shared by all who play it. While a mirrored puppet is updated those
+        // numbers are the mirrored ones; right after they are the game's again. Position x at 0x18, rotation y and z at 0x28 and 0x2C.
+        static IntPtr _turned;
+
+        static void TurnEffects(IntPtr items)
+        {
+            int n = *(int*)((byte*)items + OLength);
+            for (int i = 0; i < n; i++)
+            {
+                byte* e = (byte*)items + OItems + i * VfxSize;
+                *(float*)(e + 0x18) *= -1f;
+                *(float*)(e + 0x28) *= -1f;
+                *(float*)(e + 0x2C) *= -1f;
+            }
+        }
+
+        static void EffectsBack()
+        {
+            if (_turned == IntPtr.Zero) return;
+            TurnEffects(_turned);
+            _turned = IntPtr.Zero;
+        }
+
+        /// <summary>Before the puppet's update: its move's effects, if it is shown mirrored.</summary>
+        static void EffectsBegin(IntPtr self)
+        {
+            EffectsBack(); // an update that broke off
+            if (!LeftHanded || !Puppets.TryGetValue(self, out var u) || u.Play == null || u.Play.Points == null) return;
+            byte* o = (byte*)self;
+            if (*(int*)(o + OAction + 16) != u.Play.PointsUId) return;
+            int id = *(int*)(o + OAction);
+            var bucket = *(IntPtr*)(o + OAction + 8);
+            var all = bucket == IntPtr.Zero ? IntPtr.Zero : *(IntPtr*)((byte*)bucket + OVfx);
+            if (all == IntPtr.Zero || id < 0 || id >= *(int*)((byte*)all + OLength)) return;
+            var items = *(IntPtr*)((byte*)all + OItems + id * 16);
+            if (items == IntPtr.Zero || *(int*)((byte*)items + OLength) <= 0) return;
+            TurnEffects(items);
+            _turned = items;
+            if (u.Play.EffectsUId != u.Play.PointsUId) EffectsMirrored += *(int*)((byte*)items + OLength);
+            u.Play.EffectsUId = u.Play.PointsUId;
+        }
+
+        /// <summary>Is a mirrored move shown on this model right now?</summary>
+        internal static bool Mirrors(Instance inst) => inst.Hand == 1 && Plays.TryGetValue(inst.Ptr, out var p) && ReferenceEquals(p.Inst, inst) && p.Points != null;
+
+        /// <summary>The donor's bones are his own again.</summary>
+        static void GiveBack(SyncPuppet p, SyncPlay play)
+        {
+            var bones = play.Points == null ? null : p._vfxBones;
+            if (bones != null)
+                foreach (var (n, bone, point) in play.Points)
+                    if (bone != null && point != null && bones.TryGetValue(n, out var now) && now != null && now.Pointer == point.Pointer) bones[n] = bone;
+            play.Points = null;
+        }
+
+        static void Reflect(Transform unit, UnityEngine.Vector3 at, UnityEngine.Quaternion rot, Transform to)
+        {
+            var inv = UnityEngine.Quaternion.Inverse(unit.rotation);
+            var v = inv * (at - unit.position);
+            var q = inv * rot;
+            to.SetPositionAndRotation(unit.position + unit.rotation * new UnityEngine.Vector3(-v.x, v.y, v.z), unit.rotation * new UnityEngine.Quaternion(q.x, -q.y, -q.z, q.w));
+        }
+
+        static readonly Dictionary<int, Puppet> ById = new Dictionary<int, Puppet>();
+        static int _aimNotes;
+
+        /// <summary>Census: where the unit's opponent stands when its blow lands, seen from the unit's own front (docs/sync-kills.md).</summary>
+        static void Aim(byte* o, SyncPlay play)
+        {
+            var c = CodiMoves.For(play.Inst);
+            if (c == null || c.UId != play.ActionUId || play.AimUId == play.ActionUId || c.Hits.Length == 0 || Time.time - c.Since < c.Hits[0]) return;
+            play.AimUId = play.ActionUId;
+            if (_aimNotes++ > 400 || !ById.TryGetValue(*(int*)(o + OTarget), out var foe) || foe.Go == null) return;
+            var t = foe.Go.transform.position - play.At;
+            var v = UnityEngine.Quaternion.Inverse(play.Rot) * new UnityEngine.Vector3(t.x, 0f, t.z);
+            Plugin.Note($"aim {play.Inst.Spec.Name} {play.Action} at {c.Hits[0]:0.00} s: opponent {v.magnitude:0.0} m off, {Math.Atan2(v.x, v.z) * 57.3:0} degrees from its front");
         }
 
         /// <summary>Which clip the puppet's model (the donor, later its corpse) plays, and how far it is.</summary>
@@ -442,13 +596,19 @@ namespace DoW4Factions
         const int OSyncEntity = 0x70, OReactionEntity = 0x60;
 
         /// <summary>SyncPuppet.UpdateFrame prefix (its postfix is Frame).</summary>
-        public static void SyncBegin(SyncPuppet __instance) => _scope = Overlay.Ours(*(int*)((byte*)__instance.Pointer + OSyncEntity)) ? 1 : -1;
+        public static void SyncBegin(SyncPuppet __instance)
+        {
+            Scope(__instance);
+            EffectsBegin(__instance.Pointer);
+        }
+
+        static void Scope(SyncPuppet p) => _scope = Overlay.Ours(*(int*)((byte*)p.Pointer + OSyncEntity)) ? 1 : -1;
 
         /// <summary>SyncPuppet.TrySpawnCorpse, called from its UpdateFrame and from its Destroy.</summary>
         public static void CorpseBegin(SyncPuppet __instance)
         {
             _outer = _scope;
-            SyncBegin(__instance);
+            Scope(__instance);
         }
 
         public static void CorpseEnd() => _scope = _outer;
@@ -613,7 +773,7 @@ namespace DoW4Factions
             {
                 play.CorpseClipId = play.ClipId;
                 var an = play.Corpse.GetComponentInChildren<Animator>(true);
-                var b = an == null ? null : Bake(g, play.Clip, play.ClipId, RigOf(an));
+                var b = an == null ? null : Bake(play.Inst, play.Clip, play.ClipId, RigOf(an));
                 if (Plugin.CensusOn && _corpseNotes++ < 40)
                     Plugin.Note($"sync corpse clip {g.Spec.Name} e{g.Entity}: {play.Clip.name} at {play.T:0.00} of {play.Clip.length:0.00}s, {(b == null ? "NOT shown" : "shown")}");
                 if (b != null) play.CorpseBaked = b;
@@ -662,6 +822,7 @@ namespace DoW4Factions
         internal static void Clear()
         {
             Puppets.Clear();
+            ById.Clear();
             Plays.Clear();
             Baked.Clear();
             OwnClips.Clear();
@@ -684,7 +845,7 @@ namespace DoW4Factions
         }
 
         // ---------- clips turned onto a pack skeleton ----------
-        static readonly Dictionary<(int avatar, int clip, string model, float height), BakedClip> Baked = new Dictionary<(int, int, string, float), BakedClip>();
+        static readonly Dictionary<(int avatar, int clip, string model, float height, bool mirrored), BakedClip> Baked = new Dictionary<(int, int, string, float, bool), BakedClip>();
         static readonly Dictionary<(int avatar, string model, float height), Turn> Turns = new Dictionary<(int, string, float), Turn>();
         static readonly Dictionary<int, DonorRig> Rigs = new Dictionary<int, DonorRig>();
 
@@ -698,6 +859,22 @@ namespace DoW4Factions
             return id;
         }
 
+        /// <summary>
+        /// Is this figure shown the donor's moves in a mirror? When its blade is in the left hand and the donor strikes with the right. Asked first
+        /// while the donor is there (his name says who he is; the corpse that takes his place has another), and kept.
+        /// </summary>
+        static bool Mirrored(Instance inst)
+        {
+            if (!LeftHanded || !inst.Spec.LeftHanded) return false;
+            if (inst.Hand == 0 && inst.Donor != null)
+            {
+                var n = inst.Donor.name;
+                inst.Hand = Array.Exists(RightHanded, x => n.StartsWith(x, StringComparison.Ordinal)) ? 1 : -1;
+            }
+
+            return inst.Hand == 1;
+        }
+
         static BakedClip Bake(Instance inst, AnimationClip clip, int clipId)
         {
             if (inst.DonorAvatar == 0) inst.DonorAvatar = RigOf(inst.Donor.GetComponentInChildren<Animator>(true));
@@ -707,7 +884,7 @@ namespace DoW4Factions
         static BakedClip Bake(Instance inst, AnimationClip clip, int clipId, int avatar)
         {
             if (avatar == -1 || !Rigs.TryGetValue(avatar, out var rig) || rig == null) return null;
-            var key = (avatar, clipId, inst.Key ?? inst.Spec.Name, inst.Height);
+            var key = (avatar, clipId, inst.Key ?? inst.Spec.Name, inst.Height, Mirrored(inst) && !NotMirrored.Contains(clip.name));
             if (Baked.TryGetValue(key, out var b)) return b;
             Shown++;
             float len = clip.length;
@@ -716,12 +893,27 @@ namespace DoW4Factions
             if (!Turns.TryGetValue(mk, out var map)) Turns[mk] = map = Turn.For(inst, rig);
             b = new BakedClip
             {
+                Mirrored = key.Item5,
                 Source = clip, Rig = rig, Map = map, Done = new bool[frames],
                 Clip = new Clip { Name = clip.name, Fps = 30f, Frames = frames, Loop = clip.isLooping, Data = new float[frames * nj * 10] },
             };
             if (b.Map == null) b = null;
+            else if (b.Mirrored) MirroredShown++;
             Baked[key] = b;
             return b;
+        }
+
+        /// <summary>[Test] PoseLog: one line per pose with a checksum of its numbers, so that two versions can be compared (tools/pose_compare.py).</summary>
+        internal static bool PoseLog;
+        static System.IO.StreamWriter _poses;
+
+        static void LogPose(BakedClip b, int i)
+        {
+            _poses ??= new System.IO.StreamWriter(System.IO.Path.Combine(Plugin.DebugDir, "poses.tsv")) { AutoFlush = true };
+            var bytes = MemoryMarshal.AsBytes(new ReadOnlySpan<float>(b.Clip.Data, i * b.Map.Joints * 10, b.Map.Joints * 10));
+            uint h = 2166136261;
+            foreach (byte x in bytes) h = (h ^ x) * 16777619;
+            _poses.WriteLine($"{b.Map.Name}\t{b.Rig.Root.name}\t{b.Clip.Name}\t{i}\t{h:x8}");
         }
 
         internal sealed class BakedClip
@@ -730,6 +922,8 @@ namespace DoW4Factions
             public AnimationClip Source;
             public DonorRig Rig;
             public Turn Map;
+            /// <summary>Shown mirrored left to right: for a model that holds its weapon in the left hand.</summary>
+            public bool Mirrored;
             public bool[] Done;
 
             /// <summary>Are the hips below half their standing height at this time?</summary>
@@ -755,7 +949,8 @@ namespace DoW4Factions
                 Done[i] = true;
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Rig.Pose(Source, Math.Min(i / Clip.Fps, Source.length));
-                Map.Write(Rig, Clip.Data, i * Map.Joints * 10);
+                Map.Write(Rig, Clip.Data, i * Map.Joints * 10, Mirrored);
+                if (PoseLog) LogPose(this, i);
                 FramesBaked++;
                 _bakeTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             }
@@ -939,6 +1134,8 @@ namespace DoW4Factions
         internal sealed class Turn
         {
             public int Joints;
+            /// <summary>The model and its size, for PoseLog.</summary>
+            public string Name;
             int[] _parents, _role;
             /// <summary>What a joint moves with (its parent, but see Loose) and the order to go through them.</summary>
             int[] _with, _order;
@@ -961,7 +1158,7 @@ namespace DoW4Factions
                 int nj = m.JointCount;
                 var t = new Turn
                 {
-                    Joints = nj, _names = m.JointNames, _parents = m.Parents, _role = role, _rest = m.Rest, _bind = new Quaternion[nj], _pre = new Quaternion[nj], _bindLocal = new Quaternion[nj],
+                    Name = $"{inst.Spec.Name}\t{inst.Height:0.000}", Joints = nj, _names = m.JointNames, _parents = m.Parents, _role = role, _rest = m.Rest, _bind = new Quaternion[nj], _pre = new Quaternion[nj], _bindLocal = new Quaternion[nj],
                     _rot = new Quaternion[nj], _bindPos = new Vector3[nj], _local = new Vector3[nj], _pos = new Vector3[nj],
                 };
                 for (int j = 0; j < nj; j++)
@@ -1237,7 +1434,21 @@ namespace DoW4Factions
                 return (q, p);
             }
 
-            public void Write(DonorRig rig, float[] d, int at)
+            /// <summary>A rotation seen in a mirror that stands along the body, from front to back.</summary>
+            internal static Quaternion Flip(Quaternion q) => new Quaternion(q.X, -q.Y, -q.Z, q.W);
+
+            /// <summary>
+            /// How a donor bone is turned now. Mirrored: what the bone of the other side has turned since the rest pose, seen in the mirror, on
+            /// top of this side's own rest (a rest pose is the same left and right, its bones' axes need not be).
+            /// </summary>
+            static Quaternion Now(DonorRig rig, int r, bool mirrored)
+            {
+                if (!mirrored) return rig.Rot[r];
+                int o = r <= Skeleton.Head ? r : r < 14 ? r + 8 : r - 8;
+                return Flip(rig.Rot[o] * Quaternion.Conjugate(rig.Rot0[o])) * rig.Rot0[r];
+            }
+
+            public void Write(DonorRig rig, float[] d, int at, bool mirrored)
             {
                 // how far down the donor is: 0 = on its feet (its hips above 3/4 of their standing height), 1 = on the ground
                 float lie = Math.Clamp((0.75f - rig.Hip.Y / rig.Pos0[Skeleton.Pelvis].Y) / 0.35f, 0f, 1f);
@@ -1247,11 +1458,12 @@ namespace DoW4Factions
                     var pre = _pre[j];
                     if (lie > 0f && _preLie != null && r >= 0 && r <= Skeleton.Head) pre = Quaternion.Slerp(pre, _preLie[j], lie);
                     var local = lie > 0f && _lies[j] ? Quaternion.Slerp(_bindLocal[j], _localLie[j], lie) : _bindLocal[j];
-                    _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * rig.Rot[r] * pre) : w >= 0 ? Quaternion.Normalize(_rot[w] * local) : _bind[j];
+                    _rot[j] = r >= 0 ? Quaternion.Normalize(_invYaw * Now(rig, r, mirrored) * pre) : w >= 0 ? Quaternion.Normalize(_rot[w] * local) : _bind[j];
                     _pos[j] = w >= 0 ? _pos[w] + Vector3.Transform(_local[j], _rot[w]) : _local[j];
                 }
 
-                var shift = Vector3.Transform(rig.Hip * _hip, _invYaw) - _pos[_pelvis];
+                var hip = mirrored ? new Vector3(-rig.Hip.X, rig.Hip.Y, rig.Hip.Z) : rig.Hip;
+                var shift = Vector3.Transform(hip * _hip, _invYaw) - _pos[_pelvis];
                 for (int j = 0; j < Joints; j++)
                 {
                     int p = _parents[j], o = at + j * 10;

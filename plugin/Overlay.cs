@@ -107,6 +107,7 @@ namespace DoW4Factions
         public SyncMoves.BakedClip Sync;
         /// <summary>The donor's avatar id for SyncMoves; 0 = not asked yet, -1 = none.</summary>
         public int DonorAvatar;
+        public int Hand;              // 1 = the donor's moves are shown mirrored, -1 = not, 0 = not asked yet (SyncMoves.Mirrored)
         /// <summary>Ghost of a model that died in such a move.</summary>
         public SyncPlay Death;
         public int Logged2;
@@ -2123,8 +2124,8 @@ namespace DoW4Factions
                 inst.T = inst.Downed ? inst.DownT : 0f;
             }
 
-            // between two such moves the game cuts, their poses meet; clips of the model's own do not
-            if (sync != null && play.Own && inst.Sync != null && !ReferenceEquals(sync, inst.Sync))
+            // between two such moves the game cuts, their poses meet; clips of the model's own do not, nor does a mirrored move meet one that is not
+            if (sync != null && inst.Sync != null && !ReferenceEquals(sync, inst.Sync) && (play.Own || sync.Mirrored != inst.Sync.Mirrored))
             {
                 Leave(inst);
             }

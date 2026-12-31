@@ -13,6 +13,7 @@ namespace DoW4Factions
         public float Height;          // metres, scales the model to this bind-pose height; 0 (not given) = the donor's own height
         public float Fit = 1f;        // multiplier on the donor's height when "height" is not given
         public float Yaw;             // degrees, extra turn so the model faces the puppet's forward
+        public bool LeftHanded;       // its blade is in the left hand: the donor's paired moves are shown mirrored (SyncMoves)
         public float Lift;            // metres above the donor's origin (flyers)
         public float Ring = 1f;       // vehicles: the selection ring, times the donor's (a hull larger than the donor's footprint hides it)
         public float MoveSpeed = 3f;  // puppet speed (m/s) at which the move clip plays at 1x
@@ -107,6 +108,7 @@ namespace DoW4Factions
             if (v.TryGetProperty("fit", out var ft)) s.Fit = ft.GetSingle();
             if (v.TryGetProperty("yaw", out var y)) s.Yaw = y.GetSingle();
             if (v.TryGetProperty("lift", out var lf)) s.Lift = lf.GetSingle();
+            if (v.TryGetProperty("leftHanded", out var lh)) s.LeftHanded = lh.GetBoolean();
             if (v.TryGetProperty("ring", out var rg)) s.Ring = rg.GetSingle();
             if (v.TryGetProperty("moveSpeed", out var ms)) s.MoveSpeed = ms.GetSingle();
             if (v.TryGetProperty("runSpeed", out var rs)) s.RunSpeed = rs.GetSingle();
@@ -189,6 +191,7 @@ namespace DoW4Factions
                 o.Stock = stock.Absent ? null : stock;
                 o.IsOverride = true;
                 o.Absent = false;
+                o.LeftHanded = false; // another model may hold its weapon in the other hand: its own .json says so
                 o.Muzzle = Array.Empty<MuzzleSpot>(); // another model, other barrels: its own .json names them, or the donor's bones stay
                 o.PaintedIn = null;                   // and other colours
                 var json = Path.ChangeExtension(path, ".json");

@@ -108,6 +108,15 @@ class Donor:
         _, w = s.g.world(clip); k = min(int(k * (len(w) - 1)), len(w) - 1); r0 = s.u(s.g.bind[s.root]); r = s.u(w[k][s.root]); inv = r0 @ np.linalg.inv(r)
         return [inv @ s.u(w[k][i]) for i in s.ix]
 
+F3 = np.diag([-1., 1, 1])
+def mirror(d, pose):
+    """The donor's pose in a mirror, as the plugin shows it on a model marked "leftHanded" (SyncMoves.cs Turn.Now)."""
+    out = []
+    for r in range(22):
+        o = r if r < 6 else r + 8 if r < 14 else r - 8; m = np.eye(4)
+        m[:3, :3] = F3 @ pose[o][:3, :3] @ d.bind[o][:3, :3].T @ F3 @ d.bind[r][:3, :3]; m[:3, 3] = F3 @ pose[o][:3, 3]; out.append(m)
+    return out
+
 def stands(M, at):
     J, B = M[0], M[4]; y = np.linalg.inv(B)[:, 1, 3]; h = np.sort(y)[int((len(y) - 1) * .98)] - min(0, y.min()); feet = 12 in at
     low = min(y[at[12 if feet else 11]], y[at[20 if feet and 20 in at else 19]])
@@ -202,7 +211,7 @@ def main():
                 p = W + f'dow4-{r}/{q}/{m}.tyrm'
                 if m.startswith('bld_') or not os.path.exists(p): continue
                 js = p[:-5] + '.json'
-                if t and os.path.exists(js): spec = {**spec, **json.load(open(js))}
+                if t: spec = {**spec, 'leftHanded': False, **(json.load(open(js)) if os.path.exists(js) else {})}
                 M = load(p)
                 if not (g := roles(M[0])) or not stands(M, g):
                     own.append(m + t + ('' if g else ' (skeleton not known)') + ('' if spec.get('melee') else ' NO MELEE CLIP') + ('' if spec.get('die') else ' NO DIE CLIP')); continue
@@ -212,6 +221,7 @@ def main():
                 E = np.unique(np.sort(np.r_[T[:, :2], T[:, 1:], T[:, ::2]], axis=1), axis=0); l0 = np.linalg.norm(v0[E[:, 0]] - v0[E[:, 1]], axis=1)
                 out = []; n += 1
                 for name, pose in ps[k]:
+                    if spec.get('leftHanded'): pose = mirror(don[k], pose)
                     X, off, hunch = turn(M, spec, don[k], pose, old); v = skin(pos, bi, w, X, B); l = np.linalg.norm(v[E[:, 0]] - v[E[:, 1]], axis=1)
                     out.append((name, ((l - l0) > .12 * H).mean() * 100, (l - l0).max() / H, np.ptp(v[:, 1]) / H))
                 torn = max(x[1] for x in out)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -9,7 +10,10 @@ namespace DoW4Factions
     {
         internal static int Max;
         internal static bool DeathsOnly;
+        /// <summary>[Test] SyncFilmOf: model names; every blow of these in a paired move is filmed, and nothing else.</summary>
+        internal static readonly HashSet<string> Of = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         internal static float Step = 1f / 15f, Length = 3.2f;
+        static readonly Dictionary<string, int> Seen = new Dictionary<string, int>();
         static SyncPlay _subject;
         static Instance _inst;
         static int _n, _f;
@@ -26,7 +30,16 @@ namespace DoW4Factions
         {
             if (_subject != null || _n >= Max || _rest > 0f || p.Inst == null || !p.Inst.Shown || p.Inst.Root == null) return;
             bool dies = p.Die == KingArt.combatdirectordata.CanDieType.Dying;
-            if (DeathsOnly ? !dies : dies ? _deaths >= (Max + 1) / 2 : _kills >= Max / 2) return;
+            if (Of.Count > 0)
+            {
+                if (dies || !p.Strike || !Of.Contains(p.Inst.Spec.Name)) return;
+                // three of a kind are enough: "1vs1" and "1vs2" are real pairs, the rest are swings at nobody in particular
+                var kind = p.Inst.Spec.Name + "/" + p.Action;
+                Seen.TryGetValue(kind, out int seen);
+                if (seen >= (p.Action.Contains("vs") ? 3 : 1)) return;
+                Seen[kind] = seen + 1;
+            }
+            else if (DeathsOnly ? !dies : dies ? _deaths >= (Max + 1) / 2 : _kills >= Max / 2) return;
             _dies = dies;
             if (dies) _deaths++;
             else _kills++;
@@ -45,7 +58,7 @@ namespace DoW4Factions
         /// <summary>A unit has just died in a move. This goes before a film of one that may die but is still alive.</summary>
         internal static void Died(SyncPlay p)
         {
-            if (_deaths >= Max || p.Inst?.Holder == null) return;
+            if (_deaths >= Max || p.Inst?.Holder == null || Of.Count > 0) return;
             if (_subject != null)
             {
                 if (ReferenceEquals(_subject, p) || _inst.Ghost || !_dies) return; // a film of a kill is finished first
@@ -123,7 +136,7 @@ namespace DoW4Factions
             var at = _inst.Holder.transform.position + Vector3.up * 1.1f;
             _cam.transform.position = at + _dir * 7.5f + Vector3.up * 2.4f;
             _cam.transform.LookAt(at);
-            _cam.Render();
+            OutlineOff.Render(_cam);
             var pj = _inst.Joints[0].position;
             var hp = _inst.Holder.transform.position;
             Plugin.Note($"film {_n:00}/{_f:000} t {(_inst.Ghost ? _inst.T : _subject.T):0.00} of {(_inst.Sync == null ? "-" : _inst.Sync.Clip.Name)}: donor {(_inst.Root == null ? "-" : _inst.Root.position.ToString("F2"))} holder {hp.ToString("F2")} body off {new Vector2(pj.x - hp.x, pj.z - hp.z).magnitude:0.00}, cam at {_cam.transform.position.ToString("F1")}{(_inst.Ghost ? $", ghost, corpse {(_subject.Corpse == null ? "-" : _subject.Corpse.transform.position.ToString("F2"))} fresh {_subject.Fresh}" : "")}");
