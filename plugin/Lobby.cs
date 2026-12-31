@@ -346,7 +346,7 @@ namespace DoW4Factions
                 if (entries == null || Packs.All.Count == 0) return;
                 // not online unless packs are allowed there: the other clients would get a commander id they do not know
                 if (Online.Blocked) return;
-                if (Clicks.Count > 0) Remember(__instance);
+                if (Clicks.Count > 0 || ListTest.Spec.Length > 0) Remember(__instance);
                 var bsetup = __instance.AssignedSetupSlot?.BattleSetup;
                 if (bsetup == null) return;
                 var pack = Packs.ForFaction(bsetup.ChosenFaction);
@@ -601,6 +601,24 @@ namespace DoW4Factions
         }
 
         static readonly List<PlayerSlotViewModel> Rows = new List<PlayerSlotViewModel>();
+
+        /// <summary>For tests: opens the collapsed rows, as the mouse on the panel does.</summary>
+        internal static void Expand()
+        {
+            foreach (var vm in Rows) vm.Minimized = false;
+        }
+
+        /// <summary>For tests: the name of the pack that a slot has, or the stock faction's.</summary>
+        internal static string FactionOf(int slot)
+        {
+            foreach (var vm in Rows)
+            {
+                var s = vm.AssignedSetupSlot?.BattleSetup;
+                if (s != null && (int)s.BattleSlotId == slot) return Packs.ForFaction(s.ChosenFaction)?.Name ?? s.ChosenFaction.ToString();
+            }
+
+            return null;
+        }
 
         static void Remember(PlayerSlotViewModel vm)
         {

@@ -166,10 +166,14 @@ namespace DoW4Factions
         const float Rows = 10.5f;
         static bool _sizeNoted;
 
+        /// <summary>[Test] FactionListAbove: false = lists only grow downward, as from 0.4.5 to 0.5.0.</summary>
+        internal static bool Above = true;
+
         /// <summary>
         /// SingleSelectDropdown.Show postfix: the lobby's faction list is as tall as the four stock factions, so packs sat
         /// out of sight below them. Makes the opened list taller, as far as the screen allows, and lets it end in half a
-        /// row while there is more to scroll to. Only the opened copy is changed, never the template.
+        /// row while there is more to scroll to. A row low on the screen (slots 7 and 8 of an 8-player map) gets its list
+        /// above it when that shows more rows. Only the opened copy is changed, never the template.
         /// </summary>
         public static void Shown(SingleSelectDropdown __instance)
         {
@@ -183,25 +187,31 @@ namespace DoW4Factions
                 var canvas = __instance.GetComponentInParent<UnityEngine.Canvas>()?.rootCanvas;
                 if (scroll == null || canvas == null) return;
                 var rt = scroll.GetComponent<UnityEngine.RectTransform>();
-                var screen = canvas.GetComponent<UnityEngine.RectTransform>();
                 float row = items[0].rectTransform.rect.height;
                 if (row < 10f) row = 100f;
                 const float frame = 20f, margin = 8f;   // the list's padding, top and bottom; space kept to the screen's edge
 
-                // room between the list's top and the bottom of the screen, in the list's own units
-                var top = rt.TransformPoint(new UnityEngine.Vector3(0f, rt.rect.yMax, 0f));
-                var bottom = screen.TransformPoint(new UnityEngine.Vector3(0f, screen.rect.yMin, 0f));
-                float room = rt.InverseTransformPoint(top).y - rt.InverseTransformPoint(bottom).y - margin - frame;
+                // the closed box and the screen in the list's own units (y up)
+                Edges(rt, __instance.GetComponent<UnityEngine.RectTransform>(), out float boxTop, out float boxBottom);
+                Edges(rt, canvas.GetComponent<UnityEngine.RectTransform>(), out float screenTop, out float screenBottom);
+                float listTop = rt.rect.yMax, listBottom = rt.rect.yMin, was = rt.rect.height;
+                bool wasUp = listTop + listBottom > boxTop + boxBottom;   // the game can turn its own list over as well
+                float gap = wasUp ? listBottom - boxTop : boxBottom - listTop;
+                float below = boxBottom - gap - screenBottom - margin - frame;
+                float above = screenTop - margin - boxTop - gap - frame;
 
-                float rows = items.Count;
-                if (rows > Rows || rows * row > room) rows = Math.Min(Rows, (float)Math.Floor(room / row - 0.5f) + 0.5f);
+                float down = Fit(items.Count, below / row), over = Fit(items.Count, above / row);
+                bool up = Above && over > down;
+                float rows = up ? over : down;
                 float height = rows * row + frame;
-                float was = rt.rect.height;
-                if (height <= was) return;   // never smaller than the game's own
+                if (rows < 1f || (up == wasUp && height <= was)) return;   // never smaller than the game's own
+                var edge = rt.TransformPoint(new UnityEngine.Vector3(0f, up ? boxTop + gap : boxBottom - gap, 0f));
                 rt.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Vertical, height);
+                var now = rt.TransformPoint(new UnityEngine.Vector3(0f, up ? rt.rect.yMin : rt.rect.yMax, 0f));
+                rt.position += edge - now;
                 if (_sizeNoted) return;
                 _sizeNoted = true;
-                Plugin.Note($"faction list: {items.Count} entries, {rows} rows shown (height {was} -> {height}, room {room:0}, row {row:0})");
+                Plugin.Note($"faction list: {items.Count} entries, {rows} rows shown {(up ? "above" : "below")} (height {was} -> {height}, room below {below:0}, above {above:0}, row {row:0}, gap {gap:0}{(wasUp ? ", the game had it above" : "")})");
             }
             catch (Exception e)
             {
@@ -209,6 +219,20 @@ namespace DoW4Factions
                 _sizeNoted = true;
             }
         }
+
+        /// <summary>Rows shown where <paramref name="room"/> rows have space: all of them, or a number that ends in half a row.</summary>
+        static float Fit(int count, float room) =>
+            count <= Rows && count <= room ? count : Math.Min(Rows, (float)Math.Floor(room - 0.5f) + 0.5f);
+
+        /// <summary>Upper and lower edge of a rectangle, in the units of another one.</summary>
+        static void Edges(UnityEngine.RectTransform units, UnityEngine.RectTransform of, out float top, out float bottom)
+        {
+            top = units.InverseTransformPoint(of.TransformPoint(new UnityEngine.Vector3(0f, of.rect.yMax, 0f))).y;
+            bottom = units.InverseTransformPoint(of.TransformPoint(new UnityEngine.Vector3(0f, of.rect.yMin, 0f))).y;
+        }
+
+        /// <summary>For tests: the next opened list is noted in the log again.</summary>
+        internal static void NoteNext() => _sizeNoted = false;
 
         /// <summary>[Test] FactionLists: opens every lobby row's faction list in turn, one picture each (debug/list_N.png).</summary>
         internal static bool TestLists;

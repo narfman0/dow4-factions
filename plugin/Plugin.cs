@@ -53,6 +53,8 @@ namespace DoW4Factions
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
+            FactionList.Above = Config.Bind("Test", "FactionListAbove", true, "Test: false = a faction list never opens above its row, as in 0.4.5 to 0.5.0.").Value;
+            ListTest.Spec = Config.Bind("Test", "FactionListWalk", "", "Test: row:pack,row:pack... Opens every lobby row's faction list with the lobby scrolled up and down, checks that it is on screen and its last entry can be clicked, then picks these packs with clicks (debug/walk_*.png).").Value.Trim();
             Cards.ShowPicked = Config.Bind("Test", "ShowPicked", true, "Test: false = the closed commander list keeps an empty picture, as in 0.4.5 and before.").Value;
             Lobby.RefreshTwice = Config.Bind("Test", "CommanderRefresh", true, "Test: false = after a pack is picked in the lobby its commander column stays blank, as in 0.4.5 and before.").Value;
             foreach (var (row, pack) in Pairs(Config.Bind("Test", "LobbyClicks", "", "Test: row:pack,row:pack... Picks these in the lobby's faction lists, one after the other, the way a click does (row:number = that entry of the row's commander list, row:list opens that list, row:left=hero id, row:refresh and row:small: see plugin/Lobby.cs); the log says what the commander lists hold and debug/click_N.png shows it.").Value)) Lobby.Clicks.Add((row, pack));
@@ -443,6 +445,7 @@ namespace DoW4Factions
             Online.Tick();
             NeedsPlugin.Tick();
             FactionList.Tick();
+            ListTest.Tick();
             Lobby.Tick();
             Preview.Tick(UnityEngine.Time.deltaTime);
             if (Lobby.CurrentGame == null) return;
