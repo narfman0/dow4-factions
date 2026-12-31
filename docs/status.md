@@ -145,8 +145,9 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 **5. What goes into which release (the owner, 2026-12-30 and 2026-12-31)**
 
 - **0.6.0: published on GitHub on 2026-12-31**, all packs, Tyranids included. On Nexus still to come, without the Tyranids. **Next release: 0.7.0.**
-- **0.7.0: transports and avatars.** With them the flamer squads on sale in ten packs and computer players that play each faction as a whole,
-  because computer players need both before they can use transports; also the rest of the Custodes feedback.
+- **0.7.0: transports and avatars,** computer players that use transports, the Retribution-only Tyranids (task #68), the flamer squads on sale in ten packs
+  and the rest of the Custodes feedback. Build orders of each faction's own (task #46) are optional since 2026-12-31: what is good enough at the freeze goes in,
+  pack by pack; a pack without `pack/ai.json` plays its base faction's order. As much as is ready goes into every release.
 - **0.8.0: Tyranids and new factions.** Tyranid models and voices from Ultimate Apocalypse in place of the Tyranid Mod's (no other pack changes its
   art for it), Genestealer Cults, Death Korps of Krieg as a faction of its own.
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
