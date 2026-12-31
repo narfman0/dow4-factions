@@ -169,7 +169,7 @@ signs and the Chaos Space Marines' sculpts in the pack's colours. `tools/icon_ch
 Whoever changes a part of `subjects_csm.py` redraws all four: [passes/wea.md](passes/wea.md), [passes/dgu.md](passes/dgu.md), [passes/tso.md](passes/tso.md), [passes/emc.md](passes/emc.md).
 
 **Eldar, Sisters of Battle, Inquisition, Adeptus Custodes, Leagues of Votann: drawn** (2026-12-30), 91, 96, 92, 100 and 95 pictures, of them 58, 63, 60, 65 and 57
-sculpted for the pack (`subjects_<pack>.py`), the rest mostly shared signs. `tools/icon_check.py`: 0 open in each [checked]; seen in the game: the Eldar's (84 of 91), the others not yet. Sisters, Inquisition and
+sculpted for the pack (`subjects_<pack>.py`), the rest mostly shared signs. `tools/icon_check.py`: 0 open in each [checked]; seen in the game: the Eldar's (84 of 91) and the Inquisition's (84 of 92), the others not yet. Sisters, Inquisition and
 Custodes use parts of `subjects_csm.py` and `subjects_gua.py`, Votann of the first: whoever changes those redraws them. The Custodes' 8 missing building cards are made. [passes/eld.md](passes/eld.md),
 [passes/sob.md](passes/sob.md), [passes/inq.md](passes/inq.md), [passes/cus.md](passes/cus.md), [passes/vot.md](passes/vot.md).
 

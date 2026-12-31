@@ -1,34 +1,69 @@
 # Inquisition: abilities and icons
 
-Proposal of 2026-12-30, approved the same day ("yes" to all). Pack `inq`, Space Marine rules.
-Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared things have the names of the
+**Approved 2026-12-30 ("Yes" to every recommendation), built and tested in four matches the same day**, not in a release. It needs a shared plugin
+newer than 0.4.7. Pack `inq`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands the
+proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Shared things have the names of the
 [Chaos Space Marines](csm.md) (same donor), [Sisters](sob.md), [Guard](gua.md), [Eldar](eld.md) and [Thousand Sons](tso.md) proposals.
 
 ## Result
 
-**Built as approved, except where it says so here. No match has been run: everything below is from the tables and the offline checks.** The weapons
-of decision 5 are not in the pack; they wait for the owner's eye, and the names marked "5" with them.
+**As approved, except where it says so here. The matches showed no fault in the pack, so its tables are the ones that were built.** One thing waits for the owner:
+the models of decision 5 are built, were seen in a match on a trial copy, and are not in the pack; the names marked "5" wait with them.
 
 | | |
 |---|---|
-| Abilities | all 11 new, 2 swapped and 3 changed ones are in, with own names and texts; *Strafing Runs* is off the research menu |
-| Supreme Grand Master | on sale at the headquarters for 1200 requisition and 150 power (the owner's later price), not in the lobby, not for the computer player. The condition (third production building upgraded), population and upkeep are task #49 |
-| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`; 92 pictures, 60 of them sculpted for this pack |
+| Abilities | all 11 new, 2 swapped and 3 changed ones are in, with own names and texts, and each was seen in a match; *Strafing Runs* is off the research menu |
+| Computer player | used every one that has to be used |
+| Supreme Grand Master | on sale at the headquarters for 1200 requisition and 150 power (the owner's later price), not in the lobby, not for the computer player; bought and on the field in a match |
+| Icons | `tools/icon_check.py`: 0 open, nothing on `keep`, also against what the four matches showed (`--census`); 92 pictures, 60 of them sculpted for this pack; 84 of the 92 were shown in the matches |
 | Names | the table "Names left over" is in, without the lines marked "5"; `tools/text_check.py`: 0 names, 0 texts open |
-| Tables | `tools/pack_check.py`: only the three drop pod buildings without a model, as before; `tools/selftest.py`: 321 of 321 |
+| Tables | `tools/pack_check.py`: only the three drop pod buildings without a model, as before; `tools/selftest.py`: all passed |
 | Prices | down as approved: Grey Knight Squad 8 %, Dreadknight 9 %, Terminators 8 %, Purgation Squad 8 % |
-| Simulator | +3 % (±1) against all four stock factions, before -1.5 %; stock Space Marines +4 %. Early +5 %, late +1 %, as the proposal expected |
+| Simulator | run again on the finished pack: +3 % (±1) against all four stock factions, before -1.5 %; stock Space Marines +3 to +4 %. Early +5 %, late +1 %, as the proposal expected |
+
+![Wargear of the Grand Master, Librarian, Brother-Captain and Inquisitor Lord; Grey Knight Squad, Assassins, headquarters with the Supreme Grand Master, research](https://raw.githubusercontent.com/narfman0/dow4-inquisition/main/docs/panels.jpg)
 
 **Different from the plan:**
 
+- **The Supreme Grand Master can be bought from the start.** "Only after the third production building is upgraded", his population and his upkeep come for
+  all greatest heroes together (#49).
 - **All Sisters' sculpts named below are drawn here** (listening post, generator, larger building, heavy flamers, bolt pistols, plasma pistol): that pass
   was not far enough to take them from. They are in `tools/icons/subjects_inq.py` and carry no sign of the Inquisition.
 - **92 pictures instead of 102:** some things share one.
 - **The Grey Knight Squad has six places in the panel** with Psybolt Volley, as the Chaos Space Marines' Legionaries, where the sixth was tried with mouse and key.
 - **Decision 5 is built, waiting:** eight new models and the Grand Master with his banner. The source holds the banner level in his left hand, like a lance; it was
-  turned upright, made smaller and hung on his back. The Justicars' hammer comes from the Interceptors' source model, so that Justicar has darker armour.
+  turned upright, made smaller and hung on his back.
 - **The Supreme Grand Master's black parts:** looked at. Hammer and shield are dark steel with their detail there, not a failed conversion, so nothing was changed. The Purifiers'
   iron halo is the same case.
+
+**Seen in the game** (runs in `out/runs/`, film and pictures in `out/passes/inq/` on `ai`; plugin `dbe9648d`, `e22d317` of `main`, in all four; no plugin fault and no
+`SimulationException` in any of them):
+
+- `inqpass-ai` (the pack as pushed): the computer player, won after 50 s of fighting. It was given one or two of each unit and the commanders' equipment by order; the use was its own:
+  Smoke Launchers on both tanks, Hot-shot Volley, Psybolt Volley, Perfect Stroke, Steady Aim, Personal Teleporter, Teleport Strike, Psychic Shockwave, Crushing Stride,
+  Righteous Charge and Rites of Battle once each. Its Land Speeders shot.
+- `inqpass-panels` (the pack as pushed): every unit and commander with its buttons, the ability tooltips, the wargear menus, research and buildings. Smoke Launchers 0.65 times the damage taken;
+  the Purgation Squad walks 1.7 m/s instead of 5.9 with Braced Fire; the Interceptors are 38 m away within a second, the Terminators 21 m, and the Librarian who had joined them stays
+  behind. Assassins are hidden (40 m, 15 m up close; 0.7 times the damage taken), lose that while they strike and get it back; they cannot be switched to shooting, and only their leader's
+  bought weapon fires. Stormraven Strike and Orbital Bombardment by order.
+- `inqpass-film` (trial copy with the new models): 15 scenes, the active abilities by a player's order; all started. Film: `film1/film.mp4`. Then the new models in a fight.
+- `inqpass-final` (trial copy; Inquisition on slot 1 by order and on slot 3 by the computer player): the Supreme Grand Master on the menu with 1200 / 150 and 45 s, bought, on the field. The
+  computer player used Braced Fire, the one ability missing before. The Dreadknight charges 34 m and walks off by order afterwards. Land Speeders stop about 22 m from the Orks and shoot. Terminators
+  from Titan and Word of the Emperor by order.
+- **Several Purifier Squads count once, measured in `inqpass-final`:** the same blow of 300 on three Ork walkers with 5 armour. Without Purifiers 60 % of it gets through, beside one squad 76 %, beside three
+  squads 76 % as well: 2 armour less, never more. The game lists one entry per member and blow, but counts one.
+
+**Not proven:**
+
+- Rites of Purity and Psychic Scrying were not used (the slot takes two stratagems at a time). Eight pictures were not on screen: Psychic Scrying, the listening
+  post's third stage, four squad bonuses (Brother-Captain's Squad, Grand Master's Guard, Inquisitor's Retinue, Sanctuary), Purifying Fire, which has no button, and the Skyfire Missile Pod, which no unit has.
+- How much the bonuses to damage and armour penetration add: only that they are on.
+- Whether Assassins are too strong as ambushers. A match against an easy opponent says nothing about balance.
+- The computer player uses Steady Aim only with an enemy within 52 m, but Marksmen shoot from farther away. The Eldar's rule for the same squad (`allied_target_buff`) would cure that; it was found
+  after this pack's matches and is not put in.
+
+**A matter of taste:** Psychic Shockwave is a bright green flash, the look of the Necron ability it comes from, as with the Thousand Sons. Units that come near the Supreme Grand Master light up in yellow for a
+moment and keep a yellow ring; other packs' greatest heroes do the same. Purifying Fire shows nothing, so nothing Necron either. The buffs on oneself show nothing on the unit.
 
 ## Summary
 

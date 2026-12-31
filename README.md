@@ -88,6 +88,7 @@ real game to check it. Unit numbers of 29 December 2026.
 | Death Guard | **+8** | +11 | +4 | +6 (±9) |
 | Chaos Space Marines (30 December) | **+4** | +5 | +4 | +10 (±8), before the abilities |
 | Emperor's Children (30 December) | **+3** | +3 | +2 | +4 (±8), before the abilities |
+| Inquisition (30 December) | **+3** | +5 | +1 | -7 (±6), before the abilities |
 | Eldar | **+5** | +5 | +5 | +9 (±8) |
 | Adeptus Custodes | **+4** | +5 | +4 | +5 (±6) |
 | Thousand Sons | **+4** | +4 | +4 | +4 (±10) |
@@ -98,7 +99,6 @@ real game to check it. Unit numbers of 29 December 2026.
 | *Orks (stock)* | *+2* | *+2* | *+2* |  |
 | World Eaters (30 December) | **+0** | +1 | -0 | +14 (±8), before the abilities |
 | *Adeptus Mechanicus (stock)* | *-0* | *-1* | *+0* |  |
-| Inquisition | **-1** | +1 | -2 | -7 (±6) |
 | Dark Eldar | **-1** | -0 | -2 | -6 (±6) |
 | Imperial Guard | **-2** | -2 | -2 | |
 | *Necrons (stock)* | *-5* | *-4* | *-6* |  |

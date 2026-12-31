@@ -111,6 +111,8 @@ What was learned from the game:
 - **The computer player buys by list.** Each phase of its plan has required and optional unit upgrades, by id. Commanders' equipment is
   only on the optional list, which it starts on with a full army and its required upgrades bought. That list never held a pack's ids;
   now it does, for packs with this table (`plugin/Ai.cs`, `OptionalUpgrades`).
+- **Several squads with the Skorpekh aura count once, measured** (Purifying Fire; also Creeping Rot and Burning Aura): with `stack: false` one blow does the same on a target beside one
+  squad and beside three, 2 armour less, though the game lists up to nine entries. The entries come from the members, so do not read the `buffs` line as a sum. [checked, `inqpass-final`]
 - **Area buffs that count once** (`stack: false`) work only for armour, damage taken, speed and the damage stats: the game
   has no code for the others. It also passes over a buff that is marked as a whole as "processed by its owner" (`abi_spm_termcptuniq_offense_debuff`,
   `..._battlecry`): with `stack: false` such a copy did nothing to damage taken, armour or speed until 2026-12-30, now the plugin moves the mark
@@ -198,8 +200,11 @@ come to the game's minimum, 10 % of every hit (measured, section 2, "Shares of d
 Also tested: Eldar (10 new, 6 swapped, 1 changed, [eld](passes/eld.md)). A commander who has joined a squad takes orders only through that squad: in a test give the order
 to the squad, its list holds his abilities.
 
+Also tested: Inquisition (11 new, 2 swapped, 3 changed, [inq](passes/inq.md)). A match with two slots of the same pack (`tools/box_away.sh`, `LobbySlots=1:inq,3:inq` on
+the six-player Labyrinth) shows orders and the computer player at once: `foes <unit> x y 3` puts squads into the computer player's hands.
+
 Built the same day and not tested yet either: Sisters of Battle (11 new,
-5 swapped, 3 changed, [sob](passes/sob.md)), Inquisition (11 new, 2 swapped, 3 changed, [inq](passes/inq.md)), Adeptus Custodes (10 new, 8 swapped, 2 changed,
+5 swapped, 3 changed, [sob](passes/sob.md)), Adeptus Custodes (10 new, 8 swapped, 2 changed,
 [cus](passes/cus.md)) and Leagues of Votann (13 new, 1 swapped, 4 changed, [vot](passes/vot.md)).
 
 ## 4. The next pack
