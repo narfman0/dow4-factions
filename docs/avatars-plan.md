@@ -417,6 +417,7 @@ when the tower falls. The last 30 s run by themselves: that is the bell.
 | Run (`out/runs/`) | Plugin (DLL sha256) | Shows |
 |---|---|---|
 | `alt9-all` | `b3a746ce`, the plugin with the three repairs | everything in the table above but the next lines, and the money below |
+| `alt10-all` | `88a02aad`, the same merged with `main` (commit `f189871`) | the same match once more, same result |
 | `alt-det6` | `b3a746ce` | a recorded battle and its replay |
 | `alt8-near` | `c037b047`, the same with more log lines | eleven squads set down 3 to 11 m from the tower on three sides, one order each, all taken in |
 | `alt6-all` | `3419b8fd` | the same match before the three repairs |
