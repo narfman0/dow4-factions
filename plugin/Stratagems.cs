@@ -429,6 +429,15 @@ namespace DoW4Factions
                     r[key] = r.TryGetValue(key, out int n) ? n + 1 : 1;
                 }
 
+            // nor are changes of speed: vehicles have it in the way-finding, each man on foot has his own (the squad's place moves on without them)
+            var men = Battle.PuppetSystem?.TryCast<Assets.Code.Gameplay.RunAndGunSystem>();
+            foreach (int e in ids)
+                if (Battle.NavigationSystem.HasSteeringId(e, out KingArt.BattleLib.Navigation.SteeringId steering) || (men != null && men.TryGetPuppetId(e, out _)))
+                {
+                    var key = $"speed {(men != null && men.TryGetPuppetId(e, out var man) ? men.GetPuppetRunSpeed(man) : Battle.NavigationSystem.GetMotionSpeed(steering)):0.##}";
+                    r[key] = r.TryGetValue(key, out int n) ? n + 1 : 1;
+                }
+
             var lines = new List<string>();
             foreach (var kv in r) lines.Add($"{kv.Value} x {kv.Key}");
             Say($"buffs at tick {_tick}: {SimRead.Name(unit)} and its {ids.Count - 1} models: [{string.Join("; ", lines)}]");
