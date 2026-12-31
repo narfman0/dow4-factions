@@ -1,11 +1,11 @@
 # The flamer squad on sale in ten packs
 
-**Approved 2026-12-30, built 2026-12-31**, on `main`, not in a release yet (0.7.0); it needs a shared plugin newer than 0.6.0. Task: decision 4 of the
+**Approved 2026-12-30, built 2026-12-31**, for 0.7.0; it needs the shared plugin 0.7.0. Task: decision 4 of the
 [Chaos Space Marines](csm.md) proposal. The Space Marines do not sell their flamer squad (`unit_spm_infernus_pyreblaster`) in a skirmish, so the squad
 made from it had a model, numbers and a name in every pack on their rules, and no building made it.
 
-It stands in the first infantry building beside the main squad: 15 s, no power, one squad size, no leader, nothing to buy. **Computer players do not buy it**;
-that waits for the task that teaches them each faction's own units.
+It stands in the first infantry building beside the main squad: 15 s, no power, one squad size, no leader, nothing to buy. Computer players buy it too since their own build
+orders (`pack/ai.json`, 2026-12-31).
 
 | Pack | Squad | Price (main squad) | Fire | Health | Ability | Grenades |
 |---|---|---|---|---|---|---|

@@ -52,6 +52,9 @@ anything of its base faction.
 ## Not proven, not done
 
 - Transports with a squad aboard: seen to work, see `transports-plan.md`, step 2. Transports are held back for 0.7.0.
+- **An id that a pack no longer has makes older saves unreadable** ("Save Corrupted", quit game): the game looks up every unit and ability it saved. Found on
+  2026-12-31 with the Tyranids, who had dropped `unit_tyr_gargoyle` and `abi_tyr_shrill_cry`. Retire a unit with `"dropUnits"` and keep its entry under `units`, and its
+  abilities on it: known, sold nowhere. Saves of 0.6.0 with and without Gargoyles then load and play on (runs `rel070f-loads-a`, `-b`; before: `rel070-load`).
 - A save whose pack is not installed, or whose commander a newer version of the pack no longer has: written, never run.
 - Recordings: a replay still needs `[Test] Slots` (`multiplayer.md`). Online battles are left as they were.
 - The resource's running sums are not saved: at most a second of income is lost, and the totals in the log start at 0.
