@@ -64,7 +64,7 @@ Seen in the game, at the game's own camera height (`tools/turn_shots.sh`), 1080p
 | `whead-final` | the new model on the merged main, with close-ups and the card in the unit bar |
 
 Side by side: `out/runs/heads-check/warrior-after.jpg`, `warrior-standins.jpg`, `warrior-card.jpg`. The first six runs used plugin sha256
-`44edc2b1...`, built from dow4-factions `3f514b5`, the last one `03854060...`, built from `e8a82b0`; the plugin's code was not changed for this.
+`44edc2b1...`, built from dow4-factions `3f514b5`, the last one `03854060...`, built from `3174e6a` with this change on top; the plugin's code was not changed for this.
 
 Limits: **from behind the hood still hides the head**, and a squad that walks away from the camera shows none; only a crest would
 change that. The seven other colour schemes were looked at in Blender (Behemoth, Kraken and Titan) or not at all, not in the game.
