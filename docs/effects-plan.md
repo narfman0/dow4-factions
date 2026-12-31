@@ -311,7 +311,7 @@ because the test script itself wrote the health at different ticks (2806 and 281
 ### Not proven
 
 - The sound was never heard: the test machines have none. The log says which sound each gun was given and that the game asked for it.
-- One whole match with the merged build was played (`vfx-match1`, plugin `d5ea6f4d04e562e5`, commit bad3c5f): Eldar against the computer on six slots, won, 408 guns drawn as others, 84 effects
+- One whole match with the merged build was played (`vfx-match1`, plugin `d5ea6f4d04e562e5`, plugin code as in 6f0ad40): Eldar against the computer on six slots, won, 408 guns drawn as others, 84 effects
   started, no fault. A match between two packs with effects of their own was not: only the Eldar have a table.
 - Shots of abilities that throw an object of their own (the Autarch's charged shot, the Wave Serpent's salvo) stay stock.
 
