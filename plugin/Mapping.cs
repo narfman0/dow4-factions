@@ -25,6 +25,7 @@ namespace DoW4Factions
         public string[] Fire = Array.Empty<string>();
         public string[] Die = Array.Empty<string>();
         public AimPart[] Aim = Array.Empty<AimPart>(); // guns that follow the target ("aim")
+        public MuzzleSpot[] Muzzle = Array.Empty<MuzzleSpot>(); // the ends of its barrels, by the donor's effect bone ("muzzle")
         public TyrModel Model;
         public bool Failed;
         /// <summary>Set on a local override (models/override/): the packaged model it stands in for.</summary>
@@ -129,6 +130,19 @@ namespace DoW4Factions
 
                 s.Aim = parts.ToArray();
             }
+
+            // "muzzle": {donor's effect bone, or its beginning and *: [joint of this model, x, y, z in the model file's units]}
+            if (v.TryGetProperty("muzzle", out var mz))
+            {
+                var spots = new List<MuzzleSpot>();
+                foreach (var e in mz.EnumerateObject())
+                    spots.Add(new MuzzleSpot
+                    {
+                        Bone = e.Name.TrimEnd('*'), Prefix = e.Name.EndsWith("*"), Joint = e.Value[0].GetString(),
+                        At = new UnityEngine.Vector3(e.Value[1].GetSingle(), e.Value[2].GetSingle(), e.Value[3].GetSingle()),
+                    });
+                s.Muzzle = spots.ToArray();
+            }
         }
 
         static void Arr(JsonElement v, string key, ref string[] into)
@@ -162,6 +176,7 @@ namespace DoW4Factions
                 o.Stock = stock.Absent ? null : stock;
                 o.IsOverride = true;
                 o.Absent = false;
+                o.Muzzle = Array.Empty<MuzzleSpot>(); // another model, other barrels: its own .json names them, or the donor's bones stay
                 var json = Path.ChangeExtension(path, ".json");
                 try
                 {

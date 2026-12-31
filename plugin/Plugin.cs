@@ -208,6 +208,8 @@ namespace DoW4Factions
             Online.Pretend = Config.Bind("Test", "PretendOnline", "", "Test: a skirmish lobby counts as a multiplayer lobby, without going online: private = a private one, switch = public, after 6 s private, after 30 s public again.").Value.Trim();
             PlayerOrders.Human = Config.Bind("Test", "HumanPlayer", false, "Test: in a battle AutoPlay starts from the lobby, the local player's slot gets a human operator, as with the start button; without it a computer plays that slot too (docs/multiplayer.md).").Value;
             PlayerOrders.Script = Config.Bind("Test", "PlayerOrders", "", "Test: 'tick verb arguments|...': orders given for slot 1 through the methods the game's own buttons call (build, produce, research, upgrade, move, attackmove, capture, ability, list, heroes; see plugin/PlayerOrders.cs, also for the verbs that stage a test). Wants HumanPlayer.").Value.Trim();
+            Muzzle.On = !Config.Bind("Test", "StockMuzzles", false, "Test: shots of a pack's models start at the donor's guns, as before 2026-12-31.").Value;
+            Muzzle.Check = Config.Bind("Test", "MuzzleCheck", false, "Test: log how far from the end of the model's own barrel every flash, shell and beam starts (mapping.json \"muzzle\").").Value;
             Cover.Off = Config.Bind("Test", "StockCover", false, "Test: a pack's larger squads keep the donor's places behind walls and in garrisons, too few for them, as before 2026-12-30 (docs/garrisons.md).").Value;
             Cover.Watch = Config.Bind("Test", "CoverWatch", false, "Test: log every squad behind a wall or in a garrison: its models, the places, how many got one, and walls still held by a squad that is gone.").Value;
             Escort.Off = Config.Bind("Test", "StockEscort", false, "Test: a squad closes up without a look at its big commander, so a model can stand inside him, as in the first version of 2026-12-30.").Value;
@@ -280,6 +282,7 @@ namespace DoW4Factions
             HookRefreshId(h);
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));
             Combat.Install(h);
+            Muzzle.Install(h);
             Wargear.Install(h);
             Transports.Install(h);
             Saves.Install(h);
@@ -458,6 +461,7 @@ namespace DoW4Factions
             Pace.Tick();
             Cover.Tick();
             Smoke.Tick();
+            Muzzle.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run

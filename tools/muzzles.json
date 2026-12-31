@@ -1,0 +1,1026 @@
+{
+ "_": "see tools/muzzles.py",
+ "donors": {
+  "adm_skorpius_belleroscannon": {
+   "eff_weapon_bellerosenergycannon": [-0.75, 4.42, 2.9],
+   "eff_weapon_cognisheavystubber": [1.27, 4.49, 1.94],
+   "eff_weapon_cognisheavystubber_L": [-3.31, 2.18, 2.78],
+   "eff_weapon_cognisheavystubber_R": [3.27, 2.23, 2.75],
+   "eff_weapon_disruptormissile_L_U": [-1.04, 3.03, 4.02],
+   "eff_weapon_disruptormissile_R_U": [0.97, 3.03, 4.02],
+   "eff_weapon_disruptormissile_L_M": [-1.03, 2.53, 3.98],
+   "eff_weapon_disruptormissile_R_M": [0.97, 2.53, 3.98],
+   "eff_weapon_disruptormissile_L_D": [-1.03, 2.03, 3.94],
+   "eff_weapon_disruptormissile_R_D": [0.97, 2.03, 3.94]
+  },
+  "adm_knightcastellan_standard": {
+   "eff_plasma_decimator": [4.0, 5.36, 3.35],
+   "eff_volcano_lance": [-4.86, 4.89, 4.96],
+   "eff_L_shieldbreaker": [-0.34, 10.84, -2.39],
+   "eff_R_shieldbreaker": [0.45, 10.83, -2.39],
+   "eff_L_twinsiege_01": [-3.26, 10.39, 2.03],
+   "eff_L_twinsiege_02": [-3.6, 10.39, 1.92],
+   "eff_R_twinsiege_01": [2.36, 10.31, 1.82],
+   "eff_R_twinsiege_02": [2.71, 10.3, 1.87],
+   "eff_L_twinmelta_01": [-1.53, 7.04, 3.84],
+   "eff_L_twinmelta_02": [-1.8, 7.05, 3.77],
+   "eff_R_twinmelta_01": [1.98, 6.83, 3.66],
+   "eff_R_twinmelta_02": [1.71, 6.83, 3.71]
+  },
+  "adm_dunecrawler_daedalus": {
+   "eff_weapon_twinIcarusAutoCannon_lower": [0.84, 4.04, 3.73],
+   "eff_weapon_twinIcarusAutoCannon_upper": [0.84, 4.38, 3.73],
+   "eff_weapon_rocket_01": [1.58, 4.13, 1.5],
+   "eff_weapon_rocket_02": [1.47, 4.05, 1.5],
+   "eff_weapon_rocket_03": [1.51, 3.91, 1.5],
+   "eff_weapon_rocket_04": [1.65, 3.91, 1.49],
+   "eff_weapon_rocket_05": [1.69, 4.05, 1.49],
+   "eff_weapon_missileA": [1.71, 4.68, 1.44],
+   "eff_weapon_missileB": [1.46, 4.68, 1.44],
+   "eff_weapon_missileC": [1.65, 4.45, 1.46]
+  },
+  "adm_skorpius_ferrumitecannon": {
+   "eff_weapon_ferrumitecannon": [-0.75, 4.4, 4.32],
+   "eff_weapon_cognisheavystubber": [1.27, 4.49, 1.94],
+   "eff_weapon_cognisheavystubber_L": [-3.31, 2.18, 2.78],
+   "eff_weapon_cognisheavystubber_R": [3.27, 2.23, 2.75],
+   "eff_weapon_disruptormissile_L_U": [-1.04, 3.03, 4.02],
+   "eff_weapon_disruptormissile_R_U": [0.97, 3.03, 4.02],
+   "eff_weapon_disruptormissile_L_M": [-1.03, 2.53, 3.98],
+   "eff_weapon_disruptormissile_R_M": [0.97, 2.53, 3.98]
+  },
+  "imp_sentinel_multilas": {
+   "eff_multilaser": [0.78, 3.17, 3.04]
+  },
+  "spm_repulsorexec_lasdestroyer": {
+   "eff_weapon_twinIcarusIronhailHeavyStubber_L": [-0.23, 5.99, -7.12],
+   "eff_weapon_twinIcarusIronhailHeavyStubber_R": [0.28, 5.99, -7.11],
+   "eff_weapon_heavyOnslaughtGatlingCannon": [-0.86, 6.31, 4.86],
+   "eff_L_frag_grenade_4": [1.95, 7.04, 1.64],
+   "eff_L_frag_grenade_5": [2.06, 6.9, 1.75],
+   "eff_L_frag_grenade_6": [2.18, 6.76, 1.86],
+   "eff_R_frag_grenade_4": [-2.08, 6.91, 1.71],
+   "eff_R_frag_grenade_5": [-1.97, 7.05, 1.6],
+   "eff_R_frag_grenade_6": [-2.19, 6.77, 1.82],
+   "eff_weapon_heavyLaserDestroyer": [0.76, 6.33, 7.48],
+   "eff_weapon_twinHeavyBolter_R": [0.87, 4.69, 4.59],
+   "eff_weapon_twinHeavyBolter_L": [0.37, 4.69, 4.59],
+   "eff_weapon_stormbolters_L1": [-2.83, 6.62, -2.25],
+   "eff_weapon_stormbolters_L2": [-2.58, 6.62, -2.51],
+   "eff_weapon_stormbolters_R1": [2.85, 6.61, -2.23],
+   "eff_weapon_stormbolters_R2": [2.59, 6.61, -2.49]
+  },
+  "spm_dreadnoughtrdm_onsgatling": {
+   "eff_fraglauncher_L1": [-0.75, 3.59, 1.5],
+   "eff_fraglauncher_L": [-0.94, 3.6, 1.5],
+   "eff_fraglauncher_L3": [-0.76, 3.37, 1.45],
+   "eff_fraglauncher_L2": [-0.94, 3.38, 1.45],
+   "eff_fraglauncher_R1": [1.16, 3.53, 1.49],
+   "eff_fraglauncher_R": [1.34, 3.53, 1.49],
+   "eff_fraglauncher_R3": [1.15, 3.31, 1.44],
+   "eff_fraglauncher_R2": [1.34, 3.31, 1.44],
+   "eff_R_heavyonslaughtgatlingcannon": [2.92, 3.15, 3.05],
+   "eff_heavyflamer": [-3.59, 2.45, -0.17]
+  },
+  "spm_gladiator_reaper": {
+   "eff_L_heavy_onslaught_gatling_cannon": [-0.35, 6.21, 1.87],
+   "eff_R_heavy_onslaught_gatling_cannon": [0.32, 6.21, 1.87],
+   "eff_L_tempest_bolter_reaper_01": [-3.06, 3.8, 4.16],
+   "eff_L_tempest_bolter_reaper_02": [-3.35, 3.8, 4.16],
+   "eff_L_tempest_bolter_reaper_03": [-3.06, 3.48, 4.16],
+   "eff_L_tempest_bolter_reaper_04": [-3.35, 3.48, 4.16],
+   "eff_R_tempest_bolter_reaper_01": [3.33, 3.8, 4.17],
+   "eff_R_tempest_bolter_reaper_02": [3.04, 3.8, 4.17],
+   "eff_R_tempest_bolter_reaper_03": [3.33, 3.47, 4.17],
+   "eff_R_tempest_bolter_reaper_04": [3.04, 3.47, 4.17]
+  },
+  "spm_invictor_twinautocannon": {
+   "eff_twinautocannon_01": [3.06, 3.56, 3.16],
+   "eff_twinautocannon_02": [3.24, 3.26, 3.17],
+   "eff_heavybolter": [-2.68, 3.83, 3.58],
+   "eff_fragstormgrenadelauncher_01": [0.42, 5.8, -0.45],
+   "eff_fragstormgrenadelauncher_02": [0.13, 5.8, -0.45],
+   "eff_fragstormgrenadelauncher_03": [-0.17, 5.8, -0.45],
+   "eff_ironhailheavystubber_R": [1.16, 3.69, 2.79],
+   "eff_ironhailheavystubber_L": [-0.93, 3.7, 2.79]
+  },
+  "spm_outridersgt_standard": {
+   "eff_R_bolterpistol": [1.26, 2.0, 0.6],
+   "eff_R_gun": [0.32, 1.45, 1.9],
+   "eff_L_gun": [-0.03, 1.5, 1.9]
+  },
+  "spm_outrider_standard": {
+   "eff_R_bolterpistol": [1.26, 2.0, 0.6],
+   "eff_R_gun": [0.32, 1.45, 1.9],
+   "eff_L_gun": [-0.03, 1.5, 1.9]
+  },
+  "spm_chaplainuniq_base": {
+   "rider_eff_staff": [0.74, 1.95, 0.06],
+   "rider_eff_R_hand": [1.66, 2.16, -0.17],
+   "eff_R_gun": [0.55, 1.28, 1.34],
+   "eff_L_gun": [0.23, 1.44, 1.33]
+  },
+  "spm_dreadnoughtrdm_plasmainci": {
+   "eff_macroplasmaincinerator": [3.38, 2.74, 3.29],
+   "eff_stormbolter_L1": [-0.78, 3.59, 1.58],
+   "eff_stormbolter_L2": [-0.79, 3.36, 1.53],
+   "eff_stormbolter_R1": [1.19, 3.53, 1.57],
+   "eff_stormbolter_R2": [1.18, 3.3, 1.52],
+   "eff_onslaughtgatlingcannon": [-3.56, 2.38, -0.03]
+  },
+  "spm_repulsorexec_plasmainci": {
+   "eff_weapon_macroplasmaincinerator": [0.76, 6.48, 6.28],
+   "eff_weapon_twinIcarusIronhailHeavyStubber_L": [-0.23, 5.99, -7.12],
+   "eff_weapon_twinIcarusIronhailHeavyStubber_R": [0.28, 5.99, -7.11],
+   "eff_weapon_heavyOnslaughtGatlingCannon": [-0.86, 6.31, 4.86],
+   "eff_L_frag_grenade_4": [1.95, 7.04, 1.64],
+   "eff_L_frag_grenade_5": [2.06, 6.9, 1.75],
+   "eff_L_frag_grenade_6": [2.18, 6.76, 1.86],
+   "eff_R_frag_grenade_4": [-2.08, 6.91, 1.71],
+   "eff_R_frag_grenade_5": [-1.97, 7.05, 1.6],
+   "eff_R_frag_grenade_6": [-2.19, 6.77, 1.82],
+   "eff_weapon_twinHeavyBolter_R": [0.87, 4.69, 4.59],
+   "eff_weapon_twinHeavyBolter_L": [0.37, 4.69, 4.59],
+   "eff_weapon_stormbolters_L1": [-2.83, 6.62, -2.25],
+   "eff_weapon_stormbolters_L2": [-2.58, 6.62, -2.51],
+   "eff_weapon_stormbolters_R1": [2.85, 6.61, -2.23],
+   "eff_weapon_stormbolters_R2": [2.59, 6.61, -2.49]
+  },
+  "spm_gladiator_valiant": {
+   "eff_L_twin_las_talon": [-0.32, 6.11, 2.58],
+   "eff_R_twin_las_talon": [0.37, 6.11, 2.59],
+   "eff_L_multi_melta_valiant_01": [-3.21, 3.88, 4.41],
+   "eff_L_multi_melta_valiant_02": [-3.21, 3.44, 4.41],
+   "eff_R_multi_melta_valiant_01": [3.18, 3.87, 4.42],
+   "eff_R_multi_melta_valiant_02": [3.18, 3.44, 4.42]
+  },
+  "spm_invictor_incendium": {
+   "eff_incendium_01": [3.05, 3.57, 3.1],
+   "eff_heavybolter": [-2.68, 3.83, 3.58],
+   "eff_fragstormgrenadelauncher_01": [0.42, 5.8, -0.45],
+   "eff_fragstormgrenadelauncher_02": [0.13, 5.8, -0.45],
+   "eff_fragstormgrenadelauncher_03": [-0.17, 5.8, -0.45],
+   "eff_ironhailheavystubber_R": [1.16, 3.69, 2.79],
+   "eff_ironhailheavystubber_L": [-0.93, 3.7, 2.79]
+  },
+  "vehicle_ork_bbosssquiguniq_thumpgun": {
+   "eff_bigkustomshoota": null
+  },
+  "vehicle_ork_bbosssquiguniq_kustomshoota": {
+   "eff_bigkustomshoota": null
+  },
+  "vehicle_ork_bbosssquiguniq_bigthumpgun": {
+   "eff_bigkustomshoota": null
+  },
+  "ork_bbosssquiguniq_base": {
+   "eff_bigkustomshoota": [-2.69, 4.87, -0.14]
+  },
+  "ork_deffdread_skorcha": {
+   "eff_skorcha_L_01": [-1.4, 2.56, 0.38],
+   "eff_skorcha_R_01": [0.95, 2.56, 0.78]
+  },
+  "ork_deffdread_megablasta": {
+   "eff_kustommegablasta_L": [-1.37, 2.59, 0.13],
+   "eff_kustommegablasta_R": [0.97, 2.59, 0.52]
+  },
+  "vehicle_ork_deffdread_rokkit": {
+   "eff_rokkit_L_01": null,
+   "eff_rokkit_L_02": null,
+   "eff_rokkit_R_01": null,
+   "eff_rokkit_R_02": null
+  },
+  "ork_deffdread_bigshoota": {
+   "eff_bigshoota_L": [-1.4, 2.56, 0.41],
+   "eff_bigshoota_R": [0.95, 2.55, 0.81]
+  },
+  "vehicle_ork_deffdread_dummy": {
+   "eff_bigshoota_L": null,
+   "eff_bigshoota_R": null
+  },
+  "ork_gunwagon_killkannon": {
+   "eff_kannon": [-0.13, 7.91, 0.53],
+   "eff_mounted_bigshoota": [1.33, 9.99, -1.35],
+   "eff_L_bigshoota": [-6.0, 4.75, -3.07],
+   "eff_R_bigshoota": [5.86, 4.76, -3.04],
+   "eff_lobba_gun": [1.51, 6.6, 2.35],
+   "eff_bigshoota": [-1.37, 5.89, 5.36]
+  },
+  "ork_gunwagon_zzapgun": {
+   "eff_zzapgun": [-0.12, 7.76, -0.38],
+   "eff_mounted_bigshoota": [1.33, 9.99, -1.35],
+   "eff_L_bigshoota": [-6.0, 4.75, -3.07],
+   "eff_R_bigshoota": [5.86, 4.76, -3.04],
+   "eff_lobba_gun": [1.51, 6.6, 2.35],
+   "eff_bigshoota": [-1.37, 5.89, 5.36]
+  },
+  "ork_gunwagon_kannon": {
+   "eff_kannon": [-0.13, 7.91, 0.53],
+   "eff_mounted_bigshoota": [1.33, 9.99, -1.35],
+   "eff_L_bigshoota": [-6.0, 4.75, -3.07],
+   "eff_R_bigshoota": [5.86, 4.76, -3.04],
+   "eff_lobba_gun": [1.51, 6.6, 2.35],
+   "eff_bigshoota": [-1.37, 5.89, 5.36]
+  },
+  "ork_gorkanaut_megashoota": {
+   "eff_skorcha": [-0.0, 5.87, 5.72],
+   "eff_weapon_twinBigShoota_01": [5.8, 5.76, 3.07],
+   "eff_weapon_twinBigShoota_02": [5.11, 6.16, 3.07],
+   "eff_weapon_twinBigShoota_03": [4.34, 6.16, 3.07],
+   "eff_weapon_twinBigShoota_04": [3.65, 5.75, 3.07],
+   "eff_weapon_gatling1": [-4.41, 7.01, 1.69],
+   "eff_weapon_gatling2": [-4.94, 6.7, 1.68],
+   "eff_weapon_gatling3": [-4.94, 6.09, 1.69],
+   "eff_weapon_gatling4": [-4.41, 5.79, 1.7],
+   "eff_weapon_gatling5": [-3.88, 6.09, 1.71],
+   "eff_weapon_gatling6": [-3.88, 6.7, 1.7],
+   "eff_weapon_rokkitLauncha_01": [2.48, 11.13, -2.56],
+   "eff_weapon_rokkitLauncha_02": [1.2, 11.13, -2.56],
+   "eff_weapon_rokkitLauncha_03": [2.48, 10.19, -2.55],
+   "eff_weapon_rokkitLauncha_04": [1.2, 10.18, -2.55]
+  },
+  "ork_deffkopta_rokkit": {
+   "aim_target": [0.88, 7.68, 1.75],
+   "eff_rokkit_01": [0.05, 6.94, 1.91],
+   "eff_rokkit_02": [-0.26, 6.94, 1.91],
+   "eff_rokkit_03": [0.05, 6.64, 1.81],
+   "eff_rokkit_04": [-0.26, 6.64, 1.81],
+   "eff_rokkit_05": [0.05, 6.33, 1.72],
+   "eff_rokkit_06": [-0.26, 6.33, 1.72]
+  },
+  "adm_kastelan_incencomb": {
+   "eff_heavyphosphorblaster": [0.5, 3.76, 0.96],
+   "eff_phosphorblaster_L": [-1.2, 2.48, 1.93],
+   "eff_phosphorblaster_R": [1.01, 2.43, 2.0]
+  },
+  "adm_ironstrider_cognislas": {
+   "eff_lascannon_R": [0.05, 4.53, 2.43],
+   "eff_lascannon_L": [-0.21, 4.53, 2.43]
+  },
+  "adm_dunecrawler_neutronlaser": {
+   "eff_weapon_neutronlaser": [0.85, 4.37, 5.06],
+   "eff_weapon_heavystubber": [0.85, 3.97, 3.0]
+  },
+  "adm_dunecrawler_eradicbeamer": {
+   "eff_weapon_eradicationBeamer": [0.84, 4.33, 4.5]
+  },
+  "adm_ironstrider_cognisauto": {
+   "eff_weapon_autocannon_R": [0.04, 4.6, 3.01],
+   "eff_weapon_autocannon_L": [-0.22, 4.59, 3.0]
+  },
+  "adm_kastelan_hvyphosphor": {
+   "eff_heavyphosphorblaster": [0.5, 3.76, 0.96],
+   "eff_phosphorblaster_L": [-1.2, 2.48, 1.93],
+   "eff_phosphorblaster_R": [1.01, 2.43, 2.0]
+  }
+ },
+ "drawn": {
+  "guard/basilisk": ["adm_skorpius_belleroscannon"],
+  "guard/baneblade": ["adm_knightcastellan_standard"],
+  "guard/hydra": ["adm_dunecrawler_daedalus"],
+  "guard/leman_russ_vanquisher": ["adm_skorpius_ferrumitecannon"],
+  "guard/leman_russ": ["adm_skorpius_ferrumitecannon"],
+  "guard/chimera": ["imp_sentinel_multilas"],
+  "eldar/wave_serpent_lance": ["spm_repulsorexec_lasdestroyer"],
+  "eldar/wraithlord": ["spm_dreadnoughtrdm_onsgatling"],
+  "eldar/falcon": ["spm_gladiator_reaper"],
+  "eldar/war_walker_lance": ["spm_invictor_twinautocannon"],
+  "eldar/jetbike": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "eldar/warlock": ["spm_chaplainuniq_base"],
+  "eldar/wraithlord_dcannon": ["spm_dreadnoughtrdm_plasmainci"],
+  "eldar/wave_serpent": ["spm_repulsorexec_plasmainci"],
+  "eldar/fire_prism": ["spm_gladiator_valiant"],
+  "eldar/war_walker": ["spm_invictor_incendium"],
+  "dark-eldar/beastmaster": ["vehicle_ork_bbosssquiguniq_thumpgun", "vehicle_ork_bbosssquiguniq_kustomshoota", "vehicle_ork_bbosssquiguniq_bigthumpgun", "ork_bbosssquiguniq_base"],
+  "dark-eldar/talos": ["ork_deffdread_skorcha", "ork_deffdread_megablasta", "vehicle_ork_deffdread_rokkit", "ork_deffdread_bigshoota", "vehicle_ork_deffdread_dummy"],
+  "dark-eldar/raider": ["ork_gunwagon_killkannon", "ork_gunwagon_zzapgun", "ork_gunwagon_kannon"],
+  "dark-eldar/dais": ["ork_gorkanaut_megashoota"],
+  "dark-eldar/hellion": ["ork_deffkopta_rokkit"],
+  "tau/hammerhead_ion": ["adm_skorpius_belleroscannon"],
+  "tau/riptide": ["adm_knightcastellan_standard"],
+  "tau/crisis_suit_flamer": ["adm_kastelan_incencomb"],
+  "tau/piranha_fusion": ["adm_ironstrider_cognislas"],
+  "tau/sky_ray": ["adm_dunecrawler_daedalus", "adm_dunecrawler_neutronlaser", "adm_dunecrawler_eradicbeamer"],
+  "tau/piranha": ["adm_ironstrider_cognisauto"],
+  "tau/crisis_suit": ["adm_kastelan_hvyphosphor"],
+  "tau/hammerhead": ["adm_skorpius_ferrumitecannon"],
+  "sisters/incarcerator": ["spm_repulsorexec_lasdestroyer", "spm_repulsorexec_plasmainci"],
+  "sisters/penitent_engine": ["spm_dreadnoughtrdm_onsgatling", "spm_invictor_twinautocannon", "spm_dreadnoughtrdm_plasmainci", "spm_invictor_incendium"],
+  "sisters/immolator": ["spm_gladiator_reaper"],
+  "sisters/arcoflagellant": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "sisters/confessor": ["spm_chaplainuniq_base"],
+  "sisters/exorcist": ["spm_gladiator_valiant"],
+  "inquisition,chaos,death-guard,thousand-sons,world-eaters,emperors-children/land_raider": ["spm_repulsorexec_lasdestroyer", "spm_repulsorexec_plasmainci"],
+  "inquisition,death-guard,thousand-sons,world-eaters,emperors-children/dreadnought": ["spm_dreadnoughtrdm_onsgatling", "spm_dreadnoughtrdm_plasmainci"],
+  "inquisition/razorback": ["spm_gladiator_reaper"],
+  "inquisition/dreadknight": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "inquisition/land_speeder": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "inquisition/chaplain": ["spm_chaplainuniq_base"],
+  "inquisition/predator": ["spm_gladiator_valiant"],
+  "daemons/juggernaut": ["vehicle_ork_bbosssquiguniq_thumpgun", "vehicle_ork_bbosssquiguniq_kustomshoota", "vehicle_ork_bbosssquiguniq_bigthumpgun", "ork_bbosssquiguniq_base"],
+  "daemons/soul_grinder": ["ork_deffdread_skorcha", "ork_deffdread_megablasta", "vehicle_ork_deffdread_rokkit", "ork_deffdread_bigshoota", "vehicle_ork_deffdread_dummy"],
+  "daemons/slaughterer": ["ork_gunwagon_killkannon", "ork_gunwagon_zzapgun", "ork_gunwagon_kannon"],
+  "daemons/brass_scorpion": ["ork_gorkanaut_megashoota"],
+  "daemons/blight_drone": ["ork_deffkopta_rokkit"],
+  "chaos/dreadnought": ["spm_dreadnoughtrdm_onsgatling"],
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/predator": ["spm_gladiator_reaper"],
+  "chaos/defiler": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "chaos/biker": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "chaos,world-eaters/apostle": ["spm_chaplainuniq_base"],
+  "chaos/dreadnought_plasma": ["spm_dreadnoughtrdm_plasmainci"],
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/vindicator": ["spm_gladiator_valiant"],
+  "death-guard/plague_hulk": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "death-guard/drone": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "death-guard,emperors-children/herald": ["spm_chaplainuniq_base"],
+  "thousand-sons/deceiver": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "thousand-sons/disc_herald": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "thousand-sons/changer": ["spm_chaplainuniq_base"],
+  "world-eaters/slaughterer": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "world-eaters/juggernaut": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "emperors-children/seducer": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "emperors-children/fiend": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "custodes/coronus": ["spm_repulsorexec_lasdestroyer", "spm_repulsorexec_plasmainci"],
+  "custodes/achillus": ["spm_dreadnoughtrdm_onsgatling", "spm_dreadnoughtrdm_plasmainci"],
+  "custodes/pallas": ["spm_gladiator_reaper"],
+  "custodes/telemon": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "custodes/praetor": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "custodes/dawneagle_captain": ["spm_chaplainuniq_base"],
+  "custodes/caladius": ["spm_gladiator_valiant"],
+  "votann/hekaton": ["spm_repulsorexec_lasdestroyer", "spm_repulsorexec_plasmainci"],
+  "votann/steeljack": ["spm_dreadnoughtrdm_onsgatling", "spm_dreadnoughtrdm_plasmainci"],
+  "votann/sagitaur": ["spm_gladiator_reaper"],
+  "votann/steeljack_gauntlet": ["spm_invictor_twinautocannon", "spm_invictor_incendium"],
+  "votann/pioneer": ["spm_outridersgt_standard", "spm_outrider_standard"],
+  "votann/trailmaster": ["spm_chaplainuniq_base"],
+  "votann/sagitaur_beamer": ["spm_gladiator_valiant"],
+  "tyranids/swarmlord": ["vehicle_ork_bbosssquiguniq_thumpgun", "vehicle_ork_bbosssquiguniq_kustomshoota", "vehicle_ork_bbosssquiguniq_bigthumpgun", "ork_bbosssquiguniq_base"],
+  "tyranids/carnifex": ["ork_deffdread_skorcha", "ork_deffdread_megablasta", "vehicle_ork_deffdread_rokkit", "ork_deffdread_bigshoota", "vehicle_ork_deffdread_dummy"],
+  "tyranids/biovore": ["ork_gunwagon_killkannon", "ork_gunwagon_zzapgun", "ork_gunwagon_kannon"],
+  "tyranids/trygon": ["ork_gorkanaut_megashoota"],
+  "tyranids/gargoyle_tm05": ["ork_deffkopta_rokkit"]
+ },
+ "models": {
+  "guard/leman_russ": {
+   "_": "units.json \"use\" puts the Ferrumite Cannon tank under it",
+   "eff_weapon_ferrumitecannon": "battlecannon_barrel",
+   "eff_weapon_disruptor*": "battlecannon_barrel",
+   "eff_weapon_cognisheavystubber": "aim_horz_hull",
+   "eff_weapon_*_L": "sponson_left_bone",
+   "eff_weapon_*_R": "sponson_right_bone"
+  },
+  "guard/leman_russ_vanquisher": {
+   "_": "units.json \"use\" puts the Ferrumite Cannon tank under it",
+   "eff_weapon_ferrumitecannon": "vanquisher_1_barrel_3",
+   "eff_weapon_disruptor*": "vanquisher_1_barrel_3",
+   "eff_weapon_cognisheavystubber": "aim_horz_hull",
+   "eff_weapon_*_L": "sponson_left_bone",
+   "eff_weapon_*_R": "sponson_right_bone"
+  },
+  "guard/baneblade": {
+   "eff_volcano_lance": "bb_battlecannon",
+   "eff_plasma_decimator": "bb_battlecannon",
+   "eff_*_shieldbreaker": "bb_demolisher_barrel",
+   "eff_L_twinsiege*": "bb_heavybolter_l",
+   "eff_R_twinsiege*": "bb_heavybolter_r",
+   "eff_L_twinmelta*": "bb_lascannon_l",
+   "eff_R_twinmelta*": "bb_lascannon_r"
+  },
+  "guard/basilisk": {
+   "eff_weapon_belleros*": "basilisk_barrel_tip",
+   "eff_weapon_disruptor*": "basilisk_barrel_tip",
+   "eff_weapon_cognis*": "bone_hull_firing"
+  },
+  "guard/hydra": {
+   "eff_weapon_twin*_lower": "autocannon_bottom_right",
+   "eff_weapon_twin*_upper": "autocannon_top_left",
+   "eff_weapon_rocket_01": "autocannon_top_right",
+   "eff_weapon_rocket_02": "autocannon_top_left",
+   "eff_weapon_rocket_03": "autocannon_bottom_left",
+   "eff_weapon_rocket_0*": "autocannon_bottom_right",
+   "eff_weapon_missileA": "autocannon_top_right",
+   "eff_weapon_missile*": "autocannon_top_left"
+  },
+  "guard/chimera": {
+   "_": "units.json \"use\" puts a Sentinel under it",
+   "eff_*": "multi-laser"
+  },
+  "eldar/wave_serpent": {
+   "eff_weapon_heavyLaser*": "twinlink_starcannon",
+   "eff_weapon_macro*": "twinlink_starcannon",
+   "eff_weapon_heavyOnslaught*": "twinlink_starcannon",
+   "eff_weapon_twinHeavyBolter_L": "twin_shur_cats_l",
+   "eff_weapon_twinHeavyBolter_R": "twin_shur_cats_r",
+   "eff_weapon_stormbolters_L*": "twin_shur_cats_l",
+   "eff_weapon_stormbolters_R*": "twin_shur_cats_r",
+   "eff_*": "twinlink_starcannon"
+  },
+  "eldar/wave_serpent_lance": {
+   "eff_weapon_heavyLaser*": "twinlink_brightlance",
+   "eff_weapon_macro*": "twinlink_brightlance",
+   "eff_weapon_heavyOnslaught*": "twinlink_brightlance",
+   "eff_weapon_twinHeavyBolter_L": "twin_shur_cats_l",
+   "eff_weapon_twinHeavyBolter_R": "twin_shur_cats_r",
+   "eff_weapon_stormbolters_L*": "twin_shur_cats_l",
+   "eff_weapon_stormbolters_R*": "twin_shur_cats_r",
+   "eff_*": "twinlink_brightlance"
+  },
+  "eldar/wraithlord": {
+   "eff_R_heavyonslaught*": "bip01_shuriken_vert",
+   "eff_macro*": "bip01_shuriken_vert",
+   "eff_heavyflamer": "bip01 l hand",
+   "eff_onslaughtgatling*": "bip01 l hand",
+   "eff_*_L*": "bip01_shuriken_vert",
+   "eff_*_R*": "bip01_shuriken_vert"
+  },
+  "eldar/wraithlord_dcannon": {
+   "eff_R_heavyonslaught*": "bip01_shuriken_vert",
+   "eff_macro*": "bip01_shuriken_vert",
+   "eff_heavyflamer": "bip01 l hand",
+   "eff_onslaughtgatling*": "bip01 l hand",
+   "eff_*_L*": "bip01_shuriken_vert",
+   "eff_*_R*": "bip01_shuriken_vert"
+  },
+  "eldar/falcon": {
+   "eff_L_heavy_*": "weapon_pulse_laser",
+   "eff_R_heavy_*": "weapon_pulse_laser",
+   "eff_L_twin_*": "weapon_pulse_laser",
+   "eff_R_twin_*": "weapon_pulse_laser",
+   "eff_L_*": "twin_linked_shur_cats_base:l",
+   "eff_R_*": "twin_linked_shur_cats_base:r"
+  },
+  "eldar/fire_prism": {
+   "eff_L_heavy_*": "fire_prism_r_part",
+   "eff_R_heavy_*": "fire_prism_r_part",
+   "eff_L_twin_*": "fire_prism_r_part",
+   "eff_R_twin_*": "fire_prism_r_part",
+   "eff_L_*": "twin_linked_shuriken_catapults:l",
+   "eff_R_*": "twin_linked_shuriken_catapults:r"
+  },
+  "eldar/war_walker": {
+   "eff_twinautocannon_01": "shuriken_cannon_left",
+   "eff_twinautocannon_02": "shuriken_cannon_right",
+   "eff_incendium_01": "shuriken_cannon_right",
+   "eff_heavybolter": "shuriken_cannon_left",
+   "eff_frag*": "shuriken_cannon_left",
+   "eff_ironhail*_L": "shuriken_cannon_left",
+   "eff_ironhail*_R": "shuriken_cannon_right"
+  },
+  "eldar/war_walker_lance": {
+   "eff_twinautocannon_01": "bright_lance_left",
+   "eff_twinautocannon_02": "bright_lance_right",
+   "eff_incendium_01": "bright_lance_right",
+   "eff_heavybolter": "bright_lance_left",
+   "eff_frag*": "bright_lance_left",
+   "eff_ironhail*_L": "bright_lance_left",
+   "eff_ironhail*_R": "bright_lance_right"
+  },
+  "eldar/jetbike": {
+   "eff_L_gun": "guns",
+   "eff_R_gun": "guns",
+   "eff_R_bolterpistol": "guns"
+  },
+  "eldar/warlock": {
+   "eff_L_gun": "warlock_hand_weapon_r",
+   "eff_R_gun": "warlock_hand_weapon_r",
+   "rider_*": "warlock_hand_weapon_r"
+  },
+  "dark-eldar/beastmaster": {
+   "eff_*": "bip01 r hand"
+  },
+  "dark-eldar/talos": {
+   "eff_*": "talos_turret_fire"
+  },
+  "dark-eldar/raider": {
+   "eff_*": "raider_turret_fire"
+  },
+  "dark-eldar/dais": {
+   "eff_skorcha": "raider_turret_front_fire",
+   "eff_weapon_twin*": "raider_turret_right_fire",
+   "eff_weapon_gatling*": "raider_turret_left_fire",
+   "eff_weapon_rokkit*": "raider_turret_front_fire"
+  },
+  "dark-eldar/hellion": {
+   "eff_rokkit_0[135]": "hln_aim_fire_r",
+   "eff_rokkit_0*": "hln_aim_fire_l",
+   "aim_target": "hln_aim_fire_r"
+  },
+  "tau/hammerhead": {
+   "eff_weapon_fer*": "bone_main_turret",
+   "eff_weapon_bell*": "bone_main_turret",
+   "eff_weapon_cognisheavystubber": "bone_middle_turret",
+   "eff_weapon_cognis*_L": "bone_left_chaingun_turret",
+   "eff_weapon_cognis*_R": "bone_right_chaingun_turret",
+   "eff_weapon_disr*_L_*": "bone_left_chaingun_turret",
+   "eff_weapon_disr*_R_*": "bone_right_chaingun_turret"
+  },
+  "tau/hammerhead_ion": {
+   "eff_weapon_fer*": "main_ion_cannon",
+   "eff_weapon_bell*": "main_ion_cannon",
+   "eff_weapon_cognisheavystubber": "bone_middle_turret",
+   "eff_weapon_cognis*_L": "bone_left_chaingun_turret",
+   "eff_weapon_cognis*_R": "bone_right_chaingun_turret",
+   "eff_weapon_disr*_L_*": "bone_left_chaingun_turret",
+   "eff_weapon_disr*_R_*": "bone_right_chaingun_turret"
+  },
+  "tau/riptide": {
+   "eff_volcano*": "bone13",
+   "eff_plasma*": "bone18",
+   "eff_L_*": "bone13",
+   "eff_R_*": "bone18"
+  },
+  "tau/crisis_suit": {
+   "eff_heavy*": "r4arm",
+   "eff_*_R": "r4arm",
+   "eff_*_L": "lburstcanonrotbone"
+  },
+  "tau/crisis_suit_flamer": {
+   "eff_heavy*": "r4arm",
+   "eff_*_R": "r4arm",
+   "eff_*_L": "l4armbone"
+  },
+  "tau/piranha": {
+   "eff_*": "bone_mid_chaingun_turret"
+  },
+  "tau/piranha_fusion": {
+   "eff_*": "bone_middle_horiz"
+  },
+  "tau/sky_ray": {
+   "eff_weapon_twin*_lower": "bone_leftt_missile_move",
+   "eff_weapon_twin*_upper": "bone_right_missile_move",
+   "eff_weapon_rocket_0[14]": "bone_left_missile_03",
+   "eff_weapon_rocket_0[25]": "bone_right_missile_03",
+   "eff_weapon_rocket_03": "bone_left_missile_02",
+   "eff_weapon_missileA": "bone_right_missile_02",
+   "eff_weapon_missileB": "bone_left_missile_01",
+   "eff_weapon_missileC": "bone_right_missile_01",
+   "eff_*": "bone_middle_turret"
+  },
+  "sisters/incarcerator": {
+   "_": "no gun on it: over its bow",
+   "eff_*": "incarcerator_body!0,2.2,2.6"
+  },
+  "sisters/penitent_engine": {
+   "eff_*_L*": "bip01 l hand",
+   "eff_heavyflamer": "bip01 l hand",
+   "eff_onsl*": "bip01 l hand",
+   "eff_heavybolter": "bip01 l hand",
+   "eff_twinautocannon_01": "bip01 l hand",
+   "eff_*": "bip01 r hand"
+  },
+  "sisters/immolator": {
+   "eff_L_heavy_*": "immo_aim_vert:l",
+   "eff_R_heavy_*": "immo_aim_vert:r",
+   "eff_L_twin_*": "immo_aim_vert:l",
+   "eff_R_twin_*": "immo_aim_vert:r",
+   "eff_L_*": "immo_aim_vert:l",
+   "eff_R_*": "immo_aim_vert:r"
+  },
+  "sisters/arcoflagellant": {
+   "eff_L_gun": "bone_l_forearm",
+   "eff_R_gun": "bone_r_forearm",
+   "eff_R_bolterpistol": "bone_r_forearm"
+  },
+  "sisters/confessor": {
+   "eff_L_gun": "bolt_pistol_bone",
+   "eff_R_gun": "bolt_pistol_bone",
+   "rider_*": "bolt_pistol_bone"
+  },
+  "sisters/exorcist": {
+   "_": "rockets: out of the organ pipes",
+   "eff_L_*": "rhino_chassis!-0.3,4.7,-1.75",
+   "eff_R_*": "rhino_chassis!0.3,4.7,-1.75"
+  },
+  "inquisition/land_raider": {
+   "eff_*_L*": "land_raider_heavybolters:l",
+   "eff_weapon_heavyLaser*": "land_raider_lascannons_r",
+   "eff_weapon_macro*": "land_raider_lascannons_r",
+   "eff_weapon_heavyOnslaught*": "land_raider_heavybolters",
+   "eff_weapon_twinHeavyBolter_L": "land_raider_heavybolters:l",
+   "eff_weapon_twinHeavyBolter_R": "land_raider_heavybolters:r",
+   "eff_weapon_stormbolters_L*": "land_raider_heavybolters:l",
+   "eff_weapon_stormbolters_R*": "land_raider_heavybolters:r",
+   "eff_*": "land_raider_heavybolters"
+  },
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/land_raider": {
+   "eff_*_L*": "hb_barrels_1:l",
+   "eff_weapon_heavyLaser*": "land_raider_lascannons_r",
+   "eff_weapon_macro*": "land_raider_lascannons_r",
+   "eff_weapon_heavyOnslaught*": "hb_barrels_1",
+   "eff_weapon_twinHeavyBolter_L": "hb_barrels_1:l",
+   "eff_weapon_twinHeavyBolter_R": "hb_barrels_1:r",
+   "eff_weapon_stormbolters_L*": "hb_barrels_1:l",
+   "eff_weapon_stormbolters_R*": "hb_barrels_1:r",
+   "eff_*": "hb_barrels_1"
+  },
+  "inquisition/dreadnought": {
+   "eff_R_heavyonslaught*": "assault_cannon_r",
+   "eff_macro*": "assault_cannon_r",
+   "eff_heavyflamer": "dreadnaught_fingerfront_l",
+   "eff_onslaughtgatling*": "dreadnaught_fingerfront_l",
+   "eff_*_L*": "assault_cannon_r",
+   "eff_*_R*": "assault_cannon_r"
+  },
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/dreadnought": {
+   "eff_R_heavyonslaught*": "weapon_autocannon",
+   "eff_macro*": "weapon_autocannon",
+   "eff_heavyflamer": "dreadnaught_melee_wrist_l",
+   "eff_onslaughtgatling*": "dreadnaught_melee_wrist_l",
+   "eff_*_L*": "weapon_autocannon",
+   "eff_*_R*": "weapon_autocannon"
+  },
+  "chaos/dreadnought_plasma": {
+   "eff_R_heavyonslaught*": "weapon_plasma_cannon",
+   "eff_macro*": "weapon_plasma_cannon",
+   "eff_heavyflamer": "dreadnaught_melee_wrist_l",
+   "eff_onslaughtgatling*": "dreadnaught_melee_wrist_l",
+   "eff_*_L*": "weapon_plasma_cannon",
+   "eff_*_R*": "weapon_plasma_cannon"
+  },
+  "inquisition/razorback": {
+   "eff_L_heavy_*": "assault_cannon_chamber_2",
+   "eff_R_heavy_*": "assault_cannon_chamber_1",
+   "eff_L_twin_*": "assault_cannon_chamber_2",
+   "eff_R_twin_*": "assault_cannon_chamber_1",
+   "eff_L_*": "hull_weapon_bone",
+   "eff_R_*": "hull_weapon_bone"
+  },
+  "inquisition/dreadknight": {
+   "eff_twinautocannon_01": "barrel_bone",
+   "eff_twinautocannon_02": "barrel_bone",
+   "eff_incendium_01": "barrel_bone",
+   "eff_heavybolter": "barrel_bone",
+   "eff_frag*": "barrel_bone",
+   "eff_ironhail*_L": "barrel_bone",
+   "eff_ironhail*_R": "barrel_bone"
+  },
+  "inquisition/land_speeder": {
+   "eff_L_gun": "tempest_autocannon",
+   "eff_R_gun": "tempest_autocannon",
+   "eff_R_bolterpistol": "tempest_autocannon"
+  },
+  "inquisition/chaplain": {
+   "eff_L_gun": "bip01 l forearm",
+   "eff_R_gun": "bip01 l forearm",
+   "rider_*": "bip01 l forearm"
+  },
+  "inquisition/predator": {
+   "eff_L_heavy_*": "predator_twin_linked:l",
+   "eff_R_heavy_*": "predator_twin_linked:r",
+   "eff_L_twin_*": "predator_twin_linked:l",
+   "eff_R_twin_*": "predator_twin_linked:r",
+   "eff_L_*": "predator_lascannon_l",
+   "eff_R_*": "predator_lascannon_r"
+  },
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/predator": {
+   "eff_L_heavy_*": "autocannon_barel_1",
+   "eff_R_heavy_*": "autocannon_barel_1",
+   "eff_L_twin_*": "autocannon_barel_1",
+   "eff_R_twin_*": "autocannon_barel_1",
+   "eff_L_*": "hb_barrel_l_1",
+   "eff_R_*": "hb_barrel_r_1"
+  },
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/vindicator": {
+   "eff_L_heavy_*": "vindicator_gun",
+   "eff_R_heavy_*": "vindicator_gun",
+   "eff_L_twin_*": "vindicator_gun",
+   "eff_R_twin_*": "vindicator_gun",
+   "eff_L_*": "vindicator_gun",
+   "eff_R_*": "vindicator_gun"
+  },
+  "daemons/juggernaut": {
+   "eff_*": "bip01 l hand"
+  },
+  "daemons/soul_grinder": {
+   "eff_*L": "bip01 l hand left 2",
+   "eff_*L_0*": "bip01 l hand left 2",
+   "eff_*": "bip01 r hand_right"
+  },
+  "daemons/slaughterer": {
+   "eff_L_heavy_*": "bip01 head",
+   "eff_R_heavy_*": "bip01 head",
+   "eff_L_twin_*": "bip01 head",
+   "eff_R_twin_*": "bip01 head",
+   "eff_L_*": "bip01 head",
+   "eff_R_*": "bip01 head",
+   "eff_*": "bip01 head"
+  },
+  "daemons/brass_scorpion": {
+   "eff_*": "aim_vertical"
+  },
+  "daemons/blight_drone": {
+   "eff_*": "land_speeder_auto_cannon",
+   "aim_target": "land_speeder_auto_cannon"
+  },
+  "chaos/defiler": {
+   "eff_twinautocannon_01": "defiler_battlecannon",
+   "eff_twinautocannon_02": "defiler_battlecannon",
+   "eff_incendium_01": "defiler_battlecannon",
+   "eff_heavybolter": "defiler_battlecannon",
+   "eff_frag*": "defiler_battlecannon",
+   "eff_ironhail*_L": "defiler_battlecannon",
+   "eff_ironhail*_R": "defiler_battlecannon"
+  },
+  "death-guard/plague_hulk": {
+   "eff_twinautocannon_01": "defiler_battlecannon",
+   "eff_twinautocannon_02": "defiler_battlecannon",
+   "eff_incendium_01": "defiler_battlecannon",
+   "eff_heavybolter": "defiler_battlecannon",
+   "eff_frag*": "defiler_battlecannon",
+   "eff_ironhail*_L": "defiler_battlecannon",
+   "eff_ironhail*_R": "defiler_battlecannon"
+  },
+  "thousand-sons/deceiver": {
+   "eff_twinautocannon_01": "defiler_battlecannon",
+   "eff_twinautocannon_02": "defiler_battlecannon",
+   "eff_incendium_01": "defiler_battlecannon",
+   "eff_heavybolter": "defiler_battlecannon",
+   "eff_frag*": "defiler_battlecannon",
+   "eff_ironhail*_L": "defiler_battlecannon",
+   "eff_ironhail*_R": "defiler_battlecannon"
+  },
+  "emperors-children/seducer": {
+   "eff_twinautocannon_01": "defiler_battlecannon",
+   "eff_twinautocannon_02": "defiler_battlecannon",
+   "eff_incendium_01": "defiler_battlecannon",
+   "eff_heavybolter": "defiler_battlecannon",
+   "eff_frag*": "defiler_battlecannon",
+   "eff_ironhail*_L": "defiler_battlecannon",
+   "eff_ironhail*_R": "defiler_battlecannon"
+  },
+  "world-eaters/slaughterer": {
+   "eff_twinautocannon_01": "bip01 head",
+   "eff_twinautocannon_02": "bip01 head",
+   "eff_incendium_01": "bip01 head",
+   "eff_heavybolter": "bip01 head",
+   "eff_frag*": "bip01 head",
+   "eff_ironhail*_L": "bip01 head",
+   "eff_ironhail*_R": "bip01 head"
+  },
+  "chaos/biker": {
+   "eff_L_gun": "bone_bike_front_end@-0.37,1.72,2.1",
+   "eff_R_gun": "bone_bike_front_end@0.37,1.72,2.1",
+   "eff_R_bolterpistol": "bip01 r hand"
+  },
+  "chaos,world-eaters/apostle": {
+   "eff_L_gun": "bone_marine_hand_weapon_l",
+   "eff_R_gun": "bone_marine_hand_weapon_l",
+   "rider_*": "bone_marine_hand_weapon_l"
+  },
+  "death-guard/drone": {
+   "eff_L_gun": "land_speeder_auto_cannon",
+   "eff_R_gun": "land_speeder_auto_cannon",
+   "eff_R_bolterpistol": "land_speeder_auto_cannon"
+  },
+  "death-guard/herald": {
+   "eff_L_gun": "bip01 r hand",
+   "eff_R_gun": "bip01 r hand",
+   "rider_*": "bip01 r hand"
+  },
+  "emperors-children/herald": {
+   "eff_L_gun": "zerklarmpalm",
+   "eff_R_gun": "zerklarmpalm",
+   "rider_*": "zerklarmpalm"
+  },
+  "thousand-sons/disc_herald": {
+   "eff_L_gun": "bip01 r hand",
+   "eff_R_gun": "bip01 r hand",
+   "eff_R_bolterpistol": "bip01 r hand"
+  },
+  "thousand-sons/changer": {
+   "eff_L_gun": "bip01 r hand",
+   "eff_R_gun": "bip01 r hand",
+   "rider_*": "bip01 r hand"
+  },
+  "world-eaters/juggernaut": {
+   "eff_L_gun": "bip01 l hand",
+   "eff_R_gun": "bip01 l hand",
+   "eff_R_bolterpistol": "bip01 l hand"
+  },
+  "emperors-children/fiend": {
+   "eff_L_gun": "sheklarmpalm",
+   "eff_R_gun": "shekrarmpalm",
+   "eff_R_bolterpistol": "shekrarmpalm"
+  },
+  "custodes/coronus": {
+   "eff_weapon_heavyLaser*": "gun:r",
+   "eff_weapon_macro*": "gun:r",
+   "eff_weapon_heavyOnslaught*": "gun:l",
+   "eff_weapon_twinHeavyBolter_L": "gun:l",
+   "eff_weapon_twinHeavyBolter_R": "gun:r",
+   "eff_weapon_stormbolters_L*": "gun:l",
+   "eff_weapon_stormbolters_R*": "gun:r",
+   "eff_*": "gun:l"
+  },
+  "custodes/achillus": {
+   "eff_R_heavyonslaught*": "dn_weapon",
+   "eff_macro*": "dn_weapon",
+   "eff_heavyflamer": "dn_farm_l",
+   "eff_onslaughtgatling*": "dn_farm_l",
+   "eff_*_L*": "dn_weapon",
+   "eff_*_R*": "dn_weapon"
+  },
+  "custodes/pallas": {
+   "eff_L_heavy_*": "gun:l",
+   "eff_R_heavy_*": "gun:r",
+   "eff_L_twin_*": "gun:l",
+   "eff_R_twin_*": "gun:r",
+   "eff_L_*": "gun:l",
+   "eff_R_*": "gun:r"
+  },
+  "custodes/caladius": {
+   "eff_L_heavy_*": "gun:l",
+   "eff_R_heavy_*": "gun:r",
+   "eff_L_twin_*": "gun:l",
+   "eff_R_twin_*": "gun:r",
+   "eff_L_*": "gun:l",
+   "eff_R_*": "gun:r"
+  },
+  "custodes/telemon": {
+   "eff_twinautocannon_01": "dn_farm_l",
+   "eff_twinautocannon_02": "dn_farm_l",
+   "eff_incendium_01": "dn_farm_l",
+   "eff_heavybolter": "dn_farm_l",
+   "eff_frag*": "dn_farm_l",
+   "eff_ironhail*_L": "dn_farm_l",
+   "eff_ironhail*_R": "dn_farm_l"
+  },
+  "custodes/praetor": {
+   "eff_L_gun": "hull@0,1.1,1.8",
+   "eff_R_gun": "hull@0,1.1,1.8",
+   "eff_R_bolterpistol": "lance"
+  },
+  "custodes/dawneagle_captain": {
+   "eff_L_gun": "hull@0,1.3,2.1",
+   "eff_R_gun": "hull@0,1.3,2.1",
+   "rider_*": "lance"
+  },
+  "votann/hekaton": {
+   "eff_weapon_heavyLaser*": "gun",
+   "eff_weapon_macro*": "gun",
+   "eff_weapon_heavyOnslaught*": "gun",
+   "eff_weapon_twinHeavyBolter_L": "gun:l",
+   "eff_weapon_twinHeavyBolter_R": "gun:r",
+   "eff_weapon_stormbolters_L*": "gun:l",
+   "eff_weapon_stormbolters_R*": "gun:r",
+   "eff_*": "gun"
+  },
+  "votann/steeljack": {
+   "eff_R_heavyonslaught*": "dn_farm_r",
+   "eff_macro*": "dn_farm_r",
+   "eff_heavyflamer": "dn_farm_l",
+   "eff_onslaughtgatling*": "dn_farm_l",
+   "eff_*_L*": "dn_farm_l",
+   "eff_*_R*": "dn_farm_r"
+  },
+  "votann/steeljack_gauntlet": {
+   "eff_twinautocannon_01": "dn_farm_r",
+   "eff_twinautocannon_02": "dn_farm_r",
+   "eff_incendium_01": "dn_farm_r",
+   "eff_heavybolter": "dn_farm_l",
+   "eff_frag*": "dn_farm_l",
+   "eff_ironhail*_L": "dn_farm_l",
+   "eff_ironhail*_R": "dn_farm_r"
+  },
+  "votann/sagitaur": {
+   "eff_L_heavy_*": "barrel",
+   "eff_R_heavy_*": "barrel",
+   "eff_L_twin_*": "barrel",
+   "eff_R_twin_*": "barrel",
+   "eff_L_*": "barrel",
+   "eff_R_*": "barrel"
+  },
+  "votann/sagitaur_beamer": {
+   "eff_L_heavy_*": "gun",
+   "eff_R_heavy_*": "gun",
+   "eff_L_twin_*": "gun",
+   "eff_R_twin_*": "gun",
+   "eff_L_*": "gun",
+   "eff_R_*": "gun"
+  },
+  "votann/pioneer": {
+   "eff_L_gun": "hull@-0.28,1.55,1.5",
+   "eff_R_gun": "hull@-0.28,1.55,1.5",
+   "eff_R_bolterpistol": "hull@-0.28,1.55,1.5"
+  },
+  "votann/trailmaster": {
+   "eff_L_gun": "hull@-0.35,1.9,1.8",
+   "eff_R_gun": "hull@-0.35,1.9,1.8",
+   "rider_*": "hull@-0.35,1.9,1.8"
+  },
+  "tyranids/swarmlord": {
+   "_": "no gun on it: its mouth",
+   "eff_*": "bip01 head!-0.2,3.6,2.1"
+  },
+  "tyranids/carnifex": {
+   "eff_*": "carnifexvenomr2"
+  },
+  "tyranids/biovore": {
+   "eff_*": "biovorechest"
+  },
+  "tyranids/trygon": {
+   "eff_*": "trygon_head"
+  },
+  "tyranids/gargoyle_tm05": {
+   "eff_*": "bone31",
+   "aim_target": "bone31"
+  },
+  "eldar/falcon*": {
+   "eff_L_heavy_*": "turretweaponshaker_r",
+   "eff_R_heavy_*": "turretweaponshaker_r",
+   "eff_L_twin_*": "turretweaponshaker_r",
+   "eff_R_twin_*": "turretweaponshaker_r",
+   "eff_L_*": "catapult_r:l",
+   "eff_R_*": "catapult_r:r"
+  },
+  "eldar/fire_prism*": {
+   "eff_L_heavy_*": "cannon_r",
+   "eff_R_heavy_*": "cannon_r",
+   "eff_L_twin_*": "cannon_r",
+   "eff_R_twin_*": "cannon_r",
+   "eff_L_*": "catapult_r:l",
+   "eff_R_*": "catapult_r:r"
+  },
+  "eldar/wraithlord*": {
+   "eff_R_heavyonslaught*": "wrist_l",
+   "eff_macro*": "wrist_l",
+   "eff_heavyflamer": "wrist_l",
+   "eff_onslaughtgatling*": "wrist_l",
+   "eff_*_L*": "wrist_l",
+   "eff_*_R*": "wrist_l"
+  },
+  "eldar/wraithlord_dcannon*": {
+   "eff_R_heavyonslaught*": "shoulderweaponbarrel_l",
+   "eff_macro*": "shoulderweaponbarrel_l",
+   "eff_heavyflamer": "shoulderweaponbarrel_l",
+   "eff_onslaughtgatling*": "shoulderweaponbarrel_l",
+   "eff_*_L*": "shoulderweaponbarrel_l",
+   "eff_*_R*": "shoulderweaponbarrel_l"
+  },
+  "tau/hammerhead*": {
+   "eff_weapon_fer*": "Rail_Muzzle_AuxSHJnt",
+   "eff_weapon_bell*": "Rail_Muzzle_AuxSHJnt",
+   "eff_*": "UnderGun_AuxSHJnt"
+  },
+  "tau/hammerhead_ion*": {
+   "eff_weapon_fer*": "LaserMuzzleTip_AuxSHJnt",
+   "eff_weapon_bell*": "LaserMuzzleTip_AuxSHJnt",
+   "eff_*": "UnderGun_AuxSHJnt"
+  },
+  "tau/riptide*": {
+   "eff_volcano*": "TAU_RIP_HeavyBurstCannon_Spinner_AuxSHJnt",
+   "eff_plasma*": "TAU_RIP_HeavyBurstCannon_Spinner_AuxSHJnt",
+   "eff_*": "TAU_RIP_l_FusionBlasters_Recoil_AuxSHJnt"
+  },
+  "tau/piranha*": {
+   "eff_*": "PIR_Gun_AuxSHJnt"
+  },
+  "tau/piranha_fusion*": {
+   "eff_*": "PIR_Gun_AuxSHJnt"
+  },
+  "sisters/immolator*": {
+   "eff_L_heavy_*": "ADS_IMM__l_Gun_AuxSHJnt",
+   "eff_R_heavy_*": "ADS_IMM__r_Gun_AuxSHJnt",
+   "eff_L_twin_*": "ADS_IMM__l_Gun_AuxSHJnt",
+   "eff_R_twin_*": "ADS_IMM__r_Gun_AuxSHJnt",
+   "eff_L_*": "ADS_IMM__FrontGun_AuxSHJnt",
+   "eff_R_*": "ADS_IMM__FrontGun_AuxSHJnt"
+  },
+  "sisters/exorcist*": {
+   "_": "rockets: out of the organ pipes",
+   "eff_L_*": "ADS_EXO_Main_AuxSHJnt!-0.3,4.9,-1.6",
+   "eff_R_*": "ADS_EXO_Main_AuxSHJnt!0.3,4.9,-1.6"
+  },
+  "sisters/penitent_engine*": {
+   "eff_*_L*": "PEN_l_arms_ElbowSHJnt",
+   "eff_heavyflamer": "PEN_l_arms_ElbowSHJnt",
+   "eff_onsl*": "PEN_l_arms_ElbowSHJnt",
+   "eff_heavybolter": "PEN_l_arms_ElbowSHJnt",
+   "eff_twinautocannon_01": "PEN_l_arms_ElbowSHJnt",
+   "eff_*": "PEN_r_arms_ElbowSHJnt"
+  },
+  "daemons/soul_grinder*": {
+   "eff_*": "Gun_AuxSHJnt"
+  },
+  "chaos,death-guard,thousand-sons,world-eaters,emperors-children/dreadnought*": {
+   "eff_R_heavyonslaught*": "ARM2R",
+   "eff_macro*": "ARM2R",
+   "eff_heavyflamer": "ARM2R",
+   "eff_onslaughtgatling*": "ARM2R",
+   "eff_*_L*": "ARM2R",
+   "eff_*_R*": "ARM2R"
+  },
+  "tyranids/biovore*": {
+   "eff_*": "Head_TopSHJnt"
+  },
+  "tyranids/carnifex*": {
+   "eff_*L": "thornback_l_GunArms_WristSHJnt",
+   "eff_*L_0*": "thornback_l_GunArms_WristSHJnt",
+   "eff_*": "thornback_r_GunArms_WristSHJnt"
+  },
+  "tyranids/gargoyle_tm05*": {
+   "*": "Gargoyle_l_BotArms_WristSHJnt"
+  },
+  "tyranids/trygon*": {
+   "eff_*": "trygon_head_JawSHJnt"
+  }
+ }
+}

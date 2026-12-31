@@ -95,6 +95,9 @@ namespace DoW4Factions
         public string Key;
         /// <summary>Its guns, when mapping.json names them; null for most models.</summary>
         public Aim Aim;
+        /// <summary>The donor's guns whose shots start at this model's barrels (Muzzle.cs); null = none.</summary>
+        public List<Muzzle.Point> Muzzles;
+        public int MuzzleStamp, MuzzleSkip;
         /// <summary>No VisualPuppetController: its attacks are read from the simulation (Combat).</summary>
         public bool Watched;
         /// <summary>The paired melee move being shown (SyncMoves), null otherwise.</summary>
@@ -542,6 +545,7 @@ namespace DoW4Factions
                     }
 
                     Update(inst, dt);
+                    if (inst.Shown && inst.Spec.Muzzle.Length > 0) Muzzle.Follow(inst);
                 }
                 catch (Exception e)
                 {
@@ -1108,6 +1112,7 @@ namespace DoW4Factions
             if (!Instances.TryGetValue(ptr, out var inst)) return;
             Instances.Remove(ptr);
             if (inst.Watched) Combat.Forget(inst.Entity);
+            Muzzle.Release(inst);
             RestoreDonor(inst);
             if (mayDie && Wargear.TookOut(inst.Entity))
             {
@@ -1116,6 +1121,7 @@ namespace DoW4Factions
             }
 
             bool alive = !wreck && EntityAlive(inst);
+            if (!alive) Muzzle.Forget(inst.Entity);
             var death = mayDie ? SyncMoves.TakeDeath(inst, alive) : null;
             if (!mayDie) SyncMoves.Forget(inst);
             bool died = mayDie && !inst.Downed && inst.Holder != null && inst.Shown && (death != null || !alive);
@@ -1210,6 +1216,7 @@ namespace DoW4Factions
             foreach (var b in Blanks.Values) RestoreDonor(b);
             Blanks.Clear();
             Combat.Clear();
+            Muzzle.Clear();
             SyncMoves.Clear();
             Entities.Clear();
             Wrecks.Clear();
