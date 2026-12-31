@@ -607,6 +607,9 @@ pose. A model without a `fire` clip gets a short recoil with every attack. `tool
 built models and says which guns do not look ahead there; with `Census=true` the log has one `aim check` line per model
 with the angle between gun and target.
 
+`"muzzle"` in a model's mapping says where its barrels end: `{"<bone of the game's vehicle>": ["<joint>", x, y, z]}`. Muzzle flash, shell and beam of that gun
+start there instead of at the hidden vehicle's gun. `tools/muzzles.py --write` fills it in from `tools/muzzles.json` ([docs/muzzles.md](docs/muzzles.md)).
+
 ### Colour schemes
 
 A pack army is drawn in its race's own colours, never in the paint of the faction it borrows its rules from. The first

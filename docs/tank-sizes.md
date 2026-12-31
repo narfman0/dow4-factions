@@ -38,19 +38,8 @@ Sandbox runs of 2026-12-30, `tools/size_test.sh`, the same orders with the old h
 | Selection ring | fits Leman Russ, Vanquisher, Hydra and Basilisk. **Under the Baneblade it was gone**, under the Chimera nearly. Cure: `ring` in `mapping.json` (new in the plugin, only what is drawn): Baneblade 11 -> 14.3 m, Chimera 6.2 -> 8.7 m. Both are visible again |
 | Computer players | one match with the Guard, won after 3 minutes, no plugin fault. It built none of these tanks |
 
-**Where the shots start.** At the donor's gun, as before; nothing moves that point. Metres in front of the middle / above the ground, worked out from the
-models at rest:
-
-| Hull | Shot starts | Barrel ends, before | Barrel ends, new |
-|---|---|---|---|
-| Leman Russ | 4.5 / 4.2 | 3.2 / 2.8 | 4.5 / 4.0 |
-| Vanquisher | 5.1 / 4.3 | 5.7 / 2.8 | 8.0 / 4.0 |
-| Hydra | 3.8 / 3.9 and 4.3 | 3.3 / 2.6 | 4.7 / 3.7 |
-| Basilisk | 2.9 / 4.3 | 5.3 / 2.3 | 7.4 / 3.3 |
-| Baneblade | 5.5 / 6.5 and 3.8 / 6.7 | 6.4 / 4.1 | 8.4 / 5.4 |
-
-The height fits better on every hull, and the Leman Russ now fires from the end of its barrel. On Vanquisher, Baneblade and Basilisk the flash starts 3 to
-4.5 m behind the end of the barrel, further back than before. In the film the Baneblade's beam runs along its barrel.
+**Where the shots start.** At the end of the barrel since 2026-12-31, on every vehicle: [muzzles.md](muzzles.md). With the new heights alone they still
+started at the donor's gun, 4 to 6 m from the end of the barrel on Vanquisher, Baneblade and Basilisk.
 
 **Not seen:** a match by hand, the narrow places of other maps, the Chimera driving or firing.
 

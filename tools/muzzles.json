@@ -590,9 +590,9 @@
    "eff_R_*": "rhino_chassis!0.3,4.7,-1.75"
   },
   "inquisition/land_raider": {
-   "eff_*_L*": "land_raider_heavybolters:l",
    "eff_weapon_heavyLaser*": "land_raider_lascannons_r",
    "eff_weapon_macro*": "land_raider_lascannons_r",
+   "eff_*_L*": "land_raider_heavybolters:l",
    "eff_weapon_heavyOnslaught*": "land_raider_heavybolters",
    "eff_weapon_twinHeavyBolter_L": "land_raider_heavybolters:l",
    "eff_weapon_twinHeavyBolter_R": "land_raider_heavybolters:r",
@@ -601,9 +601,9 @@
    "eff_*": "land_raider_heavybolters"
   },
   "chaos,death-guard,thousand-sons,world-eaters,emperors-children/land_raider": {
-   "eff_*_L*": "hb_barrels_1:l",
    "eff_weapon_heavyLaser*": "land_raider_lascannons_r",
    "eff_weapon_macro*": "land_raider_lascannons_r",
+   "eff_*_L*": "hb_barrels_1:l",
    "eff_weapon_heavyOnslaught*": "hb_barrels_1",
    "eff_weapon_twinHeavyBolter_L": "hb_barrels_1:l",
    "eff_weapon_twinHeavyBolter_R": "hb_barrels_1:r",

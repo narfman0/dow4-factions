@@ -262,14 +262,17 @@ def main():
     only = [x for x in a if not x.startswith("--") and x != pictures]
     todo, md = collections.defaultdict(dict), "--md" in a
     if md:
-        print("| Pack | Model | Stands for | The donor's guns | Before, m | After, m |\n|---|---|---|---|---|---|")
+        print("| Pack | Model | Main gun, before | Its other guns, before | All, after | |\n|---|---|---|---|---|---|")
     for table, pack, name, spec, path, guns in models(only):
         m, rows = spots(table, pack, name, spec, path, guns)
         far = lambda r: float(np.linalg.norm(r[5] - r[2])) if r[2] and r[5] is not None else None
         before = [x for x in map(far, rows) if x is not None]
         if md:
-            main_guns = f"{min(before):.1f} to {max(before):.1f}" if before else "not measured"
-            print(f"| {pack} | {name} | {', '.join(donors_of(table, pack, name, guns))} | {len(rows)} | {main_guns} | {'0' if any(r[3] for r in rows) else 'as before'} |")
+            first = next(k for k in guns if k != "_" and any(fnmatch.fnmatchcase(r[1], k) for r in rows))
+            lead = [x for r, x in ((r, far(r)) for r in rows) if x is not None and fnmatch.fnmatchcase(r[1], first)]
+            rest = [x for r, x in ((r, far(r)) for r in rows) if x is not None and not fnmatch.fnmatchcase(r[1], first)]
+            span = lambda l: "-" if not l else f"{min(l):.1f}" if max(l) - min(l) < 0.05 else f"{min(l):.1f} to {max(l):.1f}"
+            print(f"| {pack} | {name.replace('_', ' ').replace('*', ', local stand-in')} | {span(lead)} | {span(rest)} | {'0' if any(r[3] for r in rows) else 'as before'} | {guns.get('_', '')} |")
         elif "--write" not in a:
             print(f"{pack}/{name}, {spec.get('height')} m, {m.clip}")
             for d, bone, was, j, local, end in rows:
