@@ -259,7 +259,7 @@ The simulator knows the two new keys now.
 - The change to the stock units leaves nothing behind (step B with the switch off; the replay puts everything in and takes it out again before the battle,
   `[Test] StockTransportsFirst`): the same in 2401 of 2401 ticks. The entry on the map's upgrade list is not part of that test.
 
-**Not proven:** an online match. A click by hand: the tests send the right click through the game's own mouse mode, the button as its command. Nobody has played with it.
+**Not proven:** an online match. A click by hand: the tests send the right click through the game's own mouse mode, the button as its command.
 
 **Runs** (`out/runs/`, not in the repository), first digits of the plugin's sha256: `tr3-spm5`, `tr3-ork5` and the replays `bc6bf552`; `tr3-hulls1` and `tr3-off` `7ae479c1`,
 `tr3-hulls2` `4fe00a3a`, `tr3-hulls3` to `5` `eb0be1f3`: later builds differ from these in the stock factions' part and in log lines only.

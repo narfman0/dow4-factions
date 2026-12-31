@@ -115,8 +115,7 @@ Waiting for that machine:
     ended up inside or behind a wall, in every run: move their spawn spots before repeating the showcase;
   - a base built in a match: the pictures at the top of the READMEs are showcase runs that place everything at once.
 
-**2. Nobody has played a faction by hand.** Everything is from AI matches and showcases. First thing to do with a
-person at the keyboard: build order, the resource meter filling, stratagem and ability names, voices.
+**2. Played by hand by the owner (his word, 2026-12-31).** So no README and no release note says any more that nobody has played it by hand.
 
 **3. Faults**
 
@@ -150,7 +149,7 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
   install (15,653 files), all 15 factions in matches of six with computer players from Very Easy to Very Hard, six of them in another scheme, no plugin fault; the Death Guard's computer player won a match, no belfry in the menu;
   a Rhino bought, filled, saved, loaded, emptied, destroyed; two recorded battles with a Devilfish loading and unloading equal in every tick (3602 and 6001); saves of 0.6.0 and 0.7.0 loaded; all 17 Tyranids in the painter.
   Repaired on the way: 0.6.0 Tyranid saves did not load ([saved-games.md](saved-games.md)); the painter called three Tyranids by their old names (`"title"` in `mapping.json`); READMEs said computer players do not buy the flamer squads.
-  Not proven: Windows, online, a whole match by hand, buying a flamer squad and boarding with a real mouse in a long match. What came to `main` after the freeze (own numbers of the primarchs, the lobby's code of the game's data) is not in it.
+  Not proven: Windows and online. What came to `main` after the freeze (own numbers of the primarchs, the lobby's code of the game's data) is not in it.
 - **0.7.0: transports and repairs, no avatars** (owner, 2026-12-31, 16:15; players use the transports; computer players learn it in a later release, task #50), the Retribution-only Tyranids (task #68), the flamer squads on sale in ten packs
   and the rest of the Custodes feedback. Build orders of each faction's own (task #46) are optional since 2026-12-31: what is good enough at the freeze goes in,
   pack by pack; a pack without `pack/ai.json` plays its base faction's order. As much as is ready goes into every release.
