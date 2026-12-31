@@ -389,10 +389,10 @@ when the tower falls. The last 30 s run by themselves: that is the bell.
 | Rule (decided 2026-12-30) | Seen in the game |
 |---|---|
 | 800 requisition, 120 power, 60 s, after the upgraded Daemon Pit | grey entry with the reason in red; 960 ticks from site to finished |
-| One at a time, none while the avatar lives | grey entry; an order that comes through all the same is taken back 4 ticks later at most, for its price |
-| Any infantry squad, by right click, gone for good | by the order and by the right click's own code. Bloat-drones stay outside |
+| One at a time, none while the avatar lives | grey entry; an order that comes through all the same is taken back 4 ticks later at most, and the money is what it was before (table below) |
+| Any infantry squad, by right click, gone for good | by the order and by the right click's own code; one order is enough, also close to the tower (below). Bloat-drones stay outside |
 | A commander stays outside | Lord of Contagion attached to Plague Marines: they go in, he stands beside the tower |
-| Full at 1500, less for men lost | Poxwalkers 262, Plague Marines 460 (5 of 6 alive: 383), Blightlords 750 (4 of 5: 600) |
+| Full at 1500, less for men lost | Poxwalkers 262, Plague Marines 460, with or without a commander (2 of 5 alive: 184), Blightlords 750 (4 of 5: 600) |
 | Bar over the tower, number in the panel | `Rotting Belfry: 262 of 1500`, the bar, and `17%` on his card in the squad bar |
 | Bell of 30 s, the fall still stops him | tower destroyed 420 ticks into the bell: no avatar, nothing left in production |
 | Message, mark on the map, visible to all from the start of construction | seen from slot 1 with a tower of slot 2 in the fog: message, mark, the tower itself, its panel |
@@ -402,27 +402,49 @@ when the tower falls. The last 30 s run by themselves: that is the bell.
   instead of 262, and the game does not remember what was paid.
 - **The build menu is only a menu.** The game does not check a building's conditions again when the order arrives, so the plugin does it.
   Two orders in one tick cannot give two towers either.
+- **A refused order costs nothing and earns nothing.** The game itself pays back half of what was paid when a building site is removed
+  (`ConstructionSiteRemovedRefundPercentage`, 0.5) [code, game]; the plugin adds the other half. Until 2026-12-31 it added the whole price, and
+  every refused tower earned the player 400 requisition and 60 power.
+- **One right click is enough.** The game ends the order where the squad's path ends, 4.2 to 4.5 m from the tower's outline where that was seen,
+  and then gives the squad the order of its stance (Defensive), which is none of the player's [code, game]. The plugin took a squad in from 5 m on,
+  looked every quarter of a second, and took "Defensive" for another order. So a squad whose walk ended between two looks stayed outside (Blightlords
+  in `alt-det3`), and so did one that already stood where its path ends: its order was over in the tick it was given (`alt7-all`). Now the plugin
+  notes the order itself, looks every tick, and takes in a squad that has arrived. One that gets another order on the way stays outside.
 - **The queue's cancel button does nothing here.** It would throw away everything given.
 - The bell is a sound of our own, made by the plugin, through the game's mixer: once for each squad, every 3 s while it tolls.
 - Computer players do not have the tower in their list (step 5).
 
 | Run (`out/runs/`) | Plugin (DLL sha256) | Shows |
 |---|---|---|
-| `alt6-all` | `3419b8fd`, the merged build | everything in the table above but the next lines |
+| `alt9-all` | `b3a746ce`, the plugin with the three repairs | everything in the table above but the next lines, and the money below |
+| `alt-det6` | `b3a746ce` | a recorded battle and its replay |
+| `alt8-near` | `c037b047`, the same with more log lines | eleven squads set down 3 to 11 m from the tower on three sides, one order each, all taken in |
+| `alt6-all` | `3419b8fd` | the same match before the three repairs |
 | `alt3-bell` | `7517767e` | the tower falls while the bell tolls |
 | `alt3-enemy` | `7517767e` | what the enemy sees |
 | `alt3-save`, `alt4-load4` | `7517767e`, `92534c23` | saved and loaded in one session; the same save after a fresh start |
-| `alt-det4`, `alt-det3` | `3419b8fd`, `40f2c985` | recorded battles and their replays |
+| `alt-det4`, `alt-det3` | `3419b8fd`, `40f2c985` | recorded battles and their replays, before the repairs |
 
-After `7517767e` only what a squad is worth (now the highest price) and the text on the avatar's card changed here; the rest came from other
-work on `main`. The pictures are from `alt4-all` (`92534c23`), `alt3-enemy` and `alt4-load4`. No run had a plugin fault.
+The money at a refused order, from `alt9-all` (requisition / power; income goes on in the 20 ticks between):
+
+| Refused because | Before the order | After it |
+|---|---|---|
+| the Daemon Pit is not upgraded | 9438.9 / 1502.0 | 9443.8 / 1502.3 |
+| there is one already (two orders in one tick, one is carried out for 800 / 120) | 18568.6 / 2991.5 | 17773.4 / 2871.8 |
+| the avatar lives | 18466.8 / 2916.7 | 18467.6 / 2916.9 |
+
+Between `7517767e` and `3419b8fd` only what a squad is worth (now the highest price) and the text on the avatar's card changed here; the rest came from other
+work on `main`. The pictures are from `alt4-all` (`92534c23`), `alt3-enemy` and `alt4-load4`. No run had a plugin fault. The three
+repairs after `3419b8fd` (money, commander, one right click) do not touch the bell, saving or what the enemy sees; those runs were not repeated.
 
 **A recorded battle with a sacrifice replays the same** (`tools/determinism.sh`, step H, a person's slot and five computer players, all
-systems compared every tick): `alt-det4`, 3201 of 3201 ticks, two squads, a cancel order, bell, avatar, a refused second tower; `alt-det3`,
-4401 of 4401 ticks, a tower that falls part full and the next one. An earlier recording (`alt-det2`) parted at tick 2704: there the test
+systems compared every tick): `alt-det6`, 4401 of 4401 ticks, with the three repairs: a tower that falls at 460 of 1500, a second one,
+two squads, a cancel order, bell, avatar, a refused third tower. It has the seed and the orders of `alt-det3`, the battle in which the
+Blightlords stayed outside from tick 2440 on; now they are in at tick 2437. Before the repairs `alt-det4`, 3201 of 3201 ticks, and `alt-det3`,
+4401 of 4401 ticks. An earlier recording (`alt-det2`) parted at tick 2704: there the test
 order `fell` had written the avatar's health directly, which is no command and so not in the recording. His death is therefore not covered.
 
-To repeat: `tools/altar_test.sh <death guard repo> <out dir>`, with `WHAT=all`, `bell`, `save`, `load` or `enemy`. Staged: money as a
+To repeat: `tools/altar_test.sh <death guard repo> <out dir>`, with `WHAT=all`, `near`, `bell`, `save`, `load` or `enemy`. Staged: money as a
 gift, squads set down beside the tower, orders by script through the calls the buttons make, the fall by a destroy command.
 
 Not proven, or open:
@@ -431,6 +453,7 @@ Not proven, or open:
   cursor's picture was not seen.
 - Nobody has listened to the bell; the log only says that it played.
 - An online match. The marks, lights and squads are worked out in the simulation, so each client should get the same.
+- A tower with no way to within 12 m of its outline: a squad that has got as near as it can from farther away is not taken in, and the log says so.
 - Fire from an enemy army on the tower, and squads that are shot at on their way in.
 - The tower keeps the donor's wreck when it falls: a piece of the Space Marine building shows for a moment. Step 7 (art) has to look at it.
 
