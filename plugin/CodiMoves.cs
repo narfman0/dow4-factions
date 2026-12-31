@@ -21,8 +21,9 @@ namespace DoW4Factions
         public float[] Hits = Array.Empty<float>();
         /// <summary>The model's own blows for this action, made when the first one is asked for.</summary>
         public Blow[] Blows;
-        /// <summary>Where the blow's effects start, and the donor's bone they would start at.</summary>
+        /// <summary>Where the blow's effects start, the donor's bone they would start at, and the bones this point stands for.</summary>
         public Transform Point, Bone;
+        public List<(string name, Transform bone)> Taken;
         public bool Fresh => Time.frameCount - Frame <= 2;
     }
 
@@ -48,8 +49,8 @@ namespace DoW4Factions
         // SyncPuppet: _model 0x28, _sharedState 0x48, in it PlayingAction +0x100 (ActionId: id 0, bucket 8, uid 16; Duration 0xA4)
         const int OModel = 0x28, OAction = 0x48 + 0x100, ODuration = OAction + 0xA4;
         // ActionDataBucket: VfxInfo[] 0xA8, Forces[] 0xB0, each element a list pointer and a count; VfxEffect 0x50 bytes (type 0, start 4,
-        // in seconds), ForceInfo 0x28 bytes (start 0). An array's elements begin at 0x20, its length stands at 0x18.
-        const int OVfx = 0xA8, OForces = 0xB0, OItems = 0x20, OLength = 0x18, VfxSize = 0x50, ForceSize = 0x28;
+        // in seconds), ForceInfo 0x28 bytes (start 0, force 4). An array's elements begin at 0x20, its length stands at 0x18.
+        const int OVfx = 0xA8, OForces = 0xB0, OItems = 0x20, OLength = 0x18, VfxSize = 0x50, ForceSize = 0x28, OForce = 4;
         /// <summary>[Test] Blows=false: one clip stretched over the whole action, as up to 0.6.0.</summary>
         internal static bool ManyBlows = true;
 
@@ -120,9 +121,14 @@ namespace DoW4Factions
             if (inst == null) return;
             if (!Plays.TryGetValue(key, out var play) || !ReferenceEquals(play.Inst, inst)) Plays[key] = play = new CodiPlay { Inst = inst };
             play.Frame = Time.frameCount;
-            Follow(play);
             int uid = *(int*)(o + OAction + 16);
-            if (uid == play.UId) return;
+            if (uid == play.UId)
+            {
+                if (play.Strike && MoveEffects && ManyBlows) Follow(p, u.Go, play);
+                return;
+            }
+
+            Give(p, play);
             play.UId = uid;
             play.Action = "";
             play.Type = 0;
@@ -143,7 +149,6 @@ namespace DoW4Factions
             {
                 Strikes++;
                 play.Hits = HitsOf(bucket, id, play.Duration);
-                if (MoveEffects && ManyBlows) Take(p, u.Go, play);
             }
 
             if (Plugin.CensusOn && Told.Count < 120 && Told.Add(inst.Spec.Name + "/" + play.Action))
@@ -154,9 +159,11 @@ namespace DoW4Factions
         /// The effects of a blow (the flash of the Redemptor's fist, the trail of a claw) start at bones of the donor, which nobody sees: beside
         /// a spear that strikes with the other arm they looked like a blow without a hand. The puppet looks those bones up by name each
         /// time; the arms and weapons among them are answered with a point that goes with the end of what strikes on our model.
+        /// Only for models that show their own blows: one that is turned limb by limb like the donor (SyncMoves) has its hands where his are.
         /// </summary>
         static void Take(SyncPuppet p, GameObject donor, CodiPlay play)
         {
+            play.Taken = new List<(string, Transform)>();
             var bones = p._vfxBones;
             if (bones == null || bones.Count == 0) return;
             var t = donor.transform.Find(Striker);
@@ -166,28 +173,49 @@ namespace DoW4Factions
                 t.SetParent(donor.transform, false);
             }
 
-            var names = new List<string>();
             foreach (var kv in bones)
-                if (kv.Value != null && kv.Value.Pointer != t.Pointer && Array.Exists(Arms, w => kv.Key.Contains(w, StringComparison.OrdinalIgnoreCase))) names.Add(kv.Key);
-            foreach (var n in names)
+                if (kv.Value != null && kv.Value.Pointer != t.Pointer && Array.Exists(Arms, w => kv.Key.Contains(w, StringComparison.OrdinalIgnoreCase))) play.Taken.Add((kv.Key, kv.Value));
+            foreach (var (n, bone) in play.Taken)
             {
-                play.Bone = bones[n];
+                play.Bone = bone;
                 bones[n] = t;
                 EffectsMoved++;
             }
 
             play.Point = t;
-            if (names.Count > 0 && Plugin.CensusOn && Told.Add(play.Inst.Spec.Name + "/effects")) Plugin.Note($"strike effects {play.Inst.Spec.Name}: {string.Join(", ", names)} go with the model's own weapon");
+            if (play.Taken.Count > 0 && Plugin.CensusOn && Told.Add(play.Inst.Spec.Name + "/effects")) Plugin.Note($"strike effects {play.Inst.Spec.Name}: {string.Join(", ", play.Taken.ConvertAll(x => x.name))} go with the model's own weapon");
         }
 
-        static void Follow(CodiPlay play)
+        /// <summary>The action is over: the donor's bones are his own again.</summary>
+        static void Give(SyncPuppet p, CodiPlay play)
         {
-            if (play.Point == null || play.Blows == null || play.Blows.Length == 0 || play.Inst.Joints == null) return;
+            var bones = play.Taken == null || play.Taken.Count == 0 ? null : p._vfxBones;
+            if (bones != null)
+                foreach (var (n, bone) in play.Taken)
+                    if (bone != null && bones.TryGetValue(n, out var now) && now != null && play.Point != null && now.Pointer == play.Point.Pointer) bones[n] = bone;
+            play.Taken = null;
+            play.Point = null;
+        }
+
+        static void Follow(SyncPuppet p, GameObject donor, CodiPlay play)
+        {
+            if (play.Blows == null || play.Blows.Length == 0 || play.Inst.Joints == null) return;
+            if (play.Taken == null) Take(p, donor, play);
+            if (play.Point == null) return;
+            // an effect of the donor's that none of our blows goes with (a second quick punch) is shown to nobody
             float at = Time.time - play.Since;
-            int i = Array.FindIndex(play.Blows, b => at < b.End);
-            var clip = play.Blows[i < 0 ? play.Blows.Length - 1 : i].Clip;
-            Lands(play.Inst.M, clip);
-            int j = Fastest[clip];
+            int i = Array.FindIndex(play.Blows, b =>
+            {
+                float land = b.At + (Lands(play.Inst.M, b.Clip) - b.From) / b.Rate;
+                return at > land - 0.5f && at < land + 0.35f;
+            });
+            if (i < 0)
+            {
+                play.Point.position = play.Inst.Holder.transform.position + Vector3.down * 300f;
+                return;
+            }
+
+            int j = Fastest[play.Blows[i].Clip];
             if (play.Inst.Joints[j] == null) return;
             play.Point.position = play.Inst.Joints[j].TransformPoint(Tip(play.Inst.M, j));
             if (play.Bone != null) play.Point.rotation = play.Bone.rotation;
@@ -210,12 +238,13 @@ namespace DoW4Factions
         }
 
         /// <summary>
-        /// When the donor's blows land: what throws bystanders about and makes others flinch has a time of its own in the action. Those
-        /// within 0.7 s of each other belong to one blow.
+        /// When the donor's blows land: what throws bystanders about and makes others flinch has a time of its own in the action. Times
+        /// within 0.35 s are one blow, at the time of the strongest among them; of two blows within 0.7 s the stronger one stays (a light push
+        /// at 0.53 s stood for the punch at 1.13 s, whose flash then had no blow of ours).
         /// </summary>
         static float[] HitsOf(IntPtr bucket, int id, float duration)
         {
-            var at = new List<float>();
+            var at = new List<(float t, float force)>();
             void Read(int list, int size, int start, bool flinch)
             {
                 var a = *(IntPtr*)((byte*)bucket + list);
@@ -228,25 +257,35 @@ namespace DoW4Factions
                 {
                     var x = (byte*)items + OItems + i * size;
                     if (flinch && *(int*)x != 1) continue; // VfxType.AsReaction
-                    float t = *(float*)(x + start);
-                    if (t > 0.05f && t < duration - 0.05f) at.Add(t);
+                    float t = *(float*)(x + start), f = flinch ? 30f : *(float*)(x + OForce);
+                    if (t > 0.05f && t < duration - 0.05f) at.Add((t, f > 0f && f < 1000f ? f : 1f));
                 }
             }
 
             Read(OForces, ForceSize, 0, false);
             Read(OVfx, VfxSize, 4, true);
-            at.Sort();
-            var hits = new List<float>();
+            return Hits(at);
+        }
+
+        internal static float[] Hits(List<(float t, float force)> at)
+        {
+            at.Sort((a, b) => a.t.CompareTo(b.t));
+            var hits = new List<(float t, float force)>();
             for (int i = 0; i < at.Count;)
             {
                 int k = i;
-                float sum = 0f;
-                while (k < at.Count && at[k] - at[i] < 0.35f) sum += at[k++];
-                if (hits.Count == 0 || sum / (k - i) - hits[^1] > 0.7f) hits.Add(sum / (k - i));
+                var best = at[i];
+                for (; k < at.Count && at[k].t - at[i].t < 0.35f; k++)
+                    if (at[k].force > best.force) best = at[k];
                 i = k;
+                if (hits.Count > 0 && best.t - hits[^1].t < 0.7f)
+                {
+                    if (best.force > hits[^1].force) hits[^1] = best;
+                }
+                else hits.Add(best);
             }
 
-            return hits.ToArray();
+            return hits.ConvertAll(h => h.t).ToArray();
         }
 
         /// <summary>
