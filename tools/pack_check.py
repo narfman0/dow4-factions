@@ -259,7 +259,7 @@ def ability_problems(doc, pid, names=None):
                 ok = isinstance(v, str)
             elif f in ("give", "take", "without"):
                 ok = texts(v)
-            elif f in ("stack", "fallen"):
+            elif f in ("stack", "fallen", "smoke"):
                 ok = isinstance(v, bool)
             elif f == "buff":
                 ok = isinstance(v, dict) and all(num(x) for x in v.values())

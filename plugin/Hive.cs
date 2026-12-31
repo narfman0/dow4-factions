@@ -307,6 +307,7 @@ namespace DoW4Factions
                             break;
                         case StratagemData st:
                             DoW4Factions.Stratagems.Forces(st);
+                            Smoke.Stratagem(pack, st);
                             st.Register();
                             Stratagems++;
                             break;

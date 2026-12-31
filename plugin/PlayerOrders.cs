@@ -54,6 +54,8 @@ namespace DoW4Factions
     ///   save | load                          (the game's own quick save, and the last one loaded; the orders go on after it)
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
+    ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
+    ///   frames name seconds                  (log only: how long a frame takes from now on; real seconds)
     ///   menu unit-id [name]                  its wargear menu open, within 3 s: debug/select_&lt;name, else id&gt;.png (SelectShots)
     ///   veteran unit                         one veterancy level up; leader upgrades need level 1
     ///   selectfoe unit-id                    (the first one of slots 4-6)
@@ -504,6 +506,17 @@ namespace DoW4Factions
                     var who = Owned(w[2]);
                     if (who.Count == 0 || !SimRead.At(who[0], out float x, out float y)) { why = "no such unit"; return null; }
                     return () => SpawnTest.Look(x, y);
+                }
+
+                case "frames":
+                    return () => Smoke.Frames(w[2], Num(w[3]));
+
+                case "effect":
+                {
+                    var on = new List<int>();
+                    foreach (int e in Owned(w[3])) on.AddRange(SimRead.Members(e).ConvertAll(x => x.id));
+                    if (on.Count == 0) { why = "no such unit"; return null; }
+                    return () => Smoke.Try(w[2], on, Num(w[4]), w.Length > 5 ? Num(w[5]) : 0.5f, w.Length > 6 ? (int)Num(w[6]) : 1, w.Length > 7 ? Num(w[7]) : 0f, w.Length > 8 ? (int)Num(w[8]) : 0, w.Length > 9 ? Num(w[9]) : 0f);
                 }
 
                 case "shot":

@@ -50,7 +50,7 @@ namespace DoW4Factions
         public readonly List<string> Give = new List<string>(), Take = new List<string>();
         public float? Cooldown, Duration, Radius, Range, Amount, Period;
         public int? Charges;
-        public bool Stack = true, Fallen;
+        public bool Stack = true, Fallen, Smoke;
         public readonly HashSet<string> Without = new HashSet<string>(StringComparer.Ordinal);
         public float Damage = 1f;
         public readonly Dictionary<string, float> Buff = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
@@ -66,14 +66,14 @@ namespace DoW4Factions
 
         public bool Copies => Own || Like != null || Changes;
         bool Changes => Cooldown != null || Duration != null || Radius != null || Range != null || Amount != null || Period != null || Charges != null ||
-                        Damage != 1f || Buff.Count + With.Count + Without.Count > 0 || !Stack || Fallen || Auto != null || Icon != null || Calls != null;
+                        Damage != 1f || Buff.Count + With.Count + Without.Count > 0 || !Stack || Fallen || Auto != null || Icon != null || Calls != null || Smoke;
     }
 
     internal static class Abilities
     {
         static readonly string[] Keys =
         {
-            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "fallen", "without", "auto", "icon", "calls", "_comment"
+            "like", "give", "take", "by", "cooldown", "duration", "radius", "range", "amount", "period", "charges", "damage", "buff", "with", "stack", "fallen", "without", "auto", "icon", "calls", "smoke", "_comment"
         };
 
         internal static void Read(Pack p, JsonElement root)
@@ -116,6 +116,7 @@ namespace DoW4Factions
                         foreach (var x in w.EnumerateArray()) r.With.Add((x[0].GetString(), x[1].GetString(), x[2].GetSingle()));
                     if (e.Value.TryGetProperty("stack", out var st)) r.Stack = st.GetBoolean();
                     if (e.Value.TryGetProperty("fallen", out var fa)) r.Fallen = fa.GetBoolean();
+                    if (e.Value.TryGetProperty("smoke", out var sm)) r.Smoke = sm.GetBoolean();
                     if (e.Value.TryGetProperty("without", out var wo))
                         foreach (var x in wo.EnumerateArray()) r.Without.Add(x.GetString());
                     if (r.Own && r.Like == null) throw new Exception("an ability of the pack's own needs \"like\"");
@@ -236,6 +237,7 @@ namespace DoW4Factions
                 }
             }
 
+            if (r.Smoke) log.Add(DoW4Factions.Smoke.Ability(a, r.Duration ?? 0f));
             Assets_(p, r, src, a, log);
             Plugin.Note($"abilities {p.Id}: {a._identifier} from {src._identifier}: {(log.Count == 0 ? "as it is" : string.Join("; ", log))}");
         }

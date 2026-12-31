@@ -290,6 +290,7 @@ namespace DoW4Factions
             Resource.Install(h);
             Voices.Install(h);
             DonorEffects.Install(h);
+            Smoke.Install(h);
             FactionList.Install(h);
             Gate.Install(h);
             Hook(h, typeof(KingArt.Ui.Public.MVVM.ImageBinding), "OnPropertyChanged", typeof(Cards), prefix: nameof(Cards.OnPropertyChanged));
@@ -449,6 +450,7 @@ namespace DoW4Factions
             PlayerOrders.Tick();
             Pace.Tick();
             Cover.Tick();
+            Smoke.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner may still want to run

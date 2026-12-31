@@ -1001,6 +1001,7 @@ namespace DoW4Factions
 
         static bool KeepEffect(Renderer r, Transform root)
         {
+            if (Smoke.Is(r.transform, root)) return true;
             if (!KeepDonorEffects) return false;
             if (EffectKeep.TryGetValue(r.Pointer, out var keep)) return keep;
             var tn = r.GetIl2CppType().Name;
