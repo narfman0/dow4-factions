@@ -147,6 +147,8 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.
+- **The flamer squad on sale in ten packs:** 0.7.0. On `main` since 2026-12-31, tested in a match per pack ([flamer-squads.md](passes/flamer-squads.md)).
+  Computer players do not buy it yet.
 - **Custodes after player feedback on 0.5.0** (task #65: sizes, walk, Sentinel hands, Contemptor swings, Sagittarum, infantry gunfire, Teleportarium): 0.7.0. All on
   `main` since 2026-12-31, tested ([custodes-feedback.md](custodes-feedback.md)).
 - So the Guard's Chimera carries nobody in 0.6.0. On `main` it carries a squad again since 2026-12-31 (Transports 2), for 0.7.0.

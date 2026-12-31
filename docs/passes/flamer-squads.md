@@ -61,9 +61,12 @@ Ten runs in the night of 2026-12-31, all with the plugin of checksum `176baf47..
 - it walks and fights with its own model, and the flames start at its guns;
 - the ability was used, once per order. Splitting Flesh needs no order: the Pink Horrors went from 3 back to 5 by themselves;
 - the grenade was thrown (not by the Custodes, who have none);
-- the reinforcement order brings a man back (3 -> 4, Sisters 5 -> 6, Custodes 1 -> 2);
-- a commander joined it;
+- the reinforcement order brings a man back (3 -> 4, Sisters and Eldar 5 -> 6, Custodes 1 -> 2; not tried on the Pink Horrors, who were whole again);
+- a commander joined it (Custodes: the Allarus captain; Sisters: the Palatine; Eldar: the Autarch);
 - no fault of the plugin and no `The key ''` error in the logs.
+
+After the merge with the Custodes repairs of the same night (Teleportarium) one more match was run with the Custodes, on plugin `b33b8284...`
+(commit 0f5ebb5): the same result, no faults (`out/runs/flamer-final-cus`).
 
 **Not seen:** a mouse click on the button (the test gives the order in code); the squad in a long match; the squad with a computer player; what an enemy computer player makes of its rating.
 **Weak spots:** the fire is the game's own flamer effect for all ten, also for the Votann blasters, the Eldar fusion guns and the Pink Horrors. An order to throw a grenade
