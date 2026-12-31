@@ -274,7 +274,7 @@ namespace DoW4Factions
                         c = UnityEngine.Object.Instantiate(__0);
                         c.hideFlags = HideFlags.DontUnloadUnusedAsset;
                         c.LocalizationKeyOverride = "fac_painter_" + key;
-                        Labels[c.LocalizationKeyOverride] = Title(spec.Name);
+                        Labels[c.LocalizationKeyOverride] = string.IsNullOrWhiteSpace(spec.Title) ? Title(spec.Name) : spec.Title;
                         float h = spec.Height > 0f ? spec.Height : bld ? 8f : 2.5f;
                         // the game's own: a 2 m ranger 14 (least 10), its 18 m headquarters 95 (least 40)
                         c.CameraDistance = h * 5f + 4f;

@@ -346,6 +346,11 @@ picture. If the file is broken or has none of the idle or move clips it names, t
 `tools/pack_override.py <pack repo> <model> <your.glb>` makes the files. They are never part of a release.
 A GLB material's normal, metallic-roughness and occlusion pictures are used too (`--maxmap 0` leaves them out).
 
+### The name in the Army Painter
+
+The Army Painter lists a model under its file name (`hive_tyrant` = "Hive Tyrant"). `"title"` on the model in `mapping.json` gives another
+one (since 0.7.0), for a model whose unit has been renamed.
+
 ### Feet that keep up
 
 `moveSpeed` in `mapping.json` is the ground speed (m/s, at the model's size in the game) at which the `move` clip's feet do

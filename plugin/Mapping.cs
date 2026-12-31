@@ -10,6 +10,7 @@ namespace DoW4Factions
     {
         public string Name;
         public string File;
+        public string Title;          // the unit's name in the Army Painter ("title"); null = made from the model's name
         public float Height;          // metres, scales the model to this bind-pose height; 0 (not given) = the donor's own height
         public float Fit = 1f;        // multiplier on the donor's height when "height" is not given
         public float Yaw;             // degrees, extra turn so the model faces the puppet's forward
@@ -107,6 +108,7 @@ namespace DoW4Factions
         static void Read(ModelSpec s, JsonElement v)
         {
             if (v.TryGetProperty("file", out var f)) s.File = f.GetString();
+            if (v.TryGetProperty("title", out var tt) && tt.ValueKind == JsonValueKind.String) s.Title = tt.GetString();
             if (v.TryGetProperty("height", out var h)) s.Height = h.GetSingle();
             if (v.TryGetProperty("fit", out var ft)) s.Fit = ft.GetSingle();
             if (v.TryGetProperty("yaw", out var y)) s.Yaw = y.GetSingle();
