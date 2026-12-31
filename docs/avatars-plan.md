@@ -541,7 +541,17 @@ Mortarion alone against a mixed army: 0.97 (step 1c, 96 fights).
 
 ### Builds
 
-@@BUILDS@@
+| Plugin (DLL sha256) | Runs |
+|---|---|
+| `1850fd05`, commit `2b96ed3`: everything here, merged with `main` | `av5-det2` |
+| `0ab15932`, commit `dc392a4`: the same before that merge | `av5-rules5`, `av5-ai11`, `av5-ai12`, `av5-ai13`, `av5-det1` |
+| earlier states of the same day, the same rules in the fights but for the numbers named above | `av5-arena3`, `av5-arena4`, `av5-rules2`, `av5-rules3` |
+
+No run had a plugin fault. The pushed commit is a later one: `main` had changed `Ai.cs`, `Hive.cs`, `Native.cs` and `Pack.cs` again during the last match; built and self-tested after that, not played.
+
+**Recorded battles replay the same** (`tools/determinism.sh`, step H, all systems compared every tick). `av5-det1`, 7001 of 7001 ticks: a Very Hard computer player builds the tower,
+gives four squads and gets the avatar at tick 6456 (upgraded pit and money given at the same ticks in both runs). `av5-det2`, 4001 of 4001 ticks: a person's avatar strikes from tick
+453, rings the Knell, falls to enemy fire at 3614 and leaves the blight; avatar and enemies set down by the test. In `av5-det1` the script's order for the person's slot, a squad, was not carried out.
 
 To repeat: `tools/avatar_rules.sh rules|ai <death guard repo> <out dir>`; `tools/primarch_fights.py plan --avatar`, then `tools/arena.sh`, then `primarch_fights.py report`.
 
