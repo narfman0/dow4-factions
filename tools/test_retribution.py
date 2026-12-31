@@ -54,6 +54,28 @@ class Tyranids(unittest.TestCase):
         self.assertNotRegex(json.dumps(pack('names')), 'Gargoyle|Harpy|Harpies|Norn|Trygon|Biovore')
         self.assertTrue('Ids("dropUnits", n.DropUnits)' in (HERE.parent/'plugin/Native.cs').read_text())
 
+    def test_meter(self):
+        import pack_check
+        cfg = pack('pack')
+        self.assertEqual(cfg['hud']['word'], 'BIOMASS')
+        for slot, letter in zip(pack_check.hud_names.SLOTS, 'BIOMASS'):
+            self.assertTrue((HERE/'hud_letters'/f'{slot}-{letter}.png').exists(), 'a player has no font to draw it from')
+        self.assertTrue(pack_check.meter_problems(str(repo), {**cfg, 'hud': {}}))
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp)/'out/override/models').mkdir(parents=True)
+            self.assertTrue(pack_check.meter_problems(temp, cfg))
+
+    def test_validate_wants_the_meter(self):
+        import retribution as rt
+        import shutil
+        if not (repo/'out/override/hud').exists(): self.skipTest('convert locally first')
+        with tempfile.TemporaryDirectory() as temp:
+            src = Path(temp)/'src'
+            shutil.copytree(repo/'out/override', src)
+            rt.validate(src)
+            (src/'hud/WAAAGH_LetterFill_W.png').unlink()
+            with self.assertRaisesRegex(ValueError, 'Biomass meter'): rt.validate(src)
+
     def test_packaging(self):
         import shutil
         with tempfile.TemporaryDirectory() as temp:
@@ -84,7 +106,9 @@ class Tyranids(unittest.TestCase):
             for k in ['audio','cards','models','hud']:
                 self.assertEqual((backup/k/'override/old').read_text(),'preserve')
                 self.assertFalse((root/k/'override/old').exists())
-            self.assertFalse((root/'hud').exists())
+            import hud_names
+            self.assertLessEqual(hud_names.NEEDED, {p.stem for p in (root/'hud/override').glob('*.png')})  # without them the meter says WAAAGH!
+            self.assertEqual([p.name for p in (root/'hud').iterdir()], ['override'])  # Pack.cs refuses anything beside it
             self.assertEqual(len(list((root/'models/override').glob('*.paint'))),31)
             self.assertEqual(len(list((root/'cards/override').rglob('*.png'))),67)
             self.assertTrue((root/'audio/override/index.json').exists())

@@ -43,6 +43,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import hud_names  # noqa: E402
 import pack_audio  # noqa: E402
 import panel_places  # noqa: E402
 
@@ -410,6 +411,20 @@ def stem_of(ident):
     return rest[1] if len(rest) == 2 and rest[1] else None
 
 
+def meter_problems(repo, pack):
+    """The meter's word: seven letters in pack.json, and their pictures wherever this pack's art is built."""
+    word = (pack.get("hud") or {}).get("word", "")
+    if len(word) != len(hud_names.SLOTS):
+        return [f'pack.json "hud" has no "word" of {len(hud_names.SLOTS)} letters: {word!r}']
+    out = os.path.join(repo, "out", "override") if pack.get("localArt") else os.path.join(repo, "out")
+    if not os.path.isdir(os.path.join(out, "models")):  # tables only: nothing is built here
+        return []
+    folder = os.path.join(out, "hud") if pack.get("localArt") else os.path.join(out, "hud", pack["id"])
+    have = {n[:-4] for n in os.listdir(folder) if n.endswith(".png")} if os.path.isdir(folder) else set()
+    missing = sorted(hud_names.NEEDED - have)
+    return [f"{len(missing)} pictures missing in {os.path.relpath(folder, repo)} (tools/make_hud.py), e.g. {missing[0]}"] if missing else []
+
+
 def resource_problems(block, donor, structures=None):
     """Problems of a pack.json "resource" block, as the plugin would refuse, ignore or misread them.
     structures: the pack's building twin ids (None = not known, the stems are then not checked)."""
@@ -742,6 +757,12 @@ def main():
     except ValueError as e:  # said in section 6
         print(f"\n9. units with more than five places in the WARGEAR row: not checked ({e})")
         summary["units over five places"] = "n/a"
+
+    # 10. the Ork meter spells its word with pictures
+    if donor == "Ork":
+        probs = meter_problems(repo, pack)
+        section("10. the resource meter would show the Orks' WAAAGH!", probs)
+        summary["meter problems"] = len(probs)
 
     print(f"\nSUMMARY {pid}: " + ", ".join(f"{k} {v}" for k, v in summary.items()))
 

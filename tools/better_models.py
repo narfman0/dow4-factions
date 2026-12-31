@@ -405,6 +405,8 @@ def main():
             sys.exit("Install Retribution first or set --dow2 DIR.")
         print("The pack's own models stay; nothing was changed.")
         return 0
+    if local and not dow4:
+        sys.exit("Dawn of War IV was not found: the resource meter is drawn from its interface pictures. Give its folder with --dow4 DIR.")
     if not a.build_only and not targets:
         sys.exit("Install the plugin and the pack first, or use --build-only to only convert the models.")
     print("\nThe models are made from your own copies, for this computer only: do not pass them on. The licences of these\n"
@@ -427,7 +429,7 @@ def main():
     py = python_with_packages(a.no_venv)
     if local:
         try:
-            return retribution.build(Path(repo), agreed[0][1], py, a.maxtex, [] if a.build_only else roots, a.force)
+            return retribution.build(Path(repo), agreed[0][1], dow4, py, a.maxtex, [] if a.build_only else roots, a.force)
         except (ValueError, OSError, subprocess.CalledProcessError) as error:
             sys.exit(str(error))
     out = os.path.join(repo, "out", "override", "models")

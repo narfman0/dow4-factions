@@ -140,7 +140,7 @@ namespace DoW4Factions
         /// The pack's own HUD pictures: packs/&lt;id&gt;/hud/&lt;sprite name&gt;.png, one per sprite of the donor's HUD it
         /// replaces (the names are the "hud sprite" lines of a Census run), with or without a "hud" block. This is how
         /// a pack gives the meter its own word (the Ork meter spells WAAAGH! with sprites, docs/resources.md) or
-        /// brings frame art of its own. A sprite used under several names is told apart as
+        /// brings frame art of its own. Pictures the player's own conversion made lie in hud/override/ and win. A sprite used under several names is told apart as
         /// &lt;Image object name&gt;.&lt;sprite name&gt;.png (the unit bar's frame: UnitBar.Background.png).
         /// </summary>
         static HashSet<string> Files(Pack pack)
@@ -149,10 +149,12 @@ namespace DoW4Factions
             set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                var dir = Path.Combine(pack.Dir, "hud");
-                if (Directory.Exists(dir))
-                    foreach (var f in Directory.GetFiles(dir, "*.png")) set.Add(Path.GetFileNameWithoutExtension(f));
+                foreach (var dir in new[] { Path.Combine(pack.Dir, "hud"), Path.Combine(pack.Dir, "hud", Mapping.OverrideDir) })
+                    if (Directory.Exists(dir))
+                        foreach (var f in Directory.GetFiles(dir, "*.png")) set.Add(Path.GetFileNameWithoutExtension(f));
                 if (set.Count > 0) Plugin.Note($"hud {pack.Id}: {set.Count} pictures of its own in hud/");
+                if (pack.HudWord != null && !set.Contains("WAAAGH_LetterFill_W"))
+                    Plugin.Note($"hud {pack.Id}: no pictures for its word {pack.HudWord}, the meter keeps the donor's; run the pack's art tools again");
             }
             catch (Exception e)
             {
@@ -476,7 +478,8 @@ namespace DoW4Factions
             var key = pack.Id + "|" + name;
             if (Mine.TryGetValue(key, out var s) && s != null) return s;
             if (Missing.Contains(key)) return null;
-            var path = Path.Combine(pack.Dir, "hud", name + ".png");
+            var path = Path.Combine(pack.Dir, "hud", Mapping.OverrideDir, name + ".png");   // made on this computer: wins, as for models and cards
+            if (!File.Exists(path)) path = Path.Combine(pack.Dir, "hud", name + ".png");
             Texture2D tex;
             if (fromFile || File.Exists(path))
             {

@@ -41,6 +41,8 @@ namespace DoW4Factions
         public Scheme Mine, Theirs;
         /// <summary>pack.json "hud": recolour of the donor's in-game HUD for this pack's player (null = donor HUD as it is).</summary>
         public HudSkin Hud;
+        /// <summary>"hud": {"word"}: what the Ork meter spells for this pack. The letters are pictures (tools/make_hud.py); the plugin only says when they are missing.</summary>
+        public string HudWord;
         /// <summary>pack.json "resource": the pack's own name and income rule for the donor's faction resource
         /// (Resource.cs; null = the donor's resource as it is).</summary>
         public ResourceRule Resource;
@@ -250,6 +252,7 @@ namespace DoW4Factions
                             if (hw.TryGetProperty("below", out var wb)) k.WashBelow = wb.GetSingle();
                         }
                         p.Hud = k;
+                        if (hj.TryGetProperty("word", out var word) && word.ValueKind == JsonValueKind.String) p.HudWord = word.GetString();
                     }
                     foreach (var (key, into) in new[] { ("hideEffects", p.HideEffects), ("keepEffects", p.KeepEffects) })
                         if (r.TryGetProperty(key, out var he) && he.ValueKind == JsonValueKind.Array)
@@ -292,7 +295,7 @@ namespace DoW4Factions
                             var path = Path.Combine(d, folder);
                             if (!Directory.Exists(path)) continue;
                             foreach (var entry in Directory.EnumerateFileSystemEntries(path))
-                                if (folder == "hud" || Path.GetFileName(entry) != "override") complete = false;
+                                if (Path.GetFileName(entry) != "override") complete = false;
                         }
                         if (!complete)
                         {

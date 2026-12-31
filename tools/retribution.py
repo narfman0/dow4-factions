@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from hud_names import NEEDED
+
 HERE = Path(__file__).resolve().parent
 KINDS = ('models', 'cards', 'audio', 'hud')
 
@@ -35,6 +37,9 @@ def validate(src):
     clips = {f for events in index.values() for files in events.values() for f in files}
     if not clips or not all(f.endswith('.wav') for f in clips):
         raise ValueError('missing or invalid sounds')
+    hud = {p.stem for p in (src/'hud').glob('*.png') if p.stat().st_size}
+    if not NEEDED <= hud:
+        raise ValueError(f'the pictures of the Biomass meter are missing: {sorted(NEEDED - hud)[:5]}')
     for folder, wanted in [(models, expect), (src/'cards', cards), (audio, clips | {'index.json','voices.json'})]:
         got = {p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file() and p.stat().st_size}
         if got != wanted:
@@ -59,14 +64,14 @@ def install(root, src, replace):
     with tempfile.TemporaryDirectory(prefix='.tyr-new-', dir=root) as tmp:
         stage = Path(tmp)
         if src is not None:
-            for k in KINDS[:-1]:
+            for k in KINDS:
                 shutil.copytree(src/k, stage/k/'override')
         try:
             for k in old:
                 (root/k).rename(backup/k)
                 moved.append(k)
             if src is not None:
-                for k in KINDS[:-1]:
+                for k in KINDS:
                     (stage/k).rename(root/k)
                     added.append(k)
         except BaseException:
@@ -82,14 +87,15 @@ def install(root, src, replace):
     return backup
 
 
-def build(repo, game, python, maxtex, targets, force):
+def build(repo, game, dow4, python, maxtex, targets, force):
     out = repo/'out'
     out.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='retribution-', dir=out) as tmp:
         tmp = Path(tmp)
         shutil.copytree(repo/'pack', tmp/'pack')
         for tool, args in [('pack_dow2.py',[game,'--maxtex',str(maxtex)]),
-                           ('pack_dow2_voices.py',[game]), ('dow2_cards.py',[])]:
+                           ('pack_dow2_voices.py',[game]), ('dow2_cards.py',[]),
+                           ('make_hud.py',['--local','--game',dow4])]:  # last: it puts the faction badge of the cards on the meter
             subprocess.run([python, '-B', HERE/tool, tmp, *args], check=True)
         src = tmp/'out/override'
         validate(src)

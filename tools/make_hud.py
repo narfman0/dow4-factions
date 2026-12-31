@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """The HUD pictures an Ork-donor pack cannot get by recolouring: its own word in the meter, its badge in place of the Ork skulls.
 
-    ~/.cache/unitypy-venv/bin/python tools/make_hud.py <pack repo>... [--sheet FILE.png]
+    ~/.cache/unitypy-venv/bin/python tools/make_hud.py <pack repo>... [--sheet FILE.png] [--game DIR] [--local]
 
 pack.json "hud": "word" = seven letters, one per step of the meter (W A A A G H !); "to", "sat", "val", "from" recolour what is
 left of the Ork frame around the badge, as the plugin does in the game (plugin/Hud.cs). The badge is out/cards/faction.png.
-Reads the game's sprites from the interface atlas named in dow4-assets' index.jsonl (env DOW4_ASSETS, default ../dow4-assets)
-and writes <repo>/out/hud/<id>/<sprite name>.png, which package_pack.py and boxmatch.sh take along. The frames need no
+Reads the game's sprites from the interface atlas: with --game from an installed Dawn of War IV, else from the bundle named in
+dow4-assets' index.jsonl (env DOW4_ASSETS, default ../dow4-assets).
+Writes <repo>/out/hud/<id>/<sprite name>.png, which package_pack.py and boxmatch.sh take along; with --local
+<repo>/out/override/hud/ and the badge of out/override/cards/, for a pack whose art each player converts (tools/retribution.py). The frames need no
 picture: the plugin recolours them. The results are made from game art: keep them out of every repository.
 
 How the letters are made: each slot of the meter is several pictures of one letter (silhouette, fill, metal overlay, glow
 sprites) and the whole word exists as pictures too. One shape per slot is used in all of them, in the place and size the
-Ork letter has there, coloured row by row like the Ork letter's paint and metal.
+Ork letter has there, coloured row by row like the Ork letter's paint and metal. A letter in hud_letters/<slot>-<letter>.png is
+used as it is, so that a player's computer needs no font (--letters writes them, from Noto Sans, SIL Open Font License).
 """
 import argparse
 import json
@@ -22,9 +25,12 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from hud_names import NEEDED, SLOTS
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LETTERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hud_letters")
+ATLAS = "1ec1cc236b80cf1fa9a7d2bb7d82bb4c.bundle"   # the interface pictures in Patch 2; another name is searched for
 FONTS = [f"/usr/share/fonts/google-noto/NotoSans-{w}Black.ttf" for w in ("ExtraCondensed", "Condensed", "SemiCondensed", "")]
-SLOTS = ("W", "A1", "A2", "A3", "G", "H", "Exclamation")
 # where the letters stand in the whole-word picture WAAAGH_Overlay (x, y, width, height), measured against the slots' own pictures
 WORD_SIZE = (1943, 524)
 WORD = {"W": (0, 88, 384, 412), "A1": (312, 216, 236, 276), "A2": (544, 192, 236, 300), "A3": (772, 164, 280, 332),
@@ -34,19 +40,43 @@ GROWN = {"WAAAGH_BG": 14.0, "WAAAGH_Glow_0": 18.0}   # how far the outline stand
 ONE_LETTER = "WAAAGH_EdgeGlowMask_0"   # an effect's mask that shows the W alone
 
 
-def sprites():
+def read_sprites(bundle):
     import UnityPy
+    found = {}
+    for o in UnityPy.load(bundle).objects:
+        if o.type.name == "Sprite" and re.match(r"WAAAGH|" + "|".join(EMBLEMS), o.peek_name() or ""):
+            s = o.read()
+            found[s.m_Name] = s.image.convert("RGBA")
+    return found
+
+
+def game_bundles(game):
+    """The bundles of an installed game that may hold the interface atlas, the known one first, then by size (it has 130 MB)."""
+    for sub in ("", "DawnOfWar4", os.path.join("DawnOfWar4", "DawnOfWar4"), ".."):   # "..": the folder of the exe was given
+        base = os.path.join(game, sub, "Addressables", "Base")
+        if os.path.isdir(base):
+            files = [os.path.join(base, n) for n in os.listdir(base) if n.endswith(".bundle")]
+            files = [(p, os.path.getsize(p)) for p in files]
+            return [p for p, size in sorted(files, key=lambda f: (os.path.basename(f[0]) != ATLAS, abs(f[1] - 136e6))) if size < 1e9]
+    return []
+
+
+def sprites(game=None):
+    if game:
+        bundles = game_bundles(game)
+        if not bundles:
+            sys.exit(f"no Addressables/Base folder of Dawn of War IV under {game}")
+        for p in bundles:
+            found = read_sprites(p)
+            if NEEDED <= set(found):
+                return found
+        sys.exit("the resource meter's pictures were not found in this version of Dawn of War IV")
     assets = os.environ.get("DOW4_ASSETS", os.path.join(ROOT, "..", "dow4-assets"))
     for line in open(os.path.join(assets, "index.jsonl"), encoding="utf-8"):
         d = json.loads(line)
         if any("IngameHUDAtlas" in c for c in d["containers"]):
-            env = UnityPy.load(os.path.join(assets, "src", "Base", d["bundle"]))
-            found = {}
-            for o in env.objects:
-                if o.type.name == "Sprite" and re.match(r"WAAAGH|" + "|".join(EMBLEMS), o.peek_name() or ""):
-                    s = o.read()
-                    found[s.m_Name] = s.image.convert("RGBA")
-            if found:
+            found = read_sprites(os.path.join(assets, "src", "Base", d["bundle"]))
+            if NEEDED <= set(found):
                 return found
     sys.exit("no IngameHUDAtlas in dow4-assets' index")
 
@@ -70,7 +100,11 @@ def blur(a, r):
 class Shape:
     """One letter in one slot: the same uneven, hand-cut outline at every size."""
 
-    def __init__(self, ch, slot):
+    def __init__(self, ch, slot, drawn=True):
+        ready = os.path.join(LETTERS, f"{slot}-{ch}.png")
+        if drawn and os.path.exists(ready):
+            self.a = Image.open(ready).convert("L")
+            return
         w, h = WORD[slot][2:]
         glyphs = []
         for font in FONTS:
@@ -276,12 +310,13 @@ def emblem(src, scale, badge, hud):
     return im
 
 
-def make(repo, art):
+def make(repo, art, local=False):
     pack = json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(repo, "pack", "pack.json"), encoding="utf-8").read(), flags=re.M))
     hud, word = pack.get("hud") or {}, (pack.get("hud") or {}).get("word", "")
     if pack["donor"] != "Ork" or len(word) != len(SLOTS):
         sys.exit(f"{pack['id']}: needs the Ork donor and a \"word\" of {len(SLOTS)} letters in pack.json \"hud\"")
-    badge = Image.open(os.path.join(repo, "out", "cards", "faction.png")).convert("RGBA")
+    out_dir = os.path.join(repo, "out", "override") if local else os.path.join(repo, "out")
+    badge = Image.open(os.path.join(out_dir, "cards", "faction.png")).convert("RGBA")
     shapes = {s: Shape(c, s) for s, c in zip(SLOTS, word)}
     out = {}
     for name, im in art.items():
@@ -295,7 +330,7 @@ def make(repo, art):
             out[name] = one(shapes["W"], im)
         elif name.startswith("WAAAGH_"):
             out[name] = whole(name, shapes, im)
-    to = os.path.join(repo, "out", "hud", pack["id"])
+    to = os.path.join(out_dir, "hud") if local else os.path.join(out_dir, "hud", pack["id"])
     os.makedirs(to, exist_ok=True)
     for f in os.listdir(to):
         if f.endswith(".png") and f[:-4] not in out:
@@ -326,9 +361,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repos", nargs="+")
     ap.add_argument("--sheet", help="all pictures beside the game's own, to look at")
+    ap.add_argument("--game", help="folder of an installed Dawn of War IV to read the pictures from")
+    ap.add_argument("--local", action="store_true", help="read and write below out/override (art converted by the player)")
+    ap.add_argument("--letters", action="store_true", help="only draw the packs' letters from the font into tools/hud_letters")
     a = ap.parse_args()
-    art = sprites()
-    sets = dict(make(os.path.abspath(os.path.expanduser(r)), art) for r in a.repos)
+    if a.letters:
+        os.makedirs(LETTERS, exist_ok=True)
+        for r in a.repos:
+            word = json.load(open(os.path.join(os.path.expanduser(r), "pack", "pack.json"), encoding="utf-8"))["hud"]["word"]
+            for slot, ch in zip(SLOTS, word):
+                Shape(ch, slot, drawn=False).a.save(os.path.join(LETTERS, f"{slot}-{ch}.png"), optimize=True)
+        return
+    art = sprites(os.path.expanduser(a.game) if a.game else None)
+    sets = dict(make(os.path.abspath(os.path.expanduser(r)), art, a.local) for r in a.repos)
     if a.sheet:
         sheet(a.sheet, sets, art)
 

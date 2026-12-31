@@ -176,8 +176,9 @@ The meter's word:
   `W A1 A2 A3 G H Exclamation`, each with `WAAAGH!_LetterFill_<slot>_BG`, `WAAAGH_LetterFill_<slot>` (the fill, tinted
   by the game), `WAAAGH!_LetterFill_<slot>_Overlay` and `WAAAGH!_VFXLetterSprite_<slot>`, plus the whole-word
   `WAAAGH_BG` and `WAAAGH_Overlay`. Each letter fills over its own step of the meter, so a seven-glyph word fits best
-  (`tools/make_hud.py` makes one from `"word"` in the pack's `hud` block; the Tyranids' BIOMASS comes from a script of
-  their own). Without pictures the meter keeps the donor's word in the pack's colours.
+  (`tools/make_hud.py` makes one from `"word"` in the pack's `hud` block; the Tyranids' BIOMASS is drawn
+  on the player's computer by the local conversion and lies in `hud/override/`). `tools/pack_check.py` section 10 finds an Ork-donor pack
+  without a word or without its pictures. Without pictures the meter keeps the donor's word in the pack's colours.
 - `Hud.cs` now replaces **any** HUD sprite that has a picture `hud/<sprite name>.png`, with or without a `hud` block
   and whether or not the block's name list covers it (same rect, pivot, 9-slice border and pixels per unit as the
   recolour); `hud/<Image object name>.<sprite name>.png` tells apart one sprite used in several places (the unit bar
