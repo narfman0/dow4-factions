@@ -11,7 +11,7 @@
 # old place in the line. His Steam is never closed. A lost connection does not stop the run: the result is fetched later.
 # Two runs fit there side by side, each in a sandbox of its own (box1, box2); measured, neither gets slower. Here only one does.
 # Two runs with a PICTURE of medium or high quality would fill the graphics memory there (16 GB): of those only one at a time.
-# Several packs, SPIKE and DOW4_BOX run here only. --status: who is free, what runs and who waits.
+# SPIKE and DOW4_BOX run here only, several packs too unless NOART=1 (then only their tables are copied there). --status: who is free, what runs and who waits.
 #
 # The other machine's name: env DOW4_AWAY, else ~/.config/dow4/game-host. No name = always here.
 # It needs: the same game build, the sandbox (dow4-mods tools/sandbox.sh setup), steam-wrap.sh as the game's launch option.
@@ -77,17 +77,29 @@ if [ -z "${RELEASE_ZIP:-}" ] || [ -z "${PACKS:-}" ]; then
   [ "${DRY:-0}" = 1 ] && { echo "$plan"; exit 0; }
 fi
 
+# one pack: with its art into pack/; several (NOART=1): their tables into packs/<repository name>/
+send_packs() {
+  local pack=$PACKS p l=()
+  if [ "$(wc -w <<< "$PACKS")" = 1 ]; then
+    rsync -aL --delete --delete-excluded --include='/pack/***' --include=/out/ --include='/out/'{models,cards,audio,hud,override}'/***' --exclude='*' "$pack/" "$HOST:$W/pack/"; return
+  fi
+  for p in $PACKS; do l+=("$(basename "$p")"); done
+  $SSH "mkdir -p ~/$W/packs; cd ~/$W/packs && for d in *; do case ' ${l[*]} ' in *\" \$d \"*) ;; *) rm -rf \"\$d\" ;; esac; done" || return 1
+  for p in $PACKS; do rsync -aL --delete "$p/pack" "$HOST:$W/packs/$(basename "$p")/" || return 1; done
+}
+
 # The run there is a service of that machine, so it does not depend on this connection. It leaves <name>.rc when it is over.
 # Returns its exit code, or: 90 not started, 91 its user wants the machine, 92 no Steam, 93 no result.
 away() {
-  local pack=$PACKS rc r lost=0 O=$W/out/$NAME
+  local rc r lost=0 O=$W/out/$NAME
   $SSH "mkdir -p ~/$W/dow4-mods/build ~/$W/factions/build ~/$W/pack ~/$W/out ~/.local/share/dow4-test; rm -f ~/$O.rc ~/$O.away.log
         find ~/$W/out -mindepth 1 -maxdepth 1 -mtime +7 -exec rm -rf {} +" || return 90
   { rsync -a --delete "$MODS/tools" "$MODS/packs" "$HOST:$W/dow4-mods/" && rsync -a --delete "$MODS/build/AutoPlay" "$HOST:$W/dow4-mods/build/" &&
     rsync -a --delete "$ROOT/tools" "$HOST:$W/factions/" && rsync -a --delete "$ROOT/build/DoW4Factions" "$HOST:$W/factions/build/" &&
-    rsync -aL --delete --delete-excluded --include='/pack/***' --include=/out/ --include='/out/'{models,cards,audio,hud,override}'/***' --exclude='*' "$pack/" "$HOST:$W/pack/" && rsync -a "$MODS/tools/sandbox.sh" "$MODS/tools/steam-wrap.sh" "$HOST:.local/share/dow4-test/" &&
+    send_packs && rsync -a "$MODS/tools/sandbox.sh" "$MODS/tools/steam-wrap.sh" "$HOST:.local/share/dow4-test/" &&
     rsync -a --mkpath --exclude /maps "$B/plugins/DoW4CustomMaps/" "$HOST:$B0/plugins/DoW4CustomMaps/" && rsync -a "$B/config/narfman0.dow4.custommaps.cfg" "$HOST:$B0/config/"; } || return 90
-  local v=() k; for k in SPEED SLOW SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART OVERRIDE WINEDBG; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
+  local v=() k; [ "$(wc -w <<< "$PACKS")" = 1 ] || v+=("PACK_DIRS=$(for p in $PACKS; do basename "$p"; done | paste -sd,)")
+  for k in SPEED SLOW SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART OVERRIDE WINEDBG; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
   if [ -n "${RELEASE_ZIP:-}" ]; then rsync -aL "$RELEASE_ZIP" "$HOST:$W/release.zip" || return 90; v+=("RELEASE_REQ=$(printf %q "$RELEASE_REQ")"); fi
   if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
   trap 'echo "away: stopping the run on $HOST"; $SSH "touch ~/$W/cancel"; exit 143' TERM INT HUP
@@ -120,7 +132,7 @@ here() {   # the sandbox is ours: hand the mark on
   mkdir -p "$OUT"; rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; exit $rc
 }
 
-KIND=any; [ -n "$HOST" ] && [ "$(wc -w <<< "$PACKS")" = 1 ] && [ -z "${SPIKE:-}${DOW4_BOX:-}" ] || KIND=here
+KIND=any; [ -n "$HOST" ] && { [ "$(wc -w <<< "$PACKS")" = 1 ] || [ "${NOART:-0}" = 1 ]; } && [ -z "${SPIKE:-}${DOW4_BOX:-}" ] || KIND=here
 box_join $KIND; said=; look=0
 while :; do
   [ "${ONLY_AWAY:-0}" != 1 ] && box_try && here "$@"

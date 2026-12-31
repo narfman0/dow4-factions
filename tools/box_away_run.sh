@@ -60,4 +60,5 @@ if [ -n "${RELEASE_REQ:-}" ]; then
   mkdir -p "$W/out/$NAME"; rsync -a "$HOME/dow4-test/runs/$NAME/" "$W/out/$NAME/"
   exit $rc
 fi
-DOW4_MODS=$M PACKS=$W/pack bash "$W/factions/tools/boxmatch.sh" "$ID" "$W/out/$NAME" "$@"
+P=$W/pack; [ -z "${PACK_DIRS:-}" ] || P=$(for d in ${PACK_DIRS//,/ }; do echo -n "$W/packs/$d "; done)      # several packs
+DOW4_MODS=$M PACKS=${P% } bash "$W/factions/tools/boxmatch.sh" "$ID" "$W/out/$NAME" "$@"
