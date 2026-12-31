@@ -16,6 +16,10 @@ namespace DoW4Factions
     /// Input: arena.tsv beside the plugin. Lines: "set key value", "spot x y", "fight id gap unit*n,unit*n unit*n,..."
     /// (tab-separated; the first army goes to slot A on the west side, the second to slot B on the east side).
     /// Output: debug/arena.jsonl (one line per fight) and debug/unitcards.json (numbers and prices of every unit).
+    /// "set abilities 1": both sides use their abilities as a computer player's units do (the game's own automatic use, the switch a player
+    /// has on an ability's button); without it nobody uses one by hand. "set hands 1": a pack's commander or primarch uses his own as a person
+    /// would, whenever they are ready: on himself while he fights, on an enemy 10 to 45 m away. The game's automatic use casts a
+    /// battle cry only with another friendly squad near and never charges without an order.
     /// The simulation's tables are only read and ordered about on its own thread, in front of a tick (see UnitFilm);
     /// spawning and removing are the game's commands and are given from the main thread.
     /// </summary>
@@ -36,6 +40,7 @@ namespace DoW4Factions
             public string Unit;
             public float H0, H1, X, Y;
             public bool Gone;
+            public List<string> Hands;   // what a hero uses by hand
         }
 
         enum Phase { Free, Spawning, Fighting, Clearing }
@@ -57,7 +62,7 @@ namespace DoW4Factions
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
         static readonly HashSet<int> Known = new HashSet<int>();
         static readonly Dictionary<string, int> Set = new Dictionary<string, int>
-            { ["slotA"] = 1, ["slotB"] = 4, ["timeout"] = 150, ["warmup"] = 10, ["real"] = 0 };
+            { ["slotA"] = 1, ["slotB"] = 4, ["timeout"] = 150, ["warmup"] = 10, ["real"] = 0, ["abilities"] = 0, ["hands"] = 0 };
         static int _next, _tick, _done, _errors;
         static bool _loaded, _finished, _cards;
         static volatile bool _live;
@@ -109,6 +114,7 @@ namespace DoW4Factions
         {
             if (!On) return;
             while (Notes.TryDequeue(out var n)) Plugin.Note(n);
+            if (!Packs.AnySlots) Abilities.Tick(UnityEngine.Time.deltaTime);   // nobody plays a pack here, so nothing else writes the ability log
             if (!_loaded) Load();
             if (!_cards && _live)
             {
@@ -292,6 +298,7 @@ namespace DoW4Factions
                         }
                     }
 
+                    if (Set["hands"] > 0 && _tick % 8 == 0) Hands(l);
                     if (_tick >= l.Order)
                     {
                         l.Order = _tick + 3 * PerSecond;
@@ -306,10 +313,59 @@ namespace DoW4Factions
             }
         }
 
+        static void Hands(Lane l)
+        {
+            var cs = KingArt.BattleLib.Battle.CombatSystem;
+            foreach (var s in l.Squads)
+            {
+                if (s.Gone) continue;
+                if (s.Hands == null)
+                {
+                    s.Hands = new List<string>();
+                    foreach (var p in Packs.All)
+                    {
+                        if (!p.Heroes.Exists(h => h.Id == s.Unit)) continue;
+                        foreach (var v in p.ToTwin.Values)
+                            if (v.StartsWith("abi_", StringComparison.Ordinal) && !v.Contains("_general_") && SimRead.Ability(s.Id, v, out _, out _, out _)) s.Hands.Add(v);
+                        foreach (var a in p.Abilities)
+                            if (a.Own && SimRead.Ability(s.Id, a.Id, out _, out _, out _) && !s.Hands.Contains(a.Id)) s.Hands.Add(a.Id);
+                        Notes.Enqueue($"arena: by hand: {s.Unit}: {string.Join(", ", s.Hands)}");
+                    }
+                }
+
+                foreach (var id in s.Hands)
+                {
+                    if (!SimRead.Ability(s.Id, id, out var type, out var aid, out var state)) continue;
+                    if (state.Execution != KingArt.BattleLib.Abilities.AbilityExecution.Active || !state.Enabled || state.State != KingArt.BattleLib.Abilities.AbilityState.ReadyToExecute) continue;
+                    Squad best = null;
+                    float bd = 1e9f;
+                    foreach (var e in l.Squads)
+                    {
+                        if (e.Gone || e.Side == s.Side) continue;
+                        float d = (e.X - s.X) * (e.X - s.X) + (e.Y - s.Y) * (e.Y - s.Y);
+                        if (d < bd) { bd = d; best = e; }
+                    }
+
+                    if (best == null) break;
+                    float far = (float)Math.Sqrt(bd);
+                    var kind = state.TargetType.ToString();
+                    bool self = kind == "Self" || kind == "OwnBattleSlot";
+                    if (self ? !cs.IsInCombat(s.Id, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers) : far < 10f || far > 45f) continue;
+                    var to = self ? new Vectrics.Vector2D(s.X, s.Y) : new Vectrics.Vector2D(best.X, best.Y);
+                    var face = far < 0.1f ? new Vectrics.Vector2D(1f, 0f) : new Vectrics.Vector2D((best.X - s.X) / far, (best.Y - s.Y) / far);
+                    if (KingArt.BattleLib.Battle.BehaviourSystem.OrderUseAbility(s.Id, type, aid, self ? s.Id : kind == "Free" ? -1 : best.Id, to, face, (KingArt.BattleLib.Navigation.PathGroupId)(-1), false)) break;
+                }
+            }
+        }
+
         /// <summary>Attack-move on the nearest enemy squad: at the start for all, later for those not fighting.</summary>
         static void Orders(Lane l, bool all)
         {
             var cs = KingArt.BattleLib.Battle.CombatSystem;
+            // not when it is spawned: abilities that come with an upgrade are there a moment later
+            if (all && Set["abilities"] > 0)
+                foreach (var s in l.Squads)
+                    KingArt.BattleLib.Battle.AbilitySystem.ToggleAutoExecute(true, s.Id, KingArt.BattleLib.Abilities.AbilityTag.None, false);
             foreach (var s in l.Squads)
             {
                 if (s.Gone) continue;

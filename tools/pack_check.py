@@ -346,6 +346,15 @@ def units_problems(doc, pid):
             out.append(f"stats {prefix}: must be an object")
     for uid, e in doc.get("extra", {}).items():
         out += stat_problems(f"extra {uid}", e, extra=("donor", "card", "cardFrom"))
+    for i, e in enumerate(doc.get("offers", [])):
+        w = f"offers #{i} {e.get('unit', '')}".rstrip()
+        out += [f"{w}: unknown key {k!r}" for k in e if k not in ("at", "like", "unit", "price", "time", "needs") and not k.startswith("_")]
+        out += [f"{w}: {k} {e.get(k)!r} must be an id" for k in ("at", "like", "unit") if not (isinstance(e.get(k), str) and e[k])]
+        if "needs" in e and not re.fullmatch(r"bdg_[a-z]+_\w+_s\d+", str(e["needs"])):
+            out.append(f"{w}: needs {e['needs']!r} must be the whole donor id of one building (bdg_spm_production3_s2)")
+        p = e.get("price")
+        if p is not None and not (isinstance(p, list) and len(p) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 for x in p)):
+            out.append(f"{w}: price {p!r} must be [requisition, power]")
     b = doc.get("buildings", {})
     for k, v in b.items():
         if k in ("hp", "cost", "time"):

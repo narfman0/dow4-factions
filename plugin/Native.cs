@@ -22,13 +22,15 @@ namespace DoW4Factions
     ///            Space Marines'): the pack gets a twin, so it can give it a name and a picture of its own.
     ///   "extra"  units beyond the donor's roster: a second copy of a donor unit under an id of its own.
     ///   "offers" build options added to the pack's buildings, for an extra unit or a twin no building makes. The skirmish AI
-    ///            plans in the donor's roster, so it never buys these.
+    ///            plans in the donor's roster, so it never buys these (but for a primarch: Primarch.cs).
     /// </summary>
     internal sealed class NativeTables
     {
         internal sealed class Offer
         {
             public string Structure, Like, Unit;
+            /// <summary>"needs": donor id of a building the slot has to own, finished; null = none.</summary>
+            public string Needs;
             public float[] Price;
             public float Time;
         }
@@ -123,6 +125,7 @@ namespace DoW4Factions
                         Structure = e.GetProperty("at").GetString(), Like = e.GetProperty("like").GetString(), Unit = e.GetProperty("unit").GetString(),
                         Time = e.TryGetProperty("time", out var t) ? t.GetSingle() : 0f
                     };
+                    if (e.TryGetProperty("needs", out var ne)) o.Needs = ne.GetString();
                     if (e.TryGetProperty("price", out var pr)) o.Price = pr.EnumerateArray().Select(x => x.GetSingle()).ToArray();
                     n.Offers.Add(o);
                 }

@@ -55,6 +55,7 @@ namespace DoW4Factions
     ///   keep name                            (the newest quick save copied to debug/&lt;name&gt;.bytes; wait 80 ticks after "save")
     ///   restart                              (what "restart" in the game's menu does)
     ///   slots                                (log only: money, units and buildings of every slot)
+    ///   gift slot requisition power          (the same for any slot, for tests of its computer player; works without HumanPlayer)
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
@@ -429,6 +430,11 @@ namespace DoW4Factions
                         Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.Waaagh, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[4]), false, -1, default);
                     if (w.Length > 5)
                         Battle.ResourceSystem.GrantResource(Me, KingArt.BattleLib.Resources.ResourceType.CommandPoints, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[5]), false, -1, default);
+                    return () => { };
+
+                case "gift":
+                    foreach (var (kind, much) in new[] { (KingArt.BattleLib.Resources.ResourceType.Requisition, Num(w[3])), (KingArt.BattleLib.Resources.ResourceType.Power, Num(w[4])) })
+                        Battle.ResourceSystem.GrantResource((BattleSlotId)(int)Num(w[2]), kind, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, much, false, -1, default);
                     return () => { };
 
                 case "stratagem":

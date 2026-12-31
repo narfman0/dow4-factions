@@ -5,6 +5,7 @@ using System.Linq;
 using HarmonyLib;
 using KingArt.BattleLib.Factions;
 using KingArt.Data;
+using KingArt.ListWrapper;
 using U = UnityEngine.Object;
 
 namespace DoW4Factions
@@ -513,6 +514,7 @@ namespace DoW4Factions
                         Units.SetPrice(sim, offer.Price, offer.Time);
                     }
 
+                    if (offer.Needs != null) Need(pack, s, option, offer.Needs, items);
                     s.UnitySystemData._list.Add(item);
                     done = true;
                     break;
@@ -520,6 +522,36 @@ namespace DoW4Factions
 
                 Plugin.Note($"hive {pack.Id}: {s._identifier} {(done ? "makes" : "has no option of " + likeId + " to copy for")} {unit.Twin}");
             }
+        }
+
+        /// <summary>
+        /// An offer's "needs": the game's own condition HasStructure on the build option, counting finished buildings of that very id
+        /// (an upgraded production building is a building of its own, ..._s2). The button is shown all the time then, grey while he
+        /// cannot be bought: with the reason in the tooltip while the building is missing, without one while the hero is in the army already.
+        /// </summary>
+        static void Need(Pack pack, StructureData s, UnitBuildOptionData option, string donor, List<Item> items)
+        {
+            var needed = items.FirstOrDefault(x => x.Kind == "structure" && x.Clone != null && x.Donor == donor);
+            if (needed == null)
+            {
+                Plugin.Note($"hive {pack.Id}: {option.UnitIdentifier} needs {donor}, which is no building of the pack: sold without it");
+                return;
+            }
+
+            string key = "condition" + pack.Infix + "needs_" + needed.Twin;
+            pack.Names.TryAdd(key, $"Requires an upgraded {Names.Of(pack, needed.Twin) ?? "production building"}");
+            option.HideIfConditionsFail = false;
+            var conditions = option.Conditions ??= new ConditionDataList();
+            foreach (var item in conditions._list)
+                if (item?.TryCast<IsHeroUnspawnedConditionData>() is { } once)
+                    once.DisplayInToolTip = false;   // the game has no text for it, only an empty line
+
+            conditions.Add(new HasStructureConditionData
+            {
+                Id = Guid.NewGuid().ToString(), DisplayInToolTip = true, OnlyDisplayTooltipWhenConditionFail = true, LocaOverride = key, Structure = (StructureData)needed.Clone,
+                SimulationData = new KingArt.BattleLib.Data.Conditions.HasStructureConditionSimulationData { StructureIdentifier = needed.Twin, Amount = 1 }
+            });
+            Plugin.Note($"hive {pack.Id}: {option.UnitIdentifier} from {s._identifier} needs {needed.Twin} (\"{pack.Names[key]}\")");
         }
 
         /// <summary>Per-kind touches after the rewrite; returns how many system-data items are still shared with the donor (should be 0).</summary>

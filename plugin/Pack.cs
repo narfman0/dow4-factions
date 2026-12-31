@@ -10,7 +10,7 @@ namespace DoW4Factions
     internal sealed class Hero
     {
         public string Id, Donor, Name, Blurb, Card;
-        /// <summary>pack.json "primarch": true: not offered in the lobby; a person's slot can buy him beside its commander.</summary>
+        /// <summary>pack.json "primarch": true: not offered in the lobby; bought beside the commander, by persons and by computer players from Medium up.</summary>
         public bool Primarch;
     }
 

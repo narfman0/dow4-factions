@@ -27,7 +27,8 @@
 #      MAXREAL=900    real seconds a launch may take   MIN=1000 ticks needed for "same"
 #      ORDERS=...     H's orders, "tick verb arguments|..." (plugin/PlayerOrders.cs); the default is for PACK1=dke
 #      GRANT="20 grant 3000 2000"  H: money for slot 1 at that tick, in the recording and in the replay (it is no command, so the
-#                     recording alone would lack it); more orders behind a |, "100 spawn unit_gua_chimera 112 -290"
+#                     recording alone would lack it); more orders behind a |, "100 spawn unit_gua_chimera 112 -290",
+#                     "480 gift 3 400 60" for a computer player's slot; a replay that ends early need not reach the last ones
 #      REC, REP       more [Test] lines for every recording / every replay, "StockMuzzles=true": the same battle with a feature off and on
 #      NEED, DONE     H: the commands the recording must hold, the orders that must be carried out
 #      MAP, DONORS    another map and the donors of its slots 1-3 (a Mechanicus pack on slot 1:
@@ -243,7 +244,7 @@ for s in $STEPS; do
       log "H-record: $(grep -v '^ ' "$OUT/H.commands.txt" | paste -sd';')"
       launch H-replay replay "$hr/mp_replay.json" "$REP_REQ" "$PACK1 $PACK2 $PACK3" "Slots=$SLOTS" "OrderLog=true" "ChecksumTicks=$TICKS" ${GRANT:+"PlayerOrders=$GRANT"}
       if [ -n "${GRANT:-}" ]; then
-        [ "$(grep -c "player order sent" "$hp/factions.log")" = "$(($(tr -cd '|' <<< "$GRANT" | wc -c) + 1))" ] || die "H-replay: more than GRANT was given"
+        [ "$(grep -c "player order sent" "$hp/factions.log")" -le "$(tr '|' '\n' <<< "$GRANT" | grep -c .)" ] || die "H-replay: more than GRANT was given"
       else
         ! grep -qi "player order" "$hp/factions.log" || die "H-replay: the script was on"
         grep -q '^PlayerOrders\|^HumanPlayer' "$OUT/H-replay/config.cfg" && die "H-replay: the script was on"

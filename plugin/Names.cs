@@ -119,6 +119,9 @@ namespace DoW4Factions
             return false;
         }
 
+        /// <summary>The name the pack gives one of its ids; null = none.</summary>
+        internal static string Of(Pack p, string id) => p.Names.TryGetValue(id + "_name", out var n) || ByPrefix(p, id, out n) ? n : null;
+
         static bool ByPrefix(Pack p, string key, out string name)
         {
             foreach (var (prefix, n) in p.NamePrefixes)

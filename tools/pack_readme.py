@@ -36,7 +36,8 @@ def main():
         if h.get("primarch"):
             out += ["", f"### {h.get('name', h['id'])}: bought during the match", "", f"{h.get('blurb', '')} (`{h['donor']}`)", "",
                     "He is not on the lobby's commander list: pick one of the commanders above and buy him at the headquarters during the match,",
-                    "beside your commander. If he falls, you can buy him again. Computer players do not get him yet."]
+                    "beside your commander, once the third production building is upgraded. If he falls, you can buy him again for the same price.",
+                    "Computer players buy him too, from Medium up."]
     units = [(k, v) for k, v in names.get("prefixes", {}).items() if k.startswith("unit_")]
     bdgs = [(k, v) for k, v in names.get("prefixes", {}).items() if k.startswith("bdg_")]
     if units:

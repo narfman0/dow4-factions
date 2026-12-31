@@ -145,6 +145,7 @@ namespace DoW4Factions
             }
 
             UnitFilm.Spec = Config.Bind("Test", "UnitFilm", "", "Test: unit id=model|... Films these units of the spawn slot (they come from SpawnUnits, or from BuyUpgrade) walking and fighting, in real time: debug/uf_*.jpg.").Value.Trim();
+            Primarch.AI = Config.Bind("Test", "PrimarchAI", true, "Computer players from Medium up may buy their pack's primarch. false = none of them has one, as before.").Value;
             TwoHeroes.Spec = Config.Bind("Test", "TwoHeroes", "", "Test: unit id=model|unit id=model. Two commanders of the spawn slot in one match: both are bought from the headquarters, fight side by side (debug/two_*.png), the second falls and is bought again.").Value.Trim();
             TwoHeroes.Listed = Config.Bind("Test", "TwoHeroesListed", true, "Test: the second one is put on the slot's list of chosen heroes too; false = only the first, as the lobby does it.").Value;
             TwoHeroes.Foes = Split(Config.Bind("Test", "TwoHeroesFoes", "", "Test: enemy unit ids they fight (comma-separated).").Value);
@@ -296,6 +297,7 @@ namespace DoW4Factions
             Units.Install(h);
             Hive.Install(h);
             Ai.Install(h);
+            Primarch.Install(h);
             Resource.Install(h);
             Voices.Install(h);
             DonorEffects.Install(h);
@@ -488,6 +490,7 @@ namespace DoW4Factions
                 PanelRow.Tick();
                 Units.DrainFired();
                 Ai.Drain();
+                Primarch.Drain();
                 _ms += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 _ticks++;
                 if (UnityEngine.Time.realtimeSinceStartup > _nextStatus)

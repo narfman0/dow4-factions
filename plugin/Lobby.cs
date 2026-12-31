@@ -93,12 +93,22 @@ namespace DoW4Factions
             return r;
         }
 
+        /// <summary>The level of the computer player of a slot, from the same list; -1 = no computer player there.</summary>
+        static int Level(BattleSetup setup, int slot)
+        {
+            var ops = setup?.OperatorsConfig?.Operators;
+            for (int i = 0; ops != null && i < ops.Count; i++)
+                if (ops[i]?.TryCast<KingArt.BattleLib.Config.OperatorConfigs.AIOperatorConfig>() is { } ai && (int)ai.BattleSlotId == slot
+                    && ai.AIType != KingArt.BattleLib.Config.OperatorConfigs.AIType.None) return (int)ai.AIDifficulty;
+            return -1;
+        }
+
         /// <summary>
         /// The hero list of a pack slot (donor ids): the primarch is never the commander, whatever an earlier lobby or a recording
-        /// left there. A person's slot gets him as a second hero, which is what makes his build option work (docs/avatars-plan.md);
-        /// a computer player's does not.
+        /// left there. A person's slot gets him as a second hero, which is what makes his build option work (docs/avatars-plan.md),
+        /// and so does a computer player's from Medium up (Primarch.cs). <paramref name="level"/>: the computer player's, -1 = none known.
         /// </summary>
-        static void Primarchs(Pack pack, Il2CppSystem.Collections.Generic.List<string> heroes, int slot, bool person)
+        static void Primarchs(Pack pack, Il2CppSystem.Collections.Generic.List<string> heroes, int slot, bool person, int level)
         {
             for (int i = heroes.Count - 1; i >= 0; i--)
                 if (pack.Heroes.Exists(h => h.Primarch && h.Donor == heroes[i])) heroes.RemoveAt(i);
@@ -106,8 +116,11 @@ namespace DoW4Factions
             foreach (var h in pack.Heroes)
             {
                 if (!h.Primarch) continue;
-                if (person) heroes.Add(h.Donor);
-                Plugin.Note($"slot {slot}: primarch {h.Id} {(person ? "can be bought beside the commander" : "is not for computer players")}");
+                bool ai = !person && Primarch.AI && level >= Primarch.FromLevel;
+                if (person || ai) heroes.Add(h.Donor);
+                if (ai) Primarch.Give(slot, h.Id);
+                Plugin.Note($"slot {slot}: primarch {h.Id} {(person || ai ? "can be bought beside the commander" : "is not for this slot")}" +
+                            (person ? "" : $" (computer player, {(level < 0 ? "level unknown" : ((KingArt.BattleLib.Config.OperatorConfigs.AIDifficulty)level).ToString())})"));
             }
         }
 
@@ -121,6 +134,7 @@ namespace DoW4Factions
             Hive.ResetLookups();
             SpawnTest.Reset();
             TwoHeroes.Reset();
+            Primarch.Reset();
             DeathTest.Reset();
             Voices.Reset();
             Resource.Reset();
@@ -185,7 +199,7 @@ namespace DoW4Factions
                     {
                         Hive.Prepare(pack);
                         // a scripted mission names its heroes itself
-                        if (heroes != null && (!mission || heroes.Count == 0)) Primarchs(pack, heroes, id, people.Contains(id) && !mission);
+                        if (heroes != null && (!mission || heroes.Count == 0)) Primarchs(pack, heroes, id, people.Contains(id) && !mission, mission ? -1 : Level(__4, id));
                         if (heroes != null)
                         {
                             // pack commanders are units of their own

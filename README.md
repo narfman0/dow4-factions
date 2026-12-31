@@ -68,7 +68,9 @@ for 3D printing, rigged and animated by this project; who made them: [its CREDIT
 **New in 0.4.0:** World Eaters, Death Guard, Thousand Sons and Emperor's Children, on Space Marine rules, each with its primarch as
 a commander, and Abaddon for the Chaos Space Marines. All five have won a test match with their leader on the field.
 **Since 0.5.0** these five are no longer on the lobby's commander list: you pick another commander and can buy the
-primarch (or Abaddon) at the headquarters in every match, beside him. Computer players do not get him yet.
+primarch (or Abaddon) at the headquarters in every match, beside him.
+**After 0.5.0** he costs 1200 requisition and 150 power, only once you own the upgraded third production building, and computer players
+buy him too, from Medium up. The same goes for the Eldar's Phoenix Lord, the Sisters' Archangel and the Inquisition's Supreme Grand Master.
 Magnus, Mortarion, Fulgrim and Abaddon are 3D-print sculpts ([CREDITS.md](CREDITS.md)). Where each model and
 animation comes from: [docs/chaos-legions-plan.md](docs/chaos-legions-plan.md).
 
@@ -341,11 +343,12 @@ their models, weapons, animations and voices, and no file of its own (`plugin/Na
 | `looks` | donor unit id prefix -> stock unit whose card, icon, voice name and `Attach_*` tags it takes |
 | `drop` | donor unit id prefix, or an extra unit's id -> upgrade ids it does not offer; `"*"` = all |
 | `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., "cardFrom": ..., ...stats }`: a unit beyond the donor's roster. Its picture: `card` = a pack model's, `cardFrom` = a stock unit's (the game's own Cadian commander has none and shows a white box) |
-| `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }`. Also for a hero no building of the donor makes (`"primarch"` in `pack.json`): `at` the headquarters, `like` one of the commanders; he then has this price in place of a multiple of theirs |
+| `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }`. Also for a hero no building of the donor makes (`"primarch"` in `pack.json`): `at` the headquarters, `like` one of the commanders; he then has this price in place of a multiple of theirs. `"needs"`: the donor id of a building the slot must own, finished and at exactly that stage (`bdg_spm_production3_s2` = the third production building, upgraded). Until then the button is grey and its text says `Requires an upgraded <building>` |
 
 Ids are the game's identifiers, without `md_` or `vehicle_` for models (`imp_guardsman_lasgun`). In `voices.json` the voice `"game"` lets a unit
 speak its own stock lines. A puppet drawn over with a pack model is named `<pack>_x_<donor model id>` in `mapping.json` when an upgrade
-swapped it in. The skirmish AI plans in the donor's roster and never buys an `offers` unit.
+swapped it in. The skirmish AI plans in the donor's roster and never buys an `offers` unit, but for a `"primarch"`: computer
+players from Medium up save for him and buy him (`plugin/Primarch.cs`), Easy and Very Easy do not get him.
 
 ### Squad leaders, research and another faction's upgrades (`units.json`)
 
