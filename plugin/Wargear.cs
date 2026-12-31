@@ -130,6 +130,96 @@ namespace DoW4Factions
             {
                 Plugin.Note($"wargear {pack.Id}: failed: {e}");
             }
+
+            try
+            {
+                Vehicles(pack, units, upgrades);
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"wargear {pack.Id}: vehicles failed: {e}");
+            }
+        }
+
+        /// <summary>Weapons an ability that comes with the upgrade fires or switches off by id: they stay the game's own.</summary>
+        static void KeepGuns(UpgradeData twin, HashSet<IntPtr> keep)
+        {
+            foreach (var x in twin.UpgradeEffects._list)
+            {
+                var ability = x?.TryCast<AssignAbilityActionConfigData>()?.Ability;
+                if (ability == null) continue;
+                Graph.Walk(ability, new Graph.Visitor
+                {
+                    Asset = a =>
+                    {
+                        if (a != null && a.TryCast<WeaponSharedData>() != null) keep.Add(a.Pointer);
+                        return a;
+                    },
+                    MaxDepth = 12
+                });
+            }
+        }
+
+        /// <summary>
+        /// A commander is a vehicle to the game, and each of his weapons is another vehicle an upgrade puts in his place, the one he starts
+        /// with too. With the game's vehicle in it the numbers of units.json were gone the moment he stood on the field. The upgrade gets
+        /// a copy with the unit's numbers; a unit without numbers of its own keeps the game's.
+        /// </summary>
+        static void Vehicles(Pack pack, List<(UnitData unit, Units.Spec spec)> units, List<(UpgradeData src, UpgradeData twin)> upgrades)
+        {
+            var made = new Dictionary<string, VehicleData>(StringComparer.Ordinal);
+            var stock = Numbers(new Units.Spec());
+            var all = units.Where(x => x.unit.Vehicles.Count > 0)
+                .Select(x => (x.unit, spec: x.spec ?? new Units.Spec(), ids: new HashSet<string>(OffersOf(x.unit), StringComparer.Ordinal), hero: pack.HeroById.ContainsKey(x.unit._identifier))).ToList();
+            if (all.All(x => Numbers(x.spec) == stock)) return;
+            int n = 0;
+            foreach (var (src, twin) in upgrades)
+            {
+                if (twin.UpgradeEffects?._list == null) continue;
+                var users = all.Where(x => x.ids.Contains(twin._identifier)).ToList();
+                // the commander himself decides: the game's template and campaign variants of him list the same weapons, and nobody fields them
+                if (users.Any(x => x.hero)) users.RemoveAll(x => !x.hero);
+                if (users.All(x => Numbers(x.spec) == stock)) continue;
+                var donors = new HashSet<IntPtr>();
+                foreach (var x in src.UpgradeEffects._list)
+                    if (x != null) donors.Add(x.Pointer);
+                foreach (var x in twin.UpgradeEffects._list)
+                {
+                    var a = x?.TryCast<ReplaceVehicleInUnitActionConfigData>();
+                    var b = a == null ? x?.TryCast<ReplaceVehicleEnableDisableSubMeshesActionConfigData>() : null;
+                    var now = a != null ? a.Vehicle : b?.Vehicle;
+                    if (now == null) continue;
+                    var (unit, spec, _, _) = users[0];
+                    // two units of the pack with different numbers on one upgrade: there is only one vehicle in it
+                    if (donors.Contains(x.Pointer) || users.Any(q => Numbers(q.spec) != Numbers(spec)))
+                    {
+                        Plugin.Note($"wargear {pack.Id}: {twin._identifier} serves units with other numbers too, or shares its effects with the donor's: {now._identifier} stays the game's");
+                        continue;
+                    }
+
+                    var key = now._identifier + " " + Numbers(spec);
+                    if (!made.TryGetValue(key, out var v))
+                    {
+                        var keep = new HashSet<IntPtr>();
+                        KeepGuns(twin, keep);
+                        var stem = now._identifier;
+                        foreach (var p in new[] { "vehicle_", "md_" })
+                            if (stem.StartsWith(p, StringComparison.Ordinal)) stem = stem.Substring(p.Length);
+                        if (stem.StartsWith(pack.DonorWord + "_", StringComparison.Ordinal)) stem = stem.Substring(pack.DonorWord.Length + 1);
+                        var id = "md" + pack.Infix + "wg_" + stem;
+                        while (Units.ModelAlias.ContainsKey(id)) id += "_b";
+                        var first = unit.Vehicles[0].Vehicle?._identifier;
+                        bool own = first != null && Units.ModelAlias.TryGetValue(first, out var of) && of == now._identifier;
+                        made[key] = v = Units.CopyWargearVehicle(pack, spec, now, id, keep, !own);
+                    }
+
+                    if (a != null) a.Vehicle = v;
+                    else b.Vehicle = v;
+                    n++;
+                }
+            }
+
+            if (n > 0) Plugin.Note($"wargear {pack.Id}: {n} upgrades put another vehicle into a unit with numbers of its own: {made.Count} vehicles copied for them");
         }
 
         static void Rewrite(Pack pack, List<(UnitData unit, Units.Spec spec)> units, List<(UpgradeData src, UpgradeData twin)> upgrades)
@@ -165,20 +255,7 @@ namespace DoW4Factions
 
                 if (swaps.Count == had) continue;
                 // an ability that comes with the model fires or switches off a weapon by its id (the sergeants' plasma pistol)
-                foreach (var x in twin.UpgradeEffects._list)
-                {
-                    var ability = x?.TryCast<AssignAbilityActionConfigData>()?.Ability;
-                    if (ability == null) continue;
-                    Graph.Walk(ability, new Graph.Visitor
-                    {
-                        Asset = a =>
-                        {
-                            if (a != null && a.TryCast<WeaponSharedData>() != null) keep.Add(a.Pointer);
-                            return a;
-                        },
-                        MaxDepth = 12
-                    });
-                }
+                KeepGuns(twin, keep);
             }
 
             if (swaps.Count == 0) return;

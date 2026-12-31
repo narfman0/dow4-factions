@@ -615,6 +615,48 @@ namespace DoW4Factions
             return m;
         }
 
+        /// <summary>A registered copy of a vehicle (tanks, walkers, and every commander) with a unit's own numbers.</summary>
+        static VehicleData ScaledVehicle(Ctx c, VehicleData srcVeh, string id, out float speed0, out float speed1)
+        {
+            var spec = c.Spec;
+            var log = c.Log;
+            var v = U.Instantiate(srcVeh);
+            if (v.SimulationData.Pointer == srcVeh.SimulationData.Pointer) throw new Exception("shallow vehicle clone");
+            v.name = v._identifier = id;
+            ModelAlias[id] = srcVeh._identifier;
+            ModelToUnit[id] = spec.Id;
+            var vs = v.SimulationData;
+            int mh = vs._maxHealth;
+            Add(log, id + " " + ScaleI(vs._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
+            vs._maxHealth = mh;
+            if (Math.Abs(spec.Aoc - 1f) >= 0.001f)
+            {
+                int ac = vs._armourOfContempt;
+                Add(log, id + " " + ScaleI(vs._skirmishOverrides, "OVERRIDE_KEY_ArmourOfContempt", "armour of contempt", ref ac, spec.Aoc));
+                vs._armourOfContempt = ac;
+            }
+
+            speed0 = vs.MotionSpeed;
+            vs.MotionSpeed *= spec.Speed;
+            speed1 = vs.MotionSpeed;
+            Combat(c, v.UnitySystemData, srcVeh.UnitySystemData, id);
+            Fighting.Silence(spec, v.UnitySystemData, srcVeh.UnitySystemData, id, c.Bought, log);
+            CloneWeapons(c, v.UnitySystemData);
+            Ring(c.Pack, v, srcVeh, log);
+            v.Register();
+            return v;
+        }
+
+        /// <summary>The copy of a vehicle that a weapon upgrade puts in place of the unit's own, with the unit's numbers (Wargear.cs).</summary>
+        internal static VehicleData CopyWargearVehicle(Pack pack, Spec spec, VehicleData src, string id, HashSet<IntPtr> keep, bool bought)
+        {
+            var c = new Ctx { Pack = pack, Spec = spec, Short = id.Substring(("md" + pack.Infix).Length), Keep = keep, Bought = bought };
+            var v = ScaledVehicle(c, src, id, out float s0, out float s1);
+            if (Math.Abs(s0 - s1) > 1e-4f) c.Log.Add($"speed {s0:0.##}->{s1:0.##}");
+            Plugin.Note($"wargear {id} from {src._identifier}, numbers of {spec.Id}: {string.Join("; ", c.Log)}");
+            return v;
+        }
+
         /// <summary>mapping.json "ring": the selection ring of a hull that covers the donor's. Only what the player sees; the simulation knows no ring.</summary>
         static void Ring(Pack pack, VehicleData v, VehicleData src, List<string> log)
         {
@@ -643,30 +685,7 @@ namespace DoW4Factions
             for (int i = 0; i < u.Vehicles.Count; i++)
             {
                 var srcVeh = pack.Native.Swapped(u.Vehicles[i].Vehicle);
-                var v = U.Instantiate(srcVeh);
-                if (v.SimulationData.Pointer == srcVeh.SimulationData.Pointer) throw new Exception("shallow vehicle clone");
-                v.name = v._identifier = md + (i == 0 ? "" : "_" + i);
-                ModelAlias[v._identifier] = srcVeh._identifier;
-                ModelToUnit[v._identifier] = spec.Id;
-                var vs = v.SimulationData;
-                int mh = vs._maxHealth;
-                Add(log, v._identifier + " " + ScaleI(vs._skirmishOverrides, "OVERRIDE_KEY_Health", "hp", ref mh, spec.Hp));
-                vs._maxHealth = mh;
-                if (Math.Abs(spec.Aoc - 1f) >= 0.001f)
-                {
-                    int ac = vs._armourOfContempt;
-                    Add(log, v._identifier + " " + ScaleI(vs._skirmishOverrides, "OVERRIDE_KEY_ArmourOfContempt", "armour of contempt", ref ac, spec.Aoc));
-                    vs._armourOfContempt = ac;
-                }
-
-                speed0 = vs.MotionSpeed;
-                vs.MotionSpeed *= spec.Speed;
-                speed1 = vs.MotionSpeed;
-                Combat(c, v.UnitySystemData, srcVeh.UnitySystemData, v._identifier);
-                Fighting.Silence(spec, v.UnitySystemData, srcVeh.UnitySystemData, v._identifier, false, log);
-                CloneWeapons(c, v.UnitySystemData);
-                Ring(pack, v, srcVeh, log);
-                v.Register();
+                var v = ScaledVehicle(c, srcVeh, md + (i == 0 ? "" : "_" + i), out speed0, out speed1);
                 u.Vehicles[i].Vehicle = v;
                 before += u.Vehicles[i].Amount;
                 if (u.Vehicles[i].Amount > 1) u.Vehicles[i].Amount = Math.Max(1, (int)Math.Round(u.Vehicles[i].Amount * spec.Squad));
