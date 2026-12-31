@@ -28,7 +28,7 @@ Only drawing changes. Range, hits and damage come from the simulation, which has
 
 ## What was checked in matches
 
-Plugin `650c9bdb59803f4a` (commit b765d65 before the rebase), key `MuzzleCheck=true`: the log then says for every gun how far from the barrel's end its
+Plugin `650c9bdb59803f4a` (commit b765d65 before the rebase; what is on `main` differs from it only in `UnitFilm.cs`, a test tool), key `MuzzleCheck=true`: the log then says for every gun how far from the barrel's end its
 flashes, shells and beams started. `StockMuzzles=true` switches the change off.
 
 | Tank | Weapon | Off | On |
@@ -45,6 +45,8 @@ flashes, shells and beams started. `StockMuzzles=true` switches the change off.
   stopped to fight and did not reach the far end of the map.
 - The other donors: Eldar on the Space Marine vehicles (Falcon, Fire Prism, Wave Serpent, Wraithlord, War Walker; run `muzzle-eld`) and
   Tyranids on the Ork ones (Biovore, winged Gargoyle; run `muzzle-tyr`), local stand-ins among them: 0.00 m on every gun that fired.
+- With the finished tables of all packs and plugin `65201008375763fa`: Emperor's Children, six vehicles (both new Dreadnoughts, Predator, Vindicator, Land Raider,
+  Seducer; run `muzzle-main`), 0.00 m on every gun that fired, no plugin fault.
 - To repeat it for another vehicle: `tools/muzzle_test.sh`.
 
 **Not seen in a match:** all other vehicles in the list. Their barrel ends were found in the model files and looked at in drawings, one by one; the code is the same.
