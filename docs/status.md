@@ -135,7 +135,9 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
 
 **5. What goes into which release (the owner, 2026-12-30)**
 
-- **Next release** (after 0.5.0): the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
+- **Next release: 0.6.0.** All packs on GitHub, Tyranids included; no Tyranids on Nexus.
+- **0.7.0:** own models, animations and voices in place of those converted from older games and mods. How the list for "the one after" below fits in is open.
+- In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.
 - **Not in the next one, later:** flamer squads on sale in ten packs, computer players that play each faction as a whole.
