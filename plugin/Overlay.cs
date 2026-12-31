@@ -33,6 +33,9 @@ namespace DoW4Factions
         public GameObject Holder;
         /// <summary>Building under construction: grows out of the ground from this time (-1 = finished).</summary>
         public float BuildStart = -1f, BuildFloor;
+        /// <summary>The donor object is the collapse of a destroyed building (bdg_..._destruction): the model sinks into the ground with it.</summary>
+        public Assets.Code.Gameplay.Structures.StructureVisualWreck Collapse;
+        public float CollapseLeft;
         public Transform[] Joints;
         public SkinnedMeshRenderer Smr;
         public IntPtr SmrPtr;
@@ -206,16 +209,28 @@ namespace DoW4Factions
         /// <summary>Entities that have had an overlay in this battle: what the game leaves of their donors is ours.</summary>
         static readonly HashSet<int> Entities = new HashSet<int>();
         internal static bool Ours(int entity) => Entities.Contains(entity);
+        /// <summary>The pack slot a building belonged to when it was last seen in one.</summary>
+        static readonly Dictionary<int, int> Owners = new Dictionary<int, int>();
 
         /// <summary>Does one of our models die at this place (its unit is gone, or it lies there already)?</summary>
         internal static bool DeadNear(Vector3 at, float radius)
         {
             float r2 = radius * radius;
             foreach (var i in Instances.Values)
-                if (i.BuildStart < 0f && i.Root != null && (i.LastPos - at).sqrMagnitude < r2 && !EntityAlive(i)) return true;
+                if (i.BuildStart < 0f && !i.Parked && i.Root != null && (i.LastPos - at).sqrMagnitude < r2 && !EntityAlive(i)) return true;
             foreach (var g in Ghosts)
                 if (g.Holder != null && g.GhostT < 9f && (g.Holder.transform.position - at).sqrMagnitude < r2) return true;
             return false;
+        }
+
+        /// <summary>Test (DonorWatch): what is known of a donor object, and of one of its parts that is drawn.</summary>
+        internal static string Known(IntPtr donor, Renderer part)
+        {
+            bool blank = false;
+            if (!Instances.TryGetValue(donor, out var i) && !(blank = Blanks.TryGetValue(donor, out i))) return "no pack model on it" + (Waiting.ContainsKey(donor) ? ", waiting" : Rejected.ContainsKey(donor) ? ", rejected" : "");
+            bool had = false;
+            foreach (var r in i.Hidden) if (r != null && part != null && r.Pointer == part.Pointer) had = true;
+            return $"{(blank ? "blank" : i.Spec.Name)} on it for {_now - i.Born:0.00} s, {(i.Parked ? "parked" : i.Shown ? "shown" : "not shown")}, first part {(had ? "was hidden before" : "is new")}, {i.Hidden.Count} hidden, next look in {i.NextScan - _now:0.00} s";
         }
 
         internal static Instance Of(IntPtr donor) => Instances.TryGetValue(donor, out var i) ? i : null;
@@ -323,7 +338,7 @@ namespace DoW4Factions
             var id = Ident(go, info);
             int slot = SlotOf(entity);
             Census(go, id, slot, entity);
-            var pack = Packs.ForSlot(slot);
+            var pack = PackOf(id, entity, ref slot);
             if (pack != null && Wrecks.ContainsKey(entity))
             {
                 // the object the donor's wreck is shown with: our body lies there already
@@ -339,14 +354,15 @@ namespace DoW4Factions
                 return;
             }
 
-            if (ReferenceEquals(spec, Mapping.None))
+            var collapse = IsBuilding(id) && go.name.Contains("destruction") ? go.GetComponent<Assets.Code.Gameplay.Structures.StructureVisualWreck>() : null;
+            if (ReferenceEquals(spec, Mapping.None) || (collapse != null && spec.Die.Length > 0)) // (one that dies by a clip of its own lies there already)
             {
-                MakeBlank(go, info, id, slot, entity, pack);
+                MakeBlank(go, info, id, slot, entity, pack, collapse != null);
                 return;
             }
 
             if (vpc == null) vpc = go.GetComponent<VisualPuppetController>();
-            var inst = Create(go, info, vpc, spec, id, slot, entity);
+            var inst = Create(go, info, vpc, spec, id, slot, entity, collapse);
             if (inst != null)
             {
                 Instances[ptr] = inst;
@@ -639,6 +655,31 @@ namespace DoW4Factions
             return true;
         }
 
+        /// <summary>[Test] KeepLost: false = as up to 0.6.0, a building that is lost or destroyed while it is out of view gets the donor's look back, and a
+        /// building's crew is hidden up to half a second late.</summary>
+        internal static bool KeepLost = true;
+
+        static bool IsBuilding(string id) => id != null && id.StartsWith("bdg_", StringComparison.Ordinal);
+
+        /// <summary>The pack a donor object belongs to. A building's id names it even when nobody owns the building any more: then
+        /// slot becomes the one it had, for its colours.</summary>
+        static Pack PackOf(string id, int entity, ref int slot)
+        {
+            var pack = Packs.ForSlot(slot);
+            if (!KeepLost || !IsBuilding(id) || !Packs.ToDonor.ContainsKey(id)) return pack;
+            if (pack != null)
+            {
+                Owners[entity] = slot;
+                return pack;
+            }
+
+            pack = Packs.OfKey(id);
+            if (pack == null) return null;
+            if (Owners.TryGetValue(entity, out int was)) slot = was;
+            else foreach (int s in pack.Slots) { slot = s; break; }
+            return pack;
+        }
+
         /// <summary>Test: false = as before 0.4.5, a donor that is switched off loses its overlay at once.</summary>
         internal static bool KeepParked = true;
 
@@ -649,9 +690,11 @@ namespace DoW4Factions
         /// back, and the player saw it on every return until the next scene scan, up to 3 s. So the overlay stays on it, with
         /// the donor's meshes hidden. An object that goes back to the pool (ModelInstance.Disable) gets another parent, and
         /// the entity of a dead one is gone: those are let go as ever.
+        /// Not so buildings: one that is lost or destroyed out of view (a generator whose power node changes hands) belongs to
+        /// nobody any more, and when the player looks there the game shows the same object once more, for up to a second.
         /// </summary>
         static bool IsParked(Instance inst) =>
-            KeepParked && inst.Root != null && !inst.Donor.activeSelf && ParentOf(inst.Root) == inst.ParentId && EntityAlive(inst);
+            KeepParked && inst.Root != null && !inst.Donor.activeSelf && ParentOf(inst.Root) == inst.ParentId && ((KeepLost && IsBuilding(inst.Id)) || EntityAlive(inst));
 
         static int ParentOf(Transform t)
         {
@@ -668,7 +711,8 @@ namespace DoW4Factions
         /// frame it is switched on.</summary>
         static void Wait(GameObject go, EntityInfoComponent info)
         {
-            if (!KeepParked || info.EntityId < 0 || Packs.ForSlot(SlotOf(info.EntityId)) == null) return;
+            int slot = SlotOf(info.EntityId);
+            if (!KeepParked || info.EntityId < 0 || PackOf(Ident(go, info), info.EntityId, ref slot) == null) return;
             Waiting[go.Pointer] = (go, info, info.EntityId);
         }
 
@@ -684,7 +728,7 @@ namespace DoW4Factions
                 try
                 {
                     if (go == null || info == null || info.EntityId != entity || Instances.ContainsKey(kv.Key) || Blanks.ContainsKey(kv.Key) ||
-                        (check && Packs.ForSlot(SlotOf(entity)) == null))
+                        (check && Packs.ForSlot(SlotOf(entity)) == null && !(KeepLost && IsBuilding(Ident(go, info)))))
                     {
                         Drop.Add(kv.Key);
                         continue;
@@ -798,7 +842,8 @@ namespace DoW4Factions
             if (inst.Holder != null) UnityEngine.Object.Destroy(inst.Holder);
         }
 
-        static Instance Create(GameObject go, EntityInfoComponent info, VisualPuppetController vpc, ModelSpec spec, string id, int slot, int entity)
+        static Instance Create(GameObject go, EntityInfoComponent info, VisualPuppetController vpc, ModelSpec spec, string id, int slot, int entity,
+            Assets.Code.Gameplay.Structures.StructureVisualWreck collapse = null)
         {
             var m = spec.Model;
             var root = go.transform;
@@ -806,6 +851,7 @@ namespace DoW4Factions
             {
                 Donor = go, Ptr = go.Pointer, Info = info, Vpc = vpc, Entity = entity, Slot = slot, Id = id, Spec = spec, M = m, Root = root,
                 Seed = _seed = _seed * 1103515245 + 12345, LastPos = root.position, Born = _now, ParentId = ParentOf(root),
+                Collapse = collapse, CollapseLeft = collapse == null ? 0f : collapse._remainingLifetime,
             };
             inst.Height = HeightFor(go, spec, id, slot, out inst.HeightProvisional);
             // donor status effects that sample the hidden donor's mesh (Waaagh! fire and the like): off
@@ -871,7 +917,8 @@ namespace DoW4Factions
         /// "_buildup" object for as long as it stands (its data lists that one phase object; measured 16.43 m
         /// against 11.06 m for tier 1's finished one). Such an object is never measured for good: the height comes
         /// from the finished object of the building when one has been seen, else from the finished object of the
-        /// tier below it, else from the object itself; `provisional` then says to ask again (Remeasure).</summary>
+        /// tier below it, else from the object itself; `provisional` then says to ask again (Remeasure). The object of a
+        /// destroyed building's collapse is of that kind too.</summary>
         static float HeightFor(GameObject go, ModelSpec spec, string id, int slot, out bool provisional)
         {
             provisional = false;
@@ -881,7 +928,7 @@ namespace DoW4Factions
             if (!DonorHeights.TryGetValue(id, out var donor))
             {
                 var gn = go.name;
-                bool site = id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview"));
+                bool site = id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_buildup") || gn.Contains("_preview") || gn.Contains("destruction"));
                 if (!site)
                 {
                     donor = MeasureHeight(go);
@@ -1013,6 +1060,14 @@ namespace DoW4Factions
             inst.Holder.transform.localPosition = new Vector3(0f, inst.Spec.Lift - inst.Height * (1f - f), 0f);
         }
 
+        /// <summary>A destroyed building goes down over the time the game gives the donor's collapse, slowly at first, in its dust.</summary>
+        static void Sink(Instance inst)
+        {
+            inst.CollapseLeft = Math.Max(inst.CollapseLeft, inst.Collapse._remainingLifetime);
+            float p = inst.CollapseLeft > 0.1f ? Mathf.Clamp01(1f - inst.Collapse._remainingLifetime / inst.CollapseLeft) : 0f;
+            inst.Holder.transform.localPosition = new Vector3(0f, inst.Spec.Lift - (inst.Height + inst.Spec.Lift) * p * p, 0f);
+        }
+
         static readonly Dictionary<IntPtr, bool> EffectKeep = new Dictionary<IntPtr, bool>();
 
         /// <summary>Particle/VFX renderers on the donor that may stay visible, tinted by Tint. Off (KeepDonorEffects): the
@@ -1059,10 +1114,14 @@ namespace DoW4Factions
                     continue;
                 }
 
+                // (a collapse: its dust and fire are not the donor's look)
+                if (inst.Collapse != null && r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null) continue;
+
                 r.forceRenderingOff = true;
                 inst.Hidden.Add(r);
             }
 
+            if (inst.Collapse != null) return;
             // vehicle VFX graphs (exhaust, tyre skid marks: their decal output ignores forceRenderingOff and drew white quads)
             foreach (var ve in inst.Root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))
             {
@@ -1073,6 +1132,24 @@ namespace DoW4Factions
                 inst.HiddenVfx.Add(ve);
             }
         }
+
+        /// <summary>
+        /// A building goes from one object to the next (site, finished, collapse) within a frame, and the game puts the same crew
+        /// (the Gretchins of a listening post, a banner, a barracks) on the new one. They were hidden for the old object, so
+        /// letting go of that one has just switched them on again under the new one, where they stood until its next look.
+        /// </summary>
+        static void HideAgain(Instance old)
+        {
+            foreach (var i in Instances.Values)
+                if (i.Entity == old.Entity && i.Root != null)
+                {
+                    int had = i.Hidden.Count;
+                    HideDonor(i);
+                    CrewsHidden += i.Hidden.Count - had;
+                }
+        }
+
+        internal static int CrewsHidden;
 
         static void RestoreDonor(Instance inst)
         {
@@ -1116,6 +1193,7 @@ namespace DoW4Factions
             if (inst.Watched) Combat.Forget(inst.Entity);
             Muzzle.Release(inst);
             RestoreDonor(inst);
+            if (KeepLost && IsBuilding(inst.Id)) HideAgain(inst);
             if (mayDie && Wargear.TookOut(inst.Entity))
             {
                 mayDie = false; // an upgrade put another model, vehicle or unit in its place
@@ -1221,6 +1299,7 @@ namespace DoW4Factions
             Muzzle.Clear();
             SyncMoves.Clear();
             Entities.Clear();
+            Owners.Clear();
             Wrecks.Clear();
             WreckLog.Clear();
             _fallen = Array.Empty<Fallen>();
@@ -2026,6 +2105,7 @@ namespace DoW4Factions
             }
 
             if (inst.BuildStart >= 0f) Grow(inst);
+            if (inst.Collapse != null) Sink(inst);
 
             if (a != inst.State)
             {

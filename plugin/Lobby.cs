@@ -139,6 +139,7 @@ namespace DoW4Factions
             Voices.Reset();
             Resource.Reset();
             PlayerOrders.NewBattle();
+            Hints.Reset();
             Whitelists.Restore();
             Overlay.ReleaseAll();
             bool online = __5 || Online.Pretending;
@@ -235,6 +236,7 @@ namespace DoW4Factions
                         }
 
                         Packs.Assign(id, pack);
+                        if (people.Contains(id)) Hints.Prepare(pack);
                         Commander[id] = heroes != null && heroes.Count > 0 ? heroes[0] : null;
                         Ai.Prepare(pack);
                         // showcase: no skirmish AI for the slot that is shown, so what is spawned for it stays where

@@ -153,6 +153,8 @@ person at the keyboard: build order, the resource meter filling, stratagem and a
   Computer players do not buy it yet.
 - **Custodes after player feedback on 0.5.0** (task #65: sizes, walk, Sentinel hands, Contemptor swings, Sagittarum, infantry gunfire, Teleportarium): 0.7.0. All on
   `main` since 2026-12-31, tested ([custodes-feedback.md](custodes-feedback.md)).
+- **Three small faults** (task #64: destroyed and lost buildings showing the base faction's, hints that asked for its buildings, paired moves without an animation): 0.7.0.
+  On `main` since 2026-12-31, tested ([small-faults.md](small-faults.md)).
 - So the Guard's Chimera carries nobody in 0.6.0. On `main` it carries a squad again since 2026-12-31 (Transports 2), for 0.7.0.
 
 **6. Begun: transports**

@@ -312,6 +312,7 @@ namespace DoW4Factions
         public static void LocalizePre(ref string key, out string __state)
         {
             if (key != null) key = Painter.TextKey(key);
+            Hints.TextKey(ref key);
             __state = key;
             LocalizeKey(ref key);
         }

@@ -50,6 +50,7 @@ namespace DoW4Factions
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
             var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
             Overlay.KeepParked = Config.Bind("Test", "KeepParked", true, "Test: a building or vehicle that leaves the view keeps its pack model. false = as before 0.4.5: taken away, and the donor shows for up to 3 s when it comes back (for comparison runs).").Value;
+            Overlay.KeepLost = Config.Bind("Test", "KeepLost", true, "Test: a building that is lost or destroyed out of view keeps its pack model until its object is gone. and a building's crew (Gretchins) is hidden at once. false = as up to 0.6.0: the donor's showed for up to a second when it came back into view.").Value;
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
@@ -232,6 +233,7 @@ namespace DoW4Factions
             Pace.On = Config.Bind("Test", "Pace", false, "Test: a scripted run (PlayerOrders, UnitFilm) goes at normal speed only while it films or reads tooltips, and closes the game when the script is through. tools/boxmatch.sh sets it.").Value && (PlayerOrders.On || UnitFilm.On);
             Pace.Grace = Config.Bind("Test", "PaceGrace", 20f, "Test, with Pace: seconds of game time after the last order.").Value;
 
+            Hints.On = Config.Bind("Test", "OwnHints", true, "Test: the game's hints (\"Build a ...\") ask for the pack's own buildings and research. false = for the donor's, as up to 0.6.0: they came although the building stood.").Value;
             Saves.On = Config.Bind("Test", "SavedPacks", true, "Test: false = as before 2026-12-30: every slot of a loaded or restarted battle counts as a stock one.").Value;
             SaveTest.Load = Config.Bind("Test", "LoadSave", false, "Test: loads the save.bytes that lies in a pack's folder from the main menu (AutoPlay without a scenario), with a picture of the list of saved games.").Value;
             LobbyProbe.On = Config.Bind("Test", "LobbyProbe", false, "Test, ONLINE: opens one private lobby on the account Steam is logged in with, tries two user properties, leaves and closes the game (debug/lobby_probe.tsv, docs/multiplayer.md). Nothing else of the plugin runs. Only for tools/lobby_probe.sh.").Value;
@@ -308,8 +310,10 @@ namespace DoW4Factions
             Ai.Install(h);
             Primarch.Install(h);
             Resource.Install(h);
+            Hints.Install(h);
             Voices.Install(h);
             DonorEffects.Install(h);
+            DonorWatch.Install(h);
             Smoke.Install(h);
             FactionList.Install(h);
             Gate.Install(h);

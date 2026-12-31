@@ -22,6 +22,8 @@ namespace DoW4Factions
         public int ClipId;
         public AnimationClip Clip;
         public float T, Rate = 1f;
+        /// <summary>Frames so far without a clip in the donor's animator.</summary>
+        public int Wait;
         /// <summary>The game replaced the donor by its animated corpse: our model goes on with the move on that object.</summary>
         public GameObject Corpse;
         public bool Switched;
@@ -79,7 +81,8 @@ namespace DoW4Factions
 
         // SyncPuppet: _model 0x28, _sharedState 0x48 (PlayingAction +0x100), _stateFlag 0x3C8. ModelInstance: _animator 0x50.
         // WrappedAnimator: _currentlyPlayedClipInstanceId 0x50. Read raw: the interop getters box the whole state struct.
-        const int OModel = 0x28, OAction = 0x48 + 0x100, OFlag = 0x3C8, OAnimator = 0x50, OClipId = 0x50;
+        // _currentlyPlayedPlayable 0x58 (its handle; zero until the animator plays its first clip).
+        const int OModel = 0x28, OAction = 0x48 + 0x100, OFlag = 0x3C8, OAnimator = 0x50, OClipId = 0x50, OPlayable = 0x58;
 
         sealed class Puppet
         {
@@ -90,7 +93,21 @@ namespace DoW4Factions
 
         static readonly Dictionary<IntPtr, Puppet> Puppets = new Dictionary<IntPtr, Puppet>();
         static readonly Dictionary<IntPtr, SyncPlay> Plays = new Dictionary<IntPtr, SyncPlay>(); // by donor GameObject
-        static int _errors, _deathNotes, _changeNotes;
+        static int _deathNotes, _changeNotes, _faults, _waitNotes;
+        /// <summary>Frames in which a donor in a paired move had no clip loaded yet, on how many figures, and the longest such wait.</summary>
+        internal static int WaitFrames, Waits, LongestWait;
+        static readonly Dictionary<string, int> Faults = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        /// <summary>Each kind of fault is said three times: one that comes every frame does not use up the lines of the others.</summary>
+        static void Fault(string where, Exception e, bool whole = false)
+        {
+            _faults++;
+            var kind = where + "/" + e.GetType().Name + "/" + e.Message;
+            if (Faults.Count > 60 && !Faults.ContainsKey(kind)) return;
+            Faults.TryGetValue(kind, out int n);
+            Faults[kind] = n + 1;
+            if (n < 3) Plugin.Note($"sync {where}: {(whole ? e.ToString() : e.Message)}{(n == 2 ? " (not said again)" : "")}");
+        }
         internal static int Shown, Deaths, FramesBaked;
         static long _bakeTicks, _hookTicks, _bakeSeen;
         static int _hookCalls, _frames, _slow;
@@ -119,7 +136,7 @@ namespace DoW4Factions
         }
 
         internal static string Status() =>
-            $"sync moves {Shown} own {OwnShown} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+            $"sync moves {Shown} own {OwnShown} waits {Waits} ({WaitFrames} frames, longest {LongestWait}) faults {_faults} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
 
         static float Travel()
         {
@@ -140,7 +157,7 @@ namespace DoW4Factions
             }
             catch (Exception e)
             {
-                if (_errors++ < 10) Plugin.Note("sync moves: " + e);
+                Fault("moves", e, true);
             }
 
             _hookTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
@@ -234,6 +251,23 @@ namespace DoW4Factions
         {
             var wa = *(IntPtr*)((byte*)model + OAnimator);
             if (wa == IntPtr.Zero) return;
+            if (*(IntPtr*)((byte*)wa + OPlayable) == IntPtr.Zero)
+            {
+                // the donor came into the move before its first clip was loaded: asking for its time is an error. What is shown
+                // stays (the move's last pose, or what the model did by itself) and the next frame looks again.
+                WaitFrames++;
+                if (play.Wait++ == 0) Waits++;
+                LongestWait = Math.Max(LongestWait, play.Wait);
+                return;
+            }
+
+            if (play.Wait > 0)
+            {
+                if (Plugin.CensusOn && _waitNotes++ < 40)
+                    Plugin.Note($"sync wait {play.Inst.Spec.Name} e{play.Inst.Entity}: no clip loaded for {play.Wait} frames, {play.Action} ({play.Die}), {(play.Switched ? "on its corpse" : play.Inst.State.ToString())}, shown meanwhile {(play.Baked == null ? "its own clip " + play.Inst.Clip?.Name : "the pose of the move before")}");
+                play.Wait = 0;
+            }
+
             int clip = *(int*)((byte*)wa + OClipId);
             float now = (float)p._model.Animator.GetTime();
             if (clip != play.ClipId)
@@ -437,7 +471,7 @@ namespace DoW4Factions
             }
             catch (Exception e)
             {
-                if (_errors++ < 10) Plugin.Note("sync corpse: " + e.Message);
+                Fault("corpse", e);
                 return true;
             }
         }
@@ -458,7 +492,7 @@ namespace DoW4Factions
             }
             catch (Exception e)
             {
-                if (_errors++ < 10) Plugin.Note("sync fragments: " + e.Message);
+                Fault("fragments", e);
                 return true;
             }
         }
@@ -486,7 +520,7 @@ namespace DoW4Factions
             }
             catch (Exception e)
             {
-                if (_errors++ < 10) Plugin.Note("sync limb: " + e.Message);
+                Fault("limb", e);
             }
 
             return true;
@@ -510,7 +544,7 @@ namespace DoW4Factions
             }
             catch (Exception e)
             {
-                if (_errors++ < 10) Plugin.Note("sync debris: " + e.Message);
+                Fault("debris", e);
             }
         }
 

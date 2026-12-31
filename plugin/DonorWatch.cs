@@ -7,9 +7,11 @@ namespace DoW4Factions
 {
     /// <summary>
     /// Test ([Test] DonorWatch): is the donor's own look ever drawn where a pack model belongs? Every object the game hands to
-    /// an entity of a pack slot is looked at in each frame, right before it is drawn: active, and one of its own meshes neither
-    /// switched off nor hidden. Each such time is logged with its length, and how often objects were switched off and on again
-    /// (left the view and came back), without which a clean result would say nothing.
+    /// an entity of a pack slot is looked at in each frame, after everything has moved and right before it is drawn: active, and
+    /// one of its own meshes neither switched off nor hidden. Each such time is logged with its length, the parts and what the
+    /// overlay knew of the object, and how often objects were switched off and on again (left the view and came back), without
+    /// which a clean result would say nothing. Pictures of the very frame: debug/donor_*.png, and debug/back_*.png of buildings
+    /// that have just come back into view without a fault.
     /// </summary>
     internal static class DonorWatch
     {
@@ -22,14 +24,15 @@ namespace DoW4Factions
             public int Entity = -1, Frames;
             public bool Active, Mapped, Building;
             public float Since = -1f;
-            public string Id = "";
+            public string Id = "", What = "";
+            public int Collapse;
+            public float CollapseAt;
         }
 
         static readonly Dictionary<IntPtr, Item> Items = new Dictionary<IntPtr, Item>();
         static readonly List<IntPtr> Gone = new List<IntPtr>();
-        static bool _installed;
-        static int _renders, _errors, _notes;
-        static int _returns, _shownB, _shownO, _framesB, _framesO;
+        static int _lates, _errors, _notes;
+        static int _returns, _returnsB, _returnsLost, _shownB, _shownO, _framesB, _framesO;
         static float _longB, _longO, _next;
 
         internal static void Add(GameObject go)
@@ -39,34 +42,44 @@ namespace DoW4Factions
             if (info != null) Items[go.Pointer] = new Item { Go = go, Info = info };
         }
 
-        /// <summary>After Overlay.Tick. Looks itself only while the before-render event has not been seen to work.</summary>
+        internal static void Install(HarmonyLib.Harmony h)
+        {
+            // (its "no context: return" jumps inside the bytes a hook moves: never taken once the game runs, and only a test hooks it)
+            var upd = Type.GetType("KingArt.GameCore.Internal.ApplicationUpdater.ApplicationUpdateBehaviour, KingArt.GameCore.Internal", false);
+            if (On && upd != null) Plugin.Hook(h, upd, "LateUpdate", typeof(DonorWatch), postfix: nameof(Late));
+        }
+
+        /// <summary>After Overlay.Tick. Looks itself only while the late update has not been seen to work.</summary>
         internal static void Tick()
         {
             if (!On) return;
-            if (!_installed)
-            {
-                _installed = true;
-                try
-                {
-                    Application.add_onBeforeRender((UnityEngine.Events.UnityAction)(Action)Render);
-                }
-                catch (Exception e)
-                {
-                    Plugin.Note("donor watch: no before-render event (" + e.Message + "), looking in the update instead");
-                }
-            }
-
-            if (_renders == 0) Look();
+            if (_lates == 0) Look();
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 20f;
-            Plugin.Note($"donor watch: {Items.Count} objects, came back into view {_returns}, looked before render {_renders}; donor shown: " +
+            Plugin.Note($"donor watch: {Items.Count} objects, came back into view {_returns} (buildings {_returnsB}, of these lost to their player {_returnsLost}), parts hidden again {Overlay.CrewsHidden}, looked before drawing {_lates}; donor shown: " +
                         $"buildings {_shownB} times, {_framesB} frames, longest {_longB:0.00} s; others {_shownO} times, {_framesO} frames, longest {_longO:0.00} s");
         }
 
-        static void Render()
+        /// <summary>ApplicationUpdateBehaviour.LateUpdate postfix: all of the game's late updates are through.</summary>
+        public static void Late()
         {
-            _renders++;
+            if (Lobby.CurrentGame == null || !Packs.AnySlots) return;
+            _lates++;
             Look();
+        }
+
+        static int _pictures, _backs, _collapses;
+
+        /// <summary>The game's own picture of this frame, when the object is in it and not at its edge.</summary>
+        static bool Picture(GameObject go, string name)
+        {
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var v = cam.WorldToViewportPoint(go.transform.position);
+            if (v.z < 1f || v.x < 0.05f || v.x > 0.95f || v.y < 0.1f || v.y > 0.95f) return false;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, name + ".png"));
+            Plugin.Note($"donor watch: picture {name}.png, the object is at {v.x:0.00} from the left, {1f - v.y:0.00} from the top");
+            return true;
         }
 
         internal static void Clear()
@@ -95,28 +108,56 @@ namespace DoW4Factions
                     {
                         End(it, now);
                         it.Entity = e;
+                        it.Collapse = 0;
+                        it.CollapseAt = 0f;
                         it.Active = false;
                         it.Id = Overlay.Ident(it.Go, it.Info) ?? "";
                         it.Building = it.Id.StartsWith("bdg_", StringComparison.Ordinal);
-                        it.Mapped = e >= 0 && it.Id.Length > 0 && Packs.ForSlot(Overlay.SlotOf(e))?.Map.For(it.Id) != null;
+                        it.Mapped = e >= 0 && it.Id.Length > 0 && (Packs.ForSlot(Overlay.SlotOf(e)) ?? (it.Building && Packs.ToDonor.ContainsKey(it.Id) ? Packs.OfKey(it.Id) : null))?.Map.For(it.Id) != null;
                         if (it.Go.activeInHierarchy) it.Active = true;
                     }
 
                     if (!it.Mapped) continue;
                     bool active = it.Go.activeInHierarchy;
-                    if (active && !it.Active) _returns++;
+                    bool back = active && !it.Active;
+                    if (back) _returns++;
+                    if (back && it.Building)
+                    {
+                        _returnsB++;
+                        if (Packs.ForSlot(Overlay.SlotOf(e)) == null) _returnsLost++;
+                    }
+
                     it.Active = active;
+                    if (active && it.Building && it.Collapse < 3 && it.Go.name.Contains("destruction"))
+                    {
+                        // a destroyed building: three pictures of its collapse
+                        if (it.Collapse == 0 && it.CollapseAt == 0f) it.CollapseAt = now + 0.1f;
+                        if (now >= it.CollapseAt && _collapses < 45)
+                        {
+                            if (Picture(it.Go, $"collapse_{e}_{it.Collapse}_{it.Id}")) _collapses++;
+                            it.Collapse++;
+                            it.CollapseAt = now + 0.35f;
+                        }
+                    }
+
+                    Parts.Clear();
                     if (active && Drawn(it.Go))
                     {
                         if (it.Since < 0f)
                         {
                             it.Since = now;
                             it.Frames = 0;
+                            it.What = $"{(back ? "just back in view, " : "")}{Parts.Count} parts [{string.Join(" | ", Parts.GetRange(0, Math.Min(3, Parts.Count)))}], {Overlay.Known(it.Go.Pointer, Parts0)}, slot {Overlay.SlotOf(e)}";
+                            if (_pictures < 24 && Picture(it.Go, $"donor_{_pictures:00}_{it.Id}")) _pictures++;
                         }
 
                         it.Frames++;
                     }
-                    else End(it, now);
+                    else
+                    {
+                        End(it, now);
+                        if (back && it.Building && _backs < 24 && Picture(it.Go, $"back_{_backs:00}_{it.Id}")) _backs++;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -145,8 +186,11 @@ namespace DoW4Factions
                 _longO = Math.Max(_longO, len);
             }
 
-            if (_notes++ < 400) Plugin.Note($"donor watch: {it.Id} e{it.Entity} '{(it.Go == null ? "-" : it.Go.name)}' showed the donor for {len:0.00} s, {it.Frames} frames");
+            if (_notes++ < 600) Plugin.Note($"donor watch: {it.Id} e{it.Entity} '{(it.Go == null ? "-" : it.Go.name)}' showed the donor for {len:0.00} s, {it.Frames} frames: {it.What}");
         }
+
+        static readonly List<string> Parts = new List<string>();
+        static Renderer Parts0;
 
         static bool Drawn(GameObject go)
         {
@@ -156,10 +200,12 @@ namespace DoW4Factions
                 if (r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null) continue;
                 var n = r.gameObject.name;
                 if (n == "fac_skin" || n.IndexOf("Invisible", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                if (r.bounds.size.sqrMagnitude > 0.01f) return true;
+                if (r.bounds.size.sqrMagnitude <= 0.01f) continue;
+                if (Parts.Count == 0) Parts0 = r;
+                Parts.Add(SyncMoves.Trail(r.transform));
             }
 
-            return false;
+            return Parts.Count > 0;
         }
     }
 }

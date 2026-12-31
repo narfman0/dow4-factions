@@ -56,6 +56,8 @@ namespace DoW4Factions
     ///   save | load [name]                   (the game's own quick save, and the last one loaded, or &lt;name&gt;.bytes out of a pack's folder; the orders go on after it)
     ///   keep name                            (the newest quick save copied to debug/&lt;name&gt;.bytes; wait 80 ticks after "save")
     ///   restart                              (what "restart" in the game's menu does)
+    ///   hints x                              (log only: the game's hints for this player, which are on the screen; each new one is logged and photographed by itself: debug/hint_&lt;id&gt;.png)
+    ///   hintclick rec_...                    a click on that hint (selects a building, lights up a button)
     ///   slots                                (log only: money, units and buildings of every slot)
     ///   gift slot requisition power          (the same for any slot, for tests of its computer player; works without HumanPlayer)
     ///   enter units building-id              (a player's order: into an own building that takes squads)
@@ -188,11 +190,13 @@ namespace DoW4Factions
         /// <summary>Everything ordered and nothing of it still at work (Pace.cs).</summary>
         internal static bool Done => _next >= Orders.Count && !_loading && Main.IsEmpty && !TipTour.Busy && !StratagemTest.Busy && !_screen && _track.id == null && _paid.id == null;
         internal static int TickNow => _tick;
+        internal static void Say(string line) => Notes.Enqueue(line);
 
         /// <summary>Main thread, every frame of a battle.</summary>
         internal static void Tick()
         {
             while (Notes.TryDequeue(out var n)) Plugin.Note(n);
+            Hints.Tick();
             TipTour.Tick();
             StratagemTest.Tick();
             if (_screenUntil >= 0f && UnityEngine.Time.unscaledTime >= _screenUntil && UnityEngine.Time.frameCount >= _screenFrame)
@@ -224,6 +228,12 @@ namespace DoW4Factions
             if (__0 < _last) _last = __0;   // a loaded battle can be earlier than the one before it
             if (_paid.id != null) Paid();
             if (_track.id != null && __0 % 16 == 0) Track();
+            if (__0 % 16 == 0 && Hints.New() is { } hint)
+            {
+                Notes.Enqueue($"hint shown at tick {__0}: {hint}");
+                Main.Enqueue((null, () => Hints.Picture(hint)));
+            }
+
             if (_next >= Orders.Count || Battle.IsMultiplayerGame) return;
             if (TipTour.Busy || StratagemTest.Busy || _screen)
             {
@@ -480,6 +490,16 @@ namespace DoW4Factions
                 case "restart":
                     _loading = true;
                     return () => KingArt.GameCore.ServiceLocator.GetService<KingArt.Application.ILoadingManager>().RestartScenario(0);
+
+                case "hints":
+                    Notes.Enqueue(Hints.All(_tick));
+                    return () => { };
+
+                case "hintclick":
+                {
+                    var hint = w[2];
+                    return () => Hints.Press(hint);
+                }
 
                 case "slots":
                     foreach (var line in SaveTest.Slots(_tick)) Notes.Enqueue(line);

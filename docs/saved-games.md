@@ -56,6 +56,6 @@ anything of its base faction.
 - Recordings: a replay still needs `[Test] Slots` (`multiplayer.md`). Online battles are left as they were.
 - The resource's running sums are not saved: at most a second of income is lost, and the totals in the log start at 0.
 
-Seen on the way, all of it without a load too: a listening post of the Ork packs shows the Orks' model for a moment when it comes into view (0.1 to
-0.55 s); the hint "Build a Hall of Blood" comes although one stands; the game's own list of saved games stays closed when a save of a campaign lies there
+Seen on the way, all of it without a load too: a listening post of the Ork packs showed the Orks' model for a moment, and the hint "Build a Hall of
+Blood" came although one stood: both repaired, [small-faults.md](small-faults.md). Still so: the game's own list of saved games stays closed when a save of a campaign lies there
 that is not installed (`InitCampaignWorldMapData`, with `SavedPacks=false` as well).
