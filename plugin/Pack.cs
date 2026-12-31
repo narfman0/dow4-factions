@@ -89,7 +89,11 @@ namespace DoW4Factions
         public bool Prepared;
         /// <summary>How this pack's skirmish AI reads ids (Ai.Undecided / Twin / DonorIds) and its copies of the donor's AI data.</summary>
         public int AiMode;
-        public readonly Dictionary<IntPtr, KingArt.BattleLib.AI.GamePhaseSimulationData> AiPhaseCopies = new Dictionary<IntPtr, KingArt.BattleLib.AI.GamePhaseSimulationData>();
+        public readonly Dictionary<(IntPtr phase, int late), KingArt.BattleLib.AI.GamePhaseSimulationData> AiPhaseCopies = new Dictionary<(IntPtr, int), KingArt.BattleLib.AI.GamePhaseSimulationData>();
+        /// <summary>The donor's phases of the default build order: which of the seven each one is.</summary>
+        public readonly Dictionary<IntPtr, int> AiPhaseTypes = new Dictionary<IntPtr, int>();
+        /// <summary>ai.json: the pack's own build order (AiPlan.cs); null = the donor's.</summary>
+        public AiPlan AiPlan;
         public readonly HashSet<IntPtr> AiPhaseCopyPointers = new HashSet<IntPtr>();
         public readonly Dictionary<string, string> AiCompositions = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -285,6 +289,15 @@ namespace DoW4Factions
                     catch (Exception e)
                     {
                         Plugin.Note($"pack {p.Id}: icons.json not used: {e.Message}");
+                    }
+
+                    try
+                    {
+                        p.AiPlan = AiPlan.Load(d);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note($"pack {p.Id}: ai.json not used, its computer player keeps the donor's build order: {e.Message}");
                     }
 
                     All.Add(p);

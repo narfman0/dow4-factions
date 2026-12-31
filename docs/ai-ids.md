@@ -1,5 +1,8 @@
 # Skirmish AI: where identifiers come from on a pack slot
 
+**Since 31 December 2026 a pack has a build order of its own** (`pack/ai.json`, `plugin/AiPlan.cs`): [ai/README.md](ai/README.md). It is written into the
+copy of the donor's phases that this page describes.
+
 Engine batch 6. Read from the Cpp2IL dump of Patch 2 (ISIL method bodies; `tools/isil.py <Type> <method>` prints a
 method with its calls named, `tools/isil_calls.py <dir>` lists per method the calls and id constants). Nothing in this
 file has run in the game yet unless it says so; the run that settles it is at the end.

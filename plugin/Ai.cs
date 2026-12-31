@@ -76,6 +76,7 @@ namespace DoW4Factions
             NextCensus.Clear();
             Bought.Clear();
             BoughtCount.Clear();
+            NextState.Clear();
             ControlSlot.Clear();
             Drain();
         }
@@ -89,7 +90,7 @@ namespace DoW4Factions
             Pre(h, AccessTools.Method(typeof(SteeleAgent), "WantToBuild"), nameof(WantStele));
             Pre(h, AccessTools.Method(typeof(TemplateStructureSolver), "QueryLegalStatus"), nameof(LegalStatus));
             if (Optional) Pre(h, AccessTools.Method(typeof(UnitUpgradeAgent), "SetOptionalUpgrade"), nameof(OptionalUpgrades));
-            if (Plugin.CensusOn) Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "ExecuteBestPurchase"), nameof(Purchase));
+            if (Plugin.CensusOn) Pre(h, AccessTools.Method(typeof(PurchaseScheduler), "RegisterSpentResources"), nameof(Purchase));
             if (Plugin.CensusOn) Post(h, AccessTools.Method(typeof(HeroAgent), "TrySetBestOption"), nameof(HeroAsked));
             if (Confirm || Plugin.CensusOn)
             {
@@ -276,30 +277,9 @@ namespace DoW4Factions
                 made = new CompositionSimulationData();
                 CopyFields(src, made, typeof(CompositionSimulationData));
                 try { made.SystemData = src.SystemData; } catch { }
-                var items = new IL.List<CompositionItem>();
-                var want = new List<string>();
-                var from = src.CompositionItems;
-                for (int i = 0; from != null && i < from.Count; i++)
-                {
-                    var it = from[i];
-                    var unit = Map(pack, it.UnitIdentifier, t);
-                    want.Add(unit);
-                    items.Add(new CompositionItem(unit, it.Count, it.Priority));
-                }
-
-                made.CompositionItems = items;
-                made.Register(twinId);
-                // read it back as the AI will: by id, item by item
-                if (!CompositionSimulationData.TryGetEntry(twinId, out var back) || back == null) throw new Exception("composition " + twinId + " is not registered after Register");
-                var got = back.CompositionItems;
-                if (got == null || got.Count != want.Count) throw new Exception($"composition {twinId} reads back {(got == null ? -1 : got.Count)} items, wanted {want.Count}");
-                // the numbers first: if the items did not arrive as they were sent, the text field is not safe to read
-                for (int i = 0; i < want.Count; i++)
-                    if (got[i].Count != from[i].Count || got[i].Priority != from[i].Priority)
-                        throw new Exception($"composition {twinId} item {i} reads back x{got[i].Count} priority {got[i].Priority}, wanted x{from[i].Count} priority {from[i].Priority}");
-                for (int i = 0; i < want.Count; i++)
-                    if (got[i].UnitIdentifier != want[i])
-                        throw new Exception($"composition {twinId} item {i} reads back {got[i].UnitIdentifier}, wanted {want[i]}");
+                var items = new List<(string id, int a, int b)>();
+                foreach (var (unit, count, priority) in AiPlan.Read(src.CompositionItems)) items.Add((Map(pack, unit, t), count, priority));
+                AiPlan.Register(made, twinId, items);
             }
 
             pack.AiCompositions[id] = twinId;
@@ -309,79 +289,29 @@ namespace DoW4Factions
         static IL.List<CompositionSet> MapSets(Pack pack, IL.List<CompositionSet> src, Tally t)
         {
             if (src == null) return null;
-            var r = new IL.List<CompositionSet>();
-            var want = new List<string>();
-            for (int i = 0; i < src.Count; i++)
-            {
-                var id = Composition(pack, src[i].Identifier, t);
-                want.Add(id);
-                r.Add(new CompositionSet(id, src[i].RandomWeight));
-            }
-
-            for (int i = 0; i < want.Count; i++)
-                if (Math.Abs(r[i].RandomWeight - src[i].RandomWeight) > 0.0001f)
-                    throw new Exception($"composition set {i} reads back weight {r[i].RandomWeight}, wanted {src[i].RandomWeight}");
-            for (int i = 0; i < want.Count; i++)
-                if (r[i].Identifier != want[i])
-                    throw new Exception($"composition set {i} reads back {r[i].Identifier}, wanted {want[i]}");
-            return r;
+            var want = new List<(string id, int a, int b)>();
+            foreach (var (id, weight, _) in AiPlan.Read(src)) want.Add((Composition(pack, id, t), weight, 0));
+            return AiPlan.Make<CompositionSet>(want);
         }
 
         static IL.List<PrioritizedOption<string>> MapOptions(Pack pack, IL.List<PrioritizedOption<string>> src, Tally t)
         {
             if (src == null) return null;
-            var r = new IL.List<PrioritizedOption<string>>();
-            var want = new List<string>();
-            for (int i = 0; i < src.Count; i++)
+            var want = new List<(string id, int a, int b)>();
+            foreach (var (id, priority, _) in AiPlan.Read(src))
             {
-                var id = Map(pack, src[i].Option, t);
-                want.Add(id);
-                r.Add(new PrioritizedOption<string>(id, src[i].Priority));
+                want.Add((Map(pack, id, t), priority, 0));
+                foreach (var own in Copies(pack, id)) want.Add((own, priority, 0));
             }
 
-            for (int i = 0; i < want.Count; i++)
-                if (r[i].Priority != src[i].Priority)
-                    throw new Exception($"optional upgrade {i} reads back priority {r[i].Priority}, wanted {src[i].Priority}");
-            for (int i = 0; i < want.Count; i++)
-                if (r[i].Option != want[i])
-                    throw new Exception($"optional upgrade {i} reads back {r[i].Option}, wanted {want[i]}");
-            return r;
+            return AiPlan.Make<PrioritizedOption<string>>(want);
         }
 
-        static int _canary;
-
-        /// <summary>
-        /// CompositionItem, CompositionSet and PrioritizedOption are structs with a text field; the interop layer hands
-        /// them out as boxed objects. Before any copy is built: put one with known numbers into a list and read the
-        /// numbers back, then the text. Throws when they do not come back (the pack then stays on donor ids).
-        /// </summary>
-        static void Canary()
+        /// <summary>The pack's copy of one phase of the donor's build order (made once per launch and late army).
+        /// type: the phase's place in the order, 0 to 6; late: which of the pack's late armies (AiPlan), 0 without one.</summary>
+        static GamePhaseSimulationData PhaseCopy(Pack pack, GamePhaseSimulationData src, int type, int late)
         {
-            if (_canary == 1) return;
-            if (_canary == 2) throw new Exception("struct items do not survive a list (checked earlier)");
-            _canary = 2;
-            var l = new IL.List<CompositionItem>();
-            l.Add(new CompositionItem("unit_canary_a", 7, 9));
-            l.Add(new CompositionItem("unit_canary_b", 3, 5));
-            if (l.Count != 2 || l[0].Count != 7 || l[0].Priority != 9 || l[1].Count != 3 || l[1].Priority != 5)
-                throw new Exception($"a CompositionItem put into a list reads back x{l[0].Count} priority {l[0].Priority}");
-            if (l[0].UnitIdentifier != "unit_canary_a" || l[1].UnitIdentifier != "unit_canary_b") throw new Exception("a CompositionItem's text does not read back from a list");
-            var s = new IL.List<CompositionSet>();
-            s.Add(new CompositionSet("comp_canary", 0.625f));
-            if (s.Count != 1 || Math.Abs(s[0].RandomWeight - 0.625f) > 0.0001f) throw new Exception($"a CompositionSet put into a list reads back weight {s[0].RandomWeight}");
-            if (s[0].Identifier != "comp_canary") throw new Exception("a CompositionSet's text does not read back from a list");
-            var o = new IL.List<PrioritizedOption<string>>();
-            o.Add(new PrioritizedOption<string>("upg_canary", 11));
-            if (o.Count != 1 || o[0].Priority != 11) throw new Exception($"a PrioritizedOption put into a list reads back priority {o[0].Priority}");
-            if (o[0].Option != "upg_canary") throw new Exception("a PrioritizedOption's text does not read back from a list");
-            _canary = 1;
-        }
-
-        /// <summary>The pack's copy of one phase of the donor's build order (made once per launch).</summary>
-        static GamePhaseSimulationData PhaseCopy(Pack pack, GamePhaseSimulationData src)
-        {
-            if (pack.AiPhaseCopies.TryGetValue(src.Pointer, out var have)) return have;
-            Canary();
+            if (pack.AiPhaseCopies.TryGetValue((src.Pointer, late), out var have)) return have;
             var t = new Tally();
             var c = new GamePhaseSimulationData();
             CopyFields(src, c, typeof(GamePhaseSimulationData));
@@ -405,9 +335,10 @@ namespace DoW4Factions
                 Count(c.DesiredProductionStructures) != Count(src.DesiredProductionStructures) || Count(c.DesiredBuildingUpgrades) != Count(src.DesiredBuildingUpgrades) ||
                 c.TargetIncome?.Pointer != src.TargetIncome?.Pointer || c.DifficultySettings?.Pointer != src.DifficultySettings?.Pointer)
                 throw new Exception("phase copy of " + src.Identifier + " does not read back like its source");
-            pack.AiPhaseCopies[src.Pointer] = c;
+            pack.AiPlan?.Apply(pack, c, type, late);
+            pack.AiPhaseCopies[(src.Pointer, late)] = c;
             pack.AiPhaseCopyPointers.Add(c.Pointer);
-            Say($"ai {pack.Id}: phase data {src.Identifier}: {t.Mapped} ids now the pack's, {t.Kept} kept" +
+            Say($"ai {pack.Id}: phase {type}{(pack.AiPlan == null ? "" : ", late army " + pack.AiPlan.LateName(late))}: {t.Mapped} ids now the pack's, {t.Kept} kept" +
                 (t.Unmapped.Count > 0 ? $"; donor ids WITHOUT a twin: {string.Join(", ", t.Unmapped)}" : "") +
                 (Plugin.CensusOn ? $"; army {c.MinimumArmyCount}-{c.DesiredArmyCount}, units [{Join(c.UnitWhitelist)}], structures [{Join(c.DesiredProductionStructures)}], " +
                                    $"building upgrades [{Join(c.DesiredBuildingUpgrades)}], unit upgrades [{Join(c.RequiredUnitUpgrades)}]" : ""));
@@ -450,7 +381,8 @@ namespace DoW4Factions
                 for (int i = 0; i < 16; i++)
                 {
                     if (!byType.TryGetValue((GamePhaseType)i, out var data) || data == null) continue;
-                    PhaseCopy(pack, data);
+                    pack.AiPhaseTypes[data.Pointer] = i;
+                    for (int late = AiPlan.DonorSlots.Count > 0 ? -1 : 0; late < (pack.AiPlan?.Lates ?? 1); late++) PhaseCopy(pack, data, i, late);
                     n++;
                 }
 
@@ -507,12 +439,13 @@ namespace DoW4Factions
             try
             {
                 var todo = new List<(GamePhase phase, GamePhaseSimulationData copy)>();
+                int late = AiPlan.Draw(pack, (int)bb.BattleSlotId);
                 for (int i = 0; i < phases.Count; i++)
                 {
                     var gp = phases[i]?.TryCast<GamePhase>();
                     var cfg = gp?._config;
                     if (cfg == null || pack.AiPhaseCopyPointers.Contains(cfg.Pointer)) continue;
-                    todo.Add((gp, PhaseCopy(pack, cfg)));
+                    todo.Add((gp, PhaseCopy(pack, cfg, pack.AiPhaseTypes.TryGetValue(cfg.Pointer, out var type) ? type : i, late)));
                 }
 
                 foreach (var (phase, copy) in todo) phase._config = copy;
@@ -542,7 +475,7 @@ namespace DoW4Factions
                 var pack = PackOf(__instance);
                 if (pack == null) return;
                 int n = SwapPhases(__instance, pack);
-                if (n > 0) Say($"ai {pack.Id} slot {(int)__instance.BattleSlotId}: {n} phases read the pack's copy of the build order");
+                if (n > 0) Say($"ai {pack.Id} slot {(int)__instance.BattleSlotId}: {n} phases read the pack's copy of the build order" + (pack.AiPlan == null ? "" : $", late army {pack.AiPlan.LateName(AiPlan.Draw(pack, (int)__instance.BattleSlotId))}"));
             }
             catch (Exception e)
             {
@@ -683,12 +616,30 @@ namespace DoW4Factions
                     if (us != null && SettingsDone.Add((us.Pointer, Packs.All.IndexOf(pack)))) UnitSettings(pack, us);
                 }
 
-                if (Plugin.CensusOn) Census(__instance, bb, slot, pack);
+                if (Plugin.CensusOn)
+                {
+                    State(bb, slot, pack);
+                    Census(__instance, bb, slot, pack);
+                }
             }
             catch (Exception e)
             {
                 Fail("planner hook", e);
             }
+        }
+
+        static readonly Dictionary<int, int> NextState = new Dictionary<int, int>();
+
+        /// <summary>Census, every half minute of the match: money, income, upkeep and army of a watched slot in numbers (tools/ai_log.py reads it).</summary>
+        static void State(Blackboard bb, int slot, Pack pack)
+        {
+            int tick = KingArt.BattleLib.Battle.Instance.CurrentTick;
+            if (NextState.TryGetValue(slot, out var next) && tick < next && tick > next - 960) return;
+            NextState[slot] = tick + 480;
+            if (!Watched(slot, bb)) return;
+            string Two(Func<ResourceType, float> f) => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0}/{1:0}/{2:0}", f(ResourceType.Requisition), f(ResourceType.Power), f(ResourceType.Dominion));
+            Say($"ai state: slot {slot} {pack?.Id ?? "stock " + bb.Faction} tick {tick} phase {bb._currentGamePhaseIndex} units {bb.UnitCount} rating {bb.ArmyRating} income {Two(t => bb.GetPreTaxAndUpkeepIncomeAmount(t))} " +
+                $"bank {Two(t => bb.GetResourceAmount(t))} upkeep {Two(t => bb.GetUpkeepAmount(t))} points {bb.GetCapturedResourcePointCount(ResourceType.Requisition)}/{bb.GetCapturedResourcePointCount(ResourceType.Power)}");
         }
 
         /// <summary>Census: how many of the pack's upgrades the slot can buy at all (the scenario's upgrade whitelist decides, Whitelists.cs).</summary>
@@ -1041,24 +992,26 @@ namespace DoW4Factions
 
         // ---- census ----
 
-        /// <summary>PurchaseScheduler.ExecuteBestPurchase prefix (Census): what the AI of a watched slot orders.</summary>
-        public static void Purchase(PurchaseScheduler __instance, IPurchaseAgent __0)
+        /// <summary>PurchaseScheduler.RegisterSpentResources prefix (Census): what the AI of a watched slot has just bought, one line each.</summary>
+        public static void Purchase(PurchaseScheduler __instance)
         {
             try
             {
                 var bb = __instance?._blackboard;
-                if (bb == null || __0 == null) return;
+                var by = __instance?._scheduledAgent;
+                if (bb == null || by == null) return;
                 int slot = (int)bb.BattleSlotId;
                 if (!Watched(slot, bb)) return;
                 string what;
-                try { what = __0.BestOptionDescription; } catch { what = "?"; }
+                try { what = by.BestOptionDescription; } catch { what = "?"; }
                 string agent;
-                try { agent = __0.Cast<Il2CppSystem.Object>().GetIl2CppType().Name; } catch { agent = "agent"; }
+                try { agent = by.Cast<Il2CppSystem.Object>().GetIl2CppType().Name; } catch { agent = "agent"; }
                 if (!Bought.TryGetValue(slot, out var l)) Bought[slot] = l = new List<string>();
                 l.Add(agent.Replace("Agent", "") + ": " + what);
                 if (l.Count > 12) l.RemoveAt(0);
                 BoughtCount[slot] = (BoughtCount.TryGetValue(slot, out var c) ? c : 0) + 1;
                 Purchases++;
+                Say($"ai buy: slot {slot} {Packs.ForSlot(slot)?.Id ?? "stock " + bb.Faction} tick {KingArt.BattleLib.Battle.Instance.CurrentTick} phase {bb._currentGamePhaseIndex} {agent.Replace("Agent", "")}: {what}");
             }
             catch (Exception e)
             {
@@ -1074,10 +1027,13 @@ namespace DoW4Factions
             bool donor = false;
             foreach (var p in Packs.All)
                 if (p.Slots.Count > 0 && (int)p.Donor == f) donor = true;
-            if (!donor) return false;
+            if (!donor) return EveryStock;
             if (!ControlSlot.TryGetValue(f, out var c)) ControlSlot[f] = c = slot;
-            return c == slot;
+            return c == slot || EveryStock;
         }
+
+        /// <summary>[Test] AiWatchStock: the census and the purchases of every stock computer player too, not only one per donor.</summary>
+        internal static bool EveryStock;
 
         static string Counts(IL.Dictionary<string, int> d)
         {
@@ -1104,7 +1060,7 @@ namespace DoW4Factions
             if (next == 0) return;
             string who = pack != null ? pack.Id : "stock " + bb.Faction;
             var sb = new StringBuilder();
-            sb.Append($"ai {who} slot {slot}: phase {Try(() => bb._currentGamePhaseIndex + " " + bb._currentGamePhase?.DEBUG_Name)}");
+            sb.Append($"ai {who} slot {slot}: tick {Try(() => KingArt.BattleLib.Battle.Instance.CurrentTick.ToString())} phase {Try(() => bb._currentGamePhaseIndex + " " + bb._currentGamePhase?.DEBUG_Name)}");
             sb.Append($", army {Try(() => bb.UnitCount + " units rating " + bb.ArmyRating + " (phase wants " + bb.MinimumArmyCount + "-" + bb.DesiredArmyCount + ")")}");
             sb.Append($", income req {Try(() => Income(bb, ResourceType.Requisition))} power {Try(() => Income(bb, ResourceType.Power))} (now/required/target)");
             if (bb.Faction == Faction.AdeptusMechanicus)
