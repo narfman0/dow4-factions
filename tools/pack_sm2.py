@@ -103,8 +103,9 @@ def finish(repo, name, t, glb, info, got, a):
     js = os.path.join(a.out or os.path.join(repo, "out", "override", "models"), name + ".json")
     spec = read(js)
     spec["aim"] = t.get("aim", [])
-    if "leftHanded" in t:          # the hand that holds the blade (tools/hand_check.py)
-        spec["leftHanded"] = t["leftHanded"]
+    for k in ("leftHanded", "rightHanded"):   # the hand that holds the blade (tools/hand_check.py)
+        if k in t:
+            spec[k] = t[k]
     with open(js, "w", encoding="utf-8") as f:
         json.dump(spec, f, indent=1)
     return r.stdout.strip().splitlines()[0]

@@ -84,8 +84,8 @@ namespace DoW4Factions
     internal static unsafe class SyncMoves
     {
         internal static bool On = true;
-        /// <summary>[Test] LeftHanded=false: marked models (mapping.json "leftHanded") are turned like the others.</summary>
-        internal static bool LeftHanded = true;
+        /// <summary>[Test] LeftHanded=false, RightHanded=false: models with that mark (mapping.json "leftHanded", "rightHanded") are turned like the others.</summary>
+        internal static bool LeftHanded = true, MirrorRightHanded = true;
         /// <summary>
         /// The donors that strike with the right hand. The others have their blade or fist in the left (assault intercessors, jump packs, terminators,
         /// the captain with the assault cannon) or strike with a rifle in both hands: a model with its blade in the left is right on those as it is
@@ -93,11 +93,25 @@ namespace DoW4Factions
         /// </summary>
         internal static readonly string[] RightHanded = { "spm_bladeguard", "spm_termcptuniq_base", "spm_termcptuniq_hammer", "spm_chflibruniq", "spm_primarch" };
         /// <summary>
+        /// The donors that strike with the left hand, for models marked "rightHanded". The Intercessor sergeant holds a rifle in both and leads with
+        /// the left: the one model with that mark on him cuts better mirrored. Jump packs strike with the left too, but nobody marked rides them.
+        /// </summary>
+        internal static readonly string[] LeftStriking = { "spm_asintercessor", "spm_intercessorsgt", "spm_terminator", "spm_termcptuniq_assaultcannon" };
+        /// <summary>
         /// Moves that stay as they are for left-handed models too. The game turns and moves the unit itself, and that is not mirrored; mostly the
         /// opponent stands before the unit's front when the blade lands, so it lands in the mirror as well. Here he stands well to one side, and the
         /// mirrored blade would land 1.8 m beside him (tools/mirror_check.py measures all moves of these donors in the game's own clips).
         /// </summary>
         internal static readonly HashSet<string> NotMirrored = new HashSet<string>(StringComparer.Ordinal) { "SE_1vs1_HI_CS21_oppA_var02" };
+        /// <summary>
+        /// The same for right-handed models, "beginning of the donor's name/move": two donors have moves of one name that go different ways. In these
+        /// the opponent stands 20 to 74 degrees to the side; mirrored, the models' own blades land 1.3 to 2.8 m beside him, farther than as they are.
+        /// </summary>
+        internal static readonly HashSet<string> NotMirroredLeft = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "spm_asintercessor/SE_1vs1_CS01_HI_oppA", "spm_asintercessor/SE_1vs1_CS01_KDb_oppA",
+            "spm_intercessorsgt/SE_1vs1_CS04_HI_oppA_var01", "spm_intercessorsgt/SE_1vs1_CS06_KDc_oppA",
+        };
         internal static readonly HashSet<string> PackIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // SyncPuppet: _model 0x28, _sharedState 0x48 (PlayingAction +0x100), _stateFlag 0x3C8. ModelInstance: _animator 0x50.
@@ -315,7 +329,7 @@ namespace DoW4Factions
                     bones[n] = point;
                 }
 
-                if (Plugin.CensusOn && found.Count > 0 && OwnNoted.Add(play.Inst.Spec.Name + "/mirror")) Plugin.Note($"left-handed: effects of {play.Inst.Spec.Name} mirrored, bones {string.Join(", ", found.ConvertAll(x => x.Item1))}");
+                if (Plugin.CensusOn && found.Count > 0 && OwnNoted.Add(play.Inst.Spec.Name + "/mirror")) Plugin.Note($"{(play.Inst.Spec.LeftHanded ? "left" : "right")}-handed: effects of {play.Inst.Spec.Name} mirrored, bones {string.Join(", ", found.ConvertAll(x => x.Item1))}");
             }
 
             foreach (var (_, bone, point) in play.Points)
@@ -349,7 +363,7 @@ namespace DoW4Factions
         static void EffectsBegin(IntPtr self)
         {
             EffectsBack(); // an update that broke off
-            if (!LeftHanded || !Puppets.TryGetValue(self, out var u) || u.Play == null || u.Play.Points == null) return;
+            if (!Puppets.TryGetValue(self, out var u) || u.Play == null || u.Play.Points == null) return;
             byte* o = (byte*)self;
             if (*(int*)(o + OAction + 16) != u.Play.PointsUId) return;
             int id = *(int*)(o + OAction);
@@ -860,20 +874,25 @@ namespace DoW4Factions
         }
 
         /// <summary>
-        /// Is this figure shown the donor's moves in a mirror? When its blade is in the left hand and the donor strikes with the right. Asked first
+        /// Is this figure shown the donor's moves in a mirror? When its blade is in one hand and the donor strikes with the other. Asked first
         /// while the donor is there (his name says who he is; the corpse that takes his place has another), and kept.
         /// </summary>
         static bool Mirrored(Instance inst)
         {
-            if (!LeftHanded || !inst.Spec.LeftHanded) return false;
+            bool left = LeftHanded && inst.Spec.LeftHanded;
+            if (!left && !(MirrorRightHanded && inst.Spec.RightHanded)) return false;
             if (inst.Hand == 0 && inst.Donor != null)
             {
                 var n = inst.Donor.name;
-                inst.Hand = Array.Exists(RightHanded, x => n.StartsWith(x, StringComparison.Ordinal)) ? 1 : -1;
+                inst.HandDonor = Array.Find(left ? RightHanded : LeftStriking, x => n.StartsWith(x, StringComparison.Ordinal));
+                inst.Hand = inst.HandDonor != null ? 1 : -1;
             }
 
             return inst.Hand == 1;
         }
+
+        /// <summary>A move that is not mirrored for a model whose others are.</summary>
+        static bool Stays(Instance inst, string clip) => inst.Spec.LeftHanded ? NotMirrored.Contains(clip) : NotMirroredLeft.Contains(inst.HandDonor + "/" + clip);
 
         static BakedClip Bake(Instance inst, AnimationClip clip, int clipId)
         {
@@ -884,7 +903,7 @@ namespace DoW4Factions
         static BakedClip Bake(Instance inst, AnimationClip clip, int clipId, int avatar)
         {
             if (avatar == -1 || !Rigs.TryGetValue(avatar, out var rig) || rig == null) return null;
-            var key = (avatar, clipId, inst.Key ?? inst.Spec.Name, inst.Height, Mirrored(inst) && !NotMirrored.Contains(clip.name));
+            var key = (avatar, clipId, inst.Key ?? inst.Spec.Name, inst.Height, Mirrored(inst) && !Stays(inst, clip.name));
             if (Baked.TryGetValue(key, out var b)) return b;
             Shown++;
             float len = clip.length;
@@ -922,7 +941,7 @@ namespace DoW4Factions
             public AnimationClip Source;
             public DonorRig Rig;
             public Turn Map;
-            /// <summary>Shown mirrored left to right: for a model that holds its weapon in the left hand.</summary>
+            /// <summary>Shown mirrored left to right: for a model that holds its weapon in the other hand than the donor strikes with.</summary>
             public bool Mirrored;
             public bool[] Done;
 

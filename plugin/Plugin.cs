@@ -48,6 +48,7 @@ namespace DoW4Factions
             SyncFilm.Max = Config.Bind("Test", "SyncFilm", 0, "Test: films of killing and dying moves of pack units (debug/film_*.jpg), this many.").Value;
             foreach (var k in Split(Config.Bind("Test", "SyncFilmOf", "", "Test: model names (comma-separated). SyncFilm films every blow these models strike in a paired move, and nothing else.").Value)) SyncFilm.Of.Add(k);
             SyncMoves.LeftHanded = Config.Bind("Test", "LeftHanded", true, "Test: false = models marked \"leftHanded\" move like the donor in paired moves, as up to 0.6.0: they cut with the pistol or shield in their right hand.").Value;
+            SyncMoves.MirrorRightHanded = Config.Bind("Test", "RightHanded", true, "Test: false = models marked \"rightHanded\" move like the donor in paired moves: on one that strikes with the left hand they swing the empty arm.").Value;
             SyncMoves.PoseLog = Config.Bind("Test", "PoseLog", false, "Test: a checksum of every pose the paired moves give a pack model (debug/poses.tsv), to compare two versions.").Value;
             SyncFilm.DeathsOnly = Config.Bind("Test", "SyncFilmDeaths", false, "Test: SyncFilm films only units that die in such a move.").Value;
             var slots = Config.Bind("Test", "Slots", "", "Test: slot:pack pairs (1:eld,4:dke); a slot playing the pack's donor faction plays the pack (runs that skip the lobby).").Value;
