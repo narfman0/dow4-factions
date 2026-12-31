@@ -508,7 +508,7 @@ New in the plugin, off for every model that does not ask for it in `mapping.json
 - ~~His wargear row shows the donor's gatling gun.~~ Taken off with steps 5 and 6 (`av6-build2`).
 
 Builds: films and pictures come from `out/runs/avart-film3`, before steps 5 and 6 were on `main`. The whole way ran once more with them, `out/runs/avart-main-all` (DLL `25de20e0`);
-The pack as it is on `main`: `out/runs/av7-both2` (DLL `c73625c2`, commit `4678094`); `av7-both1` (DLL `97678294`) is the same match before the last repair;
+The pack as it is on `main`: `out/runs/av7-both2` (DLL `c73625c2`; on `main` as `71f316b` with the same plugin source); `av7-both1` (DLL `97678294`) is the same match before the last repair;
 a normal Tyranid match before that merge, `avart-main-tyr` (DLL `9cf44d6f`), had no plugin fault.
 
 Films: `tools/avatar_film.sh`, then `tools/stage_film.py`.
