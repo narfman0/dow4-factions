@@ -30,8 +30,6 @@ namespace DoW4Factions
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
     ///   board units carrier                  (the order of a right click on a transport)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6) | unit-id (an own unit)
-    ///   enter units structure-id             (the order of a right click on an own building that takes squads)
-    ///   redeploy unit-id x y                 (the squad that waits in it, set down there: waits until it is ready)
     ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
     ///   style units melee | ranged           (the button that switches a squad)
     ///   upgrade unit-id upgrade-id            (in the place of what is there, when the place is taken)
@@ -58,8 +56,8 @@ namespace DoW4Factions
     ///   restart                              (what "restart" in the game's menu does)
     ///   slots                                (log only: money, units and buildings of every slot)
     ///   gift slot requisition power          (the same for any slot, for tests of its computer player; works without HumanPlayer)
-    ///   enter units building-id              (a player's order: into the Thunderhawk relay)
-    ///   deploy unit x y                      (a player's order: sent for from the reserve)
+    ///   enter units building-id              (a player's order: into an own building that takes squads)
+    ///   deploy unit x y                      (a player's order: sent for from the reserve; waits until it is ready)
     ///   stow slot [real]                     (that slot's nearest squad straight into its first transport with room, whoever plays the slot; Transports.cs; real = into its reserve)
     ///   reserve slot                         (log only: who is in that slot's reserve and in its transports, and what the player's reserve bar and unit bar show)
     ///   cardclick unit | cardfocus unit      (a click, a double click on its card in the unit bar)
@@ -651,7 +649,7 @@ namespace DoW4Factions
                     List<int> go = Owned(w[2]);
                     int into = SimRead.Structures(1).Find(s => SimRead.Id(s) == w[3]);
                     if (go.Count == 0 || into == 0) { why = "no such unit or building"; return null; }
-                    why = string.Join(", ", go.ConvertAll(SimRead.Name)) + " -> " + SimRead.Name(into);
+                    why = string.Join(", ", go.ConvertAll(SimRead.Name)) + " -> " + SimRead.Name(into) + "; " + Waiting();
                     return () =>
                     {
                         Select(game, go.ToArray());
@@ -664,7 +662,8 @@ namespace DoW4Factions
                     var who = Owned(w[2]).FindAll(e => Battle.ReserveSystem.IsUnitInReserve(e));
                     if (who.Count == 0) { why = "nobody of that name in the reserve"; return null; }
                     var id = Battle.ReserveSystem.GetDeployableForUnitEntityId(who[0]);
-                    why = SimRead.Name(who[0]);
+                    if (!Battle.ReserveSystem.TryGetDeployableReservistModel(id, out var m) || !m.ReadyToDeploy) { why = "not ready"; return null; }
+                    why = $"{SimRead.Name(who[0])}, takes a reserve place: {m.IsUsingSlot}; {Waiting()}";
                     return () => game.DeployReservist(id, new Vector2D(Num(w[3]), Num(w[4])), 0f);
                 }
 
@@ -792,25 +791,6 @@ namespace DoW4Factions
 
                     why = "nobody has a place for it";
                     return null;
-                }
-
-                case "enter":
-                {
-                    var who = Owned(w[2]);
-                    int into = SimRead.Structures(1).Find(s => SimRead.Id(s) == w[3]);
-                    if (who.Count == 0 || into <= 0) { why = who.Count == 0 ? "no such unit" : "no such building"; return null; }
-                    why = $"{string.Join(", ", who.ConvertAll(SimRead.Name))} into {SimRead.Name(into)}; {Waiting()}";
-                    return () => { Select(game, who.ToArray()); game.EnterStructure(into); };
-                }
-
-                case "redeploy":
-                {
-                    int e = SimRead.Units(1).Find(u => SimRead.Id(u) == w[2] && Battle.ReserveSystem.IsUnitInReserve(u));
-                    if (e <= 0) { why = "nobody of that name waits"; return null; }
-                    var id = Battle.ReserveSystem.GetDeployableForUnitEntityId(e);
-                    if (!Battle.ReserveSystem.TryGetDeployableReservistModel(id, out var m) || !m.ReadyToDeploy) { why = "not ready"; return null; }
-                    why = $"{SimRead.Name(e)}, takes a reserve place: {m.IsUsingSlot}; {Waiting()}";
-                    return () => game.DeployReservist(id, new Vector2D(Num(w[3]), Num(w[4])), 0f);
                 }
 
                 case "store":
