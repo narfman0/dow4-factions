@@ -1,7 +1,7 @@
-# Doors: units walk out of their building
+# Doors: units walk out of their building; construction and work
 
 Asked for by the owner on 2026-12-31: a squad or vehicle of a pack popped up in the middle of its building. First version: the door opens, the unit walks
-out, the door shuts. Movement and light while a building works are a later version of their own.
+out, the door shuts. Since #78 the same building also shows its construction and what it is working on: "Construction and work" below.
 
 ## Why they popped up
 
@@ -53,6 +53,63 @@ Seen in the game (2026-12-31, runs `doors-show2`, `doors-door4`; before: `doors-
 | Cost of the door code | 0.008 ms a frame with seven halls in view; 0.013 ms every second tick on the simulation's thread |
 
 Not tried: a saved game loaded while a unit is on its way out, a multiplayer battle, the gunship delivery (it uses no door). No tank comes out of this hall.
+
+## Construction and work (#78)
+
+Decided by the owner on 2026-12-31: construction, work and door are done together, one faction at a time, the Hearthkyn Muster Hall first as a sample. He saw the film on
+2027-01-01 and said yes: **this is the pattern for all factions**, skylights dark when idle included.
+
+### What the player sees
+
+| Moment | Muster Hall |
+|---|---|
+| Building site | slab and corner towers come up, then ribs and shell, then walls, hatches and roof plates are set down one by one with welding sparks, the gate, last the lamps and the lit sign over the gate. It follows the real progress: about 20 s here |
+| Making a unit | roof fans four times as fast, skylights glow like a forge, steam from the corner towers, five lamps on a desk at each side of the gate fill up with the progress |
+| Upgrade or research | fans at less than half speed, skylights pulse slowly in cyan |
+| Somebody comes out | as before, and a puff of steam at both sides of the gate with warm light on the ground before it |
+
+### Pack side
+
+`mapping.json`, on the building's model: `"stages": {"build": clip, "make": clip, "work": clip, "study": clip, "door": clip, "pace": [4, 0.4]}`. Every key is optional; a model
+without them looks as before. `build` and `make` are shown by progress, `work` and `study` are loops, `pace` is the speed of the idle clip while making and while studying.
+
+`effects.json`, list `"work"`: `"for"` (building ids, `bdg_vot_production1*`), `"when"`: `build`, `make`, `study` or `door`, then `effect`/`form`/`colour`/`size`/`at` as in the other lists
+([effects-plan.md](effects-plan.md)). Of its own: `"at": "set"` (only `build`) = where a piece is being set down at this moment, at most `"count"` of them; `"seconds"` (only `door`) = how
+long after the gate began to open; `"lamp": {"colour", "power" (candela), "range" (m)}` in place of `effect` = a real light without shadow that comes and goes in half a second.
+
+### Model side
+
+`K.part(name, pivot)` makes a piece and `K.key(clip, name, (second, {...}), ...)` moves it in a stage clip (`tools/remake/kit.py`; the example is `art/buildings/bld_barracks.py` in dow4-votann).
+Keys count from the finished, idle building, so that stays the rest pose. Panes that glow lie under their dark glass and are lifted through it. Lamps are parts of their own, so they can come on last.
+`tools/remake/stages.py` renders all stages without the game.
+
+### How it works
+
+- **Reading:** `plugin/Work.cs` looks every fourth tick on the simulation's thread, only at buildings that are drawn and have such clips or effects: the active productions
+  (`ProductionSystem`), upgrades (`UpgradeSystem`) and research (`ResearchSystem`) with their progress. Nothing is changed there. Construction progress comes from the staged buildings (`Stages.cs`).
+- **Drawing:** each clip lays only the joints it moves over the idle pose. Joints that stand still are not set again, so many pieces cost little.
+- **Crowding:** building effects are the last of all in the limit of 40 (`MostEffects`), and give up a place for every unit that fires on the screen.
+- **Falling:** a building site that is given up or destroyed falls as it stands; pieces that were still on their way to their place are gone at once.
+- `OwnEffects = false` turns all of it off; the building then comes out of the ground as it used to. At the game's lowest effects quality there are no sparks, steam or light, the model still moves.
+
+### State of the sample (2027-01-01)
+
+39,050 triangles (38,450 with the door alone), 95 joints, outline and height as before. New when idle: the skylights are dark; they are lit only while something is made.
+
+| Case | Result |
+|---|---|
+| Construction, squad, upgrade, walker, destroyed after the upgrade; close and with the game's own camera | seen (`work-film4`, which the owner saw; again `work-film9`) |
+| Jumping frames in the film | none of the building. In `work-film4` the light at the gate went out for one picture every second or so, because a clean-up of the donor's lamps took ours too; in `work-film9`, searched picture by picture, no longer |
+| Given up and destroyed half built | falls as it stands, no piece hangs in the air (`work-odd9`) |
+| Looked away and back, saved and loaded, half built | goes on where it was: saved at tick 1397, loaded at 0.60 built, sparks and lamps in order, finished at the same tick as without loading (`work-odd9`) |
+| Looked away and back, saved and loaded, while it makes something | goes on where it was. In `work-odd9` the light of a gate that stood open at the moment of saving shone on before the shut gate after loading, until the next squad came out. @LIGHT@ |
+| Cost of the plugin's part, eight halls at work in view | 0.15 ms a frame; 0.02 to 0.06 ms every fourth tick on the simulation's thread |
+| Frame time with eight halls at work, limit 1 ms on average and 2 ms in the busiest seconds | @FRAME@ |
+| A recorded match replays the same | yes: a hall built, two squads, the upgrade and a walker, recorded with all of it shown, replayed with `OwnEffects = false`: 1,701 of 1,701 ticks equal (`work-replay9`) |
+
+Not tried: an online match, a research (this hall has none; the code is the upgrade's), more than one pack with such buildings in a match.
+
+Runs: `tools/work_test.sh film | odd | light | many | replay`; films side by side: `tools/film_beside.py`.
 
 ## For the other buildings
 

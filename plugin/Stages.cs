@@ -15,7 +15,7 @@ namespace DoW4Factions
     ///   "stages": { "build": clip, "fill": clip, "full": clip, "fall": clip, "door": clip }
     ///        build = shown by how far the construction is, in place of growing out of the ground; fill = only the joints this clip moves or makes
     ///        larger, by how full an altar's meter is (Altars.cs), over whatever else plays; full = the idle clip while its bell tolls; fall = played where it is
-    ///        destroyed, then the rubble sinks; door = Doors.cs
+    ///        destroyed, then the rubble sinks; door = Doors.cs; work, make, study, pace = Work.cs
     ///   "cast": { ability id: clip }
     ///   "quiet": true        a creature on a vehicle donor: the donor's wreck does not blow up in a ball of fire where its body lies
     ///
@@ -23,7 +23,13 @@ namespace DoW4Factions
     /// </summary>
     internal sealed class StageSpec
     {
-        public string Build, Fill, Full, Fall, Door;
+        string _build;
+        public string Fill, Full, Fall, Door, Work, Make, Study;
+        /// <summary>How fast the idle clip goes while it makes something, while it studies (Work.cs); null = always the same.</summary>
+        public float[] Pace;
+        /// <summary>With OwnEffects = false a building grows out of the ground as it always did. The altars have no other look than their own.</summary>
+        public string Build => Shots.On || (Fill ?? Full ?? Fall) != null ? _build : null;
+        internal bool Works => (Work ?? Make ?? Study) != null || Pace != null;
         public Dictionary<string, string> Cast;
         public bool Quiet;
         /// <summary>It is built, filled or falls by clips of its own; a door alone (Doors.cs) leaves the building as it was.</summary>
@@ -35,7 +41,8 @@ namespace DoW4Factions
             bool quiet = v.TryGetProperty("quiet", out var q) && q.ValueKind == JsonValueKind.True;
             if (!st && !ca && !quiet) return null;
             string S(string k) => st && s.TryGetProperty(k, out var x) ? x.GetString() : null;
-            var r = new StageSpec { Build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall"), Door = S("door"), Quiet = quiet };
+            var r = new StageSpec { _build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall"), Door = S("door"), Work = S("work"), Make = S("make"), Study = S("study"), Quiet = quiet };
+            if (st && s.TryGetProperty("pace", out var pc)) r.Pace = new[] { pc[0].GetSingle(), pc[1].GetSingle() };
             if (!ca) return r;
             r.Cast = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var e in c.EnumerateObject()) r.Cast[e.Name] = e.Value.GetString();
@@ -208,7 +215,48 @@ namespace DoW4Factions
 
         internal static bool Builds(Instance inst) => Of(inst, inst.Spec.Stages?.Build) != null;
 
-        internal static bool Falls(Instance inst) => Of(inst, inst.Spec.Stages?.Fall) != null;
+        internal static bool Falls(Instance inst) => Of(inst, inst.Spec.Stages?.Fall) != null || inst.Spec.Stages != null && NeverStood(inst, out _);
+
+        /// <summary>How far its construction is as shown, 0 to 1; -1 when it is no building site or has no clip for it.</summary>
+        internal static float Built(Instance inst) => inst.BuildStart >= 0f && Builds(inst) && Shown.TryGetValue(inst.Entity, out var s) ? s.built : -1f;
+
+        static readonly Dictionary<Clip, (float at, int joint)[]> Landings = new Dictionary<Clip, (float, int)[]>();
+
+        /// <summary>The joints of the building clip that are being set down now, for the sparks: each from a moment before it comes to rest until a moment after.</summary>
+        internal static void Landing(Instance inst, float built, float before, float after, List<int> into)
+        {
+            into.Clear();
+            var c = Of(inst, inst.Spec.Stages?.Build);
+            if (c == null) return;
+            if (!Landings.TryGetValue(c, out var all))
+            {
+                int nj = inst.M.JointCount, last = (c.Frames - 1) * nj * 10;
+                var l = new List<(float, int)>();
+                for (int j = 0; j < nj; j++)
+                {
+                    int f = c.Frames - 1;
+                    float size = 1f;
+                    for (; f >= 0; f--)
+                    {
+                        bool same = true;
+                        for (int k = 0; k < 10 && same; k++) same = Math.Abs(c.Data[(f * nj + j) * 10 + k] - c.Data[last + j * 10 + k]) < 0.004f;
+                        if (same) continue;
+                        size = c.Data[(f * nj + j) * 10 + 7];
+                        break;
+                    }
+
+                    // (what is there from one picture to the next is a lamp that comes on, nothing was set down)
+                    if (f > 0 && size > 0.9f) l.Add(((f + 1f) / (c.Frames - 1), j));
+                }
+
+                l.Sort();
+                Landings[c] = all = l.ToArray();
+                Plugin.Note($"stages: {inst.Spec.Name}: {all.Length} pieces are set down while it is built");
+            }
+
+            foreach (var (at, j) in all)
+                if (built > at - before && built < at + after) into.Add(j);
+        }
 
         /// <summary>Which way a "front": "camera" building was turned, by entity: building site, finished building and ruin are objects of their own.</summary>
         static readonly Dictionary<int, float> Fronts = new Dictionary<int, float>();
@@ -261,9 +309,10 @@ namespace DoW4Factions
             if (inst.Collapse != null)
             {
                 var fall = Of(inst, inst.Spec.Stages.Fall);
-                if (fall == null) return null;
+                bool never = NeverStood(inst, out float built);
+                if (fall == null && !never) return null;
                 NoFire(inst, Overlay.Now - inst.Born);
-                if (NeverStood(inst, out float built))
+                if (never)
                 {
                     var site = Of(inst, inst.Spec.Stages.Build);
                     t = built * site.Length;
@@ -289,7 +338,7 @@ namespace DoW4Factions
         {
             void Off(Behaviour b)
             {
-                if (b == null || !b.enabled) return;
+                if (b == null || !b.enabled || b.name == Extras.Name) return;      // (our own lamp, effects.json "work": switched off twice a second it flickered)
                 b.enabled = false;
                 inst.HiddenLights.Add(b);
             }
@@ -466,6 +515,19 @@ namespace DoW4Factions
         }
 
         /// <summary>Destroyed while it was being built: it keeps the pose of that moment and goes down in the dust at once (Sunk).</summary>
+        static readonly List<int> Gone = new List<int>();
+
+        /// <summary>A building site that falls: what was still on its way to its place is gone at once, else it would hang in the air over the rubble.</summary>
+        static void Loose(Instance inst)
+        {
+            if (inst.Collapse == null || !NeverStood(inst, out float built)) return;
+            Landing(inst, 0f, 0f, 0f, Gone);        // makes the list
+            if (!Landings.TryGetValue(Of(inst, inst.Spec.Stages.Build), out var all)) return;
+            foreach (var (at, j) in all)
+                if (at > built)
+                    for (int k = 7; k < 10; k++) inst.Pose[j * 10 + k] = 0.001f;
+        }
+
         static bool NeverStood(Instance inst, out float built)
         {
             built = Now.TryGetValue(inst.Entity, out var n) ? n.Built : 1f;
@@ -486,6 +548,7 @@ namespace DoW4Factions
         /// <summary>Lays the meter's joints over the pose just sampled.</summary>
         internal static void Fill(Instance inst, float dt)
         {
+            Loose(inst);
             var c = Of(inst, inst.Spec.Stages?.Fill);
             if (c == null || inst.BuildStart >= 0f) return;
             float share = 1f;

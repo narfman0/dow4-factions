@@ -250,6 +250,7 @@ cloud moves with the vehicle as if glued to it. `gather` = it comes up from noth
 | `fall` | `colour` and `form` of the vapour over the ground a fallen avatar spoils (`"fall"` in `units.json`); `effect` = another effect (asset id) for it, `rings` = from how many places it comes, from the middle outwards: `[1, 5, 9]`. **Large soft smoke is dear**: its price is the number of layers over each other, so few thick ones (`rate=0.036 alpha=2.9`), not many thin ones |
 | `marks` | the sign the game hangs on those an ability hits, and on him who uses it: `for` (ability ids), `status` (the game's name of the sign: `Debuff` = red flames, `IngrainedSuperiority` = thin red arrows over the head), `colour`, `form`, `by` (model name of `mapping.json` that wears the sign himself), `radius` (45 m) and `seconds` (11) in which a sign counts as his |
 | `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow), `form`. The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
+| `work` | what a building shows while it is built, makes a unit, is upgraded or opens its gate: as above with `when`, `"at": "set"`, `count` and `lamp`; [building-doors.md](building-doors.md), "Construction and work". Last of all when it gets crowded |
 
 ## 4. The budget
 

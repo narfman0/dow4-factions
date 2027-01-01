@@ -48,7 +48,7 @@ def clip_names(spec):
         if isinstance(v, list) and all(isinstance(x, str) for x in v):
             out += [c for c in v if c not in out]
     for k in ("stages", "cast"):    # plugin/Stages.cs: {what: clip}
-        out += [c for c in spec.get(k, {}).values() if c not in out]
+        out += [c for c in spec.get(k, {}).values() if isinstance(c, str) and c not in out]
     return list(dict.fromkeys(out))      # a name given twice is only played more often
 
 

@@ -83,6 +83,8 @@ namespace DoW4Factions
         /// <summary>Where the model stands on that object; it does not hang under it, for the object is switched off a frame before the body is laid.</summary>
         public Vector3 FallPos;
         public Quaternion FallRot;
+        /// <summary>A building of many pieces (Stages.cs): what its joints were set to last. Most of them stand still, and setting a joint costs more than looking.</summary>
+        public float[] Set;
         public bool[] ScaleSet;
         public int Seed;
         public bool Shown = true;
@@ -903,6 +905,7 @@ namespace DoW4Factions
             inst.From = new float[nj * 10];
             inst.ScaleSet = new bool[nj];
             Array.Copy(m.Rest, inst.Pose, inst.Pose.Length);
+            if (spec.Stages is { } st && (st.Works || st.Door != null || st.Build != null) && spec.Aim.Length == 0) inst.Set = (float[])m.Rest.Clone();
             BuildPerf.Dress(inst);
         }
 
@@ -2431,10 +2434,11 @@ namespace DoW4Factions
                 }
 
                 // a static building: posed only while its door moves
-                if (inst.Spec.Stages?.Door != null)
+                if (inst.Spec.Stages?.Door != null || inst.Spec.Stages is { Works: true })
                 {
                     Array.Copy(inst.M.Rest, inst.Pose, inst.Pose.Length);
-                    if (Doors.Pose(inst)) Apply(inst, dt);
+                    Work.Pose(inst);
+                    if (Doors.Pose(inst) || inst.Spec.Stages.Works) Apply(inst, dt);
                 }
 
                 // a turret without any clip still turns its guns
@@ -2462,6 +2466,7 @@ namespace DoW4Factions
                 rate = Mathf.Clamp(clip.Length / strike.Duration, 0.6f, 2.2f);
             }
 
+            if (a == Anim.Idle && inst.Spec.Stages != null) rate = Work.Pace(inst);
             inst.Rate = rate;
             if (sync == null) inst.T += dt * rate;
             if (sync == null && clip.Length > 0 && inst.T > clip.Length)
@@ -2530,6 +2535,7 @@ namespace DoW4Factions
             Sample(inst, clip, a == Anim.Die ? Math.Min(inst.T, clip.Length) : inst.T);
             if (inst.Downed) inst.M.RestOnFloor(inst.Pose, clip, Math.Min(inst.T, clip.Length));
             Stages.Fill(inst, step);
+            Work.Pose(inst);
             Doors.Pose(inst);
             long s1 = Stopwatch.GetTimestamp();
             Apply(inst, step);
@@ -2749,6 +2755,13 @@ namespace DoW4Factions
                     pose[o] = px; pose[o + 1] = py; pose[o + 2] = pz;
                     pose[o + 3] = qx; pose[o + 4] = qy; pose[o + 5] = qz; pose[o + 6] = qw;
                     pose[o + 7] = sx; pose[o + 8] = sy; pose[o + 9] = sz;
+                }
+
+                if (inst.Set != null)
+                {
+                    var was = inst.Set;
+                    if (was[o] == px && was[o + 1] == py && was[o + 2] == pz && was[o + 3] == qx && was[o + 4] == qy && was[o + 5] == qz && was[o + 6] == qw && was[o + 7] == sx && was[o + 8] == sy && was[o + 9] == sz) continue;
+                    was[o] = px; was[o + 1] = py; was[o + 2] = pz; was[o + 3] = qx; was[o + 4] = qy; was[o + 5] = qz; was[o + 6] = qw; was[o + 7] = sx; was[o + 8] = sy; was[o + 9] = sz;
                 }
 
                 var t = inst.Joints[j];

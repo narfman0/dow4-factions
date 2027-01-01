@@ -347,6 +347,7 @@ namespace DoW4Factions
             Saves.Install(h);
             Stages.Install(h);
             Doors.Install(h);
+            Work.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
             TwoHeroes.Install(h);
@@ -550,6 +551,7 @@ namespace DoW4Factions
                 var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Stages.Tick(Overlay.Now);
                 Doors.Tick();
+                Work.Tick();
                 Overlay.Tick(UnityEngine.Time.deltaTime);
                 // The films' cameras draw at once, so they come after the overlay, as the player's picture does: before it, an object that the game has
                 // handed out in this frame (a collapsing building) still has the donor's look.

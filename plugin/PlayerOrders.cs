@@ -41,8 +41,9 @@ namespace DoW4Factions
     ///   pick stratagem-id x y name           (the same by the mouse: the button in the bar, then the ground; debug/pick_&lt;name&gt;.png)
     ///   stratagems [slot]                    (log only: the slot's stratagems, their ids in its table, price, cooldown, conditions)
     ///   buffs units                          (log only: what changes the unit's values now)
-    ///   cancel unit-id                       (the click on its card in a building's queue)
+    ///   cancel unit-id [all]                 (the click on its card in a building's queue; all = in every building, none is fine too)
     ///   list                                 (log only: what the slot has and may buy)
+    ///   scrap building-id                    (the button that gives up a building site; the newest of that id)
     ///   site construction-id                 (log only: its price and conditions, and who can build it)
     ///   unit unit-id                         (log only: how many live and are in production, its build option and conditions, the slot's population and upkeep)
     ///   conditions unit-id                   (log only: each upgrade the unit offers, its conditions and which of them fail)
@@ -729,6 +730,15 @@ namespace DoW4Factions
                     return () => game.RequestKillEntity(KingArt.BattleLib.Entities.EntityType.Structure, who[0]);
                 }
 
+                case "scrap":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such building"; return null; }
+                    int e = who[who.Count - 1];
+                    why = SimRead.Name(e);
+                    return () => game.CancelConstruction(e);
+                }
+
                 case "site":
                 {
                     if (!Battle.ConstructionSystem.TryGetConstructionOptionByIdentifier(Me, w[2], out var opt) || opt == null) Notes.Enqueue($"site at tick {_tick}: slot 1 has no option {w[2]}");
@@ -755,6 +765,22 @@ namespace DoW4Factions
                 {
                     var ps = Battle.ProductionSystem;
                     var ids = ps._productionProgress._activeList;
+                    if (w.Length > 3)       // all of them
+                    {
+                        int n = 0;
+                        Action all = null;
+                        for (int i = 0; i < ids.Count; i++)
+                        {
+                            if (!ps.TryGetActiveProductionProgressModel(ids[i], out var one) || one == null || one.BattleSlotId != Me || one.UnitIdentifier != w[2]) continue;
+                            var id = ids[i];
+                            all += () => game.CancelProduction(id);
+                            n++;
+                        }
+
+                        why = n + " of them";
+                        return all ?? (() => { });
+                    }
+
                     for (int i = 0; i < ids.Count; i++)
                     {
                         if (!ps.TryGetActiveProductionProgressModel(ids[i], out var m) || m == null || m.BattleSlotId != Me || m.UnitIdentifier != w[2]) continue;

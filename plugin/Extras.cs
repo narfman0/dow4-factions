@@ -15,11 +15,22 @@ using UnityEngine.AddressableAssets;
 
 namespace DoW4Factions
 {
-    /// <summary>One line of effects.json "aura", "glow", "damage" or "engine".</summary>
+    /// <summary>One line of effects.json "aura", "glow", "damage", "engine" or "work".</summary>
     internal sealed class ExtraRule
     {
         /// <summary>The order in which they are left out when it gets crowded: the last first.</summary>
-        internal enum Kinds { Aura = -1, Glow, Damage, Engine }
+        internal enum Kinds { Aura = -1, Glow, Damage, Engine, Work }
+
+        /// <summary>Work: while it is being built, makes a unit, is upgraded or researches, has its door open.</summary>
+        internal enum Whens { None, Build, Make, Study, Door }
+
+        public Whens When;
+        /// <summary>Work, "build": "at": "set" = where a piece is set down at the moment (Stages.Landing), at most Count at once.</summary>
+        public bool Set;
+        public int Count = 3;
+        /// <summary>A real light in place of an effect: colour, candela, metres.</summary>
+        public Color Lamp;
+        public float Power, Range;
 
         public Kinds Kind;
         public AssetReferenceGameObject What;
@@ -56,12 +67,22 @@ namespace DoW4Factions
                         case "below": e.Below = p.Value.GetSingle(); break;
                         case "seconds": e.Seconds = p.Value.GetSingle(); break;
                         case "pitch": e.Pitch = p.Value.GetSingle(); break;
+                        case "when": e.When = Enum.Parse<Whens>(p.Value.GetString(), true); break;
+                        case "count": e.Count = p.Value.GetInt32(); break;
+                        case "lamp":
+                            if (!ColorUtility.TryParseHtmlString(p.Value.GetProperty("colour").GetString(), out e.Lamp)) throw new Exception("lamp: not a colour");
+                            e.Power = p.Value.GetProperty("power").GetSingle();
+                            e.Range = p.Value.GetProperty("range").GetSingle();
+                            break;
+                        case "at" when p.Value.ValueKind == JsonValueKind.String: e.Set = p.Value.GetString() == "set" ? true : throw new Exception("at: only places or \"set\""); break;
                         case "at": e.At = p.Value.EnumerateArray().Select(y => new Vector3(y[0].GetSingle(), y[1].GetSingle(), y[2].GetSingle())).ToArray(); break;
                         case "note": break;
                         default: throw new Exception($"{kind}: not known: {p.Name}");
                     }
 
-                if (e.What == null || e.For == null) throw new Exception($"{kind}: needs \"effect\" and \"for\"");
+                if (e.What == null && e.Power <= 0f || e.For == null) throw new Exception($"{kind}: needs \"effect\" and \"for\"");
+                if (kind == Kinds.Work != (e.When != Whens.None)) throw new Exception($"{kind}: \"when\" belongs to \"work\", and only there");
+                if (kind != Kinds.Work && (e.Power > 0f || e.Set)) throw new Exception($"{kind}: \"lamp\" and \"set\" belong to \"work\"");
                 r.Add(e);
             }
 
@@ -76,7 +97,8 @@ namespace DoW4Factions
     /// what is badly damaged, a glow under what hovers, and what somebody always has about him (the plague fog of the Death Guard's avatar). Effects the game ships, from its own pool, hung on an empty object under the donor.
     ///
     /// Four times a second a list is made of what could be shown and only the first few of it are (Most): near before far, nothing off the screen,
-    /// and aura before glow before damage before engines. The simulation is only read: an ability's start and end are heard from its messages.
+    /// and aura before glow before damage before engines before buildings at work. Those last ones also give way to shots: a place less for every unit that
+    /// fires on the screen. The simulation is only read: an ability's start and end are heard from its messages.
     /// </summary>
     internal static class Extras
     {
@@ -86,7 +108,7 @@ namespace DoW4Factions
         const float Far = 130f, Every = 0.25f;
 
         /// <summary>By this name Smoke.Is knows it, and the overlay does not hide it with the donor.</summary>
-        const string Name = Smoke.Name + "_fx";
+        internal const string Name = Smoke.Name + "_fx";
 
         sealed class Live
         {
@@ -100,6 +122,28 @@ namespace DoW4Factions
             public Vector3 Place;
             /// <summary>Of Place's height, what a jump adds just now (metres), and the local length of a metre.</summary>
             public float Lifted, Scale = 1f;
+            public Light Lamp;
+            public float Bright;
+        }
+
+        static readonly List<Live> Lamps = new List<Live>();
+        static readonly List<int> Landing = new List<int>();
+
+        /// <summary>A light of ours comes and goes within half a second, in the frame's own steps.</summary>
+        static void Shine(float dt)
+        {
+            for (int i = Lamps.Count - 1; i >= 0; i--)
+            {
+                var l = Lamps[i];
+                bool on = l.Seen >= 0;
+                if (l.Lamp == null) { Lamps.RemoveAt(i); continue; }
+                l.Bright = Mathf.MoveTowards(l.Bright, on ? 1f : 0f, dt * 2f);
+                l.Lamp.intensity = l.Rule.Power * l.Bright * l.Bright;
+                l.Lamp.enabled = l.Bright > 0f;
+                if (on || l.Bright > 0f) continue;
+                Lamps.RemoveAt(i);
+                if (l.Anchor != null) UnityEngine.Object.Destroy(l.Anchor.gameObject);
+            }
         }
 
         struct Wish
@@ -169,9 +213,10 @@ namespace DoW4Factions
 
         internal static void Tick()
         {
-            if (!On || Heard.IsEmpty && Overlay.Drawn.Count == 0 && Lives.Count == 0) return;
+            if (Lives.Count == 0 && Lamps.Count == 0 && (!On || Heard.IsEmpty && Overlay.Drawn.Count == 0)) return;       // (switched off by a test order: what is there ends)
             foreach (var l in Beside)
                 if (l.Anchor != null && l.Owner != null && l.Owner.gameObject.activeInHierarchy) Follow(l);
+            if (Lamps.Count > 0) Shine(Time.deltaTime);
             float t = Time.time;
             if (t < _next && t > _next - 5f) return;
             _next = t + Every;
@@ -201,13 +246,15 @@ namespace DoW4Factions
 
             var cam = Camera.main;
             _stamp++;
+            int firing = 0;
             Wishes.Clear();
             Asking.Clear();
             if (_stamp % 20 == 1) _low = IsLow();
-            if (cam != null && !_low)
+            if (cam != null && !_low && On)
                 foreach (var inst in Overlay.Drawn)
                 {
                     if (inst.Ghost || inst.Parked || !inst.Shown || inst.Root == null || inst.Collapse != null) continue;
+                    if (inst.State == Anim.Fire && inst.Smr != null && inst.Smr.isVisible) firing++;
                     var pack = Packs.ForSlot(inst.Slot);
                     if (pack == null || pack.Effects.Extras.Count == 0) continue;
                     bool runs = Running.TryGetValue(inst.Entity, out var run);
@@ -240,6 +287,17 @@ namespace DoW4Factions
                         }
 
                         if (r.Filled >= 0f && Stages.Filled(inst) < r.Filled) continue;
+                        if (r.Kind == ExtraRule.Kinds.Work)
+                        {
+                            if (!At(inst, r)) continue;
+                            if (r.Set)
+                            {
+                                int set = 0;
+                                foreach (int j in Landing)
+                                    if (set++ < r.Count) Wishes.Add(new Wish { Inst = inst, Rule = r, Place = 1000 + j, Rank = 1000f * (int)r.Kind + 40f * set + at.z });
+                                continue;
+                            }
+                        }
 
                         for (int i = 0; i < r.At.Length; i++) Wishes.Add(new Wish { Inst = inst, Rule = r, Place = i, Rank = 1000f * (int)r.Kind + 40f * i + at.z });
                     }
@@ -247,7 +305,8 @@ namespace DoW4Factions
 
             _ask = Asking.Count == 0 ? Array.Empty<int>() : Asking.ToArray();
             Wishes.Sort((a, b) => a.Rank.CompareTo(b.Rank));
-            int n = Math.Min(Wishes.Count, Most);
+            int n = 0, room = Math.Max(0, Most - firing);
+            while (n < Wishes.Count && n < (Wishes[n].Rule.Kind == ExtraRule.Kinds.Work ? room : Most)) n++;
             _left += Wishes.Count - n;
             _mostAtOnce = Math.Max(_mostAtOnce, n);
             for (int i = 0; i < n; i++) Show(Wishes[i], t);
@@ -259,6 +318,24 @@ namespace DoW4Factions
                 End(Lives[k]);
                 Lives.Remove(k);
             }
+        }
+
+        /// <summary>Is the building doing what this line of "work" goes with? For "set" Landing then has the joints.</summary>
+        static bool At(Instance inst, ExtraRule r)
+        {
+            if (inst.Entity < 0) return false;
+            if (r.When == ExtraRule.Whens.Build)
+            {
+                float built = Stages.Built(inst);
+                if (built <= 0.005f || built >= 1f) return false;
+                if (r.Set) Stages.Landing(inst, built, 0.006f, 0.022f, Landing);
+                return !r.Set || Landing.Count > 0;
+            }
+
+            if (inst.BuildStart >= 0f) return false;
+            if (r.When != ExtraRule.Whens.Door) return Work.Is(inst.Entity, r.When);
+            float open = Doors.OpenFor(inst.Entity);
+            return open >= 0f && open < r.Seconds;
         }
 
         /// <summary>The game's effects quality at its lowest: none of ours.</summary>
@@ -345,7 +422,7 @@ namespace DoW4Factions
                 var a = new GameObject(Name).transform;
                 bool beside = w.Rule.Kind == ExtraRule.Kinds.Aura;
                 if (!beside) a.SetParent(w.Inst.Root, false);
-                var p = w.Rule.At[w.Place];
+                var p = w.Place < 1000 ? w.Rule.At[w.Place] : Vector3.zero;
                 if (w.Inst.Spec.FrontToCamera) p = Quaternion.Euler(0f, Stages.Yaw(w.Inst), 0f) * p;      // such a building counts from its own front
                 var m = w.Inst.M;
                 float hull = w.Rule.Kind == ExtraRule.Kinds.Damage && m != null ? Math.Max(0f, m.BMin.y * w.Inst.Height / Math.Max(0.01f, m.Height)) : 0f;
@@ -369,6 +446,7 @@ namespace DoW4Factions
                 else
                 {
                     a.localPosition = l.Place;
+                    if (w.Place >= 1000 && w.Inst.Joints != null) a.position = w.Inst.Joints[w.Place - 1000].position + Vector3.up * 0.4f;
                     a.localRotation = Quaternion.Euler(w.Rule.Pitch, 0f, 0f);
                     a.localScale = Vector3.one * (w.Rule.Size * k);
                 }
@@ -377,11 +455,38 @@ namespace DoW4Factions
             }
 
             l.Seen = _stamp;
+            if (w.Rule.Power > 0f)
+            {
+                if (l.Lamp == null && l.Anchor != null) Light(l, w);
+                return;
+            }
+
             if (l.Anchor == null || t < l.Next || Ours(l)) return;
             l.Next = t + 1f;
             l.Now = ModelInstanceVfxController.EffectManager.SpawnVisualEffect(w.Rule.Made, l.Anchor);
             _started++;
             if (Told.Add(w.Inst.Key + w.Rule.Kind)) Plugin.Note($"effects: {w.Rule.Kind} on {w.Inst.Key}: {(l.Now == null ? "nothing came" : l.Now.gameObject.name)}");
+        }
+
+        static void Light(Live l, Wish w)
+        {
+            var g = l.Anchor.gameObject;
+            l.Lamp = g.AddComponent<Light>();
+            l.Lamp.enabled = false;         // until Shine has set its strength: it would flash in its first frame
+            var h = g.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+            UnityEngine.Rendering.HighDefinition.HDAdditionalLightData.InitDefaultHDAdditionalLightData(h);
+            l.Lamp.type = LightType.Point;
+            l.Lamp.lightUnit = UnityEngine.Rendering.LightUnit.Candela;
+            l.Lamp.useColorTemperature = false;
+            l.Lamp.color = w.Rule.Lamp;
+            l.Lamp.range = w.Rule.Range;
+            l.Lamp.shadows = LightShadows.None;
+            l.Lamp.enabled = false;
+            h.affectsVolumetric = false;
+            h.fadeDistance = 2000f;
+            Lamps.Add(l);
+            _started++;
+            if (Told.Add(w.Inst.Key + "lamp")) Plugin.Note($"effects: light on {w.Inst.Key}, {w.Rule.Power} over {w.Rule.Range} m");
         }
 
         /// <summary>Still hanging where we put it (one that has run out goes back to the game's pool, and may be somebody else's by now).</summary>
@@ -390,6 +495,12 @@ namespace DoW4Factions
         static void End(Live l)
         {
             Beside.Remove(l);
+            if (l.Lamp != null)
+            {
+                l.Seen = -1;         // Shine dims it and takes it away
+                return;
+            }
+
             try
             {
                 bool thin = l.Rule.Kind == ExtraRule.Kinds.Aura && Ours(l);
@@ -470,6 +581,9 @@ namespace DoW4Factions
             _ask = Array.Empty<int>();
             Lives.Clear();
             Beside.Clear();
+            foreach (var l in Lamps)             // it hangs on an object that goes back to the game's pool: after "load" it shone on before a shut gate
+                if (l.Anchor != null) UnityEngine.Object.Destroy(l.Anchor.gameObject);
+            Lamps.Clear();
             Ending.Clear();
             while (Heard.TryDequeue(out _)) { }
         }

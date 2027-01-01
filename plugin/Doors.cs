@@ -58,6 +58,7 @@ namespace DoW4Factions
             Asked.Clear();
             Open.Clear();
             Shown.Clear();
+            Since.Clear();
             _watch = 0;
         }
 
@@ -121,6 +122,21 @@ namespace DoW4Factions
         }
 
         // ---- main thread
+
+        static readonly Dictionary<int, float> Since = new Dictionary<int, float>();
+
+        /// <summary>Seconds since its door began to open, -1 when it is shut or closing (Extras.cs). Called four times a second for what is in view.</summary>
+        internal static float OpenFor(int entity)
+        {
+            if (!Open.TryGetValue(entity, out bool open) || !open)
+            {
+                Since.Remove(entity);
+                return -1f;
+            }
+
+            if (!Since.TryGetValue(entity, out float t)) Since[entity] = t = Overlay.Now;
+            return Overlay.Now - t;
+        }
 
         internal static void Tick()
         {

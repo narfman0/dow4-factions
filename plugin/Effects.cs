@@ -39,6 +39,7 @@ namespace DoW4Factions
                     case "damage": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Damage)); break;
                     case "marks": r.Marks = MarkRule.Load(p.Value); break;
                     case "engine": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Engine)); break;
+                    case "work": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Work)); break;
                     case "bursts":
                         foreach (var x in p.Value.EnumerateArray())
                         {

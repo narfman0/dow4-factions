@@ -125,6 +125,7 @@ class Kit:
         self.bones = [STATIC]
         self._bone, self._m = 0, Matrix()
         self.movers = {}
+        self.stages = {}
 
     # ---- the old model ------------------------------------------------------------------------------------------------
     def _read_old(self):
@@ -211,6 +212,24 @@ class Kit:
         self.movers[name] = dict(pivot=self._m @ Vector(pivot), axis=(R @ Vector(axis)).normalized(), turns=0, bob=0.0, sway=0.0, seconds=seconds,
                                  door=dict(move=R @ Vector(move), turn=turn, at=at))
         return name
+
+    def part(self, name, pivot=(0, 0, 0)):
+        """A piece of a building that only stage clips move (`key`): `with K.on(name):` builds it where it stands in the finished, idle building."""
+        self.movers[name] = dict(pivot=self._m @ Vector(pivot), axis=Vector((0, 0, 1)), turns=0, bob=0.0, sway=0.0, seconds=0.0)
+        return name
+
+    def key(self, clip, name, *keys, ease=True):
+        """Movement of a part, mover or door leaf in a clip of its own, which mapping.json names under "stages" (plugin/Stages.cs, Work.cs): "build" (shown by how far the
+        construction is), "make" (by the progress of what is made), "work" and "study" (loops). keys = (second, {"move": (x, y, z), "turn": degrees, "axis": (x, y, z), "size": n or
+        (x, y, z)}), all in the current frame and measured from where the part was built; what is left out is as built. Hold before the first and after the last key.
+        ease=False: straight lines in between."""
+        R = self._m.to_3x3()
+        out = []
+        for s, k in keys:
+            size = k.get("size", 1)
+            out.append((s, R @ Vector(k.get("move", (0, 0, 0))), k.get("turn", 0.0), (R @ Vector(k.get("axis", (0, 0, 1)))).normalized(),
+                        Vector((size,) * 3) if isinstance(size, (int, float)) else Vector(size)))
+        self.stages.setdefault(clip, {})[name] = (out, ease)
 
     # ---- raw faces ----------------------------------------------------------------------------------------------------
     def emit(self, verts, faces, mat, smooth=True):
@@ -758,17 +777,21 @@ class Kit:
         arm.animation_data_create()
         doors = {k: v for k, v in self.movers.items() if v.get("door")}
         self.clips = []
+        for name, parts in self.stages.items():
+            self._stage_clip(arm, name, parts, fps)
         if doors:
             self._door_clip(arm, doors, fps)
             if len(doors) == len(self.movers):
                 return
-        sec = max(v["seconds"] for v in self.movers.values() if not v.get("door"))
+        sec = max([v["seconds"] for v in self.movers.values() if not v.get("door")] + [1.0])
         N = int(sec * fps)
         act = bpy.data.actions.new(self.idle or "idle_1")
         arm.animation_data.action = act
         for k, v in self.movers.items():
             pb = arm.pose.bones[k]
             pb.rotation_mode = "QUATERNION"
+            if not (v["turns"] or v["bob"] or v["sway"]):
+                continue                                        # stands still in the idle clip
             R = pb.bone.matrix_local.to_3x3()
             ax = R.inverted() @ v["axis"]
             step = max(1, N // max(12, int(abs(v["turns"])) * 12))
@@ -785,6 +808,35 @@ class Kit:
                 pb.keyframe_insert("rotation_quaternion", frame=f)
                 pb.keyframe_insert("location", frame=f)
         self.clips.append(act.name)
+
+    def _stage_clip(self, arm, name, parts, fps):
+        act = bpy.data.actions.new(name)
+        arm.animation_data.action = act
+        N = max(2, round(max(k[-1][0] for k, _ in parts.values()) * fps))
+        for b, (keys, ease) in parts.items():
+            pb = arm.pose.bones[b]
+            pb.rotation_mode = "QUATERNION"
+            M = pb.bone.matrix_local.to_3x3()
+            R = M.inverted()
+            last = None
+            for f in range(N + 1):
+                s = f / fps
+                i = next((i for i, k in enumerate(keys) if k[0] >= s - 1e-6), len(keys) - 1)
+                a, c = keys[max(0, i - 1)], keys[i]
+                u = 1.0 if c[0] <= a[0] else min(1.0, max(0.0, (s - a[0]) / (c[0] - a[0])))
+                if ease:
+                    u = u * u * (3 - 2 * u)
+                q = Matrix.Rotation(radians(a[2] + (c[2] - a[2]) * u), 3, R @ (c[3] if c[2] else a[3])).to_quaternion()
+                if last is not None and q.dot(last) < 0:
+                    q.negate()
+                last = q.copy()
+                z = a[4].lerp(c[4], u)
+                pb.rotation_quaternion, pb.location = q, R @ a[1].lerp(c[1], u)
+                pb.scale = [max(1e-3, abs(sum(M[r][j] * z[r] * M[r][j] for r in range(3)))) for j in range(3)]     # sizes are along the world's axes
+                for path in ("rotation_quaternion", "location", "scale"):
+                    pb.keyframe_insert(path, frame=f)
+            pb.rotation_quaternion, pb.location, pb.scale = (1, 0, 0, 0), (0, 0, 0), (1, 1, 1)
+        self.clips.append(name)
 
     def _door_clip(self, arm, doors, fps):
         act = bpy.data.actions.new("door")
