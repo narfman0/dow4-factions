@@ -1,6 +1,6 @@
 # Faction pack credits
 
-- **Tyranids** (since 0.7.0): creatures, buildings, pictures and voices from Warhammer 40,000: Dawn of War II: Retribution by Relic Entertainment; see the pack’s [CREDITS.md](https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md).
+- **Tyranids** (since 0.7.0): creatures, buildings, pictures and voices from Warhammer 40,000: Dawn of War II: Retribution by Relic Entertainment; since 0.8.0 the Norn Emissary's shape and textures are after a sculpt by Kaitech (KaiTech Design). See the pack’s [CREDITS.md](https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md).
 
 These attributions apply to the faction packs named below, not to the shared plugin. The pack assets retain their respective licences.
 
@@ -22,17 +22,17 @@ These attributions apply to the faction packs named below, not to the shared plu
   "Smelly moth man" (https://cults3d.com/en/3d-model/game/smelly-moth-man); **Abaddon** (Chaos Space Marines, since 0.4.2) is a sculpt by
   Alexander Domenech Muñoz. Reduced, coloured, rigged and animated by this project. The sculpts stay their makers': ask them before
   using them for anything else.
-- **The Last Toll** (the Death Guard's avatar, planned for 0.8.0): the body was generated with Tripo (https://www.tripo3d.ai) from our own description.
+- **The Last Toll** (the Death Guard's avatar, since 0.8.0): the body was generated with Tripo (https://www.tripo3d.ai) from our own description.
   Changed by this project: taken apart, chain and bell crown made new, army colours, reduced, rigged and animated.
-- **The Rotting Belfry** (his building, planned for 0.8.0): generated with Tripo from our own description. Changed by this project: taken apart, the vat's inside, bubbles and fires made new, army colours,
+- **The Rotting Belfry** (his building, since 0.8.0): generated with Tripo from our own description. Changed by this project: taken apart, the vat's inside, bubbles and fires made new, army colours,
   reduced, rigged and animated.
-- **The Unblinking** and the **Ring of Obelisks** (the Thousand Sons' avatar and his building, planned for 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
+- **The Unblinking** and the **Ring of Obelisks** (the Thousand Sons' avatar and his building, since 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
   Changed by this project: taken apart, two of the nine obelisks added as copies, the lights under and between them made new, army colours, reduced, rigged and animated; the sounds are computed.
-- **The Fourfold** and the **Altar of the Four** (the Chaos Space Marines' avatar and his building, planned for 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
+- **The Fourfold** and the **Altar of the Four** (the Chaos Space Marines' avatar and his building, since 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
   Changed by this project: taken apart, the fire, the streams and the stone inside made new, army colours, reduced, rigged and animated; the sounds are computed.
-- **The Final Encore** and the **Mirrored Theatre** (the Emperor's Children's avatar and his building, planned for 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
+- **The Final Encore** and the **Mirrored Theatre** (the Emperor's Children's avatar and his building, since 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
   Changed by this project: taken apart, the light in the mirrors and on the stage made new, army colours, reduced, rigged and animated; the sounds are computed.
-- **The Unquenched** and the **Furnace Arena** (the World Eaters' avatar and his building, planned for 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
+- **The Unquenched** and the **Furnace Arena** (the World Eaters' avatar and his building, since 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
   Changed by this project: taken apart, the stone smoke removed, lava made new, army colours, reduced, rigged and animated; the sounds are computed.
 - **Adeptus Custodes**: every unit is a fan sculpt made for 3D printing, by jimsbeanz, Landon Alumbaugh (leesedrenfort), Winterburn,
   Davey_With_Gravey, andrewmracette, moodyswing, FelixTheCrazy, MikeTitan, rsrutter1610 and makers we could not find. Titles, pages and

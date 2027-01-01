@@ -152,20 +152,17 @@ A new unit, `unit_tyr_norn_emissary`, model `norn_emissary`. The key `norn` stay
 
 The owner has seen the film and keeps unit and sculpt as they are (2026-12-31).
 
-**In no download yet.** The kit holds no licence file and its page could not be read; another kit of the same maker says "for Personal Use Only. No Destribution". Until
-Kaitech agrees, or the owner decides otherwise knowing that, nothing of the sculpt goes into a public zip, repository or viewer.
-`tools/package_pack.py` therefore builds the Tyranid zip without him as long as the sculpt has no `"ship": true` in `tools/dow2.json`:
+**He ships from 0.8.0 on,** the owner's decision (`"ship": true` in `tools/dow2.json`), credited to Kaitech as the maker; README and CREDITS name him. Mesh and textures are in the zip only,
+not in a repository or the public viewer. Without that key `tools/package_pack.py` builds the Tyranid zip without him:
 
-| | without `ship` (now) | with `"ship": true` |
+| | without `ship` | with `"ship": true` (now) |
 |---|---|---|
 | model, textures, card, cut-out, his voice set | left out | in |
 | button at the Hive Cyst, lists of the computer player | none | as in `pack/` |
-| README, CREDITS | no word of him | roster, ability, credit to Kaitech |
 | the unit's id, numbers, ability and name | stay known, sold nowhere; looks and sounds like the Tyrant Guard | the Norn Emissary |
 
-The id stays because a saved game with an id that the pack does not know cannot be loaded at all ([saved-games.md](../saved-games.md)). What README and CREDITS
-say about him stands there as `<!-- with norn_emissary: ... -->`, so the repository's pages do not show it; the packer shows it or takes it out.
-**On the day he ships:** set `"ship": true` (only with the owner's word), take the comment marks out of README.md and CREDITS.md, then the picture for the gallery.
+The id stays because a saved game with an id that the pack does not know cannot be loaded at all ([saved-games.md](../saved-games.md)).
+Text of README and CREDITS about a sculpt that is held back can stand there as `<!-- with <model>: ... -->`: the packer shows it or takes it out. Open: his picture in the README's gallery.
 A player who makes the art again from Retribution has no sculpt: the finished model of the download stays.
 
 Seen in the game (2026-12-31, plugin `b71e50c9...`, runs under `out/runs/`):

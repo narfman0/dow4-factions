@@ -2,7 +2,7 @@
 
 Up to 0.7.0 every faction zip wrote the same `BepInEx/plugins/DoW4Factions/DoW4Factions.dll`, so an older zip unpacked last took the plugin of all factions back to
 its version. Now every zip has a folder of its own, `BepInEx/plugins/DoW4Eldar/` for example, with a copy of the plugin and `packs/eld/`. No two zips share a file.
-BepInEx runs the copy with the highest version only, and that one loads the packs of all folders. On `main` since 2027-01-01, in no release yet.
+BepInEx runs the copy with the highest version only, and that one loads the packs of all folders. On `main` since 2027-01-01, for players from 0.8.0 on.
 
 ## Rules
 

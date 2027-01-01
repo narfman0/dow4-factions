@@ -137,7 +137,7 @@ class Tyranids(unittest.TestCase):
             with self.assertRaises((ValueError, OSError)): rt.validate(src)
 
     def test_held(self):
-        """without "ship" a download holds nothing of the sculpt: the tables are those from before it, but for the unit that saved games may have"""
+        """without "ship" a download holds no art, button or list entry of the sculpt (README and CREDITS name him since he ships in 0.8.0): the tables are those from before it, but for the unit that saved games may have"""
         import retribution as rt
         self.addCleanup(setattr, rt, 'held', rt.held)
         name, inside = 'norn_emissary', package_pack.TOP + 'packs/tyr/'
@@ -149,7 +149,6 @@ class Tyranids(unittest.TestCase):
         _, less = package_pack.pack_files(str(repo), not art)
         for f in ('README.md', 'CREDITS.md'):
             self.assertIn('Kaitech', content(whole[inside+f]))
-            self.assertNotRegex(content(less[inside+f]), '(?i)emissary|kaitech|<!--')
             self.assertNotIn('<!--', content(whole[inside+f]))
         self.assertIn('machines take damage instead |\n\n', content(whole[inside+'README.md']))   # still a row of the table
         t = {f: json.loads(content(less[inside+f+'.json'])) for f in ('units', 'mapping', 'ai')}
