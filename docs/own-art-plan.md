@@ -20,7 +20,7 @@ They are to be replaced by models of our own. Counted on 2027-01-01 from the pac
 - Written descriptions gave detailed models, rough drafts as input gave rough models back.
 - The miniature look: near-black coat, thin cold edge highlights, dark panel lines, aged gold borders, a little sculpted ornament, light grime. **[owner]** 2027-01-01, for the Chaos vehicles.
 - At the size of a tank in a match, a remake with grime alone is hard to tell from the old Chaos tank; the miniature look is a clear gain on Predator and Vindicator, smaller on the Rhino, little on the Leman Russ **[Blender]**.
-- **[open]** whether the dark paint turns too black in the game's light; whether a squad made the first way looks and moves well.
+- **[open]** whether the dark paint turns too black in the game's light; whether a squad made the first way looks and moves well. The first squad is finished **[Blender]**, see "Step 1" below; its match and the owner's yes are still to come.
 
 ## Rules
 
@@ -35,8 +35,10 @@ They are to be replaced by models of our own. Counted on 2027-01-01 from the pac
 A branch would not do it: art is in no repository, and the pack tables change too often for a long-lived one.
 
 - Exists: `tools/pack_models.py` takes a remade model only when its name stands in the pack's `out/remake/accepted.txt`.
-- **Missing, part of step 1:** the lines a new figure needs in `pack/mapping.json` (clips, height) have to wait and change over with it, and the list has to be in git. Until then no such line goes onto a pack's `main`.
-- Tests and films use a copy of the pack with the switch on.
+- For new figures: `tools/own_art.py <pack repo> status | take | on | off`. The list and the waiting mapping lines are in the pack's `art/own-art.json`, in git; the finished files wait in `out/own/`. Neither is read by the plugin or packed into a zip.
+  "on" exchanges the lines in `pack/mapping.json`, the models, army colours and cards; "off" puts the old ones back. Checked on Chaos Space Marines: off, on, off again leaves every one of the pack's files byte for byte as it was.
+- No line for a new figure goes into `pack/mapping.json` on a pack's `main` before the faction changes over.
+- Tests and films use a copy of the pack with the switch on (`art/infantry/test_pack.py`).
 - Models shared by the Chaos packs change over pack by pack.
 
 ## Where the art is kept
@@ -44,11 +46,23 @@ A branch would not do it: art is in no repository, and the pack tables change to
 **[owner]** 2027-01-01. Unapproved work stays on the work machine only. On his yes that version goes to the private store, a folder per unit and date, nothing overwritten: game model, Blender file, textures, Tripo original,
 sheet and film. In git: descriptions, scripts, the on/off list, the mapping lines. Paths are in the overview task.
 
+## Step 1: the Chaos Marine squad
+
+How it is made, what the next figures can take over and what was learned: [art/infantry](../art/infantry/README.md).
+
+- New: model, gun, skeleton (22 bones) and 11 clips (three idle, run, two shooting, two melee, three deaths). Nothing of the old model is in it, so this figure no longer needs its credit. The voices keep theirs.
+- 15,900 triangles against the old one's 2,600, one 2K texture; the game's own infantry has 15,000 to 17,000. Not measured in a full match.
+- The squad's leader is a model of his own (`aspiring_champion`) and is still the old one; he belongs to step 4 to 6.
+- As tall as the old figure at the helmet when standing (2.15 to 2.18 m against 2.17 to 2.22 m), but much broader.
+- Checked without the game: no skin torn in the game's paired moves, feet and ground speed agree (3.7 m/s measured, 3.8 set). Running at the squad's 5.5 m/s the clip plays 1.45 times as fast as it was made. **[Blender]** for everything that is looks.
+- Took: one morning of machine work and about 240 Tripo credits by the public price table (two models 60, parts 40, seven motions 140), plus the charge for textures, which the table does not give. The account's own figure was not readable from here.
+- The next figure with a two-handed gun needs no new motions: about 100 credits plus textures.
+
 ## Steps
 
 | Step | What | State on 2027-01-01 |
 |---|---|---|
-| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | begun |
+| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | finished in Blender, switch works; the match waits for a free machine, then the owner's yes |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | begun |
 | 3 | Defiler | after the yes to 2 |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |

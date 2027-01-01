@@ -1,0 +1,34 @@
+# Infantry of our own: from a description to a squad in a match
+
+Model, skeleton, clips and weapon are ours, so a figure made this way needs nothing of the model it replaces. First one: the Chaos Marine ([plan](../../docs/own-art-plan.md), step 1).
+No art is in this folder. It lies in a work folder per figure, `<work>/<faction>/<model>/`, with `concept/`, `tripo/`, `build/`, `cards/` and the finished `<model>.glb`.
+
+| Step | What | With |
+|---|---|---|
+| 1 | Written brief, one picture from it. Then the figure **without its weapon**, fists half open, nothing that hangs loose; the weapon as a picture of its own, from the side | any picture generator; no pictures of miniatures, other games or the present models |
+| 2 | Two models (HD v3.5, PBR, delight), the figure also cut into parts (`segment_model`, detailed) | Tripo: `tripo/body.glb`, `gun.glb`, `seg.glb` |
+| 3 | `figures/<model>.json`: which part hangs on which bone, where he bends, where the weapon is held, colours | look at the numbered parts |
+| 4 | `build.py`: closed pieces per bone, thinned, one mesh on our skeleton, maps baked from the uncut model, army colours found (`coat.py`). `recoat.py`: only the colours again, seconds | Blender, 2 minutes |
+| 5 | `anim.py`: clips. Trunk and legs from generated motions, feet held on the ground, the weapon led by `clips_rifle.py` and both hands following it | Blender, 1 minute |
+| 6 | `look.py` (poses), `stage.py` (old beside new, frame by frame), `cards.sh` (card and cut-out) | look before any match |
+| 7 | `tools/own_art.py <pack> take <work>`: into the pack's waiting room. `test_pack.py`: a copy of the pack with the switch on | |
+| 8 | `film.sh`: one match, old and new squad do the same things | the game |
+
+## What the next figure can take over
+
+- **Skeleton** `MARINE` (`skeleton.py`): for every figure in this armour; measured joints can be overridden in the figure file. Bone names are those of our print-kit figures, so the game's paired moves work (checked with `tools/sync_check.py`).
+- **Motions**: seven generated ones, no body in them. They fit any figure, also human-sized ones; `motion.py <file> <strip.png>` shows one.
+- **Clips** (`clips_rifle.py`): for every figure with a two-handed gun. Pistol and blade, heavy weapons and two blades each need a table of their own, and mostly motions of their own for the blows.
+- `build.py`, `rig.py`, `anim.py`, `coat.py`, the cards, the switch and the film script as they are.
+
+Per figure stays: brief and pictures, two models, the list of parts, a look at every clip.
+
+## Learned
+
+- The weapon has to be a model of its own. Fused to the hands it cannot be led, and the hands cannot let go of it in a fall.
+- Cutting into parts is worth its price: armour plates stay stiff. The numbers of the parts differ from model to model, so the list is made by eye (72 parts, 21 bones and the weapon).
+- Generated soldiers stoop and stand with their legs wide apart. Taken over as they are, the new figure stood 0.2 m lower than the old one (`upright`, `stance`, `tall` in the clip table).
+- A nearly straight leg has no clear knee direction: knees flipped within one frame until the direction was averaged. In kneeling falls the hip sank onto the ankle; a greave folds only so far, the foot then slides back.
+- "Near-black" from the generator is navy, and as metal it mirrors the sky. Plates are made paint, their colour taken out; gold is made brighter, as the trim is what one sees from the player's camera.
+- Some generated motions have a jump of their own (the head, 44 degrees in a frame). Measure the largest turn per frame before looking.
+- `Image.pack()` in Blender keeps the old picture after the pixels were changed; give it the saved file's bytes.
