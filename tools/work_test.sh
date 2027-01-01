@@ -13,7 +13,7 @@
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,14p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,13p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
 N=100 ORDERS= SHOT_N=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
@@ -90,7 +90,7 @@ replay)
   export GRANT="20 grant 9000 3000" REC="Census=true" REP="General.OwnEffects=false" NEED="StartConstruction StartProduction StartUpgrade" DONE="build produce upgrade"
   export ORDERS="30 look $L|40 build $CON $X $Y $DIR|420 produce $SQUAD 2|1000 upgrade ${B}_s1 $UP|1250 produce $WALKER"
   if [ "${HOUSE:-production1}" != production1 ]; then                # larger buildings and tanks take longer
-    export TICKS=3000 ORDERS="30 look $L|40 build $CON $X $Y $DIR|45 grant 9000 3000|800 produce 1:$SQUAD|1500 upgrade ${B}_s1 $UP|2200 produce 1:$WALKER"
+    export TICKS=3000 GRANT="20 grant 20000 9000" ORDERS="30 look $L|40 build $CON $X $Y $DIR|800 produce 1:$SQUAD|1500 upgrade ${B}_s1 $UP|2200 produce 1:$WALKER"
   fi
   exec tools/determinism.sh "$OUT" ;;
 *) echo "film, odd, light, lift, tables, builds, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
