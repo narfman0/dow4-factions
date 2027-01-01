@@ -272,6 +272,7 @@ namespace DoW4Factions
         /// <summary>All units of the slots whose pack has transports: who sits where, who has reached the carrier he was sent to.</summary>
         static void Look()
         {
+            if (Wants.Count == 0) Held.Clear();      // the next time is worth a line in the log again
             var next = new State();
             for (int slot = 1; slot <= Slots; slot++)
             {
