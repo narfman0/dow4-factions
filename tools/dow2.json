@@ -60,10 +60,7 @@
      "melee_blade/die_normal_b",
      "melee_blade/die_normal_f",
      "melee_blade/die_normal_l"
-    ],
-    "levels": {
-     "near": {"above": 0.08, "sha256": "4a5b5264469ae9cc580ef59a40e9c0feb9768e181fceb332f5ab0e2ae7174076"}
-    }
+    ]
    },
    "genestealer": {
     "skeleton": "race_tyranid/troops/genestealer",

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Checks which further levels of a model (tools/dow2_level.py) a download holds: test_levels_pack.py <pack repo with a finished out/override>
 
-Those of tools/dow2.json have to be in it, each with both files and its words in <model>.json, and no other one. So the packing has to go through with them, and to stop
-when (1) a trial is there, (2) only its name, (3) a released one is missing, whole or in part, or (4) its words are not those of the table. Then a player's own
-conversion, which cannot make them: it has to pass, and putting it in has to keep the ones from the download. Works on links in a folder of its own."""
+RELEASED below names the meshes of our own that may be in a download: none. The owner keeps the own sculpts aside until the whole faction has them (2027-01-01), so the
+packing has to go through without any, and to stop when (1) one is there, (2) only its files or (3) only its name.
+Once some are released (here and in tools/dow2.json) they have to be in it, each with both files and its words in <model>.json: the packing stops too when (4) one is
+missing, whole or in part, or (5) its words are not those of the table; and a player's own conversion, which cannot make them, has to keep the ones from the download.
+Works on links in a folder of its own."""
 import json
 import os
 import shutil
@@ -16,9 +18,8 @@ import package_pack  # noqa: E402
 import retribution as rt  # noqa: E402
 
 repo = Path(sys.argv[1]).resolve()
+RELEASED = set()  # {("hormagaunt", "near"), ...}: only on the owner's word
 ours = rt.levels()
-if not ours:
-    sys.exit("nothing to check: no level in tools/dow2.json")
 bad = 0
 
 
@@ -49,7 +50,7 @@ def case(what, change, stops):
             say(stops, what, f"stopped: {str(e)[-170:]}")
 
 
-(model, level), when = next(iter(ours.items()))
+say(set(ours) == RELEASED, "meshes of our own in tools/dow2.json", sorted("~".join(x) for x in ours) or "none")
 other = next(n for n in sorted(rt.read(rt.HERE / "dow2.json")["tyr"]["models"]) if (n, "near") not in ours and not n.startswith("bld_"))
 
 
@@ -58,10 +59,11 @@ def named(m, name, levels):
     write(m / f"{name}.json", {**spec, "levels": levels})
 
 
-def trial(m):
+def trial(m, name=other, words=True):
     for ext in (".tyrm", ".paint"):
-        shutil.copy(m / f"{model}~{level}{ext}", m / f"{other}~near{ext}")
-    named(m, other, {"near": {"above": 0.08}})
+        shutil.copy(m / f"{name}{ext}", m / f"{name}~near{ext}")
+    if words:
+        named(m, name, {"near": {"above": 0.08}})
 
 
 def less(m, exts, words):
@@ -74,8 +76,14 @@ def less(m, exts, words):
 
 
 case("as it is", lambda m: None, False)
-case(f"with a trial, {other}~near", trial, True)
+for name in sorted({other, "hormagaunt", "termagant"} - {n for n, _ in ours}):
+    case(f"with a trial, {name}~near", lambda m: trial(m, name), True)
+case("only the files of a trial", lambda m: trial(m, words=False), True)
 case("only the name of a trial", lambda m: named(m, other, {"near": {"above": 0.08}}), True)
+if not ours:
+    sys.exit(bool(bad))
+
+(model, level), when = next(iter(ours.items()))
 case(f"without {model}~{level}", lambda m: less(m, (".tyrm", ".paint"), True), True)
 case("its files gone, its name still there", lambda m: less(m, (".tyrm", ".paint"), False), True)
 case("its colours missing", lambda m: less(m, (".paint",), False), True)

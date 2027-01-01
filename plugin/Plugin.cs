@@ -59,7 +59,7 @@ namespace DoW4Factions
             Overlay.KeepFalling = Config.Bind("Test", "KeepFalling", true, "Test: a building that is destroyed in plain view stays drawn from standing to falling. false = as up to 0.7.0: on Ork rules it was gone for the first 0.2 s.").Value;
             Overlay.KeepLost = Config.Bind("Test", "KeepLost", true, "Test: a building that is lost or destroyed out of view keeps its pack model until its object is gone. and a building's crew (Gretchins) is hidden at once. false = as up to 0.6.0: the donor's showed for up to a second when it came back into view.").Value;
             Overlay.StillRoot = Config.Bind("Test", "StillRoot", true, "Test: false = as up to 0.7.0, pack models are drawn relative to their first joint: in films a building with a fan as its first joint jerks round.").Value;
-            Levels.On = Config.Bind("General", "CloseUpModels", true, "Zoomed in, models that have a denser mesh show it (the Tyranids' Hormagaunts). false = they keep the one of the normal view.").Value;
+            Levels.On = Config.Bind("General", "CloseUpModels", true, "Zoomed in, models that have a denser mesh show it. No faction has such a model yet. false = they keep the one of the normal view.").Value;
             var look = Config.Bind("Test", "BuildingLook", "", "Test: buildings drawn in another way, to measure what each costs (words in BuildPerf.cs).").Value;
             if (look.Trim().Length > 0) BuildPerf.Set(look);
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
