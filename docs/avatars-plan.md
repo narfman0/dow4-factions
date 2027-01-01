@@ -662,6 +662,8 @@ would have waited two seconds for it. The six clouds are now always there, last 
 - **His own:** Unblinking Gaze (the button) and Warp Glare (always on), with the numbers of the Death Guard's avatar; blue and violet warp mist, warpfire where he falls, 32 computed sounds.
 - **New in the plugin:** the meter's clip may make joints larger, not only move them, and what it lifted sinks back when the building falls. `"front": "camera-round"` turns a round building exactly to the
   player's camera. `tools/avatar_film.sh` shows the building in other army colours with `RING=`.
+- **Size only where the meter's clip changes it:** at first it wrote the size of every joint it moved, which would have stopped the mirrors of the Emperor's Children's theatre, which flash by their size. In the ring it
+  moves 9 joints and resizes 9.
 
 | Run | Plugin (DLL sha256) | What it shows |
 |---|---|---|
@@ -669,7 +671,9 @@ would have waited two seconds for it. The six clouds are now always there, last 
 | `avts-whole2` | `00ec087e` | the whole way; his fall in full |
 | `avts-whole3` | `ee1d6997`, commit `149f204` | the whole way again with the ring facing the camera; meter 750, 1230, 1492, 1500, bell, he comes; log lines of the army colours: ring in two, he in three other schemes |
 | `avts-main1` | `300ac73f`, commit `1f4fbd5` | `main` with this work, a person's slot and a Very Hard computer player with a ring each in one match, below |
-| `avts-main2` | `28b46407`, commit `9b832ca` | the plugin as it went to `main`: he stands, walks, fights, uses the Gaze, falls, with his mist; World Eaters and Black Legion in the log, Thousand Sons beside them |
+| `avts-main2` | `28b46407`, commit `9b832ca` | together with The Last Toll's fog from `main`: he stands, walks, fights, uses the Gaze, falls, with his mist; World Eaters and Black Legion in the log, Thousand Sons beside them |
+| `avts-main3` | `a8a97f42`, commit `49adf64`, pack `cf8d7d0` | the same with both as they went to `main`; the pack had got effects of its own for its other units in between (#82) |
+| `avts-main4` | `06cec95a`, commit `16c496f`, pack `cf8d7d0` | the whole way once more after a repair in the meter's clip (next line): half, full, bell, he comes, he falls, a second ring destroyed; the same pictures as in `avts-whole3` |
 
 No run had a plugin fault.
 
