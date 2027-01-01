@@ -1,8 +1,8 @@
 # Weapon effects and other visual effects of the packs
 
-Tasks #63 and #82. Looks only: range, damage, timing and the simulation stay as they are. State: **the Eldar have their own effects, approved by the owner on
-2026-12-31, in 0.7.0. On `main` for 0.8.0: Tau, Chaos Space Marines, World Eaters, Sisters, Imperial Guard. Not on `main`: the nine others of section 6. Their tables are written and the packs
-filmed, but the Tyranids' shots cost too much time and the rest are not measured well enough.** Without a file `pack/effects.json` a pack looks as before.
+Tasks #63 and #82. Looks only: range, damage, timing and the simulation stay as they are. State (2027-01-01): **all 15 packs have
+their own effects on `main`, each measured inside the frame-time limit and seen on film. The Eldar, approved by the owner on 2026-12-31, are out with 0.7.0; the 14 others and the
+Eldar's later changes come with 0.8.0.** What is not proven, the borrowed shot sounds above all, stands at the end of section 6. Without a file `pack/effects.json` a pack looks as before.
 
 ## What was decided (owner, 2026-12-31: "yes to all")
 
@@ -240,6 +240,8 @@ cloud moves with the vehicle as if glued to it.
 | `flash` | `false` = no muzzle fire and no shells; or another weapon's |
 | `hit`, `sound` | another weapon's; `false` = the gun's own |
 | `hitSize` | the hit so many times as large: `0.5` = half |
+| `light` | the light that its bolts, beams, flashes and hits throw, so many times the game's: `0` = none, without the key as in the game. **Each light costs time and a squad fires many bolts** (section 6), so every changed gun has `0`, except the Eldar's, which keep their light and are inside the limit with it. Not the `light=` inside `colour`, which makes the colour itself brighter |
+| `speed` | how fast the drawn bolt flies, a whole number that takes the place of the look's own (not a factor). The simulation keeps its own, so the moment of the hit does not change. No pack uses it yet |
 | `beam` | `[shortest, longest]` seconds a beam stands |
 | `flying` | rockets, shells, psychic bolts on their way: `what` (the game's projectile ids), then `like` (another projectile) or `effect` (asset id), `colour`, `size` or `form` |
 | `blasts` | what bursts where they land, and where a vehicle dies: the same keys, `what` = ids of explosions and areas (`*aoe_prjctl_...`, `expl_..._destruction`) |
@@ -405,7 +407,7 @@ empty window differs by 0.1 ms and a battle by several):
 | the light a fire on a damaged vehicle throws | 0.2 ms **each** | none: the flames are the same, the ground beside them is no longer lit; the Eldar's too |
 | the lascannon's blue burst as the hit of a beam | about 2 ms for 14 guns | the small burst of the Eye of Mork in the pack's colour, 0.1 ms; the Eldar's lances keep the blue one |
 | the Kustom Mega-Blasta's spit | 0.6 ms for ten guns over empty ground, +5 ms in a Tyranid army | the slugga's shot in the pack's colour without muzzle fire, 0.1 ms |
-| the light of bolts and hits | about half of the first tables' cost in battle | none |
+| the light of bolts and hits | about half of the first tables' cost in battle | none; the Eldar's four kinds of shot keep it |
 | smoke of a damaged vehicle | 0.05 ms each | unchanged |
 | glow, light under the hull, flames without light, bursts | 0.02 ms each or less | unchanged |
 | for comparison, the game's own ten zzap guns | 10 ms | Dark Eldar and Tyranids, who replace them, save that |
