@@ -110,7 +110,7 @@ judge it by pictures alone.
 | Daemon barracks, film camera / player's screen | 2 of 12 / 8 of 21 | 0 of 20 / 0 of 21 |
 | Daemon headquarters (blew up with a barracks 29 m away) | 2 of 8 | 0 of 8 |
 | Daemon barracks destroyed while the camera was elsewhere | 10 of 27 | 0 of 27 |
-| Tyranid barracks and headquarters | not filmed | 0 of 15 |
+| Tyranid barracks, film camera / player's screen | not filmed | 0 of 18 / 0 of 20 |
 | Dark Eldar barracks and headquarters | not filmed | 0 of 14 |
 | Tau barracks (Mechanicus rules), film camera / player's screen | not filmed | 0 of 21 / 0 of 22 |
 | Chaos barracks (Space Marine rules), film camera / player's screen | never had it (#99) | 0 of 28 / 0 of 34 |
@@ -123,8 +123,8 @@ judge it by pictures alone.
 - The Tyranid building that is drawn as a Trygon dies by its own animation, on another path: left alone. Not filmed: Imperial Guard (same rules and code as Tau).
 - `DonorWatch=true` writes a line "falls:" for every collapse: drawn or not, frame by frame.
 
-Build: `ac742642` (commit `9896822`) for the runs `vanish-dae-new2`, `-old2`, `-new3`, `-old3`, `-dke-new2`, `-tau-new2`, `-csm-new2`, `-fog-new` and the replay; the Tyranids (`vanish-tyr-new`) on `69923230`,
-a build of the same evening from before that commit. Films and sheets: `~/.cache/dow4-build/vanish/` on `ai`.
+Build: `ac742642` (commit `9896822`) for the runs `vanish-dae-new2`, `-old2`, `-new3`, `-old3`, `-dke-new2`, `-tau-new2`, `-csm-new2`, `-fog-new` and the replay; the Tyranids (`vanish-tyr2-new`) on `ebf072e1`,
+the plugin code as pushed (the rebase brought no plugin changes). Films and sheets: `~/.cache/dow4-build/vanish/` on `ai`.
 
 ## 5. A building jerks round in films (#77)
 
