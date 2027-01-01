@@ -7,6 +7,7 @@
 #   WHAT=whole          the way out of the belfry, then he walks, fights, Death Knell, falls, and one each in the army colours of SCHEMES: all of him in one match
 #   WHAT=blows          he alone, set down: fights towards the camera, goes a few steps back out of it, falls
 #   WHAT=passage        he walks through the two narrowest passages of Labyrinth of Steel (16 m and 15 m): films from close by and pictures of the game's camera
+#   WHAT=fog          his plague fog (effects.json "aura"): stands, walks, fights, each from the game's own camera and from close by, then he falls
 #   WHAT=look           both only stand there, from several sides: a short run to judge size, light and colours
 # Then: tools/stage_film.py <out dir> puts the films together. Read: grep -aE "stages|film|altar|player order" <out>/factions/factions.log
 set -euo pipefail
@@ -35,6 +36,11 @@ blows)
   o look 30 190; o spawn $A 40 204; o wait 60; for p in "22 182" "16 180" "26 176" "12 184"; do o foes $FOE $p; done; o wait 6; o film fight 26 $A 32 14 0 5; o wait 20; o attackmove $A 20 180; o wait 110; o foes $FOE 18 172; o foes $FOE 8 176; o wait 20; o attackmove $A 14 174; o wait 110; o foes $FOE 10 164; o attackmove $A 10 168; o wait 180
   # killed in the middle of a paired kill he stays on his feet (seen in tripo-whole2), so he leaves the fight first
   o move $A 30 196; o wait 120; o film falls 14 $A 34 20 ${FALLS:-50} 4; o wait 40; o fell $A; o wait 240 ;;
+fog)
+  o look 30 190; o spawn $A 44 206; o wait 90; o lookat $A; o wait 10; o screen 1 stands 5; o film stands-close 7 $A 32 12 20 5; o wait 130
+  o look 34 194; o wait 10; o screen 2 walks 8; o film walks-close 9 $A 36 15 60 5; o wait 30; o move $A 20 180; o arrive $A 20 180 5; o wait 40
+  o lookat $A; for p in "8 166" "0 172" "12 160" "4 160"; do o foes $FOE $p; done; o wait 6; o screen 3 fights 13; o film fights-close 14 $A 32 14 0 5; o wait 20; o attackmove $A 10 170; o wait 110; o foes $FOE -2 164; o foes $FOE 6 156; o wait 130
+  o move $A 22 184; o wait 110; o lookat $A; o wait 10; o screen 4 falls 9; o film falls-close 10 $A 34 20 ${FALLS:-50} 4; o wait 50; o fell $A; o wait 190 ;;
 all|whole)
   o grant 9000 1500; o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 20
   o build $C $X $Y 180; o wait 10; o film built 64 $X,$Y 34 17 $HEAD 6; long 1060      # turned: its front to the film camera, which has walls behind it on this side
@@ -60,8 +66,8 @@ look)      # he comes last: a living avatar uses the belfry up
   o spawn $A 40 200; o wait 30; for h in 0 90 180 270; do o film avatar-$h 2 $A 34 12 $h 5; o wait 40; done; o shot 2_game ;;
 fall)
   o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o wait 60; o film stands 2 $X,$Y 34 17 $HEAD 6; o wait 34; o film destroyed 16 $X,$Y 34 17 $HEAD 6; o wait 24; o raze $T; o wait 260 ;;
-*) echo "all, whole, avatar, blows, passage, look or fall, not '$WHAT'" >&2; exit 2 ;;
+*) echo "all, whole, avatar, blows, passage, fog, look or fall, not '$WHAT'" >&2; exit 2 ;;
 esac
-export PICTURE="${PICTURE:-1920x1080 low}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1200} SHOT=60 SLOT=1
+export PICTURE="${PICTURE:-1920x1080 medium}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1200} SHOT=60 SLOT=1
 export EXTRA='{"scenario": "'$SCENARIO'", "untilFinished": false, "difficulty": {"1": 0, "2": 0}}'
 exec tools/box_away.sh dgu "$OUT" LobbySlots=1:dgu HumanPlayer=true OrderLog=true AbilityLog=true Census=true "PlayerOrders=$ORDERS" "$@"

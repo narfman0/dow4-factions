@@ -235,7 +235,7 @@ cloud moves with the vehicle as if glued to it.
 | `shots` | a list; the first line whose `gun` fits is taken |
 | `gun` | the game's weapon ids or names of looks (`weapon_bolter_rifle`), `*` and `?` allowed |
 | `like` | the weapon or look it takes; without it only the colour changes |
-| `colour` | `"#rrggbb"`, then `whites=0..1` (colours the white parts too) and `light=` (brighter or darker) |
+| `colour` | `"#rrggbb"`, then `whites=0..1` (colours the white parts too), `greys=0..1` (colours everything, grey too: **smoke, steam and fog need it**, the game draws them in grey and they stay pale without it) and `light=` (brighter or darker). With `greys` several layers take the colour one over the other: name a paler one than you want |
 | `flash` | `false` = no muzzle fire and no shells; or another weapon's |
 | `hit`, `sound` | another weapon's; `false` = the gun's own |
 | `hitSize` | the hit so many times as large: `0.5` = half |
@@ -243,6 +243,8 @@ cloud moves with the vehicle as if glued to it.
 | `flying` | rockets, shells, psychic bolts on their way: `what` (the game's projectile ids), then `like` (another projectile) or `effect` (asset id), `colour`, `size` or `form` |
 | `blasts` | what bursts where they land, and where a vehicle dies: the same keys, `what` = ids of explosions and areas (`*aoe_prjctl_...`, `expl_..._destruction`) |
 | `bursts` | an effect on the donor's own list of a model (a burst of an ability) in another `colour` or `size`, by its asset id `effect` |
+| `aura` | what a unit always has about him, from its first moment to its death: the keys of the next row without `below` and `seconds`. First in line when `MostEffects` is reached |
+| `fall` | `colour` and `form` of the vapour over the ground a fallen avatar spoils (`"fall"` in `units.json`) |
 | `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow), `form`. The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
 
 ## 4. The budget
