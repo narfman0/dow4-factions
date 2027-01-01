@@ -117,6 +117,31 @@ it. It covers what is drawn (steam, sparks, lamps), not the joints, which the pl
 
 Runs: `tools/work_test.sh film | odd | light | many | replay`; films side by side: `tools/film_beside.py`.
 
+## The other twelve Votann buildings (#77, on the branch `vot-buildings` until 0.9.0 is out)
+
+All thirteen go up piece by piece now. The Forge, the Armoury and the Hearthhold have a gate, and show what they make as the Muster Hall does; the others show an upgrade or
+research in cyan.
+
+**Names:** the stock game's "Armoury" with the tank lift (`production2`) is this pack's **Brôkhyr Forge**; the pack's own Einhyr Armoury is `production3`.
+
+### A vehicle that comes up on a lift
+
+Some vehicles have a clip of their own for coming out (`StartAnimationDuration`; the Sagitaur on the Gladiator's rules 5 s) and stand in the middle of the building until it is over. So:
+
+`"stages": {"door": "door", "lift": 1.1}`: the door stays shut until only 1.1 s of that clip are left. A unit without such a clip opens it at once, in the same building. In
+`effects.json`, `"when": "lift"` is the time before (the Forge: amber light on the ramp). It reads `TransitPuppetSharedState` on the simulation's thread and changes nothing there. Nothing in it is
+Votann's: another pack needs the key and a hall with room for the vehicle.
+
+### What the measurements asked for
+
+`tools/door_test.sh ways <out dir> <repo>` makes each unit in turn; the log's `exits` and `drawn` lines give its place and its height above the ground.
+
+| Building | Largest unit | The game's own floor | What was built |
+|---|---|---|---|
+| Brôkhyr Forge | Hekaton, 9.6 m wide, 8.4 m high, 13.2 m long | 2.5 m, ramp from 7.5 to 11.2 m out | The old hall was 11.6 m wide, smaller than the tank needs. **The Forge is larger now** (18.9 by 21 m, the place of the stock building); gate 10.2 by 8.5 m, four leaves that slide, open in 0.6 s because the Hekaton drives off at once |
+| Einhyr Armoury | Steeljack, 4.2 m wide and high | 0.6 to 0.7 m, down at 15.4 m | the round vault door sinks into the ground; a causeway leads out |
+| Hearthhold | squad and High Kâhl (3.1 m) | 0.2 to 0.4 m | units are first seen 4.5 to 7.5 m out and walk, so a gate in the wall (7.3 m) would open too late: a gate tunnel, gate at 14.8 m |
+
 ## For the other buildings
 
 - **Armoury (Space Marine rules, `production2`):** the game brings the tank up on a lift in the middle first; it reached the front wall only after 6.8 s (108 ticks). A
