@@ -52,6 +52,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from glb2tyrm import dds  # noqa: E402
+import own_art  # noqa: E402
 from pack_models import accepted, load_jsonc, remade  # noqa: E402
 from pack_surface import rsh_roots  # noqa: E402
 from surface_glb import BLENDER, Glb  # noqa: E402
@@ -400,9 +401,9 @@ def main():
     lists, new, tc = art(repo), accepted(repo), tc_file(src["teamcolour"])
     out = apart or os.path.join(repo, "out", "paint")
     os.makedirs(out, exist_ok=True)
-    todo, fresh, bad = [], 0, []
+    todo, fresh, bad, ours = [], 0, [], own_art.switched_on(repo)
     for name, spec in models.items():
-        if only and name not in only:
+        if only and name not in only or name in ours:          # its .paint came with it (tools/own_art.py)
             continue
         s, glb = spec.get("source", name), None
         if name in new:

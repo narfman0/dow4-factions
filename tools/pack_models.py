@@ -32,6 +32,8 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import own_art  # noqa: E402
 CLIP_KEYS = ("idle", "move", "melee", "fire", "die")
 
 
@@ -121,9 +123,13 @@ def main():
     for name in sorted(new - set(models)):
         print(f"accepted.txt names '{name}', which is no model of this pack")
     used = 0
+    ours = own_art.switched_on(repo)          # figures of our own, built and put in by tools/own_art.py
     built, fresh, missing, failed, short = 0, 0, [], [], []
     for name, spec in models.items():
         if only and name not in only:
+            continue
+        if name in ours:
+            print(f"{name}: a figure of our own stands in the pack (art/own-art.json), left alone")
             continue
         clips = clip_names(spec)
         src = os.path.join(repo, "out", "glb", spec.get("source", name) + ".glb")
