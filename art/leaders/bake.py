@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from leader import MF
 a = sys.argv[sys.argv.index("--") + 1:]; name, fast = a[0], "fast" in a; OUT = os.environ["LEADER_OUT"]
 f = os.path.join(MF, "tools", "build", "export_game.py"); s = open(f).read()
+RUBBLE = {"plague_cauldron": 25}        # leaders whose open, rough pieces shrink away when they are smoothed as a body is; then every face got an island of its own: smoothed this many rounds, gently
 def sub(old, new, s):
     assert s.count(old) == 1, (s.count(old), old); return s.replace(old, new)
 s = sub('mon = next(r for r in reg if r["id"] == mid)', 'mon = {"size": "large"}', s)
@@ -39,6 +40,7 @@ if any(n.name == "ZONE" for m in {s.material for s in hi.material_slots if s.mat
 if has_emission():
 '''
 s = sub("\nif has_emission():\n", zone, s); s = sub('for name in ("base", "normal", "orm", "emit", "ao"):', 'for name in ("base", "normal", "orm", "emit", "ao", "zone"):', s)
+if name in RUBBLE: s = sub("md.iterations = 40; md.lambda_factor = 1.0", "md.iterations = 1; md.lambda_factor = 0.0", s); s = sub("md2.iterations = 20; md2.factor = 0.8", "md2.iterations = %d; md2.factor = 0.5" % RUBBLE[name], s); s = sub("_raw = _a1 < 0.6 * _a0", "_raw = _a1 < 0.15 * _a0", s)
 if fast:
     s = sub('os.path.join(d, "hero.blend")', 'os.path.join(d, "hero_fast.blend")', s); s = sub('samples=48', 'samples=12', s)
 tri = 'import bmesh as _b; _m = _b.new(); _m.from_mesh(low.data); _b.ops.triangulate(_m, faces=_m.faces[:]); _m.to_mesh(low.data); _m.free()\n'
