@@ -216,7 +216,8 @@ same effect, so the coloured ones fill a pool of their own and are coloured once
 lights, material and graph colours take the new hue and keep their brightness; white cores and black smoke stay. **It works**, violet and pink included.
 
 **Glow, damage, engines** (`plugin/Extras.cs`). Four times a second a list is made of what could be shown; the first `MostEffects` (40) of it are: near before far, nothing off the
-screen or beyond 130 m, glow before damage before engines. Taken from the game's pool and given back. At effects quality "low" there are none.
+screen or beyond 130 m, auras before glow before damage before engines. Taken from the game's pool and given back. At effects quality "low" there are none. An aura goes beside its owner instead of hanging
+on him, and when he falls it only stops making new particles: the game's own stop takes an effect off the screen in one picture.
 
 **Switches** in the config file: `OwnEffects = false` turns everything off (the look of 0.6.0), `MostEffects` is the limit. In the sample as filmed first the switch only
 turned off the shots; glow, damage and engines went on. Repaired since, and seen in the replay below: not one effect started.

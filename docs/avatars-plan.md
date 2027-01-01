@@ -1,7 +1,7 @@
 # Commander, primarch, avatar: plan (steps 1 to 7 done: the Death Guard have their avatar; the other four packs follow)
 
-**Steps 4 to 8 are for 0.8.0; avatars were taken out of 0.7.0 (the owner, 2026-12-31, 16:15).** The Death Guard's tables are on the branch
-`avatars-0.8.0` of dow4-death-guard, `main` has the revert `f2c8231`; the art is on `ai` in `~/.local/share/dow4-archive/dgu-avatar-0.8.0/out`. The primarchs' price, condition and purchase by computer players are for 0.6.0
+**Steps 4 to 8 are for 0.8.0; avatars were taken out of 0.7.0 (the owner, 2026-12-31, 16:15).** The Death Guard's avatar is back on `main` of dow4-death-guard since the
+evening of that day, with the body from the Tripo model and his fog. The primarchs' price, condition and purchase by computer players are for 0.6.0
 and done: [result](#result-the-primarchs-price-condition-and-computer-players).
 
 Written 2026-12-29 from the plugin source, a SpaceMarine data dump, the game's class names and old match logs.
@@ -560,7 +560,8 @@ In that match the Death Guard's Chaos Temple was drawn turned by 180 degrees: a 
 
 ## Result: The Last Toll's body, from a Tripo model
 
-**For 0.8.0, on the branches `tripo-avatar` of dow4-factions and dow4-death-guard. It waits for the owner's yes to the film.** Only the model changes; name, tower, sounds, abilities and numbers stay.
+**For 0.8.0. The owner took the body on 2026-12-31 ("he is good") and asked for green plague fog around him at all times: [below](#his-plague-fog).** Name, sounds, abilities and numbers stay. The Rotting Belfry he
+turned down ("the sacrifice building is bad"): it gets a new model in a task of its own, until then the old one stands in.
 A body from a print kit was finished first and not taken (the owner, 2026-12-31: Tripo for all five); it is on the branches `guo-avatar`.
 
 | | First body | This body |
@@ -584,9 +585,7 @@ Made with our own tools, no Tripo credits. The bell in the belly and the one on 
 
 **Open:**
 
-- **A red stock building flashes for one to three frames of the film when the belfry collapses.** It is the donor's barracks, older than this body: the film of the first body has it too (at 45.1 s), so it also
-  concerns the belfry as it was approved. Cause not found yet; it lies in the plugin's hand-over of a collapsing building (`plugin/Overlay.cs`), not in the art.
-- In `tripo-whole2` the test killed him in the middle of a paired kill: he left his blight and stayed on his feet. Out of a fight he falls as he should. Whether it can happen without the test's order is not known.
+- The red stock building that flashed in the films when the belfry collapses was the film camera's timing, not the match; repaired apart from this (#99, `58433c4`).
 - No passage of 14 m was walked; the widest clip has 0.8 m to spare there.
 - Three of the pack's 10 colour schemes were seen in the game, eight in Blender.
 - One run (`tripo-pass2`) never left the lobby on `mars`; the same run again was fine.
@@ -597,6 +596,27 @@ Made with our own tools, no Tripo credits. The bell in the belly and the one on 
 - The model's own pictures are good enough to keep. They come out too dark and too even from 105 m: lighten skin, and push one strong colour (here the raw wound).
 - Look at what is grown together before planning clips. What shall swing has to be cut free; thin links are made new.
 - Army colours need large places. Skin alone takes too little of them: pads and straps got a coat.
+
+### His plague fog
+
+**Green plague fog is around him from the moment he comes out until he falls** (the owner, 2026-12-31: "he should emanate green fog pestilence at all times"). It lies low around his feet, stays behind him when he
+walks, and some of it sinks out of his belly from under the bell. It is a picture only: no damage, no rule. It follows `OwnEffects` and `MostEffects`, is first in line when there are too many effects, and is
+not shown at the lowest effects quality, like every effect of the packs.
+
+![Standing, walking and fighting, from the game's camera and close; after his death the fog thins out and the blight comes up](img/avatar-last-toll-fog.jpg)
+
+- **Made with** `pack/effects.json`, key `aura` ([effects plan](effects-plan.md)): one of the game's smokes at six places, in `#86e040`. An avatar of another pack needs only a line of its own there.
+- **Why the old blight was pale:** smoke and steam are drawn in grey, and our colouring left greys alone on purpose (black smoke shall stay black). `greys=1` colours them too. The blight where he falls is now green as
+  well (key `fall`).
+- **When he falls** the fog thins out in about four seconds. At first it was gone in one picture: the game's own stop takes an effect off at once, so an aura only stops making new particles.
+- The orange flash of the donor Dreadnought's explosion, 6 s after his death, lit the whole screen: its lights are off now. A few black scraps of that wreck still fly for half a second.
+
+**Killed in the middle of a paired blow** (he stayed on his feet in `tripo-whole2`): it cannot last in a normal match. The game holds a death back until the paired blow is over; he strikes on with no health left and
+then falls. In `fog3` and `fog4` he was brought to 2 to 6 % of his health in the middle of fights with Bladeguard, Assault Intercessors, Terminators and a Dreadnought,
+and the enemy did the rest: 27 deaths, and by the log he fell every time, at most 109 ticks (6.8 s) after the last of his health. He stood because the test's own order `fell` gave him a touch of health again each second, which began the wait anew; repaired in `PlayerOrders.cs`.
+One thing was wrong in the match too: the blight came where and when he lost his health, up to those seconds before he fell. It now comes where and when he falls (`plugin/Giants.cs`).
+
+@@EVID@@
 
 ## Result of steps 5 and 6: the computer player and the numbers
 

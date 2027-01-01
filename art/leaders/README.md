@@ -41,4 +41,6 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
   them by thickness, `recipe.py` cuts them. A hand under the floor must not lift the whole body off it (`solve()`).
 - **Army colours:** a node named `ZONE` in a material says how much of the army's three colours a place takes; `bake.py` bakes it to `textures/zone.png`, `tools/avatar_art.py` turns
   that into `avatar.paint`. A material without the node keeps its own colours.
-- `tools/avatar_film.sh <pack repo> <run folder>`: `WHAT=whole` films him from the belfry to his fall and in the colours of `SCHEMES`, `WHAT=passage` in the narrowest passages.
+- `tools/avatar_film.sh <pack repo> <run folder>`: `WHAT=whole` films him from the belfry to his fall and in the colours of `SCHEMES`, `WHAT=passage` in the narrowest passages, `WHAT=fog` what is always around him, standing, walking, fighting and falling.
+- **What is always around him** (fog, embers, warp light): a line under `aura` in the pack's `effects.json`, no code. Smoke takes a colour only with `greys=1`. Look at it from the front, close: it must not hide
+  what the model is about, here the bell in the belly.

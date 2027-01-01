@@ -7,7 +7,7 @@
 #   WHAT=whole          the way out of the belfry, then he walks, fights, Death Knell, falls, and one each in the army colours of SCHEMES: all of him in one match
 #   WHAT=blows          he alone, set down: fights towards the camera, goes a few steps back out of it, falls
 #   WHAT=passage        he walks through the two narrowest passages of Labyrinth of Steel (16 m and 15 m): films from close by and pictures of the game's camera
-#   WHAT=fog          his plague fog (effects.json "aura"): stands, walks, fights, each from the game's own camera and from close by, then he falls
+#   WHAT=fog            his plague fog (effects.json "aura"): stands, walks, fights, each from the game's own camera and from close by, then he falls
 #   WHAT=look           both only stand there, from several sides: a short run to judge size, light and colours
 # Then: tools/stage_film.py <out dir> puts the films together. Read: grep -aE "stages|film|altar|player order" <out>/factions/factions.log
 set -euo pipefail
