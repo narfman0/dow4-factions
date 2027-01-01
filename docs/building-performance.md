@@ -9,7 +9,7 @@ Eldar, the pack with the most building triangles. Nothing in any pack was change
    ([table](#where-they-come-from)).
 2. **Far fewer triangles: possible, but it gains next to nothing.** Half the triangles cannot be told from today's models, not even close up. That saves **about 0.2 ms of a
    20.7 ms frame with one base on the screen**, less than can be measured well, and 0.75 ms of 24.6 ms with 123 buildings on one screen, which no match
-   shows. Away from the screen buildings cost nothing at all. The game's own Space Marine buildings cost about the same: with eight bases 1.2 ms less than ours at 4K, 0.9 ms more at 1080p (they need twice as many draw calls).
+   shows. Away from the screen buildings cost nothing at all. The game's own Space Marine buildings cost about the same: with eight bases 1.2 ms less than ours at 4K, no clear difference at 1080p (they need twice as many draw calls).
 3. **LODs: possible, both ways work, no use for buildings.** The usual camera stands about 105 m away, so a level has to be good enough for the usual view to save anything, and then
    it can simply be the model. Gain: the same 0.8 ms in the extreme scene.
 
@@ -105,8 +105,8 @@ donor building costs nothing measurable either. They stay as test words, off.
 ## Custodes headquarters
 
 82,866 triangles: five statues of about 7,600 each round a building that is at the limit by itself. Over our own limit it costs about **0.02 ms**. Thinning alone breaks it
-(windows, faces). Thinned and baked anew (`tools/thin_rebake.py`, half a minute) it has 43,482 and looks the same at the game's distance; close up some skulls and a door are
-smudged. **Recommendation: leave it.** The leaner one is kept in `~/.cache/dow4-build/building-perf/custodes-hq/`, in no pack.
+(windows, faces). Thinned and baked anew (`tools/thin_rebake.py`, half a minute) it has 43,482 and looks the same as a whole; close up some skulls and a door are
+smudged. That one was only looked at in Blender pictures, not in the game. **Recommendation: leave it.** The leaner one is kept in `~/.cache/dow4-build/building-perf/custodes-hq/`, in no pack.
 
 ![Custodes headquarters](img/building-perf-custodes.jpg)
 
