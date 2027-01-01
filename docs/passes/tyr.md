@@ -269,6 +269,7 @@ so a trial cannot get out: `tools/test_levels_pack.py`, nine cases. A whole new 
 - `hg-match`: a whole match of computer players, won, with the camera zoomed in from the start to the end: up to 48 dense ones at a time, about 2,100 changes of mesh, 0.05 ms a frame at most for choosing.
 - `hg-save` (`tools/save_test.sh tyr`): bought and placed Hormagaunts, zoomed in and out, saved, loaded, zoomed again, leader upgrade and leap, 200 s more of play. 15 of 15 dense before the save and 31 in view after it, in the
   same colours; what slot 1 has and may do is the same before and after.
+- `hg-final`: the merged plugin (`fb7d9551...`) once more, two squads zoomed in, in a fight and back out.
 
 **The switch** (`plugin/Levels.cs`, rule in `plugin/LevelRules.cs`). A model may have further meshes, denser ones shown *above* a share of the screen's height and thinner ones shown
 *below* one, as many as wanted; #81 only has to add files and numbers. One renderer changes its mesh on the same bones, so the pose cannot jump. Back to the coarser mesh it goes
