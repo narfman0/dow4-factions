@@ -129,5 +129,6 @@ Every right click on an own carrier that is no order to board is in the log with
 | `sobfb-jemc` | `e186f946` | the second report: Flawless Blades buy jump packs, then jump, 15 of 15 |
 | `jm-stock1`, `jm-stock3`, `jm-csm1`, `jm-csm3` | `88286a6b` | jumps in a fight: 82 of the game's own, 82 of the Raptors |
 | `jm-csm4` | `c66189af` | the same with the Berzerkers, on the commit before the last rebase |
+| `sobfb-seats` | `b6c00427` | the figures with the default settings on an Ork-rules pack (Dark Eldar, `WHAT=seats`): outline, filled, outline, filled; two boardings with one mouse click each, together with the hull that holds still (#120) |
 
 Not seen in the game: the other packs' jumps (same code, same donors; their clips are in the model files), the altar's click with a mouse, the signs of packs other than the Sisters.
