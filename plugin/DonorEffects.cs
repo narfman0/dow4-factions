@@ -61,6 +61,16 @@ namespace DoW4Factions
                     Plugin.Note($"donor effects: ModelInstanceVfxController.{name}: {e.Message}");
                 }
 
+            try
+            {
+                h.Patch(AccessTools.Method(mc, "InitializeStructureConfigs"), postfix: new HarmonyMethod(typeof(DonorEffects), nameof(FilterBuilding)));
+                n++;
+            }
+            catch (Exception e)
+            {
+                Plugin.Note($"donor effects: ModelInstanceVfxController.InitializeStructureConfigs: {e.Message}");
+            }
+
             Plugin.Note($"donor effects: {n} hooks");
             foreach (var p in Packs.All)
             {
@@ -152,6 +162,37 @@ namespace DoW4Factions
             catch (Exception e)
             {
                 if (Logged.Add("err")) Plugin.Note("donor effects: " + e.Message);
+            }
+        }
+
+        /// <summary>
+        /// A building shown in stages (Stages.cs: the altars) keeps none of the donor building's everyday effects. Its braziers and some of its steam hang
+        /// under it and are hidden with it, but two places near its roof are handed to one shared steam graph when the building appears, and that graph
+        /// draws them wherever they then go: a white puff in the air beside ours. Taken off the list before anything has started.
+        /// </summary>
+        public static void FilterBuilding(ModelInstanceVfxController __instance)
+        {
+            if (!On || __instance == null) return;
+            try
+            {
+                var id = __instance._identifier;
+                if (!Stages.Staged(id)) return;
+                var l = __instance._effectConfigs;
+                if (l == null) return;
+                for (int i = l.Count - 1; i >= 0; i--)
+                {
+                    var e = l[i];
+                    if (e == null) continue;
+                    bool drop = e.EffectType is KingArt.VFX.EffectType.Idle or KingArt.VFX.EffectType.VisualEffectIdle or KingArt.VFX.EffectType.Production or KingArt.VFX.EffectType.Research or KingArt.VFX.EffectType.Upgrading;
+                    if (LoggedRemoved.Add($"{id}|{i}|{e.Name}|{e.TargetTransform}")) Plugin.Note($"donor effects: {id} '{e.Name}' type {e.EffectType} effect {e.VisualEffect?.m_AssetGUID} target '{(e.OverrideTransformTarget != null ? e.OverrideTransformTarget.name : e.TargetTransform)}' -> {(drop ? "removed (shown in stages)" : "kept")}");
+                    if (!drop) continue;
+                    l.RemoveAt(i);
+                    Dropped++;
+                }
+            }
+            catch (Exception e)
+            {
+                if (Logged.Add("err building")) Plugin.Note("donor effects, building: " + e.Message);
             }
         }
 

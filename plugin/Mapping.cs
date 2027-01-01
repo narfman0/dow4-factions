@@ -15,6 +15,7 @@ namespace DoW4Factions
         public float Fit = 1f;        // multiplier on the donor's height when "height" is not given
         public float Yaw;             // degrees, extra turn so the model faces the puppet's forward
         public bool FrontToCamera;    // "front": "camera": a building with a front side, turned by quarters so that the player who sees it placed sees that side (Stages.Yaw)
+        public float FrontAt;         // "front": "corner": the same, and what he shall see is the corner between its front and its right side, 45 degrees round
         public bool FrontFree;        // "front": "camera-round": the same for a round one, turned exactly
         public bool LeftHanded;       // its blade is in the left hand: paired moves of a donor that strikes with the right are shown mirrored (SyncMoves)
         public bool RightHanded;      // its blade is in the right hand: the same with a donor that strikes with the left
@@ -117,7 +118,8 @@ namespace DoW4Factions
             if (v.TryGetProperty("front", out var fc))
             {
                 s.FrontFree = fc.GetString() == "camera-round";
-                s.FrontToCamera = s.FrontFree || fc.GetString() == "camera" ? true : throw new Exception("\"front\": only \"camera\" and \"camera-round\" are known");
+                s.FrontAt = fc.GetString() == "corner" ? 45f : 0f;
+                s.FrontToCamera = s.FrontFree || s.FrontAt > 0f || fc.GetString() == "camera" ? true : throw new Exception("\"front\": only \"camera\", \"corner\" and \"camera-round\" are known");
             }
             if (v.TryGetProperty("lift", out var lf)) s.Lift = lf.GetSingle();
             if (v.TryGetProperty("leftHanded", out var lh)) s.LeftHanded = lh.GetBoolean();

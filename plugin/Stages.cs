@@ -196,7 +196,7 @@ namespace DoW4Factions
             if (cam == null) return inst.Spec.Yaw;
             var d = inst.Root.InverseTransformDirection(-cam.transform.forward);
             y = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            y = (inst.Spec.FrontFree ? y : Mathf.Round(y / 90f) * 90f) + inst.Spec.Yaw;
+            y = (inst.Spec.FrontFree ? y : Mathf.Round((y - inst.Spec.FrontAt) / 90f) * 90f) + inst.Spec.Yaw;
             if (inst.Entity < 0) return y;
             Fronts[inst.Entity] = y;
             Plugin.Note(FormattableString.Invariant($"stages: {inst.Spec.Name} e{inst.Entity} turned by {y:0} to the camera, which looks {cam.transform.eulerAngles.y:0}"));
@@ -205,6 +205,15 @@ namespace DoW4Factions
 
         /// <summary>How full its meter is, 0 to 1; -1 while it is still being built or nothing is known of it.</summary>
         internal static float Filled(Instance inst) => inst.BuildStart < 0f && Now.TryGetValue(inst.Entity, out var n) && n.Built >= 1f ? n.Fill : -1f;
+
+        /// <summary>A building of a pack's that is shown in stages, by the id the game's effects know it by: nothing of the donor's shape is left of it (DonorEffects).</summary>
+        internal static bool Staged(string id)
+        {
+            if (id == null || !id.StartsWith("bdg_", StringComparison.Ordinal)) return false;
+            var map = Packs.OfKey(id)?.Map;
+            var name = map?.ModelNameFor(id);
+            return name != null && map.Models.TryGetValue(name, out var m) && m.Stages is { Any: true };
+        }
 
         /// <summary>A building's idle clip while its bell tolls, else null.</summary>
         internal static Clip Idle(Instance inst) => inst.Spec.Stages?.Full != null && Now.TryGetValue(inst.Entity, out var n) && n.Full ? Of(inst, inst.Spec.Stages.Full) : null;
