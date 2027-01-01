@@ -152,15 +152,18 @@ namespace DoW4Factions
             Arr(v, "fire", ref s.Fire);
             Arr(v, "die", ref s.Die);
             Arr(v, "jump", ref s.Jump);
-            // "aim": [{"yaw": joint, "arc": degrees to each side, "pitch": [joints], "front": 180 for a gun modelled backwards}, ...]
+            // "aim": [{"yaw": joint, "arc": degrees to each side ("left" / "right": another limit on that side, so that a side gun does not swing into its own hull), "pitch": [joints], "down": how far they may tilt down (30), so that a long barrel stays out of its own deck, "front": 180 for a gun modelled backwards}, ...]
             if (v.TryGetProperty("aim", out var aim))
             {
                 var parts = new List<AimPart>();
                 foreach (var e in aim.EnumerateArray())
                 {
                     var p = new AimPart { Yaw = e.GetProperty("yaw").GetString() };
-                    if (e.TryGetProperty("arc", out var arc)) p.Arc = arc.GetSingle();
+                    if (e.TryGetProperty("arc", out var arc)) p.Arc = p.Left = p.Right = arc.GetSingle();
+                    if (e.TryGetProperty("left", out var left)) p.Left = left.GetSingle();
+                    if (e.TryGetProperty("right", out var right)) p.Right = right.GetSingle();
                     if (e.TryGetProperty("front", out var front)) p.Front = front.GetSingle();
+                    if (e.TryGetProperty("down", out var down)) p.Down = down.GetSingle();
                     Arr(e, "pitch", ref p.Pitch);
                     parts.Add(p);
                 }

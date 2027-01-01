@@ -42,6 +42,9 @@ if spath.exists():
     except ValueError:
         known = None
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from pack_models import accepted, remade  # noqa: E402
+switched = accepted(str(root))
 hand, pack_id = {}, ''
 if heads:
     pack = json.loads(re.sub(r'^\s*//.*$', '', (root / 'pack' / 'pack.json').read_text(), flags=re.M))
@@ -183,6 +186,8 @@ for name, spec in mapping['models'].items():
         glb = root / 'out' / 'glb' / (spec.get('source', name) + '.glb')
     if not glb.exists():
         glb = root / 'out' / 'ua' / (spec.get('source', name) + '.glb')
+    if name in switched:  # out/remake/accepted.txt: the card shows what the match shows
+        glb = pathlib.Path(remade(str(root), name)[0] or glb)
     hint = hand.get(pack_id + '/' + name, {})
     if 'glb' in hint:
         if (root / 'out' / hint['glb']).exists():

@@ -13,6 +13,8 @@ namespace DoW4Factions
     {
         public string Yaw;
         public float Arc = 360f;
+        public float Left = 360f, Right = 360f; // the limit to each side, seen along the model's front; only for a gun with an arc under 180
+        public float Down = 30f;    // how far it may tilt down
         public float Front;         // where the gun looks in its zero pose, degrees from the model's front (180 = backwards)
         public string[] Pitch = Array.Empty<string>();
     }
@@ -261,7 +263,7 @@ namespace DoW4Factions
         {
             public int J;
             public int[] P;
-            public float Arc, Ahead, Yaw, Pitch;
+            public float Arc, Left, Right, Down, Ahead, Yaw, Pitch;
             public Quaternion Front;       // the joint's own rotation when the gun looks ahead
             public Quaternion[] PFront;
         }
@@ -291,7 +293,7 @@ namespace DoW4Factions
                     continue;
                 }
 
-                var part = new Part { J = j, Arc = p.Arc, Ahead = p.Front, Front = Rot(front, j) };
+                var part = new Part { J = j, Arc = p.Arc, Left = p.Left, Right = p.Right, Down = p.Down, Ahead = p.Front, Front = Rot(front, j) };
                 var pj = new List<int>();
                 foreach (var n in p.Pitch)
                 {
@@ -362,8 +364,8 @@ namespace DoW4Factions
                     if (flat.sqrMagnitude > 0.25f)
                     {
                         yaw = Mathf.DeltaAngle(p.Ahead, Vector3.SignedAngle(ahead, flat, up));
-                        if (p.Arc < 180f && Mathf.Abs(yaw) > p.Arc) yaw = 0f; // not this gun's side
-                        else pitch = Mathf.Clamp(Mathf.Atan2(rise, flat.magnitude) * Mathf.Rad2Deg, -30f, 45f);
+                        if (p.Arc < 180f && (yaw > p.Right || yaw < -p.Left)) yaw = 0f; // not this gun's side
+                        else pitch = Mathf.Clamp(Mathf.Atan2(rise, flat.magnitude) * Mathf.Rad2Deg, -p.Down, 45f);
                     }
                 }
 
@@ -376,7 +378,7 @@ namespace DoW4Factions
                 if (tell)
                 {
                     var to = Vector3.ProjectOnPlane(_target - j.position, up);
-                    Plugin.Note($"aim check {inst.Spec.Name} e{inst.Entity} '{inst.M.JointNames[p.J]}': target {s.Target} {to.magnitude:0.0} m away, bearing {Vector3.SignedAngle(ahead, to, up):0}, gun {Mathf.DeltaAngle(0f, p.Yaw + p.Ahead):0}, off {Vector3.Angle(dir, to):0} degrees, arc {p.Arc:0}, tilt {p.Pitch:0}, shots {s.Shots}");
+                    Plugin.Note($"aim check {inst.Spec.Name} e{inst.Entity} '{inst.M.JointNames[p.J]}': target {s.Target} {to.magnitude:0.0} m away, bearing {Vector3.SignedAngle(ahead, to, up):0}, gun {Mathf.DeltaAngle(0f, p.Yaw + p.Ahead):0}, off {Vector3.Angle(dir, to):0} degrees, arc {p.Left:0}/{p.Right:0}, tilt {p.Pitch:0}, shots {s.Shots}");
                 }
 
                 var side = Vector3.Cross(up, dir);
