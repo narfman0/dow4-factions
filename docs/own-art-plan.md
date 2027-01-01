@@ -58,12 +58,31 @@ How it is made, what the next figures can take over and what was learned: [art/i
 - Took: one morning of machine work and about 240 Tripo credits by the public price table (two models 60, parts 40, seven motions 140), plus the charge for textures, which the table does not give. The account's own figure was not readable from here.
 - The next figure with a two-handed gun needs no new motions: about 100 credits plus textures.
 
+## Step 2: the Chaos vehicles in the miniature look
+
+Predator, Vindicator, Rhino, Land Raider, Dreadnought, and the Dreadnought with the plasma cannon it can buy (not on the list, but the upgrade would have brought the old model back).
+How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section. Everything below is **[Blender]**; no match has shown these models yet.
+
+- 28,000 to 34,000 triangles each, one 2K texture. Shape, skeleton, clips and credit stay the old model's.
+- Recipes in `tools/remake/recipes/chaos/`, the paint in `tools/remake/mini/`. Leman Russ and Vanquisher recipes wait in `recipes/guard/`. Models, sheet and Blender files: the private folder on the work machine.
+- **Too dark?** The new pictures are darker than the old ones in the middle tones (Predator median 37 against 53 of 255). Proposed: dark tones lifted with gamma .8, which makes 54 of 37. That is a
+  reckoned value; 1, .8 and .65 are set side by side in the first match, on the darkest map **[open]**.
+- **Guns:** turned and tilted over the whole arc, old beside new. The old models cut into themselves too. Cured: the Rhino's magazine in the roof star. New limits for guns that would still swing into the hull:
+  `"left"`, `"right"` and `"down"` in `aim` (Land Raider's side guns 15 degrees inwards, long barrels 7 to 15 down). They need the plugin change below. Left over: the Vindicator's barrel moves up to 12 cm in its
+  collar, as the old one's does up to 10; the Land Raider's hull gun touches its pit beyond about 40 degrees, as the old one's does.
+- **Army colours:** armour first colour, raised panels second, borders and signs third (`pack/paint.json`). Looked at in Alpha Legion, Emperor's Children, Iron Warriors and World Eaters.
+- **Cards and cut-outs** are made from the new models. `render_portraits.py` used to draw the old model even when the remake was switched on.
+- **Sizes:** the remake keeps the old hull's scale, so a height in `pack/mapping.json` means the same for both. The size pass owns those numbers.
+- The wrecks fall and lie as the old ones do.
+- **Not on `main` yet:** the plugin's gun limits and the card fix. They wait until 0.9.0 is out, because the release would have to test them.
+- To switch on, in step 7: names into `out/remake/accepted.txt`, the lines of `recipes/chaos/mapping.json` into `pack/mapping.json`, those of `recipes/chaos/paint.json` into `pack/paint.json`, then models, colours and cards. `testpack.py` does the same to a copy.
+
 ## Steps
 
 | Step | What | State on 2027-01-01 |
 |---|---|---|
 | 1 | One unit: the Chaos Marine squad, from description to a match; the switch | finished in Blender, switch works; the match waits for a free machine, then the owner's yes |
-| 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | begun |
+| 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | finished in Blender; two short matches wait for a free machine, then the owner's yes |
 | 3 | Defiler | after the yes to 2 |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |

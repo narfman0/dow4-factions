@@ -1,0 +1,9 @@
+{
+  "_note": "Lines for \"only\" in pack/paint.json of dow4-chaos, when these models are switched on.",
+  "predator": {"armour": 0, "panel": 1, "worn": 0, "belly": 0, "trim": 2, "emblem": 2, "star": 2},
+  "vindicator": {"armour": 0, "panel": 1, "worn": 0, "belly": 0, "trim": 2, "emblem": 2, "star": 2, "gilt": 2},
+  "rhino": {"armour": 0, "worn": 0, "belly": 0, "black": 0, "panel": 1, "relief": 1, "gold": 2, "trim": 2, "emblem": 2, "star": 2},
+  "land_raider": {"armour": 0, "panel": 1, "worn": 0, "belly": 0, "trim": 2, "emblem": 2, "star": 2},
+  "dreadnought": {"armour": 0, "panel": 0, "worn": 0, "belly": 0, "trim": 2, "emblem": 2, "star": 2},
+  "dreadnought_plasma": {"armour": 0, "panel": 0, "worn": 0, "belly": 0, "trim": 2, "emblem": 2, "star": 2}
+}

@@ -101,3 +101,20 @@ happened in builds that had passed. The QA lines (distance between the two skins
 - Infantry also needs its movement sheet again after any change to hands or weapons.
 - All of this is done in Blender. A match is the last step, not a way to look at shapes.
 - `grime.py` after the materials and before `K.finish`: see its header. It makes a final build about three times as long; judge it on a `fast` build.
+
+## Vehicles in the display-miniature look (`mini/`)
+
+The owner's choice of 2027-01-01 for the Chaos vehicles: near-black coat, thin cold edge highlights, dark panel lines, aged gold borders, a little sculpted
+ornament, light grime. Plan and state: `docs/own-art-plan.md`. The recipes are in git (`recipes/<race>/<model>.py`), the built models never are.
+
+    tools/remake/mini/build.sh chaos/predator final           # ~/workspace/dow4-own-art/chaos/predator/: build/ as painted, above it the finished model, dark tones lifted
+    tools/remake/testpack.py <pack repo> ~/workspace/dow4-own-art/chaos <copy> predator=5.2 --old --cards      # a copy of the pack with the finished models on
+    DOW4_WS=<folder of the copy> tools/remake/qa.sh chaos/predator                                             # old against new, close
+
+- `minipaint.py` paints by material NAME: a new recipe uses the names of `recipes/chaos/common_chaos_vehicles.py` (armour, panel, trim, dark, metal ...). The same names carry the
+  army colours (`pack/paint.json` `only.<model>`): armour 0, panel 1, trim, emblem and star 2. Look at other schemes with `schemes.py` before a match.
+- **Guns:** `clear.py` turns every gun of `mapping.json` `aim` over its whole arc and tilt and says how deep it cuts into its own hull, old beside new; `turned.py` takes pictures of
+  the angles it names. First change the recipe (a magazine 7 cm shorter cured the Rhino), then the limits: `"left"`, `"right"`, `"down"` beside `"arc"`.
+  Depths up to about 5 cm are mounts sunk in on purpose. Its depth is a rough figure: judge the named angle in a picture.
+- The remake has the old hull's scale: `pack_models.py` writes the old height into the runtime file, so a pack's `height` number keeps its meaning and masts or trophies do not shrink the hull.
+- The lines a model needs in `pack/mapping.json` wait in `recipes/<race>/mapping.json` until the faction is switched over.

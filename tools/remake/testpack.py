@@ -3,7 +3,7 @@
 
 A copy of a pack in which finished own models are switched on, for matches and films. The pack itself is not touched.
   <own art>/<model>/<model>.glb, .blend, report.json (tools/remake/mini/build.sh) for every model that has them
-  recipes/<race>/mapping.json    the lines the pack's mapping.json gets with them
+  recipes/<race>/mapping.json    the lines the pack's mapping.json gets with them; paint.json beside it: which part takes which army colour
   model=height                   other heights in metres, as in mapping.json
   --old                          the pack's present model of each too, as unit unit_<id>_old<model without _> with the same rules, for pictures old beside new
 Then the usual tools: pack_models.py (runtime file, old model's scale), pack_paint.py (army colours). --cards: their unit pictures too, give the pack's
@@ -31,6 +31,10 @@ lines = f"{HERE}/recipes/{race}/mapping.json"
 new = load(lines) if os.path.exists(lines) else {}; donors = new.get("donors", {})
 for k, v in new.get("models", {}).items():
     if k in names: m["models"][k].update(v)
+colours = f"{HERE}/recipes/{race}/paint.json"
+if os.path.exists(colours):
+    c = load(dst + "/pack/paint.json"); c.setdefault("only", {}).update({k: v for k, v in load(colours).items() if k in names})
+    json.dump(c, open(dst + "/pack/paint.json", "w"), indent=1)
 for k, v in heights.items(): m["models"][k]["height"] = v
 if "--old" in sys.argv:
     src = load(repo + "/pack/mapping.json")["models"]
