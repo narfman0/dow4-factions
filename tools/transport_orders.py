@@ -6,6 +6,8 @@
     transport_orders.py holdgone
     transport_orders.py id <repo>        transport_orders.py slot <repo>    "3:csm", the slot of the six-player map with its donor
     transport_orders.py last <repo>      its last hull
+    transport_orders.py drive <repo> ... hulls and squads for the computer players of WHAT=drive (STAGE=1)
+    transport_orders.py trips <run dir>  computer players: every trip, distances, who was still inside at the end
     transport_orders.py read <run dir>   what the run's log says: per hull who boarded, was turned away, got out
 """
 import json, os, re, sys
@@ -195,10 +197,56 @@ def holdgone():
     return o
 
 
+def drive(repos):
+    """One hull and two or three squads in the base of every computer player that has transports, three times: what it would buy late, early."""
+    s, side = Script(2400), {3: ("spm", "SpaceMarine", ["unit_spm_repulsorexec_plasmainci_default"]), 6: ("ork", "Ork", ["unit_ork_gunwagon_kannon_default"])}
+    for i, r in enumerate(repos):
+        p = Pack(r); own = [k for k, e in p.u.get("extra", {}).items() if "transport" in e]
+        side[1 if i == 0 else SLOT[p.donor]] = (p.id, p.donor, own + [h for h, _ in p.hulls() if h not in own])
+    at = {**AT, 1: (-160, 170)}
+    for k in range(3):
+        for slot, (word, donor, hulls) in sorted(side.items()):
+            x, y = at[slot]
+            s("foes", hulls[k % len(hulls)], x, y, slot)
+            for j, u in enumerate(SQUADS[donor][:2]): s("foes", f"unit_{word}_{u}", x - 12 + 24 * j, y + 14, slot)
+        s.n += 3000
+    return s
+
+
 def read(run):
     log = open(f"{run}/factions/factions.log", errors="replace").read().replace("\r", "").splitlines()
     for l in log:
         if re.search(r"transport(s)?[ ,:]|player order FAIL|gave up|given up|FAILED", l): print(l[:260])
+
+
+def trips(run):
+    """What the computer players did with their transports, a line per trip, then per slot; who was still inside when the match ended."""
+    log = open(f"{run}/factions/factions.log", errors="replace").read().replace("\r", "").splitlines()
+    slots, inside, last, side = {}, {}, 0, {}
+    for l in log:
+        m = re.search(r"battle slot (\d+): (\w+),.*?(?:PACK (\w+))?;", l)
+        if m: side[int(m[1])] = m[3] or "stock " + m[2]
+        m = re.search(r"transport, tick (\d+): (.*)", l)
+        if not m: continue
+        tick, what = int(m[1]), m[2]
+        if tick < last - 8:   # a saved game was loaded: what came after the save did not happen
+            inside = {e: v for e, v in inside.items() if v[0] <= tick}
+        last = tick
+        if c := re.match(r"computer, slot (\d+)(?: \(\w+\))?: (\S+) #(\d+) (.*)", what):
+            s = slots.setdefault(int(c[1]), dict(hulls=set(), leaves=0, out=[], why={}))
+            s["hulls"].add(c[2])
+            if c[4].startswith("leaves"): s["leaves"] += 1
+            if o := re.match(r"lets (\d+) out: (.*?); at (-?\d+),(-?\d+), (-?[\d.]+) m before (.*?), health (\d+) %, (\d+) s", c[4]):
+                print(f"tick {tick:6}  slot {c[1]} {side.get(int(c[1]), '?'):18} {c[2]} #{c[3]}: {o[1]} out after {o[8]} s, {o[5]} m before {o[6]}, health {o[7]} %: {o[2]}")
+                s["out"].append((int(o[1]), float(o[5]))); s["why"][o[2]] = s["why"].get(o[2], 0) + 1
+        elif b := re.match(r"(\S+) #(\d+) boards (\S+) #(\d+)", what): inside[int(b[2])] = (tick, b[1], f"{b[3]} #{b[4]}")
+        elif b := re.match(r"\S+ #(\d+) is out at", what): inside.pop(int(b[1]), None)
+        elif b := re.match(r"#(\d+) is gone from the battle", what): inside.pop(int(b[1]), None)
+    print()
+    for n, s in sorted(slots.items()):
+        near = sorted(d for _, d in s["out"])
+        print(f"slot {n} {side.get(n, '?')}: {len(s['hulls'])} kinds of carrier ({', '.join(sorted(s['hulls']))}), {s['leaves']} trips, {sum(k for k, _ in s['out'])} squads let out at {near} m; {s['why']}")
+    print(f"last tick {last}; still inside at the end: {[f'{u} #{e} in {c} since tick {k}' for e, (k, u, c) in inside.items()] or 'nobody'}")
 
 
 if __name__ == "__main__":
@@ -208,4 +256,6 @@ if __name__ == "__main__":
     elif what == "last": print(Pack(a[0]).hulls()[-1][0])
     elif what == "holdgone": print("|".join(holdgone().l))
     elif what == "read": read(a[0])
+    elif what == "trips": trips(a[0])
+    elif what == "drive": print("|".join(drive(a).l))
     else: print("|".join((hulls(a) if what == "hulls" else hold(a[0]) if what == "hold" else stock(what, a[0])).l))

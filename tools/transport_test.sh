@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Transports (docs/transports-plan.md, plugin/Transports.cs): a player's scripted orders for a pack on the Mechanicus rules, slot 1.
 # One unattended run through box_away.sh.
-#   tools/transport_test.sh <pack repo with built out/> <out dir> [key=value...]          WHAT=tick4 | save: the short scripts further down
+#   tools/transport_test.sh <pack repo with built out/> <out dir> [key=value...]          WHAT=tick4 | save | near: the short scripts further down
 #   WHAT=reserve | ai tools/transport_test.sh <dow4-inquisition> <out dir> [key=value...] a pack with a real reserve (Space Marine rules), Land Raider
 #       and Razorback made transports in a copy of the pack. reserve: slot 1 has one squad in the Teleportarium (Thunderhawk relay) and others in the Land
 #       Raider, by orders; what the reserve bar, the unit bar and the cards show. OldPassengers=true = before the filter. ai: computer players, a squad
@@ -17,6 +17,7 @@
 #   WHAT=stock | stockork | stockoff tools/transport_test.sh <any pack repo> <out dir> [key=value...]   the game's own Space Marines / Orks in slot 1, no pack
 #       played: boarding, upgrade with squads inside, save and load, every kind of unit. stockoff: with the switch off, the pack in slot 3, and the game saved
 #       as <out>/factions/before.bytes; LOAD=<that file> WHAT=stock ...: loads it first
+#   WHAT=drive [OTHERS="<repo> ..."] tools/transport_test.sh <pack repo> <out dir> [key=value...]   only computer players, who load, drive and let out by themselves
 # A squad boards (the order), the Chimera drives off, the button lets it out; the squad boards again by the click itself, a second one
 # finds no room, the Chimera is destroyed and throws it out; a squad with a commander attached goes in and out; cavalry stays outside; an Enginseer repairs the Chimera and does not climb in.
 # Read: grep -aE "transport|player order|attach at" <out>/factions/factions.log; <out>/factions/orders.tsv
@@ -66,6 +67,23 @@ EOF
     EXTRA="{\"scenario\": \"HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01\", $MORE \"difficulty\": {\"1\": ${L1:-0}, \"2\": ${L1:-0}, \"3\": 4, \"4\": ${L4:-0}, \"5\": ${L4:-0}, \"6\": ${L4:-0}}}" \
     tools/box_away.sh inq "$OUT" "LobbySlots=$LOBBY" "${KEYS[@]}" "PlayerOrders=$ORDERS" "$@"; exit
 fi
+if [ "${WHAT:-all}" = drive ]; then
+  # WHAT=drive: computer players only, everybody of them level LEVEL (4 = Very Hard, 2 = Medium; LEVELS="4 4 1 2 4 4" = slot by slot) and with money every half minute (GIFT="req power", "" = none; STAGE=1: also hulls and squads in their bases, three times; LOADAT=tick: saved then and loaded 5 s later;
+  #   PLUS="2520 hurt 2:unit_tau_devilfish 0.35": more orders), the pack in
+  #   slot 1, OTHERS in 3, 4 and 2 as with hulls; 5 and 6 and whatever is left are the game's own factions. They buy, load, drive and let out by themselves.
+  #   Read: tools/transport_orders.py trips <out>      AiTransports=false = tanks only, General.StockTransports=false = not for the game's own factions
+  ID=$(/usr/bin/python3 tools/transport_orders.py id "$REPO") ORDERS= L=${LEVEL:-4}; read -r L1 L2 L3 L4 L5 L6 <<< "${LEVELS:-$L $L $L $L $L $L}"; LOBBY=${FIRST:-1}:$ID
+  for r in ${OTHERS:-}; do PACKS="$PACKS $(realpath "$r")"; LOBBY=$LOBBY,$(/usr/bin/python3 tools/transport_orders.py slot "$r"); done
+  GIFT=${GIFT-600 120}
+  [ -z "$GIFT" ] || for t in $(seq 1 40); do for s in 1 2 3 4 5 6; do ORDERS="$ORDERS${ORDERS:+|}$((t * 480 + s)) gift $s $GIFT"; done; done
+  [ -z "${STAGE:-}" ] || ORDERS="$(/usr/bin/python3 tools/transport_orders.py drive "$REPO" ${OTHERS:-})|$ORDERS"
+  [ -z "${PLUS:-}" ] || ORDERS="$ORDERS|$PLUS"
+  [ -z "${LOADAT:-}" ] || ORDERS="$ORDERS|$LOADAT save x|$((LOADAT + 80)) load x"
+  ORDERS=$(tr '|' '\n' <<< "$ORDERS" | sed '/^$/d' | sort -sn | paste -sd'|')   # carried out strictly in turn
+  export NOART=${NOART-1} FOLLOW=0 SHOT=120 SECS=${SECS:-1200} MAXREAL=${MAXREAL:-900} SLOT=${FIRST:-1}
+  EXTRA="{\"scenario\": \"${MAP:-HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01}\", \"difficulty\": {\"1\": $L1, \"2\": $L2, \"3\": $L3, \"4\": $L4, \"5\": $L5, \"6\": $L6}}" \
+    tools/box_away.sh "$ID" "$OUT" "LobbySlots=$LOBBY" AiWatchStock=true ${ORDERS:+"PlayerOrders=$ORDERS"} "$@"; exit
+fi
 if [ "${WHAT:-all}" = hulls ] || [[ "${WHAT:-all}" == hold* ]] || [[ "${WHAT:-all}" == stock* ]]; then
   T=$(mktemp -d "${TMPDIR:-/tmp}/transport_test.XXXXXX"); trap 'rm -rf "$T"' EXIT
   [ -z "${SWAP:-}" ] || { read -r _ BECOMES _ <<< "$(tools/swap_upgrades.py --becomes "$REPO" "$(/usr/bin/python3 tools/transport_orders.py last "$REPO")" "$SWAP")"; export SWAP BECOMES; }
@@ -101,6 +119,15 @@ o fell $C 1; o wait 60; o unit $C
 o spawn $C $X $((Y + 5)); o spawn $H $((X - 22)) $((Y + 8)); o wait 60; o attach $H $B; o move $B $((X - 24)) $((Y + 5)); o wait 160
 o board $B $C; o wait 160; o select $C; o wait 30; o shot 04_with_commander; out4; o shot 05_button_grey
 o board $B $C; o wait 160; o fell $C 1; o wait 60; o unit $C; o select $B; o wait 30; o shot 06_thrown_out_with_commander; o list
+elif [ "${WHAT:-all}" = near ]; then
+# WHAT=near: squads of four sizes set down 0 to 12 m from the outline on all sides, in all four ticks between two looks, ONE order each: every one has to
+# get in ("boards" in the log, as often as "orders")
+o spawn $C $X $Y; o wait 40; K=0; declare -A HAD=([${A%#*}]=1)
+KINDS=(${A%#*} unit_gua_electropriest_gauntlets_default unit_gua_katadestroy_gravcannon_default unit_gua_katabreach_hvyarcrifle_default)
+for at in "9 0" "10 9" "0 11" "-8 8" "-12 0" "-9 -9" "0 -13" "10 -10" "10 0" "0 10" "-10 0" "0 -10" "15 0" "0 16" "-17 0" "0 -18"; do
+  read -r dx dy <<< "$at"; U=${KINDS[$((K % 4))]}; HAD[$U]=$((${HAD[$U]:-0} + 1)); W0=$U#${HAD[$U]}; [ "${HAD[$U]}" != 1 ] || W0=$U
+  o spawn $U $((X + dx)) $((Y + dy)); o wait 24; o phase $((K / 4)) 4; o board $W0 $C; o wait 80; o ability $C abi_gua_unload self; o wait 40; o move $W0 $((X - 50)) $((Y + 50)); o wait 90; K=$((K + 1))
+done
 elif [ "${WHAT:-all}" = save ]; then
 see() { o wait 30; o list; o reserve 1; o shot "$1"; }
 o look $X $Y; o spawn $C $X $Y; o spawn $H $((X - 22)) $((Y + 8)); o spawn $B $((X - 24)) $((Y + 5)); o wait 60; o attach $H $B; o wait 40; see 01_outside

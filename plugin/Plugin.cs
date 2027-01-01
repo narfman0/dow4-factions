@@ -107,6 +107,8 @@ namespace DoW4Factions
             Seats.On = Config.Bind("General", "TransportSeats", true, "Under the bar over your own transports: one small figure for each squad it has room for, filled when somebody is inside. false = no figures.").Value;
             Transports.OldClick = Config.Bind("Test", "OldClick", false, "Test: a right click on a transport or altar as up to 0.8.0, answered when the button goes down; the game's own order followed when it came up.").Value;
             Transports.Hold = Config.Bind("Test", "HullsHold", true, "Test: false = as up to 0.8.0, a transport makes way for a walking squad although another one is on its way to board it.").Value;
+            Transports.OldEnd = Config.Bind("Test", "OldBoarding", false, "Test: a squad whose path ends some metres short of its transport stays outside, as up to 0.8.0.").Value;
+            Transports.AiOn = Config.Bind("Test", "AiTransports", true, "Computer players from Medium up carry fresh squads to the front in their transports. false = they use them as tanks only, as up to 0.8.0.").Value;
             Jump.On = Config.Bind("Test", "JumpHeight", true, "Test: false = as up to 0.8.0, jump troops of the packs slide along the ground while they jump.").Value;
             StockTransports.TestFirst = Config.Bind("Test", "StockTransportsFirst", false, "Test: the transports of the game's own factions are put in and taken out again before the battle; with StockTransports=false the battle then has to be the same as without the plugin's doing.").Value;
             Paint.On = Config.Bind("General", "FactionColours", true, "Pack armies are drawn in the colour scheme chosen under [Colours]. false = always the first scheme.").Value;

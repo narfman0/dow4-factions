@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using KingArt.BattleLib;
 using KingArt.BattleLib.Abilities;
+using KingArt.BattleLib.Entities.Control;
 using KingArt.BattleLib.Factions;
 using KingArt.BattleLib.Production;
 using Vectrics;
@@ -30,12 +31,14 @@ namespace DoW4Factions
     /// passenger's does not. The squad's card stays in the unit bar, grey (UnitBar).
     ///
     /// Reach(), PutIn() and LetOut() know nothing of vehicles: a building that takes squads can use them too.
+    /// What a computer player does with them: TransportsAi.cs.
     /// </summary>
-    internal static class Transports
+    internal static partial class Transports
     {
         const string Mark = "dow4factions_in_";
         const int Every = 4;                 // ticks between two looks at all units (16 ticks a second)
-        const float Gap = 5f;                // metres between the two outlines at which a squad climbs in
+        const float Gap = 5f;                // metres between the two outlines at which a squad climbs in while it still walks
+        const float End = 12f;               // the same for one that has got as near as its path leads
         const float Hurt = 0.4f;             // share of its health a squad loses when its carrier is destroyed under it
         const int Slots = 8;
         /// <summary>A stock ability of the kind that is over at once; its effects are left out.</summary>
@@ -108,6 +111,8 @@ namespace DoW4Factions
             // Battle.ComputeTick calls Process once a tick, right before the tick's actions (among them the game's own way into the reserve)
             _ = Hook(typeof(KingArt.BattleLib.Control.ActionLauncher), "Process", null, nameof(EachTick))
                 && Hook(typeof(KingArt.BattleLib.Public.Abilities.AutoAbilitySystem), "HandleAbilityStartedMessage", null, nameof(AbilityStarted))
+                && Hook(typeof(KingArt.BattleLib.Control.MoveCommandExecutor), "Execute", null, nameof(Sent))
+                && Hook(typeof(KingArt.BattleLib.AI.SkirmishAIPlanner), "FindAvailableUnits", null, nameof(NotForThePlan))
                 && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "RightMouseButton", nameof(RightClick), null)
                 && Hook(typeof(KingArt.Input.InputModes.UnitMovementInputMode), "UpdateCursorState", null, nameof(Cursor))
                 && Hook(typeof(KingArt.Audio.ShoutTriggerListener), "UnitPlacedInReserved", nameof(ReserveVoice), null)
@@ -147,6 +152,7 @@ namespace DoW4Factions
             _now = new State();
             TestHover = -1;
             _movement = null;
+            ResetAi();
         }
 
         // ------------------------------------------------------------------------------------------ simulation thread
@@ -157,6 +163,15 @@ namespace DoW4Factions
             public string Id;
             public int Room;
             public bool Boards;
+            /// <summary>A commander or another man alone: a computer player leaves him outside.</summary>
+            public bool Leads;
+        }
+
+        sealed class Way
+        {
+            public int To, Since;
+            /// <summary>Its path was nearly at its end when last seen walking.</summary>
+            public bool Near;
         }
 
         class Load
@@ -174,12 +189,12 @@ namespace DoW4Factions
         static readonly SortedDictionary<int, Load> Aboard = new SortedDictionary<int, Load>();
         static readonly Dictionary<int, Kind> Seen = new Dictionary<int, Kind>();
         /// <summary>Squad -> the carrier it was sent to, until it is inside, has another order, stands still too far off, or is dead.</summary>
-        static readonly SortedDictionary<int, int> Wants = new SortedDictionary<int, int>();
+        static readonly SortedDictionary<int, Way> Wants = new SortedDictionary<int, Way>();
         static readonly List<int> Asked = new List<int>();
         static readonly SortedDictionary<int, (int squad, int tries)> Rejoin = new SortedDictionary<int, (int, int)>();
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
         static int _errors;
-        /// <summary>The slots a person plays (Lobby.People). A computer player never boards: he would not get his squads out again.</summary>
+        /// <summary>The slots a person plays (Lobby.People). A computer player's squads board only when TransportsAi.cs sends them.</summary>
         internal static HashSet<int> People = new HashSet<int>();
 
         static void Note(string s) => Notes.Enqueue($"transport, tick {Battle.Instance.CurrentTick}: {s}");
@@ -209,6 +224,9 @@ namespace DoW4Factions
                         if (kv.Value.Slot == from) Asked.Add(kv.Key);
                 if (Rejoin.Count > 0) JoinAgain();
                 if (Battle.Instance.CurrentTick % Every == 0) Look();
+                // every tick: a short walk can be over between two looks
+                if (Wants.Count > 0)
+                    foreach (int e in new List<int>(Wants.Keys)) Follow(SimRead.Slot(e), e);
             }
             catch (Exception e)
             {
@@ -265,6 +283,9 @@ namespace DoW4Factions
                            tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.HeavyInfantry || tag == KingArt.BattleLib.Combat.DamageModel.DamageModelTag.Hero);
             }
 
+            k.Leads = tagName == nameof(KingArt.BattleLib.Combat.DamageModel.DamageModelTag.Hero) || Packs.ForSlot(slot)?.HeroById.ContainsKey(id) == true
+                || (Battle.UnitSystem.TryGetUnitId(e, out var uid) && Battle.UnitSystem.GetMaxMemberCount(uid, KingArt.BattleLib.Combat.UnitAttachmentTargeting.MainOnly) <= 1);
+
             if (Told.Add(id)) Note($"{id} is {tagName}: {(k.Room > 0 ? $"room for {k.Room}" : k.Boards ? "boards" : s?.Boards == false ? "never carried, by the tables" : "never carried")}");
             return Seen[e] = k;
         }
@@ -280,6 +301,7 @@ namespace DoW4Factions
                 var side = Side(slot);
                 if (side?.Carries != true) continue;
                 var units = SimRead.Units(slot);
+                Births(slot, units);
                 foreach (int e in units)
                 {
                     if (!Seen.TryGetValue(e, out var had) || !Battle.UnitSystem.TryGetUnitInfo(e, out _, out string id) || had.Id == id) continue;
@@ -303,7 +325,8 @@ namespace DoW4Factions
                         int used = Aboard.TryGetValue(e, out var load) ? load.Squads.Count : 0;
                         if (used < k.Room) next.Open.Add(e);
                         next.Seats[e] = (slot, used, k.Room);
-                        Button(slot, e, used > 0);
+                        // grey for a computer player: the game's own code that uses abilities for it would throw them out anywhere
+                        Button(slot, e, used > 0 && !Drives(slot));
                     }
                     else if (k.Room > 0)
                     {
@@ -312,11 +335,14 @@ namespace DoW4Factions
                     else if (k.Boards && People.Contains(slot) && !Battle.ReserveSystem.IsUnitInReserve(e) && Lives(e))      // a squad that falls keeps its order for some ticks
                     {
                         next.Boarders.Add(e);
-                        Follow(slot, e);
+                        if (!Wants.ContainsKey(e)) Follow(slot, e);
                     }
                 }
+
+                Carry(slot, side, units);
             }
 
+            Claim();
             foreach (var l in Aboard.Values)
             {
                 next.Riders.UnionWith(l.Squads);
@@ -411,42 +437,74 @@ namespace DoW4Factions
         /// </summary>
         static void Forget()
         {
-            foreach (var kv in new List<KeyValuePair<int, int>>(Wants))
+            foreach (var kv in new List<KeyValuePair<int, Way>>(Wants))
             {
                 bool dead = !Lives(kv.Key);
-                if (!dead && Lives(kv.Value) && !Battle.ReserveSystem.IsUnitInReserve(kv.Key)) continue;
+                if (!dead && Lives(kv.Value.To) && !Battle.ReserveSystem.IsUnitInReserve(kv.Key)) continue;
                 Wants.Remove(kv.Key);
-                Note($"{SimRead.Name(kv.Key)} does not go to #{kv.Value} any more: {(dead ? "it is dead" : Lives(kv.Value) ? "it is off the field" : "that is destroyed")}");
+                Note($"{SimRead.Name(kv.Key)} does not go to #{kv.Value.To} any more: {(dead ? "it is dead" : Lives(kv.Value.To) ? "it is off the field" : "that is destroyed")}");
             }
         }
 
         /// <summary>A squad that may be on its way to a carrier.</summary>
         static void Follow(int slot, int e)
         {
-            if (!Battle.BehaviourSystem.HasBehaviour(e, out var b) || b == null) return;
-            int to = Aim(slot, e, out bool ordered, out bool move);
-            if (to >= 0)
-            {
-                if (!Wants.TryGetValue(e, out int had) || had != to) Note($"{SimRead.Name(e)} is on its way to {SimRead.Name(to)}, {Reach(e, to):0.0} m between them");
-                Wants[e] = to;
-            }
-            else if (Wants.TryGetValue(e, out to) && (!Lives(to) || (ordered && !move) || !Idle(e)))
+            if (!SimRead.Alive(e) || Battle.ReserveSystem.IsUnitInReserve(e) || !Battle.BehaviourSystem.HasBehaviour(e, out var b) || b == null)
             {
                 Wants.Remove(e);
-                Note($"{SimRead.Name(e)} does not go to #{to} any more");
-                return;
-            }
-            else if (!Wants.ContainsKey(e)) return;
-            else if (Reach(e, to) is var far && far > Gap)
-            {
-                // told to stop, or no way through: a carrier may not be held for one who stands still, nor swallow him when it happens to pass
-                Wants.Remove(e);
-                Note($"{SimRead.Name(e)} does not go to #{to} any more: it stands still {far:0.0} m from it");
                 return;
             }
 
-            if (Reach(e, to) > Gap || Battle.UnitSystem.IsUnitAttachedToAnotherUnit(e, out _, out _)) return;
+            int to = b._moveTargetEntityId, tick = Battle.Instance.CurrentTick;
+            var now = b.ActiveOrder;
+            Wants.TryGetValue(e, out var way);
+            bool sent = way != null && Sends(e, way.To);
+            // an ability walks its user to its target the same way (an Enginseer who repairs the carrier), but under another order or none
+            bool ordered = Battle.OrderSystem.HasActiveOrder(e, out var order);
+            bool move = ordered ? Battle.OrderSystem.GetType(order) == KingArt.BattleLib.Entities.Control.GivenOrderType.Move : sent && to == way.To && now == UnitOrderType.Move;
+            bool arrived = false;
+            if (move && Takes(slot, to))
+            {
+                if (way == null || way.To != to) way = Start(e, to);
+                way.Near |= Battle.UnitSystem.TryGetUnitId(e, out var uid) && Battle.UnitSystem.IsMoveTargetReached(uid, 2.5f);
+            }
+            else if (way == null) return;
+            else if (tick - way.Since < 2 && Lives(way.To)) return;   // the command is carried out in its tick, the order may start in the next
+            else
+            {
+                // The game ends the order where the path ends, which can be some metres short of the carrier, and then gives the squad the order of its
+                // stance, which is no order of the player's. Stopped half way by him it had more path before it.
+                bool idle = now == UnitOrderType.Stationary || now == UnitOrderType.Defensive || now == UnitOrderType.Aggressive;
+                arrived = Lives(way.To) && !ordered && idle && !OldEnd && to == way.To && (way.Near || tick - way.Since <= 3);
+                if (!arrived)
+                {
+                    if (sent && Lives(way.To))
+                    {
+                        // the computer player's own planning has sent it elsewhere meanwhile
+                        if (tick % 8 == 0) Send(e, way);
+                        return;
+                    }
+
+                    if (OldEnd && idle && !ordered && to == way.To) return;
+                    Wants.Remove(e);
+                    Note($"{SimRead.Name(e)} does not go to #{way.To} any more: {(ordered ? "ordered to " + Battle.OrderSystem.GetType(order) : "no order")}, {now}, {Reach(e, way.To):0.0} m between them");
+                    return;
+                }
+            }
+
+            to = way.To;
+            if (Battle.UnitSystem.IsUnitAttachedToAnotherUnit(e, out _, out _)) return;
+            float gap = Reach(e, to);
+            if (gap > (arrived ? End : Gap))
+            {
+                if (!arrived) return;
+                Wants.Remove(e);
+                Note($"{SimRead.Name(e)} cannot come nearer to #{to} than {gap:0.0} m: it stays outside");
+                return;
+            }
+
             Wants.Remove(e);
+            if (arrived) Note($"{SimRead.Name(e)} has arrived at #{to}, {now}, {gap:0.0} m between them");
             if (!Aboard.TryGetValue(to, out var l)) l = new Load { Slot = slot };
             if (l.Squads.Count >= KindOf(slot, to).Room)
             {
@@ -479,7 +537,7 @@ namespace DoW4Factions
             try
             {
                 Wanted.Clear();
-                foreach (int h in Wants.Values) Wanted.Add(h);
+                foreach (var w in Wants.Values) Wanted.Add(w.To);
                 // his own goal: Look() comes by only every 4th tick, and whoever stands beside the hull has his place cleared at once
                 int slot = SimRead.Slot(__2);
                 if (People.Contains(slot) && Side(slot)?.Carries == true && KindOf(slot, __2).Boards && Aim(slot, __2, out _, out _) is var own && own >= 0) Wanted.Add(own);
@@ -550,7 +608,38 @@ namespace DoW4Factions
             return (float)Math.Sqrt((p.X - at.X) * (p.X - at.X) + (p.Y - at.Y) * (p.Y - at.Y)) - r - radius;
         }
 
-        static bool Idle(int e) => !Battle.BehaviourSystem.TryGetActiveOrder(e, out var o) || o == KingArt.BattleLib.Entities.Control.UnitOrderType.Stationary;
+        /// <summary>A carrier of this slot that lives and can let its squads out again.</summary>
+        static bool Takes(int slot, int to) => to >= 0 && SimRead.Alive(to) && SimRead.Slot(to) == slot && KindOf(slot, to).Room > 0 && HasButton(Side(slot), to);
+
+        static Way Start(int e, int to)
+        {
+            Note($"{SimRead.Name(e)} is on its way to {SimRead.Name(to)}, {Reach(e, to):0.0} m between them");
+            return Wants[e] = new Way { To = to, Since = Battle.Instance.CurrentTick };
+        }
+
+        /// <summary>
+        /// The player's order itself (MoveCommandExecutor.Execute). A squad that already stands where its path to the carrier ends has done with the order in
+        /// the very tick it gets it: nothing of it is to be seen afterwards. The command begins with 20 bytes without a jump (Altars.Sent).
+        /// </summary>
+        public static void Sent(KingArt.BattleLib.Control.Commands.MoveCommand __0)
+        {
+            try
+            {
+                if (OldEnd || __0 == null || __0._isQueuedOrder || __0._targetEntityId < 0) return;
+                int to = __0._targetEntityId, slot = SimRead.Slot(to);
+                if (!People.Contains(slot) || Side(slot)?.Carries != true || !Battle.UnitSystem.IsUnit(to) || !Takes(slot, to)) return;
+                var l = Battle.BattleParticipantSystem.GetOperator(__0._operatorId)?._selection?._selectedEntityIds;
+                for (int i = 0; l != null && i < l.Count; i++)
+                    if (l[i] != to && SimRead.Slot(l[i]) == slot && Battle.UnitSystem.IsUnit(l[i]) && KindOf(slot, l[i]).Boards && !Battle.ReserveSystem.IsUnitInReserve(l[i])) Start(l[i], to);
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+            }
+        }
+
+        /// <summary>[Test] OldBoarding: a squad whose path ends short of the carrier stays outside, as up to 0.8.0.</summary>
+        internal static bool OldEnd;
 
         /// <summary>Metres between the outlines of two things.</summary>
         internal static float Reach(int a, int b)

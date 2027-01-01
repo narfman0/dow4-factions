@@ -549,6 +549,9 @@ namespace DoW4Factions
             return way;
         }
 
+        /// <summary>A squad on its way to an altar.</summary>
+        internal static bool Calls(int squad) => Wants.ContainsKey(squad);
+
         internal static bool Has(int slot)
         {
             foreach (var t in Towers.Values)
@@ -583,7 +586,7 @@ namespace DoW4Factions
                 float near = 1e9f;
                 foreach (int e in units)
                 {
-                    if (Wants.ContainsKey(e) || !May(t.Pack, e) || PriceOf(t, SimRead.Id(e)) <= 0f || Battle.CombatSystem.IsInCombat(e, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers)) continue;
+                    if (Wants.ContainsKey(e) || Transports.OnTrip(e) || !May(t.Pack, e) || PriceOf(t, SimRead.Id(e)) <= 0f || Battle.CombatSystem.IsInCombat(e, KingArt.BattleLib.Combat.WeaponIterationMode.IncludeMembers)) continue;
                     if (Battle.BehaviourSystem.IsActiveOrderRetreat(e, out _)) continue;
                     float d = SimRead.Far(e, t.At.X, t.At.Y);
                     if (d < near) { near = d; best = e; }
