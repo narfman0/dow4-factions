@@ -20,7 +20,8 @@ They are to be replaced by models of our own. Counted on 2027-01-01 from the pac
 - Written descriptions gave detailed models, rough drafts as input gave rough models back.
 - The miniature look: near-black coat, thin cold edge highlights, dark panel lines, aged gold borders, a little sculpted ornament, light grime. **[owner]** 2027-01-01, for the Chaos vehicles.
 - At the size of a tank in a match, a remake with grime alone is hard to tell from the old Chaos tank; the miniature look is a clear gain on Predator and Vindicator, smaller on the Rhino, little on the Leman Russ **[Blender]**.
-- **[open]** whether the dark paint turns too black in the game's light; whether a squad made the first way looks and moves well. The first squad is finished **[Blender]**, see "Step 1" below; its match and the owner's yes are still to come.
+- The dark paint does not turn too black in the game's light: seen on the darkest map, see "Step 2".
+- **[open]** whether a squad made the first way looks and moves well. The first squad is finished **[Blender]**, see "Step 1" below; its match and the owner's yes are still to come.
 
 ## Rules
 
@@ -61,20 +62,24 @@ How it is made, what the next figures can take over and what was learned: [art/i
 ## Step 2: the Chaos vehicles in the miniature look
 
 Predator, Vindicator, Rhino, Land Raider, Dreadnought, and the Dreadnought with the plasma cannon it can buy (not on the list, but the upgrade would have brought the old model back).
-How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section. Everything below is **[Blender]**; no match has shown these models yet.
+How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section. Seen in four short matches on 2027-01-01 (runs `oa2-dark`, `oa2-day2`, `oa2-close`,
+`oa2-close-guns`; script `tools/remake/recipes/chaos/match.sh`), in the sizes the owner chose that day. No plugin fault, no error line naming the pack. Waiting for his yes to film and sheet.
 
 - 28,000 to 34,000 triangles each, one 2K texture. Shape, skeleton, clips and credit stay the old model's.
 - Recipes in `tools/remake/recipes/chaos/`, the paint in `tools/remake/mini/`. Leman Russ and Vanquisher recipes wait in `recipes/guard/`. Models, sheet and Blender files: the private folder on the work machine.
-- **Too dark?** The new pictures are darker than the old ones in the middle tones (Predator median 37 against 53 of 255). Proposed: dark tones lifted with gamma .8, which makes 54 of 37. That is a
-  reckoned value; 1, .8 and .65 are set side by side in the first match, on the darkest map **[open]**.
+- **Too dark?** No. On the darkest map (HighStratum) today's Predator and three strengths of the lift stood in a row under the same light. Middle tone of the tank in the picture, of 255:
+  today 53, as painted 34, gamma .8 42, gamma .65 53, the ground beside it about 15. None turns black. Kept: .8, which shows the panel lines and still looks like black armour; .65 is as light as today's and looks grey.
+- **Blue glow, found in the match:** the rear track guards shone violet. Cause: the hidden donor is a grav tank with two to four strong blue lamps under its tail (2100FF, 10 m). Today's tanks get that light too, their dull
+  paint hides it. Cure: `"lamps": false` in the model's lines puts the donor's lamps out; seen gone in the next match.
 - **Guns:** turned and tilted over the whole arc, old beside new. The old models cut into themselves too. Cured: the Rhino's magazine in the roof star. New limits for guns that would still swing into the hull:
-  `"left"`, `"right"` and `"down"` in `aim` (Land Raider's side guns 15 degrees inwards, long barrels 7 to 15 down). They need the plugin change below. Left over: the Vindicator's barrel moves up to 12 cm in its
+  `"left"`, `"right"` and `"down"` in `aim` (Land Raider's side guns 15 degrees inwards, long barrels 7 to 15 down). They need the plugin change below. In the matches every gun fired from its barrel and none was seen in the hull; the limits themselves were not provoked there. Left over: the Vindicator's barrel moves up to 12 cm in its
   collar, as the old one's does up to 10; the Land Raider's hull gun touches its pit beyond about 40 degrees, as the old one's does.
-- **Army colours:** armour first colour, raised panels second, borders and signs third (`pack/paint.json`). Looked at in Alpha Legion, Emperor's Children, Iron Warriors and World Eaters.
+- **Army colours:** armour first colour, raised panels second, borders and signs third (`pack/paint.json`). Looked at in Alpha Legion, Emperor's Children, Iron Warriors and World Eaters; in a match Alpha Legion, Iron Warriors and World Eaters.
 - **Cards and cut-outs** are made from the new models. `render_portraits.py` used to draw the old model even when the remake was switched on.
 - **Sizes:** the remake keeps the old hull's scale, so a height in `pack/mapping.json` means the same for both. The size pass owns those numbers.
-- The wrecks fall and lie as the old ones do.
-- **Not on `main` yet:** the plugin's gun limits and the card fix. They wait until 0.9.0 is out, because the release would have to test them.
+- The wrecks fall and lie as the old ones do; Predator and Dreadnought also seen falling in a match.
+- Not measured: frame time with many of them, the new models in a whole match played by the computer.
+- **Not on `main` yet:** the plugin's gun limits, `"lamps"` and the card fix (the matches ran with them). They wait until 0.9.0 is out, because the release would have to test them.
 - To switch on, in step 7: names into `out/remake/accepted.txt`, the lines of `recipes/chaos/mapping.json` into `pack/mapping.json`, those of `recipes/chaos/paint.json` into `pack/paint.json`, then models, colours and cards. `testpack.py` does the same to a copy.
 
 ## Steps
@@ -82,7 +87,7 @@ How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section.
 | Step | What | State on 2027-01-01 |
 |---|---|---|
 | 1 | One unit: the Chaos Marine squad, from description to a match; the switch | finished in Blender, switch works; the match waits for a free machine, then the owner's yes |
-| 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | finished in Blender; two short matches wait for a free machine, then the owner's yes |
+| 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | finished and seen in matches; film and sheet wait for the owner's yes |
 | 3 | Defiler | after the yes to 2 |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
