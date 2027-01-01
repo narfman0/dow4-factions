@@ -1,14 +1,14 @@
 # Multiplayer: what it needs, how it is tested, how it would be gated
 
 Written 2026-12-29 from the game's code (Game Patch 2). Packs are on in private multiplayer lobbies since then, at the owner's word and
-as an experiment (`plugin/Online.cs`): **no online match has been played**. Marks: **[code]** read in the dump or in this repository, **[inferred]**
+as an experiment (`plugin/Online.cs`): **players report since then (2027-01-01) that online matches work**; we have played and measured none ourselves. Marks: **[code]** read in the dump or in this repository, **[inferred]**
 concluded from it, **[unknown]** nobody has looked or it cannot be seen from here.
 
 ## Player setup
 
 > [!WARNING]
-> **Online play with faction packs has not been verified.** What is tested is one PC, offline. Expect a match to go out of sync and end
-> at any time. Play only with
+> **Experimental.** Players report that private matches with faction packs work. Our own tests were all offline, so a match can still go out of
+> sync and end. Play only with
 > people who agreed to it, at your own risk.
 
 From 0.4.6 on (older versions play no packs online), packs can be picked in **private** multiplayer lobbies. They are never offered in public lobbies, matchmaking, co-op or Last Stand.
@@ -44,12 +44,12 @@ To keep packs out of online lobbies altogether: `Packs = false` under `[Multipla
 | Lobby gate | Built and tested offline with made-up players (2026-12-30), see "The gate as built". Whether the server passes its line on is not known |
 | The plugin's way for online battles | The same as single player, offline (step L) |
 | Do two different PCs compute the same? | Yes for two Linux PCs, computer players only, offline, 12 minutes, all systems (2026-12-30). Windows not tried |
-| A real online match, a person with a mouse | Not tried |
+| A real online match, a person with a mouse | Players report that it works (2027-01-01). No checksums or logs of such a match seen here |
 
 The test code named here (`plugin/Determinism.cs`, `plugin/PlayerOrders.cs`, `plugin/LobbyProbe.cs`, `tools/determinism.sh`,
 `tools/checksum_compare.py`, `tools/replay_commands.py`, `tools/lobby_probe.sh`) is on `main`, all of it off by default.
 
-**To pick this up again:** the replay steps are done; next is the evening with two PCs, [online-evening.md](online-evening.md). After a change to the hooks or to the
+**Closed on 2027-01-01** on the players' reports (task #13). If somebody reports a desync: [online-evening.md](online-evening.md) is the way to record a match on two PCs. After a change to the hooks or to the
 pack data, `STEPS="B F H" tools/determinism.sh <new out dir, absolute>` checks the rule again (six launches, about 30 minutes and
 the sandbox to itself).
 

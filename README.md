@@ -27,7 +27,7 @@ On Linux/Proton, set `WINEDLLOVERRIDES="winhttp=n,b" %command%` in Steam’s lau
 
 ## Multiplayer: experimental, read this first
 
-Private lobbies only; online play has not been verified. Use matching plugin and pack versions and restart the game before playing. See [multiplayer setup and known limits](https://github.com/narfman0/dow4-factions/blob/main/docs/multiplayer.md#player-setup).
+Private lobbies only; players report that it works; we have not measured it ourselves. Use matching plugin and pack versions and restart the game before playing. See [multiplayer setup and known limits](https://github.com/narfman0/dow4-factions/blob/main/docs/multiplayer.md#player-setup).
 
 ## Art
 
