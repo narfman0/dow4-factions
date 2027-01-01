@@ -206,9 +206,15 @@ namespace DoW4Factions
                     var rules = RulesFor(pack, inst);
                     if (rules.Length == 0 && !runs) continue;
                     var at = cam.WorldToViewportPoint(inst.Root.position);
-                    // an aura is wide and takes seconds to gather: it is there before he comes into the picture
-                    float beside = Array.Exists(rules, r => r.Kind == ExtraRule.Kinds.Aura) ? 0.35f : 0.08f;
-                    if (at.z <= 0f || at.z > Far || at.x < -beside || at.x > 1f + beside || at.y < -Math.Max(beside, 0.12f) || at.y > 1f + beside) continue;
+                    if (at.z <= 0f || at.z > Far || at.x < -0.08f || at.x > 1.08f || at.y < -0.12f || at.y > 1.08f)
+                    {
+                        // an aura takes seconds to gather: it is there already when the camera jumps to him. Last in line, behind all that is on the screen
+                        foreach (var r in rules)
+                            if (r.Kind == ExtraRule.Kinds.Aura)
+                                for (int i = 0; i < r.At.Length; i++) Wishes.Add(new Wish { Inst = inst, Rule = r, Place = i, Rank = 1e6f + 40f * i + Math.Abs(at.z) });
+                        continue;
+                    }
+
                     if (runs)
                     {
                         var rule = pack.Effects.Extras.Find(r => r.Kind == ExtraRule.Kinds.Glow && r.Fits(run.ability));
