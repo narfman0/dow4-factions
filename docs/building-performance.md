@@ -106,10 +106,11 @@ donor building costs nothing measurable either. They stay as test words, off.
 ## Custodes headquarters
 
 82,866 triangles: five statues of about 7,600 each round a building that is at the limit by itself. Over our own limit it costs about **0.02 ms**. Thinning alone breaks it
-(windows, faces). Thinned and baked anew (`tools/thin_rebake.py`, half a minute) it has 43,482 and looks the same as a whole; close up some skulls and a door are
-smudged. That one was only looked at in Blender pictures, not in the game. **Recommendation: leave it.** The leaner one is kept in `~/.cache/dow4-build/building-perf/custodes-hq/`, in no pack.
+(windows, faces). Thinned and baked anew (`tools/thin_rebake.py`, half a minute) it has 43,482 and looks the same in the game, at the usual camera and close up (`bperf-c2`); only in large Blender pictures some skulls
+and a door are smudged. **Recommendation: leave it.** The leaner one is kept in `~/.cache/dow4-build/building-perf/custodes-hq/`, in no pack.
 
-![Custodes headquarters](img/building-perf-custodes.jpg)
+![Custodes headquarters in the game](img/building-perf-custodes-game.jpg)
+![Custodes headquarters, drawn in Blender](img/building-perf-custodes.jpg)
 
 ## Where they come from
 
@@ -142,4 +143,6 @@ match's own swing out.
 **Not proven:** another card than these two, or the older one with this precision; a real late match with eight players (the eight bases stand in an otherwise quiet one); less graphics memory
 than the buildings' pictures need; LODs over an enemy's building in fog.
 
-Runs: `bperf-t1`, `bperf-m1`, `bperf-a1` (plugin `be08a4f0...`), `bperf-k1`, `bperf-l1`, `bperf-c1` (`0f66b24e...`), `bperf-l2`, `bperf-k2` (`a173886f...`), `bperf-k3` (`ee693a72...`); game build 27447005.
+Runs: `bperf-t1`, `bperf-m1`, `bperf-a1` (plugin `be08a4f0...`), `bperf-k1`, `bperf-l1`, `bperf-c1` (`0f66b24e...`), `bperf-l2`, `bperf-k2` (`a173886f...`), `bperf-k3` (`ee693a72...`),
+`bperf-c2` (`01b9f667...`, commit `214dbaf`: the plugin as it went to `main`). In `bperf-c2` the pictures `2-lodswap` show a garbled headquarters: the baked mesh has a layout of its own and was
+given to `Lod.Swap`, which keeps the old pictures. A mistake of the test, not of the model; game build 27447005.
