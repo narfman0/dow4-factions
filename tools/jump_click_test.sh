@@ -50,4 +50,4 @@ fi
 o wait 40
 PICTURE="${PICTURE:-1920x1080 medium}" SPEED=${SPEED:-1} FOLLOW=0 SHOT=120 SECS=1500 MAXREAL=${MAXREAL:-700} SLOT=1 \
   EXTRA='{"scenario": "HiveCity_HighStratum_mp_2p_01", "untilFinished": false, "difficulty": {"2": 0}}' \
-  tools/box_away.sh "$ID" "$OUT" HumanPlayer=true OrderLog=true ReserveLog=1 "PlayerOrders=$ORDERS" "$@"
+  tools/box_away.sh "$ID" "$OUT" General.TransportSeats=true HumanPlayer=true OrderLog=true ReserveLog=1 "PlayerOrders=$ORDERS" "$@"

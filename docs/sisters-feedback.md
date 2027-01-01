@@ -1,14 +1,16 @@
 # Sisters feedback of 2027-01-01: jumps, signs, heavy bolters, sizes, passengers, the boarding click
 
-Player feedback (task #108), for 0.9.0. Each claim was checked in the game before anything was changed; the last column says what is still open.
+Player feedback (task #108), for 0.9.0. Each claim was checked in the game before anything was changed; the last column says what was done.
+
+**Waiting for the owner's yes:** the vehicle sizes (4, on branch `sobfb-sizes` of dow4-sisters) and the passenger figures (5, in the plugin, switched off).
 
 | # | Said | Held? | Now |
 |---|---|---|---|
 | 1 | Seraphim slide instead of jumping | yes, every pack with jump troops | the model rises with the jump and plays its own clips |
 | 2 | wrong signs over squads | yes, the base faction's sign | `"icon"` in `units.json` |
 | 3 | heavy bolter Retributors do not fire right | they fired, as snipers | heavy bolter look, sound and four drawn shots for each real one |
-| 4 | vehicles too small | yes | 30 % larger, drawn only |
-| 5 | show who is inside | possible | one figure for each place, under the bar |
+| 4 | vehicles too small | yes | 30 % larger, drawn only; waits for his yes |
+| 5 | show who is inside | possible | one figure for each place, under the bar; off until his yes |
 | 6 | boarding needs a second click | yes, with a real mouse | the order is given when the button comes up |
 
 Test: `tools/jump_click_test.sh <pack repo> <out dir>` (`WHAT=jump` for any pack with jump troops). Code: `plugin/Jumps.cs`, `Seats.cs`, `Transports.cs`, `Shots.cs`, `Units.cs`.
@@ -61,7 +63,7 @@ The Retributors' donor rifle fires one shot every three seconds; four are drawn,
 ## 5. Passengers
 
 The game's bar has a number for the men of a squad (`UnitCountText`), but no bar over a unit draws it. It does draw small pictures for bought upgrades, and the places go into that row:
-a filled figure for a squad inside, an outline for a free place. Own carriers of all packs; an enemy's passengers are not shown. Off: `[General] TransportSeats=false`.
+a filled figure for a squad inside, an outline for a free place. Own carriers of all packs; an enemy's passengers are not shown. On: `[General] TransportSeats=true`.
 
 ![one of two, both, and the message](img/sisters-seats.jpg)
 
@@ -81,4 +83,16 @@ Every right click on an own carrier that is no order to board is in the log with
 
 ## Test switches
 
-`[Test] OldClick=true`, `JumpHeight=false` and `[General] TransportSeats=false` bring the old behaviour back. Order verb `mouse <units> <carrier> [both]`: pointer, button down, button up.
+`[Test] OldClick=true` and `JumpHeight=false` bring the old behaviour back. Order verb `mouse <units> <carrier> [both]`: pointer, button down, button up.
+
+## Runs of 2027-01-01
+
+| Run | Build | Shows |
+|---|---|---|
+| `sobfb-old1`, `sobfb-new1` | `b40f4539` | the click as in 0.8.0 (0 boardings) and now (2 of 2) |
+| `sobfb-new2` | `745737b5` | Sisters: everything above; 15 jumps, 15 volleys with 45 more shots drawn |
+| `sobfb-jsob`, `sobfb-jdke` | `9ad7d565` | Seraphim (12.0 m), Scourges (14.9 m), feet at 0.00 m after every jump, the glow rises with them |
+| `sobfb-det` | `9ad7d565` | recorded, then replayed with jump height and passenger figures off: same, 3841 ticks. It holds two jumps and the carrier left out of its own order, no boarding |
+| `sobfb-jemc` | `e186f946` | the second report: Flawless Blades buy jump packs, then jump, 15 of 15 |
+
+Not seen in the game: the other packs' jumps (same code, same donors; their clips are in the model files), the altar's click with a mouse, the signs of packs other than the Sisters.
