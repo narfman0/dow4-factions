@@ -1,20 +1,20 @@
 # Plan: Genestealer Cults as a lobby faction
 
-Status 2026-12-30: **approved by the owner, nothing built. Starts after the faction passes (tasks 18 to 31 and 44).** What was checked: Nexus, the print kits (unpacked and rendered), the borrowed skeletons and their clips, the
-Ork donor's data. No game run was made for it. What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
+Status 2027-01-01: **stage 1 is done: the faction is in the lobby and plays whole matches, with models of our other packs standing in** ([section 9](#9-stage-1-playable-with-stand-ins)).
+Approved by the owner on 2026-12-30; on 2027-01-01 he changed one thing: **all models are our own, made from our own descriptions, no print kits**. What "done" means:
+[chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
-Repo `dow4-genestealer-cults`, pack id `gsc`, donor **Ork**, lobby value 15 (16 to 30 are taken).
+Repo [`dow4-genestealer-cults`](https://github.com/narfman0/dow4-genestealer-cults), pack id `gsc`, donor **Ork**, lobby value 15 (16 to 30 are taken).
 
 ## 1. What was checked
 
 - **No mod has them.** All 140 Nexus mods, names, summaries and full descriptions, searched for Genestealer, GSC, Neophyte, Patriarch, Brood Brother,
   Aberrant (2026-12-30): the only hits are our own Tyranids.
 - **Ultimate Apocalypse has no Cult army**, only the Tyranids' Genestealer and Broodlord. Those two and the Guard's hulls and buildings can be used.
-- **Print kits for most of the range** are on the file server (`Genestealer Cult/`, 3 GB, 42 archives): section 4.
+- Print kits for most of the range are on the file server (`Genestealer Cult/`, 3 GB, 42 archives). Not used since 2027-01-01.
 - **Rigs that fit are built already:** `storm_trooper` and `storm_sergeant` (rifle, 12 clips), `death_cultist` (blades), `ogryn` (3 strikes, run, 2 deaths),
   `biker`, `psyker`, and the Tyranids' `genestealer` and `broodlord` (four arms, about 30 clips each).
-- **No plugin work is needed to play.** Two additions already ordered for the faction passes make it better: giving Stealth to a squad, and choosing which
-  unit an ability calls.
+- **No plugin work is needed to play**: the pack runs on the plugin of 0.9.0 as it is. Stealth for a squad is in the plugin since.
 
 ## 2. Donor: Ork
 
@@ -24,40 +24,43 @@ Repo `dow4-genestealer-cults`, pack id `gsc`, donor **Ork**, lobby value 15 (16 
 | Commanders | 4, one a psyker | 2 in use | 5 |
 | Computer player | builds an army on Medium | not judged on Medium | needs Very Hard |
 | Resource | a meter the player sees, with our own word | command points, no meter | command points, no meter |
-| Transports | no reserve in the way | done (Chimera) | reserve filter done (Inquisition) |
+| Transports | work, computer players load them too (since 0.9.0) | work | work |
 | Proven with | Tyranids, Dark Eldar, Daemons | Tau, Guard | ten packs |
 
 **Against looking like the Tyranids on the same rules:** the Cult is mostly gunmen, bikes and mining trucks. Purestrains are one unit of fifteen.
 
 ## 3. Roster
 
-| Donor | Cult unit | Model from | Rig |
-|---|---|---|---|
-| `shootaboy` 10 | Neophyte Hybrids, autoguns; heavy stubber as the bought weapon; own leader | Neophyte kit, 3 figures | `storm_trooper`, `storm_sergeant` |
-| `choppaboy` 10 | Acolyte Hybrids, claw and knife; hand flamer as the bought weapon | Acolyte bodies and arms | `death_cultist` |
-| `gretchin` 10 | Brood Brothers, the cheap workers | Chaos pack's `cultist`, recoloured without its icons | its own |
-| `beastboy` 10 | Purestrain Genestealers | Tyranid pack's model first, then the print kit | `genestealer` |
-| `stormboy` 10 | Hybrid Metamorphs, leaping | **no kit**: Acolyte bodies with claw arms | `genestealer` |
-| `flashgitz` 5 | Neophytes with mining lasers | Neophyte kit, laser figure | `storm_trooper` |
-| `meganob` 3 | Aberrants | **no kit**: the Abominant sculpt, smaller | `ogryn` |
-| `squighogboy` 3 | Atalan Jackals | biker with autogun | `biker` |
-| `deffkopta` 3 | Achilles Ridgerunners, squad of 2 | Ridgerunner (CorpseDragon) | own, wheels turn |
-| `mekboy` 1 | Biophagus | kit | `psyker` |
-| `wurrboybase` 1 | Clamavus | kit | `psyker` |
-| `deffdread` 1 | Mining Sentinel, guns or claws | kit, parts apart | own |
-| `gunwagon` 1 | Goliath Truck, carries 2 squads | Galyat kit | own, wheels turn |
-| `gorkanaut` 1 | Goliath Rockgrinder: it keeps the donor's charge | same hull, grinder and mining laser | own |
-| `bombsquig` 5 | Demolition charge carriers (our own unit) | Neophyte body | `storm_trooper` |
+Every model is our own. The name under which the pack waits for each one, with its height and its stand-in, is in the pack's
+[`art/models.json`](https://github.com/narfman0/dow4-genestealer-cults/blob/main/art/models.json) and `pack/mapping.json`.
+
+| Donor | Cult unit | Model name (task) |
+|---|---|---|
+| `shootaboy` 10 | Neophyte Hybrids, autoguns; heavy stubber as the bought weapon; own leader | `neophyte` (#129), `neophyte_stubber`, `neophyte_leader` (#130) |
+| `choppaboy` 10 | Acolyte Hybrids, claw and knife; hand flamer as the bought weapon; own leader | `acolyte` (#129), `acolyte_flamer`, `acolyte_leader` (#130) |
+| `gretchin` 10 | Brood Brothers, the cheap workers | `brood_brother` (#130) |
+| `beastboy` 10 | Purestrain Genestealers | `purestrain`: the own Genestealer of the Tyranids (#126) |
+| `stormboy` 10 | Hybrid Metamorphs, leaping | `metamorph` (#130) |
+| `flashgitz` 5 | Neophytes with mining lasers | `neophyte_laser` (#130) |
+| `meganob` 3 | Aberrants, melee only | `aberrant` (#130) |
+| `squighogboy` 3 | Atalan Jackals | `jackal` (#131) |
+| `deffkopta` 3 | Achilles Ridgerunners | `ridgerunner` (#131) |
+| `mekboy` 1 | Biophagus | `biophagus` (#130) |
+| `wurrboybase` 1 | Clamavus | `clamavus` (#130) |
+| `deffdread` 1 | Mining Sentinel, guns or claws | `mining_sentinel`, `mining_sentinel_claws` (#131) |
+| `gunwagon` 1 | Goliath Truck, carries 2 squads | `goliath_truck` (#131) |
+| `gorkanaut` 1 | Goliath Rockgrinder: it keeps the donor's charge | `rockgrinder` (#131) |
+| `bombsquig` 5 | Charge Carriers, workers with a demolition charge (our own unit) | `charge_carrier` (#130) |
 
 | Commander donor | Commander | Note |
 |---|---|---|
-| `bbossuniq` | Patriarch | melee; `broodlord` rig |
-| `wurrboyuniq` | Magus | psyker on psyker rules; `psyker` rig |
-| `warbossuniq` | Primus | pistol and blade; strikes, then vanishes home |
-| `bbosssquiguniq` | Abominant | melee brute on foot, as the Swarmlord on this donor. Its beast `alphasquiguniq` becomes an Aberrant Hypermorph |
+| `bbossuniq` | Patriarch | melee; `patriarch`: the own Broodlord of the Tyranids (#126), larger and grander |
+| `wurrboyuniq` | Magus | psyker on psyker rules; `magus` |
+| `warbossuniq` | Primus | pistol and blade; strikes, then vanishes home; `primus` |
+| `bbosssquiguniq` | Abominant | melee brute on foot, as the Swarmlord on this donor. Its beast `alphasquiguniq` becomes an Aberrant Hypermorph; `abominant`, `hypermorph` |
 
 Later, as extra units a person can buy (the computer player never buys those): Cult Leman Russ and Chimera from the Guard pack, Kelermorph, Sanctus, Locus,
-Nexos. All four figures have kits.
+Nexos.
 
 **Numbers, first guesses** (multipliers on the donor; the simulator sets the final ones):
 
@@ -82,78 +85,87 @@ and with the Cult's **own losses**; kills give almost nothing. Tyranids, Dark El
 | Acolytes | From Below: gone, and up again within 45 m | seen |
 | Neophytes | Fresh Converts, passive: lost members come back one by one | seen |
 | Metamorphs | leap onto the enemy | donor's own |
-| Purestrains | Stealth until they attack | needs the plugin addition |
+| Purestrains | Stealth until they attack | in the tables (`stealth`) |
 | Jackals | throw a demolition charge | donor's own |
 | Biophagus | squads around him +15 % damage for 10 s | seen |
 | Clamavus | Hailer: enemies within 25 m slower and weaker for 8 s | seen |
-| Goliath Truck | carries 2 squads, throws them out hurt when destroyed | seen on the Guard's Chimera only |
+| Goliath Truck | carries 2 squads, throws them out hurt when destroyed | seen, section 9 |
 | Patriarch | Brood Fury; Unseen Approach within 45 m | seen |
 | Magus | Mass Hypnosis: enemies within 30 m deal 35 % less damage; psychic lightning | seen |
 
 **Look:** worn orange-brown and off-white mining suits, purple skin and chitin, hazard stripes. Eight schemes of our own for the Army Painter.
 
-## 4. Print kits as rendered
+## 4. Own models instead of print kits
 
-| Kit | State | Verdict | Licence in the archive |
-|---|---|---|---|
-| Neophytes (Bootlegfiledealer) | whole figures, legs apart, gun and arms one piece | **Pilot 1** | CC BY-NC-SA |
-| Acolyte bodies, grinder figure (sirslamb) | standing, legs apart, **no heads**; arms partly apart | **Usable**, heads from another kit | CC BY-NC-SA |
-| Acolyte builder (FelixTheCrazy) | 5 bodies, arms, claws, saw, apart, **no heads** | **Good** | none stated |
-| Icon bearer (Bootlegfiledealer) | whole, with a hybrid's head | **Good**, gives the heads | CC BY-NC-SA |
-| Jackals (KarnageKing) | bike and rider one piece | **Good**, wheels to cut free | CC BY-NC-SA |
-| Ridgerunner (CorpseDragon) | hull whole, weapons in place, one wheel to copy | **Good** | CC BY-NC-SA |
-| Goliath Truck (Gynovin), Rockgrinder (vivyg) | hull in one piece, sides, wheel, grinder, laser apart | **Good**, some seating | CC BY-NC, CC BY-NC-SA |
-| Mining Sentinel (Wholan) | about 11 parts, scattered | **Usable** | CC BY-NC |
-| Primus, Clamavus, Biophagus, Nexos (VoD) | body stands; head, arms, pack apart | **Good**, seat the parts | none stated |
-| Magus (VoD) | long robe, one leg free | **Usable**, robe needs weights | none stated |
-| Abominant (VoD) | one piece, hammer on the shoulder | **Usable**, arms to cut free | none stated |
-| Patriarch (VoD) | body curled as on a throne; limbs apart | **Hard**, must be unbent. Until then the Tyranids' Broodlord, recoloured | none stated |
-| Kelermorph, Sanctus (VoD) | crouching | **Hard**, later | none stated |
-| Jackal Alphus (KarnageKing) | whole | **stays out**: CC BY-**ND**, no altered versions | CC BY-NC-ND |
-
-No kit was found for Aberrants, Metamorphs, Reductus Saboteur or Benefictus.
+Decided by the owner on 2027-01-01 ("yes to both"). Figures and creatures come from our own written descriptions through Tripo, vehicles and buildings are our own in Blender or
+Tripo, as [own-art-plan.md](own-art-plan.md) describes. No kit and no borrowed model in the finished pack, so no outside credit for art. The table of the kits as they were rendered is in this file's
+history (2026-12-30).
 
 ## 5. What has to be made
 
-- **Buildings, 17 models** (the Dark Eldar's list on this donor). First the Guard pack's buildings in Cult colours, then a mining colony of our own: headquarters as a drill rig
-  with a hidden shrine, three production buildings, workshop, pumps, listening posts. Tools: `tools/remake/kit.py`, as for Votann.
+- **Buildings, 17 models**: a mining colony of our own, headquarters as a drill rig with a hidden shrine, three production buildings, workshop, pumps, listening posts.
 - **Voices:** Purestrains and Patriarch take the Tyranids' `genestealer` and `broodlord` sets. The people get generated voices as in the Votann pack: about 10 sets of 40 lines.
 - **Icons, HUD, badge:** the approved shared style; own word in the meter (`make_hud.py`).
 
 ## 6. Stages
 
-Times are the agent's own. Yardstick: Votann went from plan to release in about 8 hours, Custodes in 8 h 40 min, waiting for the sandbox included.
-
-| Stage | Work | Done when | Time |
+| Stage | Task | Work | Done when |
 |---|---|---|---|
-| 1. Playable | repo, tables, names, Fervour, HUD; stand-ins from the Guard, Tyranid, Inquisition and Chaos packs | AI match won, commander fielded | about 1 h |
-| 2. Pilots | Neophyte (fused gunman) and Acolyte (third arm, clawed feet, borrowed head) | both on film from a match: walk, shoot or strike, die, paired kill | 1 to 1.5 h |
-| 3. Infantry | leaders, bought weapons, Metamorphs, Aberrants, Purestrains, Biophagus, Clamavus | same film for each | 2 to 2.5 h |
-| 4. Vehicles | Jackals, Ridgerunner, Truck with transport, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves | 1.5 to 2 h |
-| 5. Commanders | Primus, Magus, Abominant, Patriarch | film, plus each one's fall | 1.5 to 2 h |
-| 6. Buildings | three as a style test, then the rest | owner's yes to the style; seen in a base | 1.5 h |
-| 7. Voices, abilities, icons | section 3 and 5 | a match plays the lines and uses the abilities | 1.5 h, mostly beside 3 to 6 |
-| 8. Finish | simulator, README pictures, credits, zip | zip tested from the lobby on a stock map | 1.5 h |
+| 1. Playable | #128, **done** | repo, tables, names, Fervour, HUD; stand-ins from our other packs | AI match won, commander fielded, the Truck carries |
+| 2. Pilots | #129 | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
+| 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
+| 4. Vehicles | #131 | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
+| 5. Commanders | #132 | Primus, Magus, Abominant, Patriarch | film, plus each one's fall |
+| 6. Buildings | #133 | three as a style test, then the rest | owner's yes to the style; seen in a base |
+| 7. Voices, abilities, icons, colours | #134 | sections 3 and 5 | a match plays the lines and uses the abilities |
+| 8. Finish | #135 | simulator, README pictures, zip | zip tested from the lobby on a stock map |
 
-One after the other about 12 to 13 h, with voices and buildings alongside 8 to 10 h. The pack stays playable at every commit.
-
-**If a pilot fails three rounds:** Neophytes keep the Storm Trooper body with the kit's head, pack and gun; Acolytes take the Tyranid Genestealer's legs under the kit's torso.
+The own Genestealer and Broodlord are made for the Tyranids first (#126). The pack stays playable at every commit.
 
 ## 7. Limits and risks
 
-- **Aberrants look alike:** all three come from one sculpt. **Metamorphs** differ from Acolytes only in their arms.
 - **Ambush has no digging effect:** the squad is simply gone and there again, as with the Tyranids' Burrow.
-- The computer player drives the Truck as a gun truck; it will not load it. Transports have not run on Ork rules yet.
+- **Three Ridgerunners, not two:** no table can change the number of vehicles in the donor's squad.
+- **Aberrants buy no second weapon and Purestrains no Brood Elder:** the donor's choices there are guns.
 - Weapon effects and sounds stay the Orks'.
-- `mars` did not answer today, so the plan counts on `ai` alone (123 GB free). Kits are unpacked one at a time.
-- The faction passes (tasks 18 to 31, 44) use the same sandbox and come first in the queue.
 
 ## 8. Owner's decisions (2026-12-30)
 
-1. Print kits go into the public zip as finished models with credit, also those that state no licence. The Jackal Alphus stays out: her licence forbids
-   altered versions.
+1. ~~Print kits go into the public zip as finished models with credit.~~ Replaced on 2027-01-01: own models only. Order: Genestealer, Broodlord, the rest of the Cult, then the
+   Death Korps of Krieg.
 2. Fourth commander: the Abominant.
 3. Start after the faction passes, all stages in one go. The shared plugin additions (task 44) are in by then, so the Purestrains get their Stealth from
    the first version on.
 
 Taken as settled by earlier decisions: public repo from the start, the agent starts the art builds, generated voices, no release without a word from the owner.
+
+## 9. Stage 1, playable with stand-ins
+
+2027-01-01, pack commit `92ccd3b`. Every unit, commander and building of section 3 is there by rule, name, text and price; the models are borrowed from our other packs **for tests only**, put into a copy by
+`art/standins.py` of the pack repository. Nothing borrowed is in the repository. All numbers are still the first guesses of section 3.
+
+**Seen in the game**, plugin built from `0c0dc8f` (checksum `af0299df...`, nothing changed in it), runs in `out/runs/` on `ai`. The first match, the first truck run and the lobby ran on the build of `cc094c7` (`29493c62...`).
+
+| What | Result | Run |
+|---|---|---|
+| Match, computer players, the Cult on Very Hard with two allies against three Very Easy | won after 568 s of play, Patriarch fielded, 0 plugin faults | `gsc1-match2`; before it `gsc1-match1`, won after 582 s |
+| Even match, all six on Very Hard, everybody given extra money, a Truck and squads set into the base three times | the Cult's team won after 980 s; the computer player loaded all three Trucks by itself, drove them to the front and let 5 squads out 35 to 40 m before the enemy | `gsc1-drive2` |
+| Goliath Truck by a player's orders | two squads board, a third is told "No room in this transport", the Truck drives, both get out; a squad with the Primus rides; Jackals stay outside; a destroyed Truck throws its squad out with 40 % less health | `gsc1-truck1` |
+| One of every unit and all four commanders set down | all drawn, the six panels looked at show our names and texts; the meter reads FERVOUR | `gsc1-truck1`, `gsc1-truck2` |
+| Clamavus and Magus | both abilities start | `gsc1-truck2` |
+| Lobby with all 16 packs | "Genestealer Cults" picked by click in rows 1 and 8, its commander picture beside it, value 15 as asked for, 16 lists opened, 0 faults | `gsc1-lobby` |
+| Fervour | 32 and 35 of 70 after about 7.5 minutes (Orks in the same matches: 19 to 28). In the match with extra money it passed 70 in the eighth minute, the Orks' two minutes earlier, and at the end it stood at half of theirs (173 against 344) | the matches |
+| `pack_check`, `text_check` | 0 open; not checked: voices, there are none | |
+
+**Not proven:** 7 of the 42 models were never drawn in these runs (`bld_barricade`, `bld_gate`, `bld_grinder`, `bld_laboratory`, `bld_pump`, `hypermorph`, `mining_sentinel_claws`); the computer player buying a Truck by itself (the three were set down by the test); what the Clamavus's Hailer does to an enemy's numbers; the computer player choosing another commander than the Patriarch; saving and loading; online; nobody has played it by hand.
+
+**Decided on the way:**
+
+- The Magus and the Clamavus do not call the Orks' green jaws. The Magus throws the Space Marine Librarian's lightning, the Clamavus has his Hailer already now (15 % less damage, 30 % slower, 25 m, 8 s).
+- Ork research and commander abilities that raise the Waaagh from damage dealt do nothing for Fervour: the research is off the menu, the abilities lose that part.
+- Left for stage 7 (#134): the other ambush abilities, voices, icons, badge, colour schemes. Until then the donor's voices and icons are heard and seen.
+- **Nothing needed a plugin change.** Left out because it would need one: a squad of two Ridgerunners.
+
+**For the art tasks:** a finished model goes to `out/models/<name>.tyrm` of the pack under the name in section 3; from then on `art/standins.py` uses it instead of the stand-in. The working checkout on `ai` is
+`~/workspace/gsc/dow4-genestealer-cults`, outside the row of the other packs, so that tools which take every pack beside dow4-factions do not pick up a faction without models while 0.9.0 is built.
+`tests/truck.sh` there is the test for stage 4.
