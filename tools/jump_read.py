@@ -2,7 +2,7 @@
 """jump_read.py <run dir>...      every jump of a run made with [Test] JumpWatch (tools/jump_melee_test.sh), by the orders it belongs to
 
 One line a jump: seconds in the air, height, and for one that ended early the clip that took its place. Sums at the end: whole, broken off by what.
-"Broken off" = the jump's own clip was replaced while the hips were still 2 m up or more, by anything but another jump clip."""
+"Broken off" = the jump's own clip was replaced while the hips were still 2 m up or more, by anything but another jump clip. A whole jump takes 1.8 to 2.1 s."""
 import collections, re, sys
 
 for run in sys.argv[1:]:
@@ -20,7 +20,7 @@ for run in sys.argv[1:]:
         elif m := re.search(r"(DOWN|GONE in the air) after ([\d.]+) s(?:, top ([\d.]+) m, ([\d.]+) m on, in the frame before ([\d.]+) m up)?", rest):
             by, sc = up.pop(e, [None, scene])
             if m[1] != "DOWN": by = by or rest.split(";")[0]
-            elif not by and float(m[5] or 0) >= 4: by = f"? from {m[5]} m"
+            elif not by and float(m[2]) < 1.7: by = f"? from {m[5]} m"     # (a slow frame at the end of a whole jump is no fall)
             kind = "whole" if not by else re.sub(r" at .*|_\d.*| after .*", "", by)
             sums[sc[:-1]][kind] += 1
             print(f"{at[:8]} {sc:8} {what.replace('(Clone)', ''):32} e{e:5} {m[2]} s, top {m[3] or '-'} m, {m[4] or '-'} m far: " + (f"BROKEN OFF by {by}" if by else "whole"))

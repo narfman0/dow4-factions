@@ -34,6 +34,39 @@ and adds its height. Glows and damage effects of `effects.json` that hang on the
 
 The local stand-in models (`out/override`: Seraphim and their Superior from Battlesector, the Raptors from Space Marine 2) have no jump clip yet: the height alone.
 
+### A jump that breaks off in a fight: the game's own behaviour
+
+Seen while testing the jump packs (#123), looked into on 2027-01-01 (#125): with enemies close by, some of a squad are on the ground again before their jump is over.
+**The game's own Assault Intercessors do the same. Nothing was changed.**
+
+![above the game's own Assault Intercessors, five, four, three, two in the air; below Raptors, five, three, one, one](img/jump-broken-off.jpg)
+
+The simulation knows no height: a jumper is a man who crosses the ground quickly. When something in the fight pushes him (the game's knock-back, as for everybody else), he leaves the
+ability, his animator gets a `reaction_B/F_40_00` clip in place of `SA_jumppack_*`, and from one frame to the next he stands on the ground below, staggering, from up to 12.8 m. The code asks only whether the
+model ignores knock-back at all (`AbstractAbilitySubSystem.PrepareForces`, `UnitSystem.CanModelEnterReaction`), not whether he is jumping. Who pushes was not traced.
+
+Same map, same orders; jumpers broken off, of all that jumped:
+
+| Scene | The game's own | Chaos Raptors |
+|---|---|---|
+| nobody near | 0 of 10 | 0 of 10 |
+| out of a melee, 30 m away | 0 of 10 | 0 of 10 |
+| out of a melee, onto the nearest enemy | 0 of 10 | 0 of 10 |
+| onto squads that come running, about 20 m | 8 of 25 | 5 of 25 |
+| the same, 10 m | 4 of 15 | 4 of 15 |
+| over a melee of another own squad | 6 of 12 | 3 of 12 |
+
+- Every one of these 30 had a `reaction` clip in the game's own animator at that moment, in the packs as in the stock game; earliest 0.10 s after the start,
+  up to three of a squad of five in the stock game and four of the Raptors. All others landed after 1.8 to 2.1 s. The counts are small: they show that both do it, not which does it more often.
+- Berzerkers with jump packs, on the rebased build: 7 of 30 broken off in the last two scenes, each with a `reaction` clip; six from over 9 m up, one 0.05 s after the start.
+- So being in a melee does not spoil the jump by itself; flying over or into a moving crowd does.
+- Not run: Ork Stormboyz and the packs over them (the same ability class in the code).
+- Read in the log, not changed: while the game's man staggers (1.5 to 2.5 s), our model goes from its jump to its run or stand clip; the plugin has nothing for a knock-back outside of paired moves.
+
+No replay comparison: nothing changed in what is simulated or drawn, only a log switch came in, off by default. (`jm-det` holds the recording; its replay was taken out of the line for the 0.9.0 runs.)
+
+Test: `tools/jump_melee_test.sh <pack repo> <out dir>`, with `STOCK=1` for the game's own; then `tools/jump_read.py <out dir>`. `[Test] JumpWatch=true` logs every jump, stock ones too, with the clips.
+
 ## 2. Signs
 
 `"icon"` on a unit rule: one sign, or `{"the donor's": "ours"}` when the rule covers several loadouts. Names: `SignNames` in `plugin/Units.cs`; `pack_check.py` knows them.
@@ -94,5 +127,7 @@ Every right click on an own carrier that is no order to board is in the log with
 | `sobfb-jsob`, `sobfb-jdke` | `9ad7d565` | Seraphim (12.0 m), Scourges (14.9 m), feet at 0.00 m after every jump, the glow rises with them |
 | `sobfb-det` | `9ad7d565` | recorded, then replayed with jump height and passenger figures off: same, 3841 ticks. It holds two jumps and the carrier left out of its own order, no boarding |
 | `sobfb-jemc` | `e186f946` | the second report: Flawless Blades buy jump packs, then jump, 15 of 15 |
+| `jm-stock1`, `jm-stock3`, `jm-csm1`, `jm-csm3` | `88286a6b` | jumps in a fight: 82 of the game's own, 82 of the Raptors |
+| `jm-csm4` | `c66189af` | the same with the Berzerkers, on the commit before the last rebase |
 
 Not seen in the game: the other packs' jumps (same code, same donors; their clips are in the model files), the altar's click with a mouse, the signs of packs other than the Sisters.
