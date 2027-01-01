@@ -213,7 +213,7 @@ namespace DoW4Factions
                     {
                         // an aura takes seconds to gather: it is there already when the camera jumps to him. Last in line, behind all that is on the screen
                         foreach (var r in rules)
-                            if (r.Kind == ExtraRule.Kinds.Aura)
+                            if (r.Kind == ExtraRule.Kinds.Aura && !(r.Filled >= 0f && Stages.Filled(inst) < r.Filled))
                                 for (int i = 0; i < r.At.Length; i++) Wishes.Add(new Wish { Inst = inst, Rule = r, Place = i, Rank = 1e6f + 40f * i + Math.Abs(at.z) });
                         continue;
                     }
