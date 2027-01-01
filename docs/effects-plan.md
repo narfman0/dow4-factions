@@ -246,7 +246,7 @@ cloud moves with the vehicle as if glued to it.
 | `flying` | rockets, shells, psychic bolts on their way: `what` (the game's projectile ids), then `like` (another projectile) or `effect` (asset id), `colour`, `size` or `form` |
 | `blasts` | what bursts where they land, and where a vehicle dies: the same keys, `what` = ids of explosions and areas (`*aoe_prjctl_...`, `expl_..._destruction`) |
 | `bursts` | an effect on the donor's own list of a model (a burst of an ability) in another `colour` or `size`, by its asset id `effect` |
-| `aura` | what a unit always has about him, from its first moment to its death: the keys of the next row without `below` and `seconds`. First in line when `MostEffects` is reached. `filled` (0 to 1, for an altar, `bdg_` id): only once it stands and its meter is so full, so that its fire can grow |
+| `aura` | what a unit always has about him, from its first moment to its death: the keys of the next row without `below` and `seconds`. First in line when `MostEffects` is reached. `filled` (0 to 1, for an altar, `bdg_` id): only once it stands and its meter is so full, so that its fire can grow. `joint`: a joint of our model carries it, `at` then counts in metres from there |
 | `fall` | `colour` and `form` of the vapour over the ground a fallen avatar spoils (`"fall"` in `units.json`) |
 | `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow), `form`. The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
 
@@ -405,6 +405,7 @@ empty window differs by 0.1 ms and a battle by several):
 | What | Cost a frame | Now |
 |---|---|---|
 | the light a fire on a damaged vehicle throws | 0.2 ms **each** | none: the flames are the same, the ground beside them is no longer lit; the Eldar's too |
+| the same fire 1.4 to 2.8 times as large, in the World Eaters' arena (five or six of them) | 3.0 ms with their light, 0.44 ms without, all together | no light |
 | the lascannon's blue burst as the hit of a beam | about 2 ms for 14 guns | the small burst of the Eye of Mork in the pack's colour, 0.1 ms; the Eldar's lances keep the blue one |
 | the Kustom Mega-Blasta's spit | 0.6 ms for ten guns over empty ground, +5 ms in a Tyranid army | the slugga's shot in the pack's colour without muzzle fire, 0.1 ms |
 | the light of bolts and hits | about half of the first tables' cost in battle | none; the Eldar's four kinds of shot keep it |

@@ -1,4 +1,4 @@
-# Commander, primarch, avatar: plan (steps 1 to 7 done; the Death Guard, the Thousand Sons, the Chaos Space Marines and the Emperor's Children have their avatar, the World Eaters follow)
+# Commander, primarch, avatar: plan (steps 1 to 7 done; the Death Guard, the Thousand Sons, the Chaos Space Marines, the Emperor's Children and the World Eaters have their avatar)
 
 **Steps 4 to 8 are for 0.8.0; avatars were taken out of 0.7.0 (the owner, 2026-12-31, 16:15).** The Death Guard's avatar is back on `main` of dow4-death-guard since the
 evening of that day, with the body from the Tripo model and his fog. The primarchs' price, condition and purchase by computer players are for 0.6.0
@@ -160,7 +160,7 @@ Three avatars and three buildings each, to choose from. **The owner has not chos
 6. **Numbers.** Primarch, avatar and both, each against armies of equal cost; no leader wins alone against equal cost in anti-armour units. **Done 2026-12-31, same result; the last part holds only narrowly.**
 7. **Art**, only once the rules hold: bell-tower and avatar, before/after pictures, owner's approval, then the pack. **Models finished 2026-12-31,
    [result](#result-of-step-7-the-models), approved by the owner the same day and on sale in the Death Guard pack.**
-8. The other four packs, one at a time. **Drafts are done, the owner's choice is open: [sheets](#drafts-for-the-other-four-packs-2026-12-31).**
+8. The other four packs. **Done 2027-01-01, all four on `main`:** Thousand Sons, Chaos Space Marines, Emperor's Children, World Eaters, each with a result of its own below.
 
 ## Result of step 1
 
@@ -818,6 +818,58 @@ The film the owner saw is from `ec-whole2` and `ec-blows1`. **Changed after it:*
 
 **Open:** no passage of 14 m was walked (the widest blow has 0.6 m to spare there). Only Very Hard was tried, not Hard. The theatre's collapse disappears in the donor's dust after about a second. The sounds were measured
 (as loud as the pack's other voices), nobody has listened to them. The fan hides most of him from straight behind. The round violet patches on the ground after his death are #107.
+
+## Result: The Unquenched and the Furnace Arena (World Eaters), from Tripo models
+
+**For 0.8.0, on `main` of dow4-factions and dow4-world-eaters since 2027-01-01. The owner took avatar, building and the fire on his back after the film ("Yes to all").** Rules and numbers are those of The Last Toll and the
+Rotting Belfry. Art: `art/leaders/unquenched`, `art/leaders/furnace_arena`. Made with our own tools, no Tripo credits beyond the two models that were there.
+
+![Tripo model beside finished model beside the match; the fire grows with the meter; roar, army colours, beside Angron, the falls](img/avatar-unquenched.jpg)
+
+| | The Unquenched | Furnace Arena |
+|---|---|---|
+| Triangles, joints | 48,470, 32 | 43,151, 21 |
+| Shows | stand (2), walk, three blows, Furnace Roar, death | goes up in pieces, the fire in maw and ring grows with the meter, falls in pieces |
+| Size | 12 m high; at most 13.9 m wide at any moment of standing, walking, blows and roar, 15.4 m in death | 16 m high; its front turns to the player's camera |
+| Army colours | skin and bronze | banners and bronze |
+| Always about him | the furnace burns out of his back, black smoke over it | its chimneys smoke |
+| Abilities | Furnace Heat (always on), Furnace Roar | |
+
+**Seen in the game** (without a window, no plugin fault in any run):
+
+| Run | Plugin | What it shows |
+|---|---|---|
+| `we-whole3` (`WHAT=whole BHEAD=115 RING=... tools/avatar_film.sh`) | `e7d8c56f`, branch | the arena goes up, three squads go in, the fire grows, he comes, walks, roars, fights, falls; a second arena is destroyed; he beside Angron |
+| `we-both1` (`WHAT=both tools/altar_test.sh`) | `e7d8c56f` | built and filled by a person; a Very Hard computer player with money and the upgraded Daemon Pit as a gift builds its own, sends four squads in and gets him. He walks through the passages of 16 m and 15 m |
+| `we-fire2` (`WHAT=fog`) | `0270ae00` | the fire on his back from the game's camera, in the blows, gone when he falls |
+| `we-cost1` | `a16f59e6` | frame times, below |
+| `we-main1` | `fea3c3b9` | after the merge with `main`: arena filled while the camera looks elsewhere, he comes, fights, falls twice; he and the arena in all ten army colours (log: `paint: wea/avatar in Night Lords`, `paint: wea/belfry in Night Lords`) |
+| `we-main4` | `3fe80a55`, the plugin's code as on `main` | the whole way once more on the code for `main`, every frame of the player's own screen at two of his deaths and at the fall of an arena |
+
+The film the owner saw is from the first and the third. **Changed after it:**
+
+- **The fires throw no light on the ground any more.** The full arena took **3.0 ms** a frame with it and takes **0.44 ms** without; his own two fires 0.6 and 0.1 ms. The limit is 1 ms on average and 2 ms in the busiest
+  seconds. From the game's camera the pictures are the same but for a faint red on the stones around the maw. Measured over quiet ground with the fires off and on in turn, 1080p medium, on `ai`, windows of 6 s
+  that differ by less than 0.1 ms (`we-cost1`; while he stood there another program disturbed most windows, his numbers are from the quiet ones). In a battle of 12 squads and 16 Ork units the same windows differ by
+  2 ms with or without him, so there it does not show.
+- **A full-screen flash 6 s after an avatar's death is gone, for all five packs.** The donor Dreadnought's wreck blows up then, unseen since #90. But the game starts that explosion after the plugin's turn in the frame, so
+  the player saw it for exactly one frame, orange over the whole screen. The films could not show it, because their cameras draw in the plugin's turn. Now the plugin looks for it right before the picture is drawn
+  (`Stages.Late`); before in `we-main2`, after in `we-main4`, every frame of the player's screen compared. The same for the explosion of a falling altar.
+- The steam of the donor building beside the arena is gone (#94's repair).
+
+**The odd picture at his death** (film at 120.5 s: the falling pose, the standing one again, then he falls) is the film camera's, not the game's: on the player's own screen he falls without a jump, in both deaths of
+`we-main2` frame by frame. Nothing to repair in his clips, which are smooth there.
+
+**Off the screen** (`"filled"`): a building the camera does not look at is not drawn at all, nor is its fire. When the camera comes, the fire that fits the meter is there in the first picture (`we-main1`, meter at 1430 of 1500).
+
+**New in the plugin and the tools, for every altar:** `"joint"` for an effect that a joint of the model carries; `"front": "camera-round"`, `"filled"` and the tools that take their ids from the pack went to `main` with #92.
+
+**Open:**
+
+- No passage of 14 m was walked. Over a whole swing two of the blows sweep 14.8 and 14.9 m.
+- At the game's lowest effects setting the flames are missing, as all effects of ours are; the lava in the maw and the ring still rises.
+- Hard was not run, only Very Hard. His numbers were not fought again with this body.
+- The sounds are computed and were checked as pictures of their spectrum, not by ear.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 
