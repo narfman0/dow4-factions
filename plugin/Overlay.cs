@@ -2187,6 +2187,7 @@ namespace DoW4Factions
             if (stage != null)
             {
                 Sample(inst, stage, stageT);
+                if (inst.Collapse != null) Stages.Fill(inst, dt);
                 Apply(inst, dt);
                 return;
             }

@@ -13,8 +13,8 @@ namespace DoW4Factions
     /// A building that shows what it is doing, and a unit that shows its ability. mapping.json, both optional:
     ///
     ///   "stages": { "build": clip, "fill": clip, "full": clip, "fall": clip, "door": clip }
-    ///        build = shown by how far the construction is, in place of growing out of the ground; fill = only the joints this clip moves, by how
-    ///        full an altar's meter is (Altars.cs), over whatever else plays; full = the idle clip while its bell tolls; fall = played where it is
+    ///        build = shown by how far the construction is, in place of growing out of the ground; fill = only the joints this clip moves or makes
+    ///        larger, by how full an altar's meter is (Altars.cs), over whatever else plays; full = the idle clip while its bell tolls; fall = played where it is
     ///        destroyed, then the rubble sinks; door = Doors.cs
     ///   "cast": { ability id: clip }
     ///   "quiet": true        a creature on a vehicle donor: the donor's wreck does not blow up in a ball of fire where its body lies
@@ -399,24 +399,34 @@ namespace DoW4Factions
         internal static void Fill(Instance inst, float dt)
         {
             var c = Of(inst, inst.Spec.Stages?.Fill);
-            if (c == null || inst.Collapse != null || inst.BuildStart >= 0f) return;
+            if (c == null || inst.BuildStart >= 0f) return;
+            float share = 1f;
+            if (inst.Collapse != null)
+            {
+                // what the meter had lifted sinks back in the fall's first moments, it does not jump
+                share = 1f - Mathf.Clamp01(inst.T / 0.4f);
+                if (share <= 0f || !Shown.ContainsKey(inst.Entity)) return;
+            }
+
             int nj = inst.M.JointCount, last = (c.Frames - 1) * nj * 10;
             if (!Moved.TryGetValue(c, out var moved))
             {
                 moved = new bool[nj];
                 for (int j = 0; j < nj; j++)
-                    for (int k = 0; k < 3; k++) moved[j] |= Math.Abs(c.Data[j * 10 + k] - c.Data[last + j * 10 + k]) > 1e-4f;
+                    for (int k = 0; k < 10; k++)
+                        if (k < 3 || k > 6) moved[j] |= Math.Abs(c.Data[j * 10 + k] - c.Data[last + j * 10 + k]) > 1e-4f;
                 Moved[c] = moved;
             }
 
-            float f = Follow(inst, dt).fill * (c.Frames - 1);
+            float f = (inst.Collapse != null ? Shown[inst.Entity].fill : Follow(inst, dt).fill) * (c.Frames - 1);
             int a = Math.Min((int)f, c.Frames - 1), b = Math.Min(a + 1, c.Frames - 1);
             float w = f - a;
             for (int j = 0; j < nj; j++)
             {
                 if (!moved[j]) continue;
                 int p = a * nj * 10 + j * 10, q = b * nj * 10 + j * 10;
-                for (int k = 0; k < 3; k++) inst.Pose[j * 10 + k] = c.Data[p + k] * (1f - w) + c.Data[q + k] * w;     // its place only: the water goes on turning
+                for (int k = 0; k < 10; k++)
+                    if (k < 3 || k > 6) inst.Pose[j * 10 + k] = Mathf.Lerp(inst.Pose[j * 10 + k], Mathf.Lerp(c.Data[p + k], c.Data[q + k], w), share);     // its place and size only: the water goes on turning
             }
         }
     }
