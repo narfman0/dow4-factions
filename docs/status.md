@@ -163,7 +163,7 @@ Waiting for that machine:
   since 2027-01-01 with stand-in models, their own are being made (#128 to #135). Plans: [genestealer-cults-plan.md](genestealer-cults-plan.md),
   [krieg-plan.md](krieg-plan.md) (approved 2027-01-01, tasks #137 to #142, starts after the Cult; nothing built).
 - **Own art in place of the borrowed unit models** (tasks #96, #102, #109 to #119) is tied to no release: one faction at a time, Chaos Space Marines first, begun on 2027-01-01 ([own-art-plan.md](own-art-plan.md)).
-- **0.9.0: built, tested and staged on 2027-01-01** (task #95): 16 GitHub drafts and the owner's installed game on `mars`; **not published, that waits for his word.** Nothing uploaded to Nexus. Plugin `eaa497f`
+- **0.9.0: published on GitHub on 2027-01-01** as pre-releases in all 16 repos (task #95), on the owner's word after he played it on `mars`. He uploads to Nexus himself, one faction at a time, from the set with the plugin inside each zip. Plugin `eaa497f`
   (DLL `5233813c...`), packs from `origin/main` of that afternoon. In it: computer players that use transports (#50, [transports-plan.md](transports-plan.md#result-of-step-5-the-computer-player)), transports that
   hold still while a squad boards (#120) and boarding on the first click (#108), real jumps and the Sisters' feedback (#108), jump packs and Raptors (#123), vehicle sizes (#121), two Tyranid squads, the clawed
   Carnifex and a new way of falling for all infantry (#85), sharper Tyranid pictures (#122), paired moves (#80), the avatars' leftovers (#107), the Hearthkyn Muster Hall (#78).
