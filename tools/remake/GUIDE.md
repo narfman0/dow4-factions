@@ -89,3 +89,15 @@ kit.py is shared by eight workers: do NOT edit it. Missing helpers go in your co
   `pack/`, `out/surface`, `out/models`, other factions, the game, or the server. Nothing is accepted until the owner has seen it.
 - Own geometry only: never import, copy or trace meshes or textures of the old model or any other game into the new one.
 - Never start your own heavy processes outside build.sh/shots.sh (one CPU core of this machine is faulty and resets it).
+
+## The look at the end (every model, before anybody is shown it)
+
+`tools/remake/qa.sh <race>/<model>` writes `out/remake/<model>/qa.jpg`: old above, new below, same pose and camera, close: both hands from four sides,
+head, chest, feet; on vehicles six sides and every gun. Go through it picture by picture: is each part there, on the same side, the same way round, as
+deep and as bright? `gates ok` and `audit.py` do not see a hand that is on backwards, a filled-in recess or a sign that shines too much; all three
+happened in builds that had passed. The QA lines (distance between the two skins by bone) find missing and misplaced parts, not small ones.
+
+- Hands: take the closing direction from the old finger joints (finger1 = knuckles, finger0 = thumb), never by eye or by a sign set by hand.
+- Infantry also needs its movement sheet again after any change to hands or weapons.
+- All of this is done in Blender. A match is the last step, not a way to look at shapes.
+- `grime.py` after the materials and before `K.finish`: see its header. It makes a final build about three times as long; judge it on a `fast` build.

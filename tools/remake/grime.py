@@ -1,10 +1,11 @@
 """grime(K, k): painted-in age over every finished material of a remake, k = strength (0 = none, 1 = like the old pictures, 1.5 = heavy).
 Soot in corners and under overhangs, light from above, dark runs down the sides, rust in the seams, dirt low down. Goes into the colour
-and roughness pictures, so the game's own light and shadow still work on top. Lamps, glass and anything that glows are left alone."""
+and roughness pictures, so the game's own light and shadow still work on top. Lamps and glass are left alone.
+lift = open plates lighter, so the dark seams stand out; patch = broad dirty clouds: low on camouflage, where they read as more camouflage."""
 from kit import srgb
 
 
-def grime(K, k=1.0, lift=1.0, rusty=1.0, skip=("glass", "lens", "redeye", "redlens"), soot=(17, 15, 14), run=(24, 20, 17), rust=(112, 58, 28), low=(104, 86, 62)):
+def grime(K, k=1.0, lift=1.0, rusty=1.0, patch=1.0, skip=("glass", "lens", "redeye", "redlens"), soot=(17, 15, 14), run=(24, 20, 17), rust=(112, 58, 28), low=(104, 86, 62)):
     for m in K.mats:
         if m.name.split(".")[0] in skip:
             continue
@@ -64,10 +65,11 @@ def grime(K, k=1.0, lift=1.0, rusty=1.0, skip=("glass", "lens", "redeye", "redle
         f_run = math("MULTIPLY", math("MULTIPLY", ramp(noise(3.2, (3.2, 3.2, .28), 5), .50, .66), side), min(.55 * k, .85))
         f_rust = math("MULTIPLY", math("MULTIPLY", ramp(noise(5, detail=8, rough=.72), .47, .60), ramp(shut, .06, .36)), min(.60 * k * rusty, .9))
         f_low = math("MULTIPLY", math("MULTIPLY", ramp(z, 1.25, .2), ramp(noise(5, detail=8), .38, .60, .15, 1)), min(.70 * k, .9))
-        f_patch = math("MULTIPLY", ramp(noise(1.5, detail=8, rough=.68), .50, .66), min(.42 * k, .7))
+        f_patch = math("MULTIPLY", ramp(noise(1.5, detail=8, rough=.68), .50, .66), min(.42 * k * patch, .7))
         c = b.inputs["Base Color"].links[0].from_socket
         up = n.new("ShaderNodeCombineColor")                 # open plates lighter, so the dark seams have something to stand against
-        gain = ramp(ao.outputs["AO"], .55, 1., 1., lift)
+        glows = b.inputs["Emission Strength"].default_value > 0
+        gain = ramp(ao.outputs["AO"], .55, 1., 1., .62 if glows else lift)   # a sign that glows is bright enough already
         for i in range(3):
             l.new(gain, up.inputs[i])
         c = mix("MULTIPLY", 1., c, up.outputs[0])
@@ -78,8 +80,8 @@ def grime(K, k=1.0, lift=1.0, rusty=1.0, skip=("glass", "lens", "redeye", "redle
         for i in range(3):
             l.new(lit, g.inputs[i])
         l.new(mix("MULTIPLY", 1., c, g.outputs[0]), b.inputs["Base Color"])
-        if b.inputs["Emission Strength"].default_value:          # a painted sign that glows a little: dirty too, and half as bright
+        if b.inputs["Emission Strength"].default_value:          # a painted sign that glows a little: dirty too, and hardly glowing
             l.new(b.inputs["Base Color"].links[0].from_socket, b.inputs["Emission Color"])
-            b.inputs["Emission Strength"].default_value *= .5
+            b.inputs["Emission Strength"].default_value *= .12
         r = b.inputs["Roughness"].links[0].from_socket
         l.new(math("MINIMUM", math("ADD", r, math("MULTIPLY", math("MAXIMUM", f_soot, f_run), .28)), .95), b.inputs["Roughness"])
