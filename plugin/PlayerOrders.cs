@@ -76,6 +76,9 @@ namespace DoW4Factions
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
     ///   film name seconds x,y|unit [distance height heading aim]     (a camera of its own, normal speed: debug/uf_NN_name_ms.rgbz; StageFilm.cs)
     ///   frames name seconds                  (log only: how long a frame takes from 3 s on, at normal speed; real seconds)
+    ///   zoom 0-1 | home [seconds]            (0 = nearest; the game's camera, as the mouse wheel moves it, at once or over so many seconds; the log says what the value means in metres)
+    ///   levels size | own | name             (models with "levels": by their size on the screen, always their own mesh, always the level of that name; Levels.cs)
+    ///                                        "film duo-name ..." takes its pictures with the model's own mesh and with its "near" level by turns: films name-own and name-near
     ///   screen n name seconds                (what the game's camera sees, without the HUD, at normal speed: debug/uf_n_name_ms.rgbz; tools/effect_film.py)
     ///   turns name seconds [pictures]        (log only: how each pack building shown stands in every frame, debug/turns_&lt;name&gt;.tsv, and the player's screen in so many frames; TurnWatch.cs)
     ///   stillroot on | off                   (pack models made from now on: drawn relative to a joint that never moves, or as up to 0.7.0 to their first one; Overlay.Skin)
@@ -643,6 +646,12 @@ namespace DoW4Factions
 
                 case "turns":
                     return () => TurnWatch.Start(w[2], Num(w[3]), w.Length > 4 ? (int)Num(w[4]) : 0);
+
+                case "zoom":     // the game's own camera, as the mouse wheel moves it
+                    return () => SpawnTest.Zoom(w[2] == "home" ? -1f : Num(w[2]), w.Length > 3 ? Num(w[3]) : 0f);
+
+                case "levels":
+                    return () => Levels.Force(w[2]);
 
                 case "frames":
                     return () => Smoke.Frames(w[2], Num(w[3]));

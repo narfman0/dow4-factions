@@ -38,7 +38,8 @@ namespace DoW4Factions
             k.T += dt;
             if (k.T >= k.Next)
             {
-                k.Next = k.T + UnitFilm.Step * 0.9f;
+                bool duo = k.Name.StartsWith("duo-", StringComparison.Ordinal);
+                k.Next = k.T + UnitFilm.Step * (duo ? 0.45f : 0.9f);
                 if (k.Follow >= 0)
                     foreach (var i in Overlay.All)
                         if ((i.Entity == k.Follow || i.Entity == k.Member) && i.Holder != null && i.Root != null)
@@ -77,13 +78,22 @@ namespace DoW4Factions
                 }
 
                 k.Placed = true;
+                var name = k.Name;
+                if (duo)
+                {
+                    var shows = Levels.Turn(false);
+                    if (shows != "own" && shows != "near") return;
+                    name = k.Name.Substring(4) + "-" + shows;
+                }
+
                 float a = k.Heading * Mathf.Deg2Rad;
-                UnitFilm.Frame(k.At + new Vector3(Mathf.Sin(a) * k.Dist, k.Up, Mathf.Cos(a) * k.Dist), k.At + Vector3.up * k.Aim, k.N, k.Name, (int)(k.T * 1000f));
+                UnitFilm.Frame(k.At + new Vector3(Mathf.Sin(a) * k.Dist, k.Up, Mathf.Cos(a) * k.Dist), k.At + Vector3.up * k.Aim, k.N, name, (int)(k.T * 1000f));
                 k.Frames++;
                 EffectWatch.Tick(k.T, k.At);
             }
 
             if (k.T < k.Length) return;
+            if (k.Name.StartsWith("duo-", StringComparison.Ordinal)) Levels.Turn(true);
             Plugin.Note($"film {k.N} {k.Name}: {k.Frames} frames in {k.T:0.0} s ({UnitFilm.Dropped} dropped so far), at {k.At}");
             Takes.RemoveAt(0);
         }

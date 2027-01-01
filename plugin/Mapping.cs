@@ -37,6 +37,9 @@ namespace DoW4Factions
         public float[] PaintedIn;
         /// <summary>"stages" and "cast" (Stages.cs); null for nearly every model.</summary>
         public StageSpec Stages;
+        /// <summary>"levels": other meshes of this model for when it is large or small on the screen (Levels.cs); null for nearly every model. LevelSet: those that are loaded.</summary>
+        public List<Level> Levels;
+        public LevelSet LevelSet;
         public TyrModel Model;
         public bool Failed;
         /// <summary>Set on a local override (models/override/): the packaged model it stands in for.</summary>
@@ -140,6 +143,7 @@ namespace DoW4Factions
                 }
             }
 
+            if (v.TryGetProperty("levels", out var lv)) s.Levels = DoW4Factions.Levels.Read(lv);
             s.Stages = StageSpec.Read(v) ?? s.Stages;
             Arr(v, "run", ref s.Run);
             Arr(v, "idle", ref s.Idle);
@@ -199,6 +203,7 @@ namespace DoW4Factions
             foreach (var path in Directory.GetFiles(dir, "*.tyrm"))
             {
                 var name = Path.GetFileNameWithoutExtension(path);
+                if (name.IndexOf('~') > 0) continue; // another level of a model (Levels.cs)
                 if (!declared.TryGetValue(name, out var stock))
                 {
                     Plugin.Note($"{_pack.Id}: override {Path.GetFileName(path)}: no model named '{name}' in mapping.json, ignored");
@@ -213,6 +218,7 @@ namespace DoW4Factions
                 o.Muzzle = Array.Empty<MuzzleSpot>(); // another model, other barrels: its own .json names them, or the donor's bones stay
                 o.PaintedIn = null;                   // and other colours
                 o.Jump = Array.Empty<string>();       // and other clips
+                o.Levels = null;                      // and other levels
                 var json = Path.ChangeExtension(path, ".json");
                 try
                 {
@@ -424,6 +430,7 @@ namespace DoW4Factions
                     spec.Model = model;
                     Plugin.Note($"loaded model {_pack.Id}/{spec.Name}{(spec.IsOverride ? " (override)" : "")}: {spec.Model.JointCount} joints, {spec.Model.Pos.Length} verts, " +
                                 $"{spec.Model.Clips.Count} clips, height {spec.Model.Height:0.00}");
+                    DoW4Factions.Levels.Load(_pack, spec);
                 }
                 catch (Exception e)
                 {

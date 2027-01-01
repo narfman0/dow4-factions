@@ -121,6 +121,8 @@ def validate(src):
         spec = read(models/(name+'.json'))
         if len(spec.get('paintedIn', [])) != 9 or (name in {'biovore','carnifex','trygon','swarmlord'} and not spec.get('muzzle')):
             raise ValueError(f'{name}: missing colour or muzzle data')
+        if 'levels' in spec:  # their files (model~level.tyrm) are stopped below as unexpected
+            raise ValueError(f'{name}: has another level (tools/dow2_level.py), a trial that no download may hold')
     audio = src/'audio'
     index = read(audio/'index.json')['speech']
     voices = read(audio/'voices.json')

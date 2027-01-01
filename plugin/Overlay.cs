@@ -42,6 +42,9 @@ namespace DoW4Factions
         public string Stood;
         public Transform[] Joints;
         public SkinnedMeshRenderer Smr;
+        /// <summary>Levels.cs: the step shown now and every step's materials in this slot's colours; null = the model has one mesh only.</summary>
+        public int Level;
+        public Material[][] LevelMats;
         public IntPtr SmrPtr;
         public readonly List<Renderer> Hidden = new List<Renderer>();
         /// <summary>Set when Smoke.cs put its entries into the donor's effect list for this overlay: whose list, and what stood there.</summary>
@@ -507,6 +510,7 @@ namespace DoW4Factions
         }
 
         static Vector3 _camPos;
+        static Camera _main;
 
         /// <summary>Some structures (cover) carry "RuntimeEntityId..." instead of their id: read it off the prefab name for Tyranid slots.</summary>
         internal static string Ident(GameObject go, EntityInfoComponent info)
@@ -529,11 +533,12 @@ namespace DoW4Factions
             _now += dt;
             try
             {
-                var cam = Camera.main;
+                var cam = _main = Camera.main;
                 if (cam != null) _camPos = cam.transform.position;
             }
             catch
             {
+                _main = null;
             }
 
             long t0 = Stopwatch.GetTimestamp();
@@ -631,6 +636,7 @@ namespace DoW4Factions
             TickBlanks();
             long t2 = Stopwatch.GetTimestamp();
             TickGhosts(dt);
+            Levels.Tick(_main, Instances.Values, Ghosts);
             long t3 = Stopwatch.GetTimestamp();
             HideCorpses();
             Cards.PanelTick();
@@ -943,6 +949,7 @@ namespace DoW4Factions
             }
 
             Skin(inst, go, () => Paint.For(spec, Packs.ForSlot(slot), slot));
+            Levels.Ready(inst);
             var gn = go.name;
             // (an upgraded tier's "_buildup" object is the building itself: nothing to grow)
             if (id.StartsWith("bdg_", StringComparison.Ordinal) && (gn.Contains("_preview") || (gn.Contains("_buildup") && !OnePhaseObject(id))))

@@ -137,6 +137,23 @@ namespace DoW4Factions
             }
         }
 
+        static float _zoomHome = -1f;
+
+        /// <summary>Order "zoom": the game's camera nearer (0 = nearest) or farther (1), as the mouse wheel does it; less than 0 = back to where it was before the first one.</summary>
+        internal static void Zoom(float to, float seconds)
+        {
+            var cams = KingArt.GameCore.ServiceLocator.GetService<KingArt.RTSCamera.Public.ICameraManager>();
+            if (cams == null) return;
+            float was = cams.ZoomValueRaw;
+            if (_zoomHome < 0f) _zoomHome = was;
+            if (to < 0f) to = _zoomHome;
+            if (seconds > 0f) cams.LerpToZoom(to, seconds, null, false);
+            else cams.SetZoomRaw(to);
+            var c = UnityEngine.Camera.main;
+            var f = c.transform.forward;
+            Plugin.Note(FormattableString.Invariant($"zoom: {was:0.###} (0-1: {cams.ZoomValue:0.###}) -> {to:0.###} in {seconds:0.#} s; until now the camera was {(c.transform.position.y - cams.GetPosition().y) / Math.Max(0.05f, -f.y):0.0} m from the middle of the view, {c.transform.position.y:0.0} high, looking {Math.Asin(-f.y) * 57.29578:0} degrees down, {c.fieldOfView:0.0} degrees wide; {Levels.Sizes()}"));
+        }
+
         /// <summary>Send the game's camera so that a map position is in the middle of the screen: the focus point it
         /// takes sits above the floor, so it is pulled back along the viewing direction.</summary>
         static bool AimAt(float mx, float my)
