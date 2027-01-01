@@ -33,7 +33,7 @@ cat > "$S/install.sh" <<'EOF'
 #!/usr/bin/env bash
 # puts ~/.local/share/dow4-playtest/next into the game; the old state goes to ~/.local/share/dow4-playtest/before-<time>
 set -euo pipefail
-D=~/.local/share/dow4-playtest; P=~/.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx/plugins; T=$(date +%m%d-%H%M%S)
+D=~/.local/share/dow4-playtest; P=~/.local/share/Steam/steamapps/common/DawnOfWar4/DawnOfWar4/BepInEx/plugins; T=$(date +%Y%m%d-%H%M%S)
 [ -f "$D/next/VERSION.txt" ] || { echo "nothing prepared"; exit 2; }
 if ps -eo args | grep -qE '^[A-Z]:.*[D]awnOfWar4\.exe'; then echo "the game runs: close it first"; exit 3; fi
 mkdir -p "$D/before-$T"
