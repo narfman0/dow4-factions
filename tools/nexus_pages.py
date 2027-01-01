@@ -111,7 +111,7 @@ PAGES = {
         "units": ["Cadian Shock Troops", "Cadian Infantry Platoon", "Cadian Castellan", "Commissar", "Kasrkin", "Heavy Weapons Teams", "Ogryns", "Rough Riders", "Scout Sentinel", "Armoured Sentinels", "Chimera", "Leman Russ, Vanquisher and Hydra", "Basilisk", "Rogal Dorn Battle Tank", "Baneblade", "Techpriest Enginseer"],
         "credits": ["[b]KING Art Games[/b]: Cadians, Sentinels, Rogal Dorn and Castellan are Dawn of War IV's own, shown from your own game files; the download holds no copy of them", UA.format("the other models and unit pictures"),
                     RELIC.format("some models, and the voices of those units")],
-        "known": ["The Rogal Dorn's big cannon fires only as an ability; that is how the game made it.", "Computer players do not field the Castellan, the Commissar, the Chimera or the Basilisk.", "Two commanders only."]},
+        "known": ["The Rogal Dorn's big cannon fires only as an ability; that is how the game made it.", "Two commanders only."]},
 }
 ORDER = list(PAGES)
 # the avatars of the five Chaos packs: name, what he looks like, his building
@@ -174,7 +174,8 @@ def faction(key):
            "[b]Own models, animations, unit cards and voices[/b], and the interface in the faction's colours.",
            "[b]Abilities that fit the faction[/b] for its units and commanders, with names, texts and icons of their own. They are built from abilities the game already has; the sounds are the game's.",
            "[b]Effects:[/b] " + ("shots and hits in the faction's colours, " if key in SHOTS else "") + "a glow while a unit's ability runs" + ("" if key == "tyranids" else ", smoke and fire on damaged vehicles and buildings") + ". Everything else is the game's.",
-           f"[b]{res['name']}[/b], a resource of its own: " + (d.get("resource") or res["blurb"][0].lower() + res["blurb"][1:])] + d.get("extra", []) + [
+           f"[b]{res['name']}[/b], a resource of its own: " + (d.get("resource") or res["blurb"][0].lower() + res["blurb"][1:])] + d.get("extra", []) + (
+           [] if key in ("daemons", "tyranids") else ["[b]Transports[/b] that carry infantry: one right-click to board, a button to get out, small figures under the health bar for who is inside. Computer players from Medium up use them too."]) + [
            f"[b]{len(schemes)} colour schemes:[/b] {', '.join(schemes)}. The game's Army Painter lists the faction too, so you can make your own.",
            f"Underneath it plays on the {rules} rules: the same shape of tech tree, research and weapons, with the faction's own numbers for squad size, health, speed, damage and cost."]
     t = [f"[size=5][b]{name}: a playable faction[/b][/size]", d["intro"], "",
@@ -197,10 +198,10 @@ def faction(key):
           "[size=4][b]Good to know[/b][/size]", TESTED]
     known = list(d["known"])
     if key not in ("daemons", "tyranids"):
-        known.append("Transports carry squads for players; computer players do not use them yet.")
+        known += ["Large tanks sent to the same spot stand in each other: their footprint is smaller than their look.", "Computer players on Easy and Very Easy use transports as tanks only."]
     known += ["Muzzle flashes of infantry sit where the stock unit's gun would be; vehicles fire from their own barrels.",
               "Balance is a first pass. Running it beside factions made with the DoW4 ModKit has not been tested.",
-              "Private multiplayer lobbies are experimental and nobody has played a match in one yet. Read the plugin's page first."]
+              "Private multiplayer lobbies are experimental. Players report that online matches work; I have not measured one. Everybody needs the same versions. Read the plugin's page first."]
     t += [lst(x.strip() for x in known if x.strip()), "Reports are very welcome.", "", "[size=4][b]Credits[/b][/size]", lst(d["credits"] + ([f"{AVATARS[key][0]} and the {AVATARS[key][2]}: generated with Tripo from this project's own descriptions, then taken apart, rigged and animated by it; the sounds are its own"] if key in AVATARS else []))]
     if d.get("sculpts"):
         t += ["[b]Units: fan sculpts made for 3D printing[/b], coloured, thinned, rigged and animated for this mod. \"Not found\" means that neither the file nor a page I could open names it. If one is yours, tell me and I will credit it properly or take it out.", lst(sculpts(repo))]
@@ -210,7 +211,7 @@ def faction(key):
     first = [(f"{name} in the game", "docs/base.jpg"), (f"{name} fighting in a test match", "docs/match.jpg")]
     if key == "tyranids":
         first = [(c, p) for c, p in shots if p in ("docs/swarm.jpg", "docs/battle.jpg")]
-    pics = first + [s for s in shots if "last-toll" in s[1]] + [s for s in shots if "/units/" in s[1]][:10] + [s for s in shots if "/buildings/" in s[1]][:4]
+    pics = first + [s for s in shots if "last-toll" in s[1] or "muster-hall" in s[1]] + [s for s in shots if "/units/" in s[1]][:10] + [s for s in shots if "/buildings/" in s[1]][:4]
     return name, "\n".join(t), d["summary"], [(c, os.path.join(repo, p)) for c, p in pics]
 
 

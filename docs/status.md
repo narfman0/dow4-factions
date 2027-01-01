@@ -163,8 +163,13 @@ Waiting for that machine:
   since 2027-01-01 with stand-in models, their own are being made (#128 to #135). Plans: [genestealer-cults-plan.md](genestealer-cults-plan.md),
   [krieg-plan.md](krieg-plan.md) (approved 2027-01-01, tasks #137 to #142, starts after the Cult; nothing built).
 - **Own art in place of the borrowed unit models** (tasks #96, #102, #109 to #119) is tied to no release: one faction at a time, Chaos Space Marines first, begun on 2027-01-01 ([own-art-plan.md](own-art-plan.md)).
-- **0.9.0: the rest, as far as it is ready:** computer players that use transports (#50; on `main`, [transports-plan.md](transports-plan.md#result-of-step-5-the-computer-player)), two Tyranid squads and the clawed Carnifex (#85, on `main`: [passes/tyr.md](passes/tyr.md)), doors that open (#77; the Votann hall's gate is on `main`, the other buildings wait for the owner's word), performance of buildings and
-  swarms (#79, #81), the avatars' leftovers (#107; on `main`, [avatars-plan.md](avatars-plan.md#the-leftovers-of-all-five-107)), transports that hold still while a squad is on its way to board (#120; on `main`, [transports-plan.md](transports-plan.md#result-of-step-6-a-hull-holds-still)), leftovers of the paired moves (#80).
+- **0.9.0: built, tested and staged on 2027-01-01** (task #95): 16 GitHub drafts and the owner's installed game on `mars`; **not published, that waits for his word.** Nothing uploaded to Nexus. Plugin `eaa497f`
+  (DLL `5233813c...`), packs from `origin/main` of that afternoon. In it: computer players that use transports (#50, [transports-plan.md](transports-plan.md#result-of-step-5-the-computer-player)), transports that
+  hold still while a squad boards (#120) and boarding on the first click (#108), real jumps and the Sisters' feedback (#108), jump packs and Raptors (#123), vehicle sizes (#121), two Tyranid squads, the clawed
+  Carnifex and a new way of falling for all infantry (#85), sharper Tyranid pictures (#122), paired moves (#80), the avatars' leftovers (#107), the Hearthkyn Muster Hall (#78).
+  Proven with the zips (`out/runs/rel090-*`): all fifteen factions in three matches of six and four zips alone on a clean BepInEx, no plugin fault; 0.9.0 over 0.8.0, and one new zip over 0.8.0, list every
+  faction once; Tau infantry falling on film; Death Guard jump packs on film; computer players letting squads out at 38 to 40 m. Seen in the matches: 3 of several hundred dead left no body of their own.
+  Not proven: Windows, online. Not in it: own Tyranid and Chaos sculpts, leaner buildings (#79), swarm work (#81), doors of the other buildings (#77).
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.
