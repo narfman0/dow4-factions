@@ -30,12 +30,12 @@ def inside_out(g):
     e=np.sort(np.c_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]].reshape(-1,2),axis=1); _,ei,cn=np.unique(e,axis=0,return_inverse=True,return_counts=True)
     op=np.bincount(np.repeat(c,3),(cn[ei.reshape(-1)]!=2).astype(float),len(k))
     bad=np.nonzero((vol<-1e-4)&(op==0))[0]; return len(bad),100*ar[bad].sum()/ar.sum()
-for j in sorted(glob.glob(WS+'dow4-*/out/remake/bld_*/report.json')):
+for j in sorted(glob.glob(WS+'dow4-*/out/remake/*/report.json')):
     d=os.path.dirname(j); m=os.path.basename(d); race=j.split('/dow4-')[1].split('/')[0]
     if ONLY and race not in ONLY and race+'/'+m not in ONLY: continue
     mp=json.loads(re.sub(r'^\s*//.*$','',open(f'{WS}dow4-{race}/pack/mapping.json').read(),flags=re.M))['models'][m]
     want=[c for k in ('idle','fire','move','melee','die') for c in mp.get(k,[])]; g=surface_glb.Glb(f'{d}/{m}.glb'); have=[a.get('name') for a in g.j.get('animations',[])]
-    bad,ba=inside_out(g); line=f"{race:11} {m[4:]:18} overlap {overlap(g):.2f}% inside-out {bad} ({ba:.2f}%)"
+    bad,ba=inside_out(g); line=f"{race:11} {m.removeprefix('bld_'):18} overlap {overlap(g):.2f}% inside-out {bad} ({ba:.2f}%)"
     if have:
         subprocess.run(['/usr/bin/python3','tools/glb2tyrm.py',f'{d}/{m}.glb',TMP],capture_output=True); T=load(TMP)
         for c,f in T[5].items():
