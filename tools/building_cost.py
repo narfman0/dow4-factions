@@ -5,12 +5,12 @@ the other (plugin/BuildPerf.cs), the same buildings over the same ground in one 
   tools/building_cost.py orders <pack id> [rounds [scene,scene...]]     PlayerOrders for the run; scenes: one, eight, away (eight bases, the camera elsewhere)
   tools/building_cost.py read <run dir>...                              milliseconds a frame of every way against "now", window by window
 NOWS=1 puts a "now" window between every two ways.
-Env: WAYS="name:words;name:words..." instead of the built-in list, AT="x y", SECONDS=5, SHOTS=0 (no pictures)
+Env: WAYS="name:words;name:words..." instead of the built-in list, AT="x y", WINDOW=5 (seconds), SHOTS=0 (no pictures)
 Run: EXTRA, SLOT and the rest as in tools/building_cost.sh."""
 import os, re, statistics, sys
 
 X, Y = (float(v) for v in os.environ.get('AT', '12 176').split())
-SECONDS = float(os.environ.get('SECONDS', 5))
+SECONDS = float(os.environ.get('WINDOW', 5))
 # the finished buildings of a base on Space Marine rules, the pack's id in the place of %s
 BASE = ['hq_s1', 'production1_s1', 'production1_s2', 'production2_s1', 'production2_s2', 'production3_s1', 'researchcenter_s1', 'redeployment_s1', 'droppod_unarmed_s1',
         'listeningpost_s1', 'listeningpost_s2', 'listeningpost_s3', 'powergenerator_s1', 'powernode_edge_s1', 'turretsmall_base_s1', 'turretsmall_twinlastalon_s1', 'turretlarge_base_s1']
