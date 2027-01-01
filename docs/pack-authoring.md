@@ -534,7 +534,8 @@ built models and says which guns do not look ahead there; with `Census=true` the
 with the angle between gun and target.
 
 `"stages"` in a building's mapping makes its model show what it does: `{"build": clip, "fill": clip, "full": clip, "fall": clip}` = shown by how far construction is, by how full an
-altar's meter is, while its bell tolls, and where it is destroyed. `"front": "camera"` turns a building with a face by quarters to the player's camera, `"camera-round"` a round one exactly. `fill` lays only the joints over the rest that it moves or makes larger. `"cast": {ability id: clip}` gives a unit a clip for an ability, `"quiet": true` keeps the donor's wreck from
+altar's meter is, while its bell tolls, and where it is destroyed. `"front": "camera"` turns a building with a face by quarters to the player's camera, `"corner"` the corner between its front and its right side, `"camera-round"` a round one exactly; places in `effects.json` then count from that front. Such a building keeps none
+of the everyday effects of the donor building under it. `fill` lays only the joints over the rest that it moves or makes larger. `"cast": {ability id: clip}` gives a unit a clip for an ability, `"quiet": true` keeps the donor's wreck from
 blowing up under a creature's body (`plugin/Stages.cs`).
 `"door": clip` opens a building for what it has made and shuts it again ([docs/building-doors.md](building-doors.md)).
 

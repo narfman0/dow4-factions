@@ -42,6 +42,11 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
 - **A building from a Tripo model: `obelisk_ring`**, 46 bones, 30,873 triangles, 5 clips. `cut.py` saws by planes (platform in eight wedges, obelisks off their sockets and through the middle) and moves the places on a cut
   onto the plane, so an edge is straight. `recipe.py` puts lids where a cut is seen and plain rock behind the platform's shells, and copies an obelisk to make nine of seven. What lights up is a second, bright
   surface on a bone of its own that waits inside the stone at 0.8 of its size; `"fill"` may move joints and make them larger (`plugin/Stages.cs`).
+- `fourfold`: a giant with two different wings, a sword grown into the fist and cloth that touched the legs, 35 bones, 47,469 triangles. New in it: the cloth is a skin of its own, weighted by height only (joined to
+  the legs it tore); the wings shut in a blow, because a 14 m passage is narrower than his reach. Army colours: count bronze in the shade as plate, only bright edges as trim, and look at the masks on the body before
+  baking (the first bake gave his plates 5 % of the picture, and three schemes looked alike in the match).
+- `altar_of_four`: a building cut into 24 pieces that all hang on the root. `close()` shuts every cut with broken stone, sunk under the skin so that it never shows through the steps. The streams are faces of the
+  model, lifted out as skins of their own in four lengths; the meter raises them one after the other.
 - Traps: welding leaves folded and double faces, and one of them stalls Blender's thinning for ever (`piece()` drops them). Moss threads from arm to flank tear when an arm goes up: `weights.py` finds
   them by thickness, `recipe.py` cuts them. A hand under the floor must not lift the whole body off it (`solve()`).
 - **Army colours:** a node named `ZONE` in a material says how much of the army's three colours a place takes; `bake.py` bakes it to `textures/zone.png`, `tools/avatar_art.py` turns
