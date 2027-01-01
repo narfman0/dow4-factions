@@ -31,7 +31,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dow2_files as d2  # noqa: E402
 import dow2_glb as dg2  # noqa: E402
-from pack_dow2 import read  # noqa: E402
 from pack_paint import write as write_paint  # noqa: E402
 
 
@@ -40,6 +39,11 @@ def points(uv, f, w):
     key = np.concatenate([f.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 65536).astype(np.int64)], 1)
     u, back = np.unique(key, axis=0, return_inverse=True)
     return u[:, 0], u[:, 1:] / 65536, back.reshape(-1, 3)
+
+
+def read(path):
+    from pack_dow2 import read as r  # here: pack_dow2 itself imports this file, so at the top it fails when this one is started by hand
+    return r(path)
 
 
 FILES = ("low.npz", "color.png", "share.png", "normal.png", "orm.png")
