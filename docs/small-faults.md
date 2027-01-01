@@ -86,12 +86,45 @@ Filmed with every frame of the game (`[Test] FilmRate=0`), and the game's own sc
 - `screen` still films in a battle without a pack (`flash-nopack-new`).
 - The banners are the two the Daemons start with (#394 and #396; the buildings named in the log's `raze` lines are the ones filmed). The first one's fireball covers the whole
   banner in the frame of the swap; the second one's is still small there, and the ground round it is empty: no stock banner, and no Daemon banner either, see the next point.
-- **Found, not repaired:** a Daemon barracks, headquarters or banner is not drawn at all for about 0.2 s when it blows up, behind the fireball, then it is back and sinks. Players see this one.
-  The overlay finds the donor's meshes still off in the first frame, takes the building for hidden and looks again only 0.2 s later (`Overlay.Update`, `NextVis`).
+- Seen in the same films: a Daemon barracks, headquarters or banner was not drawn at all for about 0.2 s when it blew up, on the player's screen too. Repaired since (#101), next part.
 
 Builds: before = `efbdc47` with the new log lines only (`799c7c9d`); now = `94fa3670`, and `c2bc86dc` (`604d74b`, after the rebase) for `flash-dae2-new` (barracks only: the banner
 in that film is not the one destroyed), for the banners (`flash-dae3-new`), for a second belfry film (`flash-dgu-new-final`) and for the replay: a match recorded with a player's orders and played again is the same over 3841 ticks (`flash-det`). Pushed with the same plugin code. Film strips:
 `~/.cache/dow4-build/flash/` on `ai`.
+
+### A building on Ork rules is gone for 0.2 s as it blows up (#101)
+
+![player's screen, before and now](img/collapse-gap.jpg)
+
+- **Cause:** the collapse is a new object. The game switches the meshes of an Ork or Mechanicus collapse on only later in the same frame, so the plugin's first look found them all off,
+  took the building for out of sight and looked again 0.2 s later.
+- **Repair** (`Overlay.TakeOver`): a collapse goes on with what the player saw of the standing building. Was that one shown, ours is shown from the first frame on, and the
+  first look for "out of sight" comes 0.2 s later. Was it not shown, nothing changes.
+
+Same build, same orders, every frame filmed, once with the old behaviour (`[Test] KeepFalling=false`). "Gone" is counted in the game's frames of the first half second, from the log: a fireball hides too much to
+judge it by pictures alone.
+
+| Building | Before: gone | Now: gone |
+|---|---|---|
+| Daemon banner, film camera / player's screen | 6 of 19 / 9 of 22 frames | 0 of 20 / 0 of 22 |
+| Daemon barracks, film camera / player's screen | 2 of 12 / 8 of 21 | 0 of 20 / 0 of 21 |
+| Daemon headquarters (an Ork barracks takes what stands within 30 m with it) | 2 of 8 | 0 of 8 |
+| Daemon barracks destroyed while the camera was elsewhere | 10 of 27 | 0 of 27 |
+| Tyranid barracks and headquarters | not filmed | 0 of 15 |
+| Dark Eldar barracks and headquarters | not filmed | 0 of 14 |
+| Tau barracks (Mechanicus rules), film camera / player's screen | not filmed | 0 of 21 / 0 of 22 |
+| Chaos barracks (Space Marine rules), film camera / player's screen | never had it (#99) | 0 of 28 / 0 of 34 |
+
+- The stock look showed in 0 frames in all runs.
+- **Fog stays as it was:** an enemy banner that a squad had seen, destroyed after the fog had closed over it, does not show: the game makes no collapse for it there, and the player's screen, filmed through the
+  explosion, shows only fog. Gone when a squad comes back to look (`vanish-fog-new`, `fog.jpg`). The same for an enemy banner never seen.
+- A match recorded with a player's orders, in which both starting banners are destroyed, and played again is the same over 3841 ticks (`vanish-det`). Both fell outside the
+  camera's view there, so no collapse was drawn in it; the repair only decides what is drawn and gives the battle nothing.
+- The Tyranid building that is drawn as a Trygon dies by its own animation, on another path: left alone. Not filmed: Imperial Guard (same rules and code as Tau).
+- `DonorWatch=true` writes a line "falls:" for every collapse: drawn or not, frame by frame.
+
+Build: `ac742642` (commit `9896822`) for the runs `vanish-dae-new2`, `-old2`, `-new3`, `-old3`, `-dke-new2`, `-tau-new2`, `-csm-new2`, `-fog-new` and the replay; the Tyranids (`vanish-tyr-new`) on `69923230`,
+the same code built before the commit. Films and sheets: `~/.cache/dow4-build/vanish/` on `ai`.
 
 ## 5. A building jerks round in films (#77)
 
@@ -129,5 +162,5 @@ Daemon runs before that do not count: in `doors-still-dae` the building lay in t
 
 ## Test switches
 
-`[Test] KeepLost=false`, `OwnHints=false` and `StillRoot=false` bring the old behaviour back. Orders for `PlayerOrders`: `hints x` (what stands, what is shown),
+`[Test] KeepLost=false`, `KeepFalling=false`, `OwnHints=false` and `StillRoot=false` bring the old behaviour back. Orders for `PlayerOrders`: `hints x` (what stands, what is shown),
 `hintclick rec_...`. With `DonorWatch=true` pictures come by themselves: `donor_*`, `back_*`, `collapse_*` (`_0_` = the frame of the swap); each new hint is `hint_*`.
