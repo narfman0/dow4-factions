@@ -1,4 +1,4 @@
-# Commander, primarch, avatar: plan (steps 1 to 7 done; the Death Guard and the Thousand Sons have their avatar, the other three packs follow)
+# Commander, primarch, avatar: plan (steps 1 to 7 done; the Death Guard, the Thousand Sons and the Chaos Space Marines have their avatar, the other two packs follow)
 
 **Steps 4 to 8 are for 0.8.0; avatars were taken out of 0.7.0 (the owner, 2026-12-31, 16:15).** The Death Guard's avatar is back on `main` of dow4-death-guard since the
 evening of that day, with the body from the Tripo model and his fog. The primarchs' price, condition and purchase by computer players are for 0.6.0
@@ -690,6 +690,59 @@ walked its own avatar from the ring to the passage of 16 m and through it, a sec
 - Killed in the middle of a paired kill he first ends it, then falls.
 - `avts-whole1` never got past loading the map on `mars`, nor did the World Eaters' run of the same second; the same run again was fine.
 - The film the owner saw is from `avts-whole3` and `avts-whole2`. After it one line of `effects.json` was taken out; it coloured the Scarab Occult Lord's burst, not this avatar.
+
+## Result: The Fourfold and the Altar of the Four (Chaos Space Marines), from Tripo models
+
+**For 0.8.0, on `main` of dow4-factions and dow4-chaos since 2027-01-01. The owner took both after the film ("Yes to all").** Rules and numbers are The Last Toll's and the Rotting Belfry's.
+
+| | The Fourfold | Altar of the Four |
+|---|---|---|
+| Triangles | 47,469 (from 921,991) | 40,579 (from 1,116,834 and the new parts) |
+| Bones | 35 | 48, every piece and stream has its own |
+| Shows | stand (2), walk, three blows, Curse of the Four, death | goes up in 24 pieces; a stream lights up with every quarter of the meter, red, blue, green, violet; the fire grows while the bell tolls; falls in pieces |
+| Width | 12.3 m standing, 11.4 m walking, at most 13.3 m in a blow; 16.6 m where he falls | 14 m |
+| Army colours | his plates and their gold edges | banners and gold |
+| Always about him | a wisp of vapour in each god's colour, under the limb that is his | vapour at the foot of each stream that runs |
+| Abilities | Ruinous Presence (always), Curse of the Four (button): Creeping Rot and Death Knell under other names | |
+
+Made with our own tools, no Tripo credits. New in the plugin: `"front": "corner"` in `mapping.json`. The altar shows all four streams at once from one corner, and that corner turns to the player's camera, as near as
+quarter turns allow: where the camera looks straight along a building place's edge one side faces it, and the streams beside it are seen on the stairs left and right.
+
+**The white steam beside the altar is gone.** It was the Space Marine building's own: two places near its roof (`VFX/Steam_07` and `_08`, "[Idle] Steam Subtle" in its effect list) are handed to one
+shared steam graph when the building appears, so hiding or moving them afterwards did nothing (the two tries at the Rotting Belfry). Now the building's everyday effects (idle, production, research) are taken off the
+list before one of them starts (`plugin/DonorEffects.cs`, `FilterBuilding`), only for buildings shown in stages, so for the
+other packs' altars too (seen with this one only). Damage stays. This also ends four error lines in the game's log for each altar, about braziers it could not find.
+
+![Tripo models beside the finished ones beside the match; the altar filling, from the player's camera](img/avatar-fourfold-altar.jpg)
+
+**Seen in the game** (without a window; no plugin fault in any run that reached the battle):
+
+| Run | Plugin | Seen |
+|---|---|---|
+| `csm-whole3` (`WHAT=whole`) | `14ee9892` | ordered and built, four squads in (750, 1150, 1412, 1500), the bell, The Fourfold at tick 2752; walks, Curse of the Four (`ability log`), fights, falls, beside Abaddon; Word Bearers, Alpha Legion, Iron Warriors (`paint: csm/avatar in Word Bearers: 4096 px`) |
+| `csm-altar1` (`WHAT=altar`) | `14ee9892` | the building from its front and from the player's camera: built, each stream, full, destroyed |
+| `csm-pass1` (`WHAT=passage`) | `14ee9892` | he walks through the passages of 16 m and 15 m on Labyrinth of Steel and arrives |
+| `csm-blows2` (`WHAT=blows`) | `3f35a57b` | his blows from close by, then he leaves the fight and falls; no single bright frame any more (`tools/film_frames.py`: largest jump 1.9, before 183) |
+| `csm-main1` (`altar_test.sh` `WHAT=both`) | `044939bf` | `main` with this work, a person's slot and a Very Hard computer player with an altar each in one match, below |
+
+`3f35a57b` is `14ee9892` with four finished plugin commits of the sister branches (vapour that thins out when he falls, the light of the donor's wreck off, `"camera-round"`).
+
+**The computer player uses it** (`csm-main1`; the upgraded Daemon Pit was set down for it, and it got requisition and power as gifts): it saved, ordered the altar at tick 644, gave five squads (262, 262, 550, 146 for a
+squad with losses, 320), the bell tolled at 6238 and The Fourfold came at 6720. The run ended soon after, so its Fourfold was not seen fighting. In the same match the person's slot lost a half built altar, built another,
+filled it with orders and a right click (750, 1012, 1412, 1500), and walked its Fourfold from the altar to the passage of 16 m and through it, a second one through that of 15 m. All of it by script.
+
+**Changed after the first film** (`csm-whole1`): the altar had turned a flat side to the camera, with two streams half hidden; his plates took so little of the army's colours that three schemes looked alike; the
+spoiled ground was too bright.
+
+**Open:**
+
+- A computer player that earns the altar without gifts was not seen with this pack, nor its Fourfold in a fight.
+- His sounds are made and packed, but nobody has listened to them yet; the film has no sound.
+- A person's mouse, a saved game and an online match were not tried with this pack.
+- No passage of 14 m was walked; the widest blow has 0.7 m to spare there.
+- Three of nine colour schemes were seen in the game.
+- His skirts dip up to 0.6 units (3.5 m) under the floor as he lies dead; nothing of it shows.
+- Two runs on `mars` were lost to the machine: a fault of the graphics driver while the map loaded (`Xid 69`), and a lobby that never started, together with another session's game at the same second.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 
