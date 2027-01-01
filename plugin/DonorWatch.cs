@@ -22,7 +22,7 @@ namespace DoW4Factions
             public GameObject Go;
             public EntityInfoComponent Info;
             public int Entity = -1, Frames;
-            public bool Active, Mapped, Building;
+            public bool Active, Mapped, Building, Falls;
             public float Since = -1f;
             public string Id = "", What = "";
             public int Collapse;
@@ -78,7 +78,7 @@ namespace DoW4Factions
             var v = cam.WorldToViewportPoint(go.transform.position);
             if (v.z < 1f || v.x < 0.05f || v.x > 0.95f || v.y < 0.1f || v.y > 0.95f) return false;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Plugin.DebugDir, name + ".png"));
-            Plugin.Note($"donor watch: picture {name}.png, the object is at {v.x:0.00} from the left, {1f - v.y:0.00} from the top");
+            Plugin.Note($"donor watch: picture {name}.png, game frame {Time.frameCount}, the object is at {v.x:0.00} from the left, {1f - v.y:0.00} from the top");
             return true;
         }
 
@@ -111,14 +111,21 @@ namespace DoW4Factions
                         it.Collapse = 0;
                         it.CollapseAt = 0f;
                         it.Active = false;
+                        it.Falls = false;
                         it.Id = Overlay.Ident(it.Go, it.Info) ?? "";
                         it.Building = it.Id.StartsWith("bdg_", StringComparison.Ordinal);
-                        it.Mapped = e >= 0 && it.Id.Length > 0 && (Packs.ForSlot(Overlay.SlotOf(e)) ?? (it.Building && Packs.ToDonor.ContainsKey(it.Id) ? Packs.OfKey(it.Id) : null))?.Map.For(it.Id) != null;
+                        it.Mapped = e >= 0 && it.Id.Length > 0 && (Packs.ForSlot(Overlay.SlotOf(e)) ?? (Overlay.IsPackBuilding(it.Id) ? Packs.OfKey(it.Id) : null))?.Map.For(it.Id) != null;
                         if (it.Go.activeInHierarchy) it.Active = true;
                     }
 
-                    if (!it.Mapped) continue;
                     bool active = it.Go.activeInHierarchy;
+                    if (active != it.Falls && it.Go.name.Contains("destruction"))
+                    {
+                        it.Falls = active;
+                        if (active) Swapped(it);
+                    }
+
+                    if (!it.Mapped) continue;
                     bool back = active && !it.Active;
                     if (back) _returns++;
                     if (back && it.Building)
@@ -128,15 +135,13 @@ namespace DoW4Factions
                     }
 
                     it.Active = active;
-                    if (active && it.Building && it.Collapse < 3 && it.Go.name.Contains("destruction"))
+                    if (active && it.Building && it.Collapse < 4 && it.Go.name.Contains("destruction"))
                     {
-                        // a destroyed building: three pictures of its collapse
-                        if (it.Collapse == 0 && it.CollapseAt == 0f) it.CollapseAt = now + 0.1f;
-                        if (now >= it.CollapseAt && _collapses < 45)
+                        // a destroyed building: a picture of the very frame its collapse takes the standing one's place, then three more
+                        if (now >= it.CollapseAt && _collapses < 60)
                         {
                             if (Picture(it.Go, $"collapse_{e}_{it.Collapse}_{it.Id}")) _collapses++;
-                            it.Collapse++;
-                            it.CollapseAt = now + 0.35f;
+                            it.CollapseAt = now + (it.Collapse++ == 0 ? 0.1f : 0.35f);
                         }
                     }
 
@@ -166,6 +171,27 @@ namespace DoW4Factions
             }
 
             foreach (var k in Gone) Items.Remove(k);
+        }
+
+        static int _swaps;
+
+        /// <summary>A collapse has just taken the place of a standing building: what is drawn of the donor in this very frame, and the film picture taken in it.</summary>
+        static void Swapped(Item it)
+        {
+            if (_swaps++ >= 100) return;
+            Parts.Clear();
+            bool drawn = Drawn(it.Go);
+            int meshes = 0, off = 0, hidden = 0;
+            foreach (var r in it.Go.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || (r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null)) continue;
+                meshes++;
+                if (!r.enabled || !r.gameObject.activeInHierarchy) off++;
+                if (r.forceRenderingOff) hidden++;
+            }
+
+            Plugin.Note($"donor watch: collapse of {it.Id} e{it.Entity} first there in game frame {Time.frameCount}, {(it.Mapped ? "a pack's" : "NOT a pack's")}, donor {(drawn ? $"DRAWN ({Parts.Count} parts)" : "not drawn")} ({meshes} meshes, {off} switched off by the game, {hidden} hidden by us), " +
+                        $"film picture of this frame: {(UnitFilm.LastPictureFrame == Time.frameCount ? UnitFilm.LastPicture : "none")}");
         }
 
         static void End(Item it, float now)

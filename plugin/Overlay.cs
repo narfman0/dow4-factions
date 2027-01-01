@@ -664,6 +664,9 @@ namespace DoW4Factions
         /// building's crew is hidden up to half a second late.</summary>
         internal static bool KeepLost = true;
 
+        /// <summary>A building of a pack by its id alone, whoever owns it: a twin of the donor's, or an altar.</summary>
+        internal static bool IsPackBuilding(string id) => IsBuilding(id) && (Packs.ToDonor.ContainsKey(id) || Stages.IsAltar(id));
+
         static bool IsBuilding(string id) => id != null && id.StartsWith("bdg_", StringComparison.Ordinal);
 
         /// <summary>The pack a donor object belongs to. A building's id names it even when nobody owns the building any more: then
@@ -671,7 +674,7 @@ namespace DoW4Factions
         static Pack PackOf(string id, int entity, ref int slot)
         {
             var pack = Packs.ForSlot(slot);
-            if (!KeepLost || !IsBuilding(id) || !(Packs.ToDonor.ContainsKey(id) || Stages.IsAltar(id))) return pack;
+            if (!KeepLost || !IsPackBuilding(id)) return pack;
             if (pack != null)
             {
                 Owners[entity] = slot;

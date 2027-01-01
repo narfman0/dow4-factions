@@ -28,7 +28,9 @@ namespace DoW4Factions
         internal static string[] Foes = Array.Empty<string>();
         /// <summary>Which scenes each unit gets. With "retreat" (back over the way it walked) all fights come last, so that no enemy is left near a walk.</summary>
         internal static string[] Kinds = { "walk", "fight" };
-        internal static float Step = 1f / 24f, Walk = 26f;
+        /// <summary>Seconds between two pictures ([Test] FilmRate); 0 = every frame of the game.</summary>
+        internal static float Step = 1f / 24f;
+        internal static float Walk = 26f;
         /// <summary>How far away the enemies of a fight start; 0 = 13 m, 24 m with "retreat".</summary>
         internal static float FoesAt;
         internal static bool On => Spec.Length > 0;
@@ -75,6 +77,10 @@ namespace DoW4Factions
         static readonly BlockingCollection<(string file, byte[] data)> Frames = new BlockingCollection<(string, byte[])>(80);
         internal static int Unwritten => Frames.Count;
         static int _dropped;
+        internal static int Dropped => _dropped;
+        /// <summary>The last picture taken and the game's frame it was taken in (DonorWatch).</summary>
+        internal static string LastPicture = "";
+        internal static int LastPictureFrame = -1;
         static bool _writers;
 
         internal static void Install(Harmony h)
@@ -969,7 +975,7 @@ namespace DoW4Factions
                 return;
             }
 
-            _screenNext = Math.Max(_screenNext + 1f / 24f, Time.time - 0.1f);
+            _screenNext = Math.Max(_screenNext + Step, Time.time - 0.1f);
             Camera_();
             _cam.fieldOfView = c.fieldOfView;
             Frame(c.transform.position, c.transform.position + c.transform.forward * 10f, _screenN, _screenName, (int)((Time.time - _screenFrom) * 1000f));
@@ -995,7 +1001,9 @@ namespace DoW4Factions
                 for (int w = 0; w < 4; w++) new Thread(Write) { IsBackground = true, Name = "unit film" }.Start();
             }
 
-            if (!Frames.TryAdd((Path.Combine(Plugin.DebugDir, $"uf_{n:00}_{kind}_{ms:000000}.rgbz"), data))) _dropped++;
+            LastPicture = $"uf_{n:00}_{kind}_{ms:000000}";
+            LastPictureFrame = Time.frameCount;
+            if (!Frames.TryAdd((Path.Combine(Plugin.DebugDir, LastPicture + ".rgbz"), data))) _dropped++;
         }
     }
 }

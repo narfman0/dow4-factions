@@ -58,6 +58,8 @@ namespace DoW4Factions
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
             Own.Drift = Config.Bind("Test", "DonorDrift", false, "Test: the Lion, whom the packs' greatest heroes are copied from, is changed first, the way a balance mod does it.").Value;
             Fingerprint.Detail = Split(Config.Bind("Test", "DataDetail", "", "Test: every value of the entries whose id begins like this goes into debug/data_detail_N.txt.").Value);
+            float rate = Config.Bind("Test", "FilmRate", 24f, "Test: pictures a second of the films (UnitFilm, orders film and screen); 0 = every frame of the game.").Value;
+            UnitFilm.Step = rate > 0f ? 1f / rate : 0f;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
             FactionList.Above = Config.Bind("Test", "FactionListAbove", true, "Test: false = a faction list never opens above its row, as in 0.4.5 to 0.5.0.").Value;
@@ -504,12 +506,12 @@ namespace DoW4Factions
             Muzzle.Tick();
             Giants.Tick();
             EffectTest.Tick();
-            UnitFilm.ScreenTick();
             Extras.Tick();
             Extras.Sweep();
             if (!Packs.AnySlots)
             {
-                // no pack in this battle: only the test spawner may still want to run
+                // no pack in this battle: only the test spawner and the film of the screen may still want to run
+                UnitFilm.ScreenTick();
                 if (SpawnTest.Units.Length + SpawnTest.Structures.Length > 0 || SpawnTest.ShowcaseOn) SpawnTest.Tick(UnityEngine.Time.deltaTime);
                 return;
             }
@@ -518,8 +520,11 @@ namespace DoW4Factions
             {
                 var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Stages.Tick(Overlay.Now);
-                StageFilm.Tick(UnityEngine.Time.deltaTime);
                 Overlay.Tick(UnityEngine.Time.deltaTime);
+                // The films' cameras draw at once, so they come after the overlay, as the player's picture does: before it, an object that the game has
+                // handed out in this frame (a collapsing building) still has the donor's look.
+                StageFilm.Tick(UnityEngine.Time.deltaTime);
+                UnitFilm.ScreenTick();
                 DonorWatch.Tick();
                 SpawnTest.Tick(UnityEngine.Time.deltaTime);
                 TwoHeroes.Tick(UnityEngine.Time.deltaTime);

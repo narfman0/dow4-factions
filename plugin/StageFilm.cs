@@ -72,7 +72,7 @@ namespace DoW4Factions
             }
 
             if (k.T < k.Length) return;
-            Plugin.Note($"film {k.N} {k.Name}: {k.Frames} frames in {k.T:0.0} s, at {k.At}");
+            Plugin.Note($"film {k.N} {k.Name}: {k.Frames} frames in {k.T:0.0} s ({UnitFilm.Dropped} dropped so far), at {k.At}");
             Takes.RemoveAt(0);
         }
     }
