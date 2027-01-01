@@ -17,7 +17,7 @@ def surface(name, kind="body"):
     elif kind == "staff": zone(N, (0., 0., at("z2"))); glow = at("glow")
     else: glow = 1.0; zone(N, (0., 0., 0.))
     N.link(c, b.inputs["Base Color"]); N.link(N.math("MAXIMUM", rough, .42), b.inputs["Roughness"]); N.link(N.math("MULTIPLY", metal, .6), b.inputs["Metallic"])
-    N.link(N.mix(glow, (0, 0, 0), N.mix(1.0, c, (.9, 1.35, 1.6), "MULTIPLY")), b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.6 if kind == "splinter" else 2.2
+    N.link(N.mix(glow, (0, 0, 0), N.mix(1.0, c, (.9, 1.35, 1.6), "MULTIPLY")), b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.6 if kind == "splinter" else 1.7
     n = N.node("ShaderNodeNormalMap"); n.uv_map = "UVMap"; N.link(picture(nt, "normal", False), n.inputs["Color"]); N.link(n.outputs[0], b.inputs["Normal"]); return m
 
 
