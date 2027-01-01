@@ -8,6 +8,8 @@ import os
 import re
 import sys
 
+import package_pack
+
 DONOR_NAME = {"SpaceMarine": "Space Marines", "Ork": "Orks", "Necron": "Necrons", "AdeptusMechanicus": "Adeptus Mechanicus"}
 
 
@@ -27,6 +29,7 @@ def main():
     names = load_jsonc(os.path.join(repo, "pack", "names.json"))
     pid, donor = pack["id"], pack["donor"]
     dn = DONOR_NAME.get(donor, donor)
+    zipped = package_pack.zip_name(repo, pack)
     word = {"SpaceMarine": "spm", "Ork": "ork", "Necron": "nec", "AdeptusMechanicus": "adm"}.get(donor, "?")
     out = [f"# {pack['name']} for Dawn of War IV", ""]
     out += [f"A faction pack for [DoW4 Factions](https://github.com/narfman0/dow4-factions): **{pack['name']}** as its own entry in the",
@@ -56,14 +59,16 @@ def main():
             seen.add(v)
             out.append(f"| {v} | `{k.replace('_' + pid + '_', '_' + word + '_')}*` |")
     out += ["", "## Install", "",
-            "1. Install the DoW4 Factions plugin (see its README).",
-            f"2. Copy this repository's `pack/` folder to `BepInEx/plugins/DoW4Factions/packs/{pid}/`.",
+            "1. Install the **DoW4 BepInEx Pack** from Nexus Mods and start the game once.",
+            f"2. Download `{zipped}-<version>.zip` from this repository's Releases page and unpack it into the game folder, next to",
+            f"   `DawnOfWar4.exe`. Nothing else is needed: the zip adds one folder, `BepInEx/plugins/{zipped}/`, with the faction and its own copy",
+            "   of the shared plugin. With several factions the newest copy runs for all of them, so the order of unpacking does not matter.",
             f"3. Pick **{pack['name']}** in the skirmish lobby's faction list.", "",
+            "**Update:** unpack the new zip over the old one.", "",
+            f"**Uninstall:** delete `BepInEx/plugins/{zipped}/`.", "",
             "## What is in this repository", "",
-            "Data tables only: identifiers, donor links, names and numbers (`pack/*.json`), MIT licence. No models,",
-            "pictures or audio are included or distributed. `mapping.json` and `voices.json` describe which model and",
-            "voice set go with which unit; the files themselves are built locally with the DoW4 Factions tools from art",
-            "you already have and stay on your machine.", "",
+            "Data tables only: identifiers, donor links, names and numbers (`pack/*.json`), MIT licence. The models, unit pictures and",
+            "voices are in the release zip only; they are built with the DoW4 Factions tools.", "",
             "Unofficial fan project. Warhammer 40,000 and Dawn of War are trademarks of Games Workshop; Dawn of War IV",
             "is by KING Art Games.", ""]
     open(os.path.join(repo, "README.md"), "w").write("\n".join(out))

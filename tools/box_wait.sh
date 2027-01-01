@@ -15,6 +15,8 @@
 # Order: every waiter has a ticket, a file named <time>.<pid>.<here|any> that it keeps locked. The kernel drops the lock with
 # the process, so a dead waiter loses its place. Copies of this file from before 2026-12-29 know no tickets and still take any gap.
 _BOX_RUN=${XDG_RUNTIME_DIR:-$HOME/.cache}; _BOX_Q=$_BOX_RUN/dow4-box-queue; _BOX_FREE=0; BOX_TICKET=; _BOX_LEFT=; _BOX_HERE=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+clear_factions() {   # <a sandbox's BepInEx/plugins>: takes out every other folder with a copy of the plugin (a release zip's), which could run in place of the one in DoW4Factions
+  local f; for f in "$1"/*/DoW4Factions.dll; do case "$f" in */DoW4Factions/DoW4Factions.dll|*'*'*) ;; *) rm -rf "${f%/*}" ;; esac; done; }
 _box_running() { pgrep -f '^bash [^ ]*tools/boxrun\.sh' >/dev/null || pgrep -f '^[A-Z]:.*DoW4Test\.exe' >/dev/null || pgrep -f '^rsync .*dow4-test/(box1|game)/' >/dev/null; }
 _box_reserved() {
   local p age

@@ -38,7 +38,7 @@ mkdir -p "$OUT"
 S=$(pgrep -u "$USER" -x steam | tail -1 || true)
 if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
 elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then echo "a Steam with a network runs on this machine: close it first" >&2; exit 3; fi
-rm -rf "$P/debug" "$P/mp" "$P/online" "$P/online-test.txt" "$P/arena.tsv" "$P/packs"; mkdir -p "$P/packs" "$P/debug" "$B/config"
+clear_factions "$B/plugins"; rm -rf "$P/debug" "$P/mp" "$P/online" "$P/online-test.txt" "$P/arena.tsv" "$P/packs"; mkdir -p "$P/packs" "$P/debug" "$B/config"
 cp "$ROOT"/build/DoW4Factions/{DoW4Factions,NVorbis}.dll "$P/"
 for id in $IDS; do
   for d in "$ROOT"/../dow4-*/pack/pack.json; do

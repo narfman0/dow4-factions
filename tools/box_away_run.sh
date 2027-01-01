@@ -56,7 +56,7 @@ why=$(wanted); [ -z "$why" ] || { echo "$why" > "$YIELD"; exit 91; }      # sinc
   done ) & WATCH=$!
 tail --pid=$$ -f /dev/null & export BOX_GIVEN=$!      # this sandbox is ours: box_wait.sh would wait for the test beside us
 if [ -n "${RELEASE_REQ:-}" ]; then
-  DOW4_MODS=$M bash "$W/factions/tools/release_test.sh" "$NAME" "$W/release.zip" "$RELEASE_REQ" "$@" 2>&1 | tee "$W/out/$NAME.boxmatch.log"; rc=${PIPESTATUS[0]}
+  DOW4_MODS=$M bash "$W/factions/tools/release_test.sh" "$NAME" "$(echo "$W"/release/*.zip)" "$RELEASE_REQ" "$@" 2>&1 | tee "$W/out/$NAME.boxmatch.log"; rc=${PIPESTATUS[0]}
   mkdir -p "$W/out/$NAME"; rsync -a "$HOME/dow4-test/runs/$NAME/" "$W/out/$NAME/"
   exit $rc
 fi

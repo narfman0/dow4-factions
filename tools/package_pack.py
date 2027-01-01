@@ -4,19 +4,21 @@
     package_pack.py [--tables] [--all] [--split] [--out DIR] [--dll FILE] [pack repo ...]
 
 Default repos: every sibling pack; the plugin alone (to update it without the art) is packed then too. A faction's zip unpacks into the game folder (next
-to DawnOfWar4.exe) and holds BepInEx/plugins/DoW4Factions/: the shared plugin and its packs, with their models, unit
-pictures, icons, voices and HUD pictures (owner's decision, 2026-12-27; where they come from: CREDITS.md). Several can be
-unpacked over each other: the plugin in them is the same file and each pack has its own folder.
+to DawnOfWar4.exe) and holds one folder, BepInEx/plugins/DoW4<Name>/: a copy of the shared plugin and packs/<id>/ with the models, unit
+pictures, icons, voices and HUD pictures (owner's decision, 2026-12-27; where they come from: CREDITS.md). No two zips share a file, so the
+order of unpacking does not matter: BepInEx runs the copy of the plugin with the highest version, and that one loads the packs of all folders
+(plugin/PackFolders.cs). The plugin alone stays in BepInEx/plugins/DoW4Factions/, where up to 0.7.0 everything was; packs there are still loaded.
 
 Never packed: stand-ins made from other games by better_models.py (the "override" folders). The Tyranids are the exception: their art is the
 Retribution conversion in out/override and nothing else (tools/retribution.py art() checks it); an incomplete one or a withdrawn file stops the packing.
 A sculpt without "ship" in tools/dow2.json is left out, with everything that is said about it; its unit is then sold nowhere.
---all also makes DoW4Factions-<version>-all.zip with every pack: one file to test them together, not for a release (GitHub
+--all also makes DoW4Factions-<version>-all.zip with every pack in the one folder DoW4Factions/: one file to test them together, not for a release (GitHub
 takes less than 2 GiB a file).
 --tables leaves the art out: dist/tables/, to test what the plugin does without models.
 
 --split makes the Nexus set: the faction zips hold their pack folder only, without the plugin, which players get from its own page; the plugin
-alone is packed as ever. A short README takes the place of the repository's (that one tells how to install the GitHub zip).
+alone is packed as ever. These packs lie in DoW4Factions/packs/<id>/ as before: a plugin up to 0.7.0 looks nowhere else and could not even say
+that it is too old, and an update goes over the files that are there. A short README takes the place of the repository's (that one tells how to install the GitHub zip).
 Every pack folder carries needs-plugin.txt, the plugin version it was packed with (plugin/NeedsPlugin.cs warns when the plugin is older).
 
 First tools/text_check.py runs over every pack: a text that still names the donor's things stops the packing (needs the text dump of a dow4-mods
@@ -38,18 +40,32 @@ import retribution
 import text_check
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOP = "BepInEx/plugins/DoW4Factions/"
+PLUGINS = "BepInEx/plugins/"
+TOP = PLUGINS + "DoW4Factions/"
 STORED = (".png", ".ogg", ".tyrm", ".paint")  # packed already
 ART = {"models": (".tyrm", ".paint"), "cards": (".png",), "audio": (".ogg", ".json"), "hud": (".png",)}
 VERSION = re.search(r"<Version>(.*?)</Version>", Path(ROOT, "plugin", "DoW4Factions.csproj").read_text(encoding="utf-8")).group(1)
 GITHUB = 2 ** 31  # a release file has to be smaller
 
 
-def pack_files(repo, tables):
-    """-> pack id, zip name part, {name in the zip: file}"""
+def zip_name(repo, pack):
+    """the faction's name in its zip and, in there, of its folder"""
+    return "DoW4Tyranids" if pack["id"] in retribution.PACKS else "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
+
+
+def shared_files(top, dll):
+    """the plugin itself, for the folder top"""
+    return {top + "DoW4Factions.dll": dll,
+            top + "NVorbis.dll": os.path.join(ROOT, "build", "DoW4Factions", "NVorbis.dll"),
+            top + "NVorbis-LICENSE.txt": os.path.join(ROOT, "docs", "licenses", "NVorbis-LICENSE.txt"),
+            top + "LICENSE": os.path.join(ROOT, "LICENSE"), top + "CREDITS.md": os.path.join(ROOT, "CREDITS.md")}
+
+
+def pack_files(repo, tables, own=False):
+    """-> zip name part, {name in the zip: file}. own: in the faction's own folder, not in DoW4Factions/"""
     pack = json.loads(re.sub(r"^\s*//.*$", "", Path(repo, "pack", "pack.json").read_text(encoding="utf-8"), flags=re.M))
-    name = "DoW4Tyranids" if pack["id"] in retribution.PACKS else "DoW4" + "".join(w.capitalize() for w in os.path.basename(repo).split("-")[1:])
-    inside = f"{TOP}packs/{pack['id']}/"
+    name = zip_name(repo, pack)
+    inside = f"{PLUGINS + name + '/' if own else TOP}packs/{pack['id']}/"
     files = {inside + "README.md": os.path.join(repo, "README.md"), inside + "needs-plugin.txt": VERSION.encode()}
     credits = os.path.join(repo, "CREDITS.md")
     files[inside + "CREDITS.md"] = credits if os.path.isfile(credits) else os.path.join(ROOT, "docs", "pack-credits.md")
@@ -153,20 +169,18 @@ def main():
     repos = a.repos or sorted(os.path.dirname(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "..", "dow4-*", "pack", "pack.json"))
                               if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(p)), ".git")))  # not a git worktree
     check_texts(repos, text_check.default_texts())
-    shared = {TOP + "DoW4Factions.dll": a.dll,
-              TOP + "NVorbis.dll": os.path.join(ROOT, "build", "DoW4Factions", "NVorbis.dll"),
-              TOP + "NVorbis-LICENSE.txt": os.path.join(ROOT, "docs", "licenses", "NVorbis-LICENSE.txt"),
-              TOP + "LICENSE": os.path.join(ROOT, "LICENSE"), TOP + "CREDITS.md": os.path.join(ROOT, "CREDITS.md")}
     dist = os.path.abspath(a.out) if a.out else os.path.join(ROOT, "dist", *(["tables"] if a.tables else ["nexus"] if a.split else []))
-    every = dict(shared, **{TOP + "README.md": os.path.join(ROOT, "README.md")})
-    for repo in repos:
-        name, files = pack_files(os.path.realpath(repo), a.tables)
-        write(os.path.join(dist, f"{name}-{version}.zip"), split_files(repo, dict(files)) if a.split else dict(shared, **files))
-        every.update(files)
+    alone = dict(shared_files(TOP, a.dll), **{TOP + "README.md": os.path.join(ROOT, "README.md")})
+    every = dict(alone)
+    for repo in map(os.path.realpath, repos):
+        name, files = pack_files(repo, a.tables, own=not a.split)
+        write(os.path.join(dist, f"{name}-{version}.zip"), split_files(repo, files) if a.split else dict(shared_files(f"{PLUGINS}{name}/", a.dll), **files))
+        if a.all:
+            every.update(pack_files(repo, a.tables)[1])
     if a.all:
         write(os.path.join(dist, f"DoW4Factions-{version}-all.zip"), every)
     if not a.repos:
-        write(os.path.join(dist, f"DoW4Factions-{version}.zip"), dict(shared, **{TOP + "README.md": os.path.join(ROOT, "README.md")}))
+        write(os.path.join(dist, f"DoW4Factions-{version}.zip"), alone)
     print("DLL sha256", hashlib.sha256(Path(a.dll).read_bytes()).hexdigest()[:16])
 
 

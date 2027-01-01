@@ -114,7 +114,7 @@ elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then
 fi
 
 # packs stay in the sandbox between runs and are brought up to date (local disk: seconds); others are removed
-rm -rf "$P/debug"; mkdir -p "$P/packs" "$P/debug" "$B/config"
+clear_factions "$B/plugins"; rm -rf "$P/debug"; mkdir -p "$P/packs" "$P/debug" "$B/config"
 cp "$ROOT/build/DoW4Factions/DoW4Factions.dll" "$ROOT/build/DoW4Factions/NVorbis.dll" "$P/"
 KEEPIDS=" "
 for repo in $PACKS; do

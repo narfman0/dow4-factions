@@ -27,6 +27,7 @@ Modding Terms 2 and 3(c)) allows copying or reusing the content: running this is
 decision, and what it makes must not be passed on. The script never starts a game.
 """
 import argparse
+import glob
 import hashlib
 import importlib.util
 import json
@@ -153,16 +154,27 @@ def open_url(url):
 
 
 # ------------------------------------------------------------------------------------------------ DoW4
-def plugin_folders(game, pack):
-    """Where the overrides of this pack go: every installed plugin that reads them."""
+def needs(folder):
+    """needs-plugin.txt of an installed pack as numbers, () without one"""
+    try:
+        with open(os.path.join(folder, "needs-plugin.txt")) as f:
+            return tuple(int(n) for n in f.read().strip().split("."))
+    except (OSError, ValueError):
+        return ()
+
+
+def plugin_folders(game, pack, every=False):
+    """Where the overrides of this pack go: into the installed pack, a faction zip's folder (DoW4Eldar/packs/eld) or DoW4Factions/packs/eld.
+    There twice: the one with the higher needs-plugin.txt, which the plugin uses (plugin/PackFolders.cs). every: all there are, to take overrides out:
+    the plugin also uses those in DoW4Factions/packs/eld when the pack lies elsewhere and has none."""
     out = []
     for sub in ("", "DawnOfWar4", os.path.join("DawnOfWar4", "DawnOfWar4")):
         plugins = os.path.join(game, sub, "BepInEx", "plugins")
         if not os.path.isdir(plugins):
             continue
-        d = os.path.join(plugins, "DoW4Factions", "packs", pack)
-        if os.path.isdir(d):
-            out.append(os.path.join(d, "models", "override"))
+        there = [d for d in sorted(glob.glob(os.path.join(glob.escape(plugins), "*", "packs", pack))) if every or os.path.isfile(os.path.join(d, "pack.json"))]
+        best = max(map(needs, there), default=None)
+        out += [os.path.join(d, "models", "override") for d in there if every or needs(d) == best]
     return out
 
 
@@ -353,7 +365,7 @@ def main():
     if not libs and not (a.dow4 or any(getattr(a, s["key"]) for s, _ in found)):
         sys.exit("Steam was not found; give its folder with --steam")
     dow4 = os.path.expanduser(a.dow4) if a.dow4 else find_app(libs, DOW4)[0]
-    targets = plugin_folders(dow4, pid) if dow4 else []
+    targets = plugin_folders(dow4, pid, every=a.remove and not local) if dow4 else []
 
     if local:
         import retribution
@@ -403,7 +415,7 @@ def main():
     for t in targets:
         print(f"  goes to:         {t}")
     if dow4 and not targets:
-        print(f"  the {name} pack is not installed there yet (BepInEx/plugins/DoW4Factions/packs/{pid})")
+        print(f"  the {name} pack is not installed there yet (no BepInEx/plugins/*/packs/{pid})")
     if a.check:
         ready = {s["key"]: models for s, _, _, models in plan}
         for source, table in found:

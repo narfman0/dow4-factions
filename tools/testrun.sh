@@ -41,9 +41,12 @@ while busy; do
 done
 [ "$t" -gt 0 ] && { echo "waited ${t}s for the host"; sleep 8; busy && { echo "host busy again"; exit 3; }; }
 
-$SSH "test -d ~/$G/plugins/DoW4Tyranids" && { echo "the dropped standalone Tyranid plugin (up to 0.2.0) is installed there and clashes with the pack: delete plugins/DoW4Tyranids first"; exit 4; }
+$SSH "test -e ~/$G/plugins/DoW4Tyranids/DoW4Tyranids.dll" && { echo "the dropped standalone Tyranid plugin (up to 0.2.0) is installed there and clashes with the pack: delete plugins/DoW4Tyranids first"; exit 4; }
 # VERSION.txt = the owner's own installation (not a test's): everything below would delete it with all its packs
 $SSH "test -e ~/$P/VERSION.txt" && [ "${REPLACE_INSTALLED:-0}" != 1 ] && { echo "the owner's own DoW4 Factions is installed on $DOW4_HOST and this run would delete it: use tools/box_away.sh (a sandbox), or REPLACE_INSTALLED=1 with his yes and a backup"; exit 5; }
+# and so are the folders of the faction zips since 0.8.0 (DoW4Eldar, DoW4Tau ...): each has a copy of the plugin, and the one with the highest version runs, not ours
+own=$($SSH "cd ~/$G/plugins && ls */DoW4Factions.dll 2>/dev/null | grep -v '^DoW4Factions/'" || true)
+[ -z "$own" ] || { echo "faction zips are installed on $DOW4_HOST, their copy of the plugin could run in place of this one:" $own "- use tools/box_away.sh (a sandbox)"; exit 5; }
 $SSH "rm -rf ~/$P; mkdir -p ~/$P/packs ~/$P/debug"
 scp -q "$ROOT/build/DoW4Factions/DoW4Factions.dll" "$ROOT/build/DoW4Factions/NVorbis.dll" "$DOW4_HOST:$P/"
 for repo in $PACKS; do

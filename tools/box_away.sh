@@ -15,7 +15,8 @@
 #
 # The other machine's name: env DOW4_AWAY, else ~/.config/dow4/game-host. No name = always here.
 # It needs: the same game build, the sandbox (dow4-mods tools/sandbox.sh setup), steam-wrap.sh as the game's launch option.
-# env RELEASE_ZIP=<file> RELEASE_REQ=<AutoPlay json>: release_test.sh with that zip instead of boxmatch.sh; the key=value go to it.
+# env RELEASE_ZIP="<file> [<file> ...]" RELEASE_REQ=<AutoPlay json>: release_test.sh with these zips, unpacked in this order, instead of boxmatch.sh; the
+# key=value go to it. All 15 factions at once are gigabytes: DOW4_BOX=~/dow4-test/box1 keeps such a run here.
 # env AWAY_PLACES=1: only one run at a time there (default 2).
 # env ONLY_AWAY=1: do not use the sandbox here (to test the way there).
 set -uo pipefail
@@ -88,6 +89,11 @@ send_packs() {
   for p in $PACKS; do rsync -aL --delete "$p/pack" "$HOST:$W/packs/$(basename "$p")/" || return 1; done
 }
 
+send_zips() {   # release/01-<name>.zip, 02-...: the order matters
+  local z n=0; $SSH "rm -rf ~/$W/release ~/$W/release.zip; mkdir -p ~/$W/release" || return 1
+  for z in $RELEASE_ZIP; do n=$((n + 1)); rsync -aL "$z" "$HOST:$W/release/$(printf %02d $n)-$(basename "$z")" || return 1; done
+}
+
 # The run there is a service of that machine, so it does not depend on this connection. It leaves <name>.rc when it is over.
 # Returns its exit code, or: 90 not started, 91 its user wants the machine, 92 no Steam, 93 no result.
 away() {
@@ -100,7 +106,7 @@ away() {
     rsync -a --mkpath --exclude /maps "$B/plugins/DoW4CustomMaps/" "$HOST:$B0/plugins/DoW4CustomMaps/" && rsync -a "$B/config/narfman0.dow4.custommaps.cfg" "$HOST:$B0/config/"; } || return 90
   local v=() k; [ "$(wc -w <<< "$PACKS")" = 1 ] || v+=("PACK_DIRS=$(for p in $PACKS; do basename "$p"; done | paste -sd,)")
   for k in SPEED SLOW SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART OVERRIDE WINEDBG; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
-  if [ -n "${RELEASE_ZIP:-}" ]; then rsync -aL "$RELEASE_ZIP" "$HOST:$W/release.zip" || return 90; v+=("RELEASE_REQ=$(printf %q "$RELEASE_REQ")"); fi
+  if [ -n "${RELEASE_ZIP:-}" ]; then send_zips || return 90; v+=("RELEASE_REQ=$(printf %q "$RELEASE_REQ")"); fi
   if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
   trap 'echo "away: stopping the run on $HOST"; $SSH "touch ~/$W/cancel"; exit 143' TERM INT HUP
   $SSH "rm -f ~/$W/cancel; systemctl --user kill $UNIT.service 2>/dev/null && sleep 1; systemctl --user reset-failed $UNIT.service 2>/dev/null; systemd-run --user --collect -q -p KillMode=process --unit=$UNIT env SLOT_AWAY=$N ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $([ $# = 0 ] || printf '%q ' "$@")" || { trap - TERM INT HUP; return 90; }

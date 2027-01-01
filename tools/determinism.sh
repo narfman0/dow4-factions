@@ -142,7 +142,7 @@ launch() (
   elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then die "a Steam with a network runs on this machine: close it, then run again"; fi
 
   log "$name: installing (packs: ${packs:-none})"
-  rm -rf "$P/debug" "$P/mp" "$P/arena.tsv" "$B"/autoplay/cmd/*.txt; mkdir -p "$P/packs" "$P/debug" "$P/mp" "$B/config"
+  clear_factions "$B/plugins"; rm -rf "$P/debug" "$P/mp" "$P/arena.tsv" "$B"/autoplay/cmd/*.txt; mkdir -p "$P/packs" "$P/debug" "$P/mp" "$B/config"
   cp "$OUT/installed/DoW4Factions.dll" "$OUT/installed/NVorbis.dll" "$P/"
   for d in "$P"/packs/*/; do [ -d "$d" ] || continue; case " $packs " in *" $(basename "$d") "*) ;; *) rm -rf "$d" ;; esac; done
   for id in $packs; do

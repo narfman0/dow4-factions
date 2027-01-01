@@ -16,6 +16,7 @@ import gzip
 import io
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -1522,9 +1523,21 @@ def test_better_models(tmp):
     plug = os.path.join(game, "DawnOfWar4", "BepInEx", "plugins")
     check("better_models.py: finds the installed game; no target while the pack is not there",
           bm.find_app(libs, bm.BATTLESECTOR)[1] == "installed" and bm.plugin_folders(game, "tau") == [], game)
-    os.makedirs(os.path.join(plug, "DoW4Factions", "packs", "tyr"))
+    def installed(folder, pack, version):
+        d = os.path.join(plug, folder, "packs", pack)
+        os.makedirs(d)
+        open(os.path.join(d, "pack.json"), "w").close()
+        if version:
+            with open(os.path.join(d, "needs-plugin.txt"), "w") as f:
+                f.write(version)
+        return os.path.join(d, "models", "override")
+
+    installed("DoW4Factions", "tyr", "")
     to = bm.plugin_folders(game, "tyr")
     check("better_models.py: the installed pack's folder is the target", len(to) == 1, to)
+    old, new = installed("DoW4Factions", "tau", "0.9.0"), installed("DoW4Tau", "tau", "0.10.0")
+    check("better_models.py: of a pack installed twice the newer one is the target, and --remove looks in both",
+          bm.plugin_folders(game, "tau") == [new] and bm.plugin_folders(game, "tau", every=True) == [old, new], bm.plugin_folders(game, "tau"))
 
     src, at = os.path.join(tmp, "made"), to[0]
     os.makedirs(src)
@@ -1978,6 +1991,37 @@ def test_words(tmp):
     check("package_pack stops at the donor's words", said.startswith("2 texts") and "bdg_spm_c_description" in said, said)
 
 
+def test_zips(tmp):
+    """package_pack.py: each faction in a folder of its own with the plugin in it, the Nexus set and the plugin alone in DoW4Factions/."""
+    import zipfile
+    repo = os.path.join(tmp, "zips", "dow4-two-words")
+    os.makedirs(os.path.join(repo, "pack"))
+    for name, text in (("pack.json", '{"id": "two", "name": "Two Words", "donor": "Ork"}'), ("names.json", "{}"), ("units.json", "{}"), ("mapping.json", '{"models": {}, "units": {}}')):
+        with open(os.path.join(repo, "pack", name), "w") as f:
+            f.write(text)
+    for name in ("README.md", "dll"):
+        with open(os.path.join(repo, name), "w") as f:
+            f.write(name)
+
+    def packed(*options):
+        out = os.path.join(tmp, "zips", "-".join(("out",) + options))
+        code = ("import sys, os, zipfile, package_pack as p; p.check_texts = lambda *a: None; shared = p.shared_files;"
+                "p.shared_files = lambda top, dll: {k: (dll if k.endswith('.dll') else v) for k, v in shared(top, dll).items()}; p.main()")
+        rc, said = run([sys.executable, "-c", code, "--tables", "--dll", os.path.join(repo, "dll"), "--out", out, *options, repo], env={"PYTHONPATH": HERE})
+        return {re.sub(r"-[\d.]+\d", "", z): set(zipfile.ZipFile(os.path.join(out, z)).namelist()) for z in os.listdir(out)} if rc == 0 else said
+
+    top, mine, old = "BepInEx/plugins/", "BepInEx/plugins/DoW4TwoWords/", "BepInEx/plugins/DoW4Factions/"
+    z = packed("--all")
+    one = z["DoW4TwoWords.zip"] if "DoW4TwoWords.zip" in z else set()
+    check("package_pack.py: a faction's zip holds one folder, with the plugin and the pack in it",
+          one and all(n.startswith(mine) for n in one) and {mine + n for n in ("DoW4Factions.dll", "NVorbis.dll", "packs/two/pack.json", "packs/two/needs-plugin.txt")} <= one, z)
+    every = z["DoW4Factions-all.zip"] if "DoW4Factions-all.zip" in z else set()
+    check("package_pack.py --all: everything in DoW4Factions/", every and all(n.startswith(old) for n in every) and {old + "DoW4Factions.dll", old + "packs/two/pack.json"} <= every, z)
+    z = packed("--split")
+    one = z["DoW4TwoWords.zip"] if "DoW4TwoWords.zip" in z else set()
+    check("package_pack.py --split: the pack alone, where every version of the plugin finds it", one and all(n.startswith(old + "packs/two/") for n in one), z)
+
+
 def test_swaps(tmp):
     """tools/swap_upgrades.py: which upgrades replace a vehicle or unit, and what a run's log says of it."""
     import swap_upgrades as sw
@@ -2038,6 +2082,7 @@ def main():
         test_surface(tmp)
         test_icons(tmp)
         test_words(tmp)
+        test_zips(tmp)
         test_swaps(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
