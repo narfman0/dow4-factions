@@ -39,7 +39,7 @@ blows)
 fog)
   o look 30 190; o spawn $A 44 206; o wait 90; o lookat $A; o wait 10; o screen 1 stands 5; o film stands-close 7 $A 32 12 20 5; o wait 130
   o look 34 194; o wait 10; o screen 2 walks 8; o film walks-close 9 $A 36 15 60 5; o wait 30; o move $A 20 180; o arrive $A 20 180 5; o wait 40
-  o lookat $A; for p in "8 166" "0 172" "12 160" "4 160"; do o foes $FOE $p; done; o wait 6; o screen 3 fights 13; o film fights-close 14 $A 32 14 0 5; o wait 20; o attackmove $A 10 170; o wait 110; o foes $FOE -2 164; o foes $FOE 6 156; o wait 130
+  o look 8 166; o wait 10; for p in "8 166" "0 172" "12 160" "4 160"; do o foes $FOE $p; done; o wait 6; o screen 3 fights 13; o film fights-close 14 $A 32 14 0 5; o wait 20; o attackmove $A 10 170; o wait 110; o foes $FOE -2 164; o foes $FOE 6 156; o wait 130
   o move $A 22 184; o wait 110; o lookat $A; o wait 10; o screen 4 falls 9; o film falls-close 10 $A 34 20 ${FALLS:-50} 4; o wait 50; o fell $A; o wait 190 ;;
 all|whole)
   o grant 9000 1500; o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 20

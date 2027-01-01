@@ -355,11 +355,18 @@ namespace DoW4Factions
             Beside.Remove(l);
             try
             {
-                if (Ours(l)) l.Now.Stop();
+                bool thin = l.Rule.Kind == ExtraRule.Kinds.Aura && Ours(l);
+                if (thin)
+                {
+                    // the game's Stop takes an effect off the screen in one picture: here only no new particles come, and those there are fade as they would have
+                    foreach (var ps in l.Now.GetComponentsInChildren<ParticleSystem>(true)) ps?.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                }
+                else if (Ours(l)) l.Now.Stop();
+
                 if (l.Anchor == null) return;
                 // the effect fades out on its place first, then the game takes it back; the empty place goes later
                 if (l.Anchor.childCount == 0) UnityEngine.Object.Destroy(l.Anchor.gameObject);
-                else Ending.Add((Time.time, l.Anchor));
+                else Ending.Add((Time.time + Fades, l.Anchor, thin ? l : null));
             }
             catch (Exception e)
             {
@@ -367,14 +374,24 @@ namespace DoW4Factions
             }
         }
 
-        static readonly List<(float at, Transform anchor)> Ending = new List<(float, Transform)>();
+        /// <summary>Seconds an aura has for its last particles before the game gets it back.</summary>
+        const float Fades = 6f;
+        static readonly List<(float until, Transform anchor, Live thin)> Ending = new List<(float, Transform, Live)>();
 
         internal static void Sweep()
         {
             for (int i = Ending.Count - 1; i >= 0; i--)
             {
                 var a = Ending[i].anchor;
-                if (a != null && a.childCount > 0) continue;
+                if (a != null && a.childCount > 0)
+                {
+                    var thin = Ending[i].thin;
+                    if (thin == null || Time.time < Ending[i].until) continue;
+                    Ending[i] = (0f, a, null);
+                    if (Ours(thin)) thin.Now.Stop();
+                    continue;
+                }
+
                 if (a != null) UnityEngine.Object.Destroy(a.gameObject);
                 Ending.RemoveAt(i);
             }
