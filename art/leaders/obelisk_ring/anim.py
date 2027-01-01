@@ -36,7 +36,7 @@ def build(fr, L):
     return M
 
 
-SINK = [(.10, 5, 0), (.03, 3, 30), (.13, 6, -20), (.06, 4, 15), (.11, 5, -25), (.04, 3, 10), (.12, 6, 20), (.08, 5, 0)]                      # the platform's pieces: how far each drops, tilts, and which way off outwards
+SINK = [(.13, 8, 0), (.05, 5, 30), (.18, 10, -20), (.08, 6, 15), (.16, 9, -25), (.06, 5, 10), (.19, 9, 20), (.14, 7, 0)]                      # the platform's pieces: how far each drops, tilts, and which way off outwards
 def fall(L):
     """the crystal bursts, the stones lean and break, the platform comes apart -> poses per frame"""
     P, W = [], {}
@@ -55,7 +55,7 @@ def fall(L):
     q = 6.; solid("floor", [V((-q, -q, -.5)), V((q, -q, -.5)), V((q, q, -.5)), V((-q, q, -.5)), V((-q, -q, 0)), V((q, -q, 0)), V((q, q, 0)), V((-q, q, 0))], None, "PASSIVE", "BOX")
     n = 60; prof = lambda a: [(0, .40), (.80, .37), (1.42, 0)] if 250 < a % 360 < 290 else [(0, .40), (1.0, .36), (1.06, .22), (1.16, 0)]; co = []
     for i in range(n): a = 360 * i / n; p = prof(a); p = p if len(p) == 4 else p[:2] + [(1.1, .19)] + p[2:]; co += [MID + V((max(r, .01) * math.cos(math.radians(a)), max(r, .01) * math.sin(math.radians(a)), z)) for r, z in p]
-    plat, c0 = solid("plat", co, [(4 * i + k, 4 * i + k + 1, 4 * ((i + 1) % n) + k + 1, 4 * ((i + 1) % n) + k) for i in range(n) for k in range(3)], "PASSIVE", "MESH"); plat.rigid_body.kinematic = True; plat.keyframe_insert("location", frame=34); plat.location.z -= .085; plat.keyframe_insert("location", frame=58)
+    plat, c0 = solid("plat", co, [(4 * i + k, 4 * i + k + 1, 4 * ((i + 1) % n) + k + 1, 4 * ((i + 1) % n) + k) for i in range(n) for k in range(3)], "PASSIVE", "MESH"); plat.rigid_body.kinematic = True; plat.keyframe_insert("location", frame=34); plat.location.z -= .12; plat.keyframe_insert("location", frame=58)
     g = np.random.default_rng(5); side = {i: (rot(float(g.uniform(-38, 38)), "Z") @ out[i]) * (1 if i not in (3, 5) else -1) for i in range(9)}
     def led(b, fr):
         """the way of a piece until it is let go: turn and shift about its own foot"""
@@ -78,10 +78,10 @@ def fall(L):
         for i in range(9): a = "ob%d" % i; M["lt%d" % i][:2] = [M[a][0].copy(), M[a][1] + M[a][0] @ (J["lt%d" % i] - J[a])]
         for k in range(3): M["cr%d" % k][2] = sw if fr < 10 else 1.0
         for k, (dz, tilt, off) in enumerate(SINK):
-            t = ease((fr - 30 - 2.2 * ((k * 3) % 8)) / 16) if fr > 30 else 0; a = math.radians((CUTS[k] + CUTS[(k + 1) % 8] + (360 if k == 7 else 0)) / 2 + off); shake = .004 * math.sin(fr * 2.3 + k) * ease((fr - 10) / 8) * (1 - ease((fr - 46) / 12)); M["sec%d" % k][0] = Matrix.Rotation(math.radians(tilt * t), 3, V((-math.sin(a), math.cos(a), 0))); M["sec%d" % k][1] = J["sec%d" % k] + V((math.cos(a) * .05 * t, math.sin(a) * .05 * t, -dz * t + shake))
+            t = ease((fr - 30 - 2.2 * ((k * 3) % 8)) / 16) if fr > 30 else 0; a = math.radians((CUTS[k] + CUTS[(k + 1) % 8] + (360 if k == 7 else 0)) / 2 + off); shake = .004 * math.sin(fr * 2.3 + k) * ease((fr - 10) / 8) * (1 - ease((fr - 46) / 12)); M["sec%d" % k][0] = Matrix.Rotation(math.radians(tilt * t), 3, V((-math.sin(a), math.cos(a), 0))); M["sec%d" % k][1] = J["sec%d" % k] + V((math.cos(a) * .08 * t, math.sin(a) * .08 * t, -dz * t + shake))
             for i in stump:                                                      # a stump goes with the piece it stands on
                 if ((math.degrees(math.atan2(OB[i][1] - MID.y, OB[i][0] - MID.x)) - CUTS[k]) % 360) < ((CUTS[(k + 1) % 8] - CUTS[k]) % 360): b = "ob%d" % i; M[b][:2] = [M["sec%d" % k][0] @ M[b][0], M["sec%d" % k][1] + M["sec%d" % k][0] @ (M[b][1] - J["sec%d" % k])]; M["lt%d" % i][:2] = [M[b][0].copy(), M[b][1].copy()]
-        t = ease((fr - 34) / 16); M["core"][1] = J["core"] - V((0, 0, .09 * t)); M["cr0"][1] = J["cr0"] - V((0, 0, .10 * t)); M["cr0"][0] = rot(8 * t, "X") @ rot(-5 * t, "Y"); P.append(M)
+        t = ease((fr - 34) / 16); M["core"][1] = J["core"] - V((0, 0, .09 * t)); M["cr0"][1] = J["cr0"] - V((0, 0, .30 * t)); M["cr0"][0] = rot(8 * t, "X") @ rot(-5 * t, "Y"); P.append(M)
     for o, c in hull.values(): bpy.data.objects.remove(o)
     for n in ("rb_floor", "rb_plat"): bpy.data.objects.remove(bpy.data.objects[n])
     bpy.ops.rigidbody.world_remove(); return P

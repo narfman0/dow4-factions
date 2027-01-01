@@ -16,7 +16,7 @@ def surface(name, signs=1., cap="stone", light=0., tone=(1., 1., 1.)):
     sign = N.ramp(N.math("SUBTRACT", bl, r), [(.16, (0, 0, 0)), (.32, (1, 1, 1))]); navy = N.ramp(N.math("SUBTRACT", N.math("MULTIPLY", bl, 1.0), N.math("MULTIPLY", r, 1.15)), [(.0, (0, 0, 0)), (.035, (1, 1, 1))]); c = N.mix(N.math("MULTIPLY", navy, N.math("SUBTRACT", 1.0, sign)), c, N.mix(1.0, c, (1.35, 1.70, 2.05), "MULTIPLY"))
     if light == 0: c = N.mix(N.math("MULTIPLY", sign, 1 - signs), c, (.016, .040, .085)); glow = N.math("MULTIPLY", sign, signs)
     else: glow = light
-    dark = (.030, .034, .046) if cap == "stone" else (.25, .75, 1.0); c = N.mix(at("patch"), c, dark); glow = N.math("MAXIMUM", glow, at("patch")) if cap == "light" else N.math("MULTIPLY", glow, N.math("SUBTRACT", 1.0, at("patch")))
+    dark = (.030, .034, .046) if cap == "stone" else (.030, .25, .55); c = N.mix(at("patch"), c, dark); glow = N.math("MAXIMUM", glow, at("patch")) if cap == "light" else N.math("MULTIPLY", glow, N.math("SUBTRACT", 1.0, at("patch")))
     o = N.node("ShaderNodeSeparateColor"); N.link(picture(nt, "orm", False), o.inputs[0]); N.link(c, b.inputs["Base Color"]); N.link(N.math("MAXIMUM", o.outputs[1], .45), b.inputs["Roughness"]); N.link(N.math("MULTIPLY", o.outputs[2], .6), b.inputs["Metallic"])
     N.link(N.mix(glow, (0, 0, 0), N.mix(1.0, c, (.85, 1.25, 1.45), "MULTIPLY")), b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 2.0
     off = N.math("SUBTRACT", 1.0, N.math("MAXIMUM", sign, at("patch"))); zone(N, (N.math("MULTIPLY", N.math("MULTIPLY", navy, off), at("z0")), 0., N.math("MULTIPLY", at("z2"), off)) if light == 0 else (0., 0., 0.))
@@ -29,8 +29,8 @@ def shine(name, colour, strength):
 
 def panel(name):
     """the lit side of a stone: the signs blaze, the field round them glows"""
-    m, nt, b = K._new(name); N = Nodes(nt); c = picture(nt, "base", True); q = N.node("ShaderNodeSeparateColor"); N.link(c, q.inputs[0]); sign = N.ramp(N.math("SUBTRACT", q.outputs[2], q.outputs[0]), [(.06, (0, 0, 0)), (.22, (1, 1, 1))]); c = N.mix(sign, N.mix(.5, N.mix(1.0, c, (1.2, 2.2, 3.2), "MULTIPLY"), (.015, .11, .26)), (.30, .88, 1.0))
-    N.link(c, b.inputs["Base Color"]); N.link(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 2.4; K._set(b, rough=.6); zone(N, (0., 0., 0.)); return m
+    m, nt, b = K._new(name); N = Nodes(nt); c = picture(nt, "base", True); q = N.node("ShaderNodeSeparateColor"); N.link(c, q.inputs[0]); sign = N.ramp(N.math("SUBTRACT", q.outputs[2], q.outputs[0]), [(.14, (0, 0, 0)), (.34, (1, 1, 1))]); c = N.mix(sign, N.mix(.45, N.mix(1.0, c, (.9, 1.5, 2.2), "MULTIPLY"), (.006, .050, .16)), (.16, .72, 1.0))
+    N.link(c, b.inputs["Base Color"]); N.link(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.9; K._set(b, rough=.6); zone(N, (0., 0., 0.)); return m
 
 
 def rock():
@@ -57,7 +57,7 @@ def build(fast):
     put("rocks", of(8), rim, {"core": 1.}, lid=lambda F_, m: (np.zeros((0, 3), int), []))
     for i in range(3): put("crystal%d" % i, of(9 + i), crys, {"cr%d" % i: 1.}); put("ring%d" % i, of(12 + i), ring, {"rg%d" % i: 1.})
     for i in range(2): put("flame%d" % i, of(15 + i), flame, {"fl%d" % i: 1.})
-    names = list(SEVEN); blue = shine("underlight", (.16, .62, 1.0), 2.6); lines = shine("lines", (.30, .80, 1.0), 2.6); more = K.Part("spikes"); star = K.Part("starlines")
+    names = list(SEVEN); blue = shine("underlight", (.05, .42, .95), 2.0); lines = shine("lines", (.10, .55, 1.0), 2.0); more = K.Part("spikes"); star = K.Part("starlines")
     for i, (ox, oy, zc, co, src, turn) in enumerate(OB):
         q = SEVEN[src]; j = names.index(src); a = math.radians(turn); M = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]); o = np.array((*MID, 0)); V = (P - o) @ M.T + o if turn else P
         put("stoneA%d" % i, of(20 + j), stone, {"ob%d" % i: 1.}, V); put("stoneB%d" % i, of(30 + j), stone, {"up%d" % i: 1.}, V)
