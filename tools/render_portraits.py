@@ -198,7 +198,7 @@ for name, spec in mapping['models'].items():
     show_colours()
     objs = list(sc.objects)
     arm = next((o for o in objs if o.type == 'ARMATURE'), None)
-    idle = (spec.get('idle') or [None])[0]
+    idle = spec.get('_cardClip') or (spec.get('idle') or [None])[0]      # an altar is shown full, with its lights
     if arm is not None and idle and idle in bpy.data.actions:
         act = bpy.data.actions[idle]
         arm.animation_data_create()

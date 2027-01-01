@@ -73,7 +73,7 @@ both)
   put() { o spawn "$1" $AT; o wait 30; o "$2" "$1" $T; o wait 200; }
   o raise ${P3}_s2 80.8 168.2 3; pay; o grant 9000 1500; o look -140 172; o raise ${P3}_s2 -184 133.8; o wait 40; o select unit_${ID}_infiltrat_boltcarbine_default; o wait 20; o shot 01_build_menu; o tips 01_menu
   o build $C $X $Y 0; o wait 480; o film site-falls 14 $X,$Y 40 20 200 6; o wait 40; o raze $T; o wait 60; o shot 02_site_falls; o wait 160; o shot 03_site_gone; o unit $A; o site $C; pay
-  o build $C $X $Y 0; o wait 20; o unit $A; long 1040; o select $T; o wait 30; o shot 04_stands; pay; put $BL board; put $POX rightclick; o select $T; o wait 30; o shot 05_part_full; pay; put $PM board; put $BL board; o unit $A; o wait 480; pay
+  o build $C $X $Y 0; o wait 20; o unit $A; long 500; o lookat 3:$T; o wait 30; o shot 04_computers_altar; o look -140 172; long 510; o select $T; o wait 30; o shot 04_stands; o film stands 7 $X,$Y 40 20 200 6; o wait 130; pay; put $BL board; put $POX rightclick; o select $T; o wait 30; o shot 05_part_full; pay; put $PM board; put $BL board; o unit $A; o wait 480; pay
   o lookat $A; o select $A; o wait 30; o shot 06_avatar; o tips 06_avatar ActiveAbility; o unit $A; o site $C
   o move $A -128 -108; o track $A 170; long 1400; o arrive $A -128 -108 8; pay; o film passage 26 $A 40 30 180 5; o move $A -40 -108; o wait 160; o lookat $A; o wait 10; o shot 07_passage; o wait 60; o lookat $A; o wait 10; o shot 08_passage; o arrive $A -40 -108 8; pay
   o spawn $A 215 -64; o wait 30; o track $A#2 60; o move $A#2 295 -64; o wait 180; o lookat $A#2; o wait 10; o shot 09_passage; o arrive $A#2 295 -64 8; o slots x
