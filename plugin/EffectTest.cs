@@ -17,7 +17,8 @@ namespace DoW4Factions
     /// <summary>
     /// Test: the catalogue of the game's effects (docs/effects-plan.md), by PlayerOrders.
     ///   guns a,b,c x y seconds   each gun of the game (id or look; "~#rrggbb" after it = in that colour, "~noflash") fires along a lane of its own, 24 m from left to right, with its hit
-    ///   fx a,b,c x y seconds [size]   effects by asset id ("~#rrggbb" and "~x0.5" after it = colour and size), six in a row, started again every 1.5 s
+    ///   "=name/gun" in place of a gun: that gun as the line of a pack's effects.json shows it whose "gun" is that name (what a look costs: tools/effect_price.py); "~every1.2" = seconds from shot to shot
+    ///   fx a,b,c x y seconds [size]   effects by asset id ("~#rrggbb", "~x0.5" and "~form:light=0_rate=0.5" after it = colour, size and form), six in a row, started again every 1.5 s
     /// The log says where on the screen each one stands, for the captions (tools/effect_sheet.py).
     /// </summary>
     internal static class EffectTest
@@ -35,7 +36,9 @@ namespace DoW4Factions
             public bool Beam;
             public Transform From;
             public Vector3 To;
-            public float Next, HitAt = -1f, Until;
+            public float Next, HitAt = -1f, Until, Every;
+            /// <summary>A single shot shown as a beam: it stands so long, then there is nothing until the next one.</summary>
+            public float Stands;
             public int Id;
         }
 
@@ -84,18 +87,28 @@ namespace DoW4Factions
                 try
                 {
                     var p = name.Split('~');
+                    ShotRule rule = null;
+                    if (p[0][0] == '=')
+                    {
+                        var q = p[0].Substring(1).Split('/');
+                        rule = Packs.All.SelectMany(k => k.Effects.Shots).FirstOrDefault(r => r.Guns.Any(g => g.IsMatch(q[0])));
+                        if (rule == null) { Plugin.Note($"effect test: no line {q[0]}"); continue; }
+                        p[0] = q[1];
+                    }
+
+                    float every = 0f;
                     var w = Shots.Weapon(p[0]);
                     if (w?.VisualWeapon == null) { Plugin.Note($"effect test: no gun {p[0]}"); continue; }
                     EffectColour.Tone tone = null;
                     bool flash = true;
-                    foreach (var o in p.Skip(1)) if (o == "noflash") flash = false; else tone = EffectColour.Parse(o.Replace('_', ' '));
-                    var look = tone == null && flash ? w.VisualWeapon : Shots.Wear(w.VisualWeapon, tone, flash, null, null);
+                    foreach (var o in p.Skip(1)) if (o == "noflash") flash = false; else if (o.StartsWith("every", StringComparison.Ordinal)) every = float.Parse(o.Substring(5), CultureInfo.InvariantCulture); else tone = EffectColour.Parse(o.Replace('_', ' '));
+                    var look = rule != null ? Shots.Look(rule, (rule.Like == null ? w : Shots.Weapon(rule.Like)).VisualWeapon, w.VisualWeapon) : tone == null && flash ? w.VisualWeapon : Shots.Wear(w.VisualWeapon, tone, flash, null, null);
                     float yy = ((l.Length - 1) / 2f - n) * Apart;
                     var go = new GameObject("dow4f_test_gun");
                     go.transform.position = World(-Long / 2f, yy) + Vector3.up * 1.4f;
                     var to = World(Long / 2f, yy) + Vector3.up * 1.2f;
                     go.transform.rotation = Quaternion.LookRotation(to - go.transform.position);
-                    Lanes.Add(new Lane { Name = name, Look = look, Beam = look.TryCast<VisualWeaponBeam>() != null, From = go.transform, To = to, Next = Time.time + 0.03f * n, Until = Time.time + seconds, Id = _id++ });
+                    Lanes.Add(new Lane { Name = name, Look = look, Beam = look.TryCast<VisualWeaponBeam>() != null, From = go.transform, To = to, Next = Time.time + 0.03f * n, Until = Time.time + seconds, Id = _id++, Every = every, Stands = every > 0f && rule != null ? rule.BeamMax : 0f });
                     Plugin.Note($"effect test: gun {name} ({w.VisualWeapon.name}) at {Screen(go.transform.position)} to {Screen(to)}");
                 }
                 catch (Exception e)
@@ -121,8 +134,9 @@ namespace DoW4Factions
                     var r = new AssetReferenceGameObject(p[0]);
                     EffectColour.Tone tone = null;
                     float by = 1f;
-                    foreach (var o in p.Skip(1)) if (o[0] == 'x') by = float.Parse(o.Substring(1), CultureInfo.InvariantCulture); else tone = EffectColour.Parse(o.Replace('_', ' '));
-                    r = EffectColour.Of(r, tone, by);
+                    EffectColour.Form form = null;
+                    foreach (var o in p.Skip(1)) if (o.StartsWith("form:", StringComparison.Ordinal)) form = EffectColour.Form.Parse(o.Substring(5).Replace('_', ' ')); else if (o[0] == 'x') by = float.Parse(o.Substring(1), CultureInfo.InvariantCulture); else tone = EffectColour.Parse(o.Replace('_', ' '));
+                    r = EffectColour.Of(r, tone, form ?? EffectColour.Form.Scale(by));
                     var at = World((n % 6 - 2.5f) * Grid, ((rows - 1) / 2f - n / 6) * Grid);
                     Spots.Add(new Spot { What = r, At = at, Next = Time.time, Until = Time.time + seconds, Size = size });
                     Plugin.Note($"effect test: fx {id} at {Screen(at)}");
@@ -188,8 +202,21 @@ namespace DoW4Factions
                     var way = l.To - l.From.position;
                     if (l.Beam)
                     {
-                        if (l.HitAt < 0f)
+                        if (l.Stands > 0f && l.HitAt >= 0f && t > l.HitAt + l.Stands)
                         {
+                            Manager.StopPersistentAttack(Source(l), -1f);
+                            l.HitAt = -1f;
+                            l.Next = Math.Max(t + 0.02f, l.Next);
+                        }
+
+                        if (l.HitAt < 0f && (l.Stands == 0f || t >= l.Next))
+                        {
+                            if (l.Stands > 0f)
+                            {
+                                l.Next = t + l.Every;
+                                Hit(l, way);
+                            }
+
                             Manager.StartPersistentAttack(Source(l), l.From, l.To, l.Look, 60f);
                             l.HitAt = t;
                         }
@@ -207,11 +234,11 @@ namespace DoW4Factions
                             float v = Math.Max(20f, l.Look.ProjectileVelocity);
                             Manager.TriggerProjectileWeapon(l.Look, l.From, way, v, way.magnitude / v, WeaponEffectType.Projectile);
                             l.HitAt = t + way.magnitude / v;
-                            l.Next = t + 0.3f;
+                            l.Next = t + (l.Every > 0f ? l.Every : 0.3f);
                         }
                     }
 
-                    if (l.Beam && t >= l.Next)
+                    if (l.Beam && l.Stands == 0f && t >= l.Next)
                     {
                         l.Next = t + 0.4f;
                         Hit(l, way);

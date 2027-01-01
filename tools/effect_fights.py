@@ -3,6 +3,7 @@
 
   tools/effect_fights.py orders <slots> <pairs>            PlayerOrders for films of 14 s: "1:tso,2:tau,3:emc,4:tyr,6:dke" tso-tyr,emc-dke,tau-tyr
   tools/effect_fights.py cost <slots> <pairs> <rounds> [modes]  the same, with about 26 squads and vehicles a side and frame times: read with tools/effect_cost.py
+  tools/effect_fights.py proof <slots> <pairs> <rounds> [modes] both in one launch: first the frame times, then the films
   tools/effect_fights.py films <run dir>                   <run>/film/<pair>.mp4, before on the left, after on the right, and stills
 
 The map is Labyrinth of Steel with six slots (HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01): Space Marine donors in slots 1 and 3, Mechanicus in 2, Orks
@@ -77,7 +78,7 @@ def health(slot, donor, army):
 
 def orders(slots, pairs):
     s = slots_of(slots)
-    o, n = [f'380 look {X} {Y}', '400 save x', '0 wait 100'], 0
+    o, n = [], 0
     for pair in pairs.split(','):
         for mode in ('off', 'on'):
             o += begin(mode)
@@ -94,13 +95,13 @@ def orders(slots, pairs):
                 o += keep + ['0 wait 12']
             o += [f'0 shot {name}'] + keep + ['0 wait 60', '0 measured']
             n += 1
-    print('|'.join(o))
+    return o
 
 
 def cost(slots, pairs, rounds, modes='off,on'):
     modes = modes.split(',')   # off, shots, on, or the name of a table: x = pack/effects_x.json
     s = slots_of(slots)
-    o = [f'380 look {X} {Y}', '400 save x', '0 wait 100']
+    o = []
     for k, pair in enumerate(pairs.split(',')):
         for r in range(int(rounds)):
             for mode in modes if r % 2 == 0 else modes[::-1]:
@@ -115,7 +116,11 @@ def cost(slots, pairs, rounds, modes='off,on'):
                 for q in range(3):
                     o += ['0 wait 110'] + keep + ([f'0 shot {pair.replace("-", "_")}_{mode}_{r}'] if q == 1 else [])
                 o += ['0 measured']
-    print('|'.join(o))
+    return o
+
+
+def proof(slots, pairs, rounds, modes='off,on'):
+    return cost(slots, pairs, rounds, modes) + orders(slots, pairs)
 
 
 def films(run):
@@ -151,7 +156,9 @@ def films(run):
 
 
 if __name__ == '__main__':
-    what = {'orders': (orders, 2), 'cost': (cost, 3), 'films': (films, 1)}.get(sys.argv[1] if len(sys.argv) > 1 else '')
-    if not what or not 2 + what[1] <= len(sys.argv) <= 2 + what[1] + (what[0] is cost):
+    what = {'orders': (orders, 2), 'cost': (cost, 3), 'proof': (proof, 3), 'films': (films, 1)}.get(sys.argv[1] if len(sys.argv) > 1 else '')
+    if not what or not 2 + what[1] <= len(sys.argv) <= 2 + what[1] + (what[0] in (cost, proof)):
         sys.exit(__doc__)
-    what[0](*sys.argv[2:])
+    o = what[0](*sys.argv[2:])
+    if o:
+        print('|'.join([f'380 look {X} {Y}', '400 save x', '0 wait 100'] + o))

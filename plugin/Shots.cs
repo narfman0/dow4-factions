@@ -261,7 +261,7 @@ namespace DoW4Factions
             return ByLook.TryGetValue(id, out w) ? w : null;
         }
 
-        static VisualWeaponProjectile Look(ShotRule rule, VisualWeaponProjectile from, VisualWeaponProjectile was)
+        internal static VisualWeaponProjectile Look(ShotRule rule, VisualWeaponProjectile from, VisualWeaponProjectile was)
         {
             var key = rule.Text + "|" + from.Pointer + "|" + was.Pointer;
             if (Looks.TryGetValue(key, out var had)) return had;
