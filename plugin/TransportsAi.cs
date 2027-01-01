@@ -13,7 +13,8 @@ namespace DoW4Factions
     /// <summary>
     /// A computer player's transports, from Medium up (docs/transports-plan.md, step 5). The owner's rules: it loads fresh squads at the base, drives to the
     /// front, lets them out about 40 m before the enemy and then fights on as a tank; below 40 % health it lets them out at once; it never loads
-    /// commanders or squads that are already fighting.
+    /// commanders or squads that are already fighting. Fresh = with nearly all its health, in no fight, beside the carrier at the base: a new squad, or one
+    /// that has come back and was made up again.
     ///
     /// A trip has two parts. Loading: the carrier stands at the base, one or two squads that have just been made walk to it. Driving: to the
     /// enemy nearest to the army in the field, until one is near, it is badly hit, it does not get on or it has taken too long. Then everybody gets
@@ -30,12 +31,11 @@ namespace DoW4Factions
         const float Low = 0.4f;              // share of the carrier's health below which they get out at once
         const float Whole = 0.9f, Sound = 0.7f;   // health a squad and a carrier need for a trip
         const float Home = 60f;              // metres from a headquarters or production building: at the base
-        const float Near = 60f;              // metres a squad may be away from its carrier
+        const float Near = 70f;              // metres a squad may be away from its carrier at the base
         const float Worth = 100f;            // a front nearer than this is no trip
         const int Second = 16;
-        const int Fresh = 120 * Second;      // a squad older than this is no fresh one
-        const int Wait = 30 * Second;        // a new carrier waits so long for the squad that is being made
-        const int Board = 20 * Second;       // time a squad has to get in
+        const int Wait = 45 * Second;        // a new carrier waits so long for a squad, a third longer when one is being made
+        const int Board = 25 * Second;       // time a squad has to get in
         const int Partner = 12 * Second;     // a carrier with room left waits so long for one more
         const int Longest = 150 * Second;    // the whole drive
         const int Stuck = 6 * Second;        // without getting on
@@ -235,17 +235,20 @@ namespace DoW4Factions
         /// <summary>Sound, in no fight, under no order it has to end first. Asked before anything is looked up around it.</summary>
         static bool Fit(int h) => Part(h) >= Sound && !Fights(h) && !Battle.BehaviourSystem.IsActiveOrderRetreat(h, out _) && Battle.BehaviourSystem.CanGetNewOrder(h);
 
-        /// <summary>A carrier at the base with a fresh squad near it, or a new one that waits for the squad being made.</summary>
+        /// <summary>A carrier at the base with a squad near it that may ride, or a new one that waits for a squad.</summary>
         static Trip Begin(int slot, int h, Field f, List<int> units, int now)
         {
             if (!SimRead.At(h, out var x, out var y) || !AtHome(f, x, y)) return null;
             var (foe, far) = NearestFoe(f, x, y, 0f);
             if (foe < 0 || far < Worth) return null;
-            bool any = units.Exists(e => MayRide(slot, e, h, f, now));
-            if (!any && !(now - Born[h] < Wait && Making(slot))) return null;
-            Note($"computer, slot {slot} ({Minds[slot].Difficulty}): {SimRead.Name(h)} at {x:0},{y:0} {(any ? "takes fresh squads" : "waits for the squad that is being made")}, room for {KindOf(slot, h).Room}, nearest enemy {far:0} m away");
+            bool any = units.Exists(e => MayRide(slot, e, h));
+            if (!any && !Waits(slot, h, now)) return null;
+            Note($"computer, slot {slot} ({Minds[slot].Difficulty}): {SimRead.Name(h)} at {x:0},{y:0} {(any ? "takes squads in" : "is new and waits for a squad")}, room for {KindOf(slot, h).Room}, nearest enemy {far:0} m away");
             return new Trip { Slot = slot, Hull = h, Begun = now, Left = now, Moved = now };
         }
+
+        /// <summary>A computer player buys a squad a minute and sends it off at once: a carrier that did not wait for the next one would hardly ever have a passenger.</summary>
+        static bool Waits(int slot, int h, int now) => now - Born[h] < Wait || (now - Born[h] < Wait * 4 / 3 && Making(slot));
 
         /// <summary>Somebody who could ride is in production.</summary>
         static bool Making(int slot)
@@ -265,10 +268,10 @@ namespace DoW4Factions
         /// <summary>Unit ids seen in this game that no computer player puts into a transport: tanks, walkers, commanders.</summary>
         static readonly HashSet<string> Outside = new HashSet<string>(StringComparer.Ordinal);
 
-        static bool MayRide(int slot, int e, int hull, Field f, int now) => Against(slot, e, hull, f, now) == null;
+        static bool MayRide(int slot, int e, int hull) => Against(slot, e, hull) == null;
 
         /// <summary>Why a squad does not ride in this carrier; null = it may.</summary>
-        static string Against(int slot, int e, int hull, Field f, int now)
+        static string Against(int slot, int e, int hull)
         {
             var k = KindOf(slot, e);
             if (!k.Boards || k.Leads)
@@ -278,7 +281,6 @@ namespace DoW4Factions
             }
 
             if (!Lives(e) || Battle.ReserveSystem.IsUnitInReserve(e)) return "not in the field";
-            if (now - Born[e] > Fresh) return "not fresh";
             if (_claimed.Contains(e) || Altars.Calls(e)) return "on its way elsewhere";
             if (Battle.UnitSystem.IsUnitAttachedToAnotherUnit(e, out _, out _) || Battle.UnitSystem.IsAnotherUnitAttached(e, out _, out _)) return "a commander is with it";
             if (Fights(e)) return "fights";
@@ -287,7 +289,6 @@ namespace DoW4Factions
             if (!Battle.BehaviourSystem.CanGetNewOrder(e)) return "takes no orders";
             if (Builds(slot, e)) return "builds";
             if (Battle.OrderSystem.HasActiveOrder(e, out var o) && Battle.OrderSystem.GetType(o) == GivenOrderType.Conquer) return "takes a point";
-            if (!SimRead.At(e, out var x, out var y) || !AtHome(f, x, y)) return "not at the base";
             float gap = Reach(e, hull);
             return gap <= Near ? null : $"{gap:0} m away";
         }
@@ -317,14 +318,14 @@ namespace DoW4Factions
             return a < 0 ? id : id.Substring(id.IndexOf('_', a + 1) + 1);
         }
 
-        /// <summary>For the log: the squads of the slot that are fresh or near, and what speaks against each.</summary>
-        static string Refused(Trip t, Field f, List<int> units, int now)
+        /// <summary>For the log: the squads of the slot that are about, and what speaks against each.</summary>
+        static string Refused(Trip t, List<int> units)
         {
             var l = new List<string>();
             foreach (int e in units)
             {
-                if (e == t.Hull || !KindOf(t.Slot, e).Boards || !Lives(e) || Battle.ReserveSystem.IsUnitInReserve(e) || (now - Born[e] > Fresh && Reach(e, t.Hull) > Near)) continue;
-                l.Add($"{SimRead.Name(e)} {Against(t.Slot, e, t.Hull, f, now) ?? "may"}");
+                if (e == t.Hull || !KindOf(t.Slot, e).Boards || !Lives(e) || Battle.ReserveSystem.IsUnitInReserve(e) || Reach(e, t.Hull) > 2f * Near) continue;
+                l.Add($"{SimRead.Name(e)} {Against(t.Slot, e, t.Hull) ?? "may"}");
                 if (l.Count == 6) break;
             }
 
@@ -404,7 +405,7 @@ namespace DoW4Factions
                 float near = 1e9f;
                 foreach (int e in units)
                 {
-                    if (t.Coming.ContainsKey(e) || Taken(e) || !MayRide(t.Slot, e, t.Hull, f, now)) continue;
+                    if (t.Coming.ContainsKey(e) || Taken(e) || !MayRide(t.Slot, e, t.Hull)) continue;
                     float d = Reach(e, t.Hull);
                     if (d < near) { near = d; best = e; }
                 }
@@ -414,11 +415,12 @@ namespace DoW4Factions
                 Send(best, Start(best, t.Hull));
             }
 
-            if (Battle.BehaviourSystem.TryGetActiveOrder(t.Hull, out var order) && (order == UnitOrderType.Move || order == UnitOrderType.AttackMove)) Battle.BehaviourSystem.OrderHalt(t.Hull);
+            // while it only waits it makes way for others, as any idle unit; the order the plan gave it before the trip ends here
+            if ((t.Coming.Count > 0 || now - t.Begun <= Every) && Battle.BehaviourSystem.TryGetActiveOrder(t.Hull, out var order) && (order == UnitOrderType.Move || order == UnitOrderType.AttackMove)) Battle.BehaviourSystem.OrderHalt(t.Hull);
             if (t.Coming.Count > 0) return;
             if (inside == 0)
             {
-                if (now - t.Begun > Wait || !Making(t.Slot)) Over(t, "no squad for it (" + Refused(t, f, units, now) + ")");
+                if (!Waits(t.Slot, t.Hull, now)) Over(t, "no squad for it (" + Refused(t, units) + ")");
                 return;
             }
 
