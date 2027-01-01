@@ -306,14 +306,67 @@ namespace DoW4Factions
         /// </summary>
         static void NoFire(Instance inst, float age)
         {
-            if (age <= 3f && (age <= 0.6f || Overlay.Now >= _nextQuiet)) NoFire(inst.Root.position, inst.Root);
+            if (age <= 0.6f) Late(inst.Root.position, inst.Root);
+            else if (age <= 3f && Overlay.Now >= _nextQuiet) NoFire(inst.Root.position, inst.Root);
+        }
+
+        static readonly List<(Vector3 at, Transform root)> Lates = new List<(Vector3, Transform)>();
+        static Canvas.WillRenderCanvases _beforeDrawing;
+        static bool _neverCalled;
+
+        /// <summary>
+        /// The game starts such an explosion after the plugin's turn in a frame, so the player saw it for one frame, all over the screen, before the next turn took it away.
+        /// The films' cameras draw in the plugin's turn and never showed it. So in the moments when one is due the look round comes last of all, right before the picture is drawn.
+        /// </summary>
+        static void Late(Vector3 at, Transform root)
+        {
+            if (_beforeDrawing == null && !_neverCalled)
+                try
+                {
+                    _beforeDrawing = (Canvas.WillRenderCanvases)new Action(BeforeDrawing);      // (Application.onBeforeRender is stripped from the game)
+                    Canvas.add_willRenderCanvases(_beforeDrawing);
+                }
+                catch (Exception e)
+                {
+                    _neverCalled = true;
+                    Plugin.Note("stages: nothing can be done right before the picture is drawn: " + e.Message);
+                }
+
+            if (Lates.Count > 20)
+            {
+                // it was never called: as before, in the plugin's turn
+                _neverCalled = true;
+                Lates.Clear();
+                Plugin.Note("stages: the game does not say when it draws");
+            }
+
+            if (_neverCalled) NoFire(at, root);
+            else Lates.Add((at, root));
+        }
+
+        static void BeforeDrawing()
+        {
+            if (Lates.Count == 0) return;
+            if (Plugin.CensusOn && Told.Add("before drawing")) Plugin.Note("stages: looks round for the donor's explosion right before the picture is drawn");
+            try
+            {
+                foreach (var (at, root) in Lates) NoFire(at, root);
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 5) Plugin.Note("stages, before drawing: " + e.Message);
+            }
+
+            Lates.Clear();
         }
 
         /// <summary>The body of a "quiet" model, while the donor's wreck has not blown up yet.</summary>
         internal static void NoWreckFire(Instance g)
         {
             // a small one comes at once, the big explosion 5.9 s later, and its light fills the screen: there no frame is left out
-            if (g.Spec.Stages?.Quiet == true && (Overlay.Now >= _nextQuiet || g.GhostT < 0.4f || (g.GhostT > 5.5f && g.GhostT < 6.5f))) NoFire(g.Holder.transform.position, null);
+            if (g.Spec.Stages?.Quiet != true) return;
+            if (g.GhostT < 0.4f || (g.GhostT > 5.5f && g.GhostT < 6.5f)) Late(g.Holder.transform.position, null);
+            else if (Overlay.Now >= _nextQuiet) NoFire(g.Holder.transform.position, null);
         }
 
         static void NoFire(Vector3 at, Transform root)
