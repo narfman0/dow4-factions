@@ -21,6 +21,7 @@ namespace DoW4Factions
         public bool RightHanded;      // its blade is in the right hand: the same with a donor that strikes with the left
         public float Lift;            // metres above the donor's origin (flyers)
         public float Ring = 1f;       // vehicles: the selection ring, times the donor's (a hull larger than the donor's footprint hides it)
+        public bool Lamps = true;     // false: the hidden donor's lamps go out too (a grav tank's blue glow on a tracked hull)
         public float MoveSpeed = 3f;  // puppet speed (m/s) at which the move clip plays at 1x
         public float RunSpeed = 6f;   // the same for the "run" clips
         public float MaxRate = 2.2f;  // the move clip is never played faster than this
@@ -149,6 +150,7 @@ namespace DoW4Factions
             Arr(v, "idle", ref s.Idle);
             Arr(v, "move", ref s.Move);
             Arr(v, "melee", ref s.Melee);
+            if (v.TryGetProperty("lamps", out var lamps)) s.Lamps = lamps.ValueKind != JsonValueKind.False;
             Arr(v, "fire", ref s.Fire);
             Arr(v, "die", ref s.Die);
             Arr(v, "jump", ref s.Jump);

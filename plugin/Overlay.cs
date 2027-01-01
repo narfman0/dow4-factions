@@ -65,7 +65,7 @@ namespace DoW4Factions
         /// <summary>Set when Smoke.cs put its entries into the donor's effect list for this overlay: whose list, and what stood there.</summary>
         public KingArt.Dow.Pool.ModelInstanceVfxController Smoke;
         public List<KingArt.VFX.VisualEffectConfiguration> SmokeWas;
-        /// <summary>Lamps, their flares and fires of a donor building that is shown in stages (Stages.HideLights).</summary>
+        /// <summary>Lamps and their flares of a donor building that is shown in stages, or of a donor whose model says "lamps": false (Stages.HideLights).</summary>
         public readonly List<Behaviour> HiddenLights = new List<Behaviour>();
         public readonly List<UnityEngine.VFX.VisualEffect> HiddenVfx = new List<UnityEngine.VFX.VisualEffect>();
         public float NextScan;
@@ -1262,7 +1262,7 @@ namespace DoW4Factions
             }
 
             BuildPerf.Donor(inst);
-            if (inst.Spec.Stages is { Any: true } && IsBuilding(inst.Id)) Stages.HideLights(inst);
+            if ((inst.Spec.Stages is { Any: true } && IsBuilding(inst.Id)) || !inst.Spec.Lamps) Stages.HideLights(inst);
             if (inst.Collapse != null) return;
             // vehicle VFX graphs (exhaust, tyre skid marks: their decal output ignores forceRenderingOff and drew white quads)
             foreach (var ve in inst.Root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))

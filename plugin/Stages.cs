@@ -346,10 +346,13 @@ namespace DoW4Factions
             foreach (var l in inst.Root.GetComponentsInChildren<Light>(true)) Off(l);
             foreach (var l in inst.Root.GetComponentsInChildren<UnityEngine.Rendering.LensFlareComponentSRP>(true)) Off(l);
             if (!Plugin.CensusOn || !Told.Add(inst.Donor.name)) return;
+            var lamps = new List<string>();
+            foreach (var b in inst.HiddenLights)
+                if (b.TryCast<Light>() is { } l) lamps.Add(FormattableString.Invariant($"{l.transform.parent?.name}/{l.name} {ColorUtility.ToHtmlStringRGB(l.color)} x{l.intensity:0.#} to {l.range:0.#} m"));
             var parts = new List<string>();
             foreach (var r in inst.Root.GetComponentsInChildren<Renderer>(true))
                 if (r.TryCast<MeshRenderer>() == null && r.TryCast<SkinnedMeshRenderer>() == null) parts.Add(r.transform.parent?.name + "/" + r.name + ":" + r.GetIl2CppType().Name);
-            Plugin.Note($"stages: {inst.Donor.name}: {inst.HiddenLights.Count} lamps and flares off; effects under it: {string.Join(", ", parts)}{(inst.Collapse != null ? $"; it lasts {inst.CollapseLeft:0.0} s" : "")}");
+            Plugin.Note($"stages: {inst.Donor.name}: {inst.HiddenLights.Count} lamps and flares off ({string.Join(", ", lamps)}); effects under it: {string.Join(", ", parts)}{(inst.Collapse != null ? $"; it lasts {inst.CollapseLeft:0.0} s" : "")}");
         }
 
         internal static void ShowLights(Instance inst)
