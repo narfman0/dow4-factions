@@ -17,7 +17,9 @@
 _BOX_RUN=${XDG_RUNTIME_DIR:-$HOME/.cache}; _BOX_Q=$_BOX_RUN/dow4-box-queue; _BOX_FREE=0; BOX_TICKET=; _BOX_LEFT=; _BOX_HERE=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 clear_factions() {   # <a sandbox's BepInEx/plugins>: takes out every other folder with a copy of the plugin (a release zip's), which could run in place of the one in DoW4Factions
   local f; for f in "$1"/*/DoW4Factions.dll; do case "$f" in */DoW4Factions/DoW4Factions.dll|*'*'*) ;; *) rm -rf "${f%/*}" ;; esac; done; }
-_box_running() { pgrep -f '^bash [^ ]*tools/boxrun\.sh' >/dev/null || pgrep -f '^[A-Z]:.*DoW4Test\.exe' >/dev/null || pgrep -f '^rsync .*dow4-test/(box1|game)/' >/dev/null; }
+_box_rsync_in() {   # an rsync whose destination lies on this machine; a copy SENT from here to another host ends in host:path and is not ours
+  ps -eo args= | grep -E '^rsync .*dow4-test/(box1|game)/' | grep -v -E ' [^ ]*:[^ ]*$' >/dev/null; }
+_box_running() { pgrep -f '^bash [^ ]*tools/boxrun\.sh' >/dev/null || pgrep -f '^[A-Z]:.*DoW4Test\.exe' >/dev/null || _box_rsync_in; }
 _box_reserved() {
   local p age
   for p in $(pgrep -f '^campaign holds the sandbox'); do
