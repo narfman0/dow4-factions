@@ -136,9 +136,14 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>How many of our coloured effects the pools have made, and the time the painting took.</summary>
+        internal static int MadeCount;
+        internal static double MadeMs;
+
         /// <summary>The pool has made one more of an effect.</summary>
         public static void Made(AbstractPooledParticleEffect __result)
         {
+            long from = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
                 if (__result == null) return;
@@ -148,6 +153,8 @@ namespace DoW4Factions
                 var done = v.Tone == null ? "" : $" in {v.Tone.Key}: {Paint(__result.gameObject, v.Tone)}";
                 if (v.Form != null) done += $"; made {v.Form.Key}: {Reform(__result.gameObject, v.Form)}";
                 if (v.Made == 1 && _notes++ < 120) Plugin.Note($"effect colours: {__result.gameObject.name}{done}");
+                MadeCount++;
+                MadeMs += (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             }
             catch (Exception e)
             {

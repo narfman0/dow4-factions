@@ -334,11 +334,15 @@ namespace DoW4Factions
             _framesUntil = _framesFrom + seconds;
             _frames = 0;
             _worst = 0f;
+            _madeCount = EffectColour.MadeCount;
+            _madeMs = EffectColour.MadeMs;
             Took.Clear();
         }
 
         internal static bool Measuring => _framesName != null;
         static readonly List<float> Took = new List<float>();
+        static int _madeCount;
+        static double _madeMs;
 
         static float At(float share)
         {
@@ -365,7 +369,7 @@ namespace DoW4Factions
                 Took.Add(Time.unscaledDeltaTime * 1000f);
                 if (Time.unscaledTime >= _framesUntil)
                 {
-                    Plugin.Note(FormattableString.Invariant($"frames {_framesName}: {_frames} in {Time.unscaledTime - _framesFrom:0.00} s = {(Time.unscaledTime - _framesFrom) * 1000f / _frames:0.00} ms each, the longest {_worst * 1000f:0.0} ms; median {At(0.5f):0.00}, 95 of 100 under {At(0.95f):0.00}, 99 under {At(0.99f):0.00} ms, effects playing {Busy()}"));
+                    Plugin.Note(FormattableString.Invariant($"frames {_framesName}: {_frames} in {Time.unscaledTime - _framesFrom:0.00} s = {(Time.unscaledTime - _framesFrom) * 1000f / _frames:0.00} ms each, the longest {_worst * 1000f:0.0} ms; median {At(0.5f):0.00}, 95 of 100 under {At(0.95f):0.00}, 99 under {At(0.99f):0.00} ms, effects playing {Busy()}, {EffectColour.MadeCount - _madeCount} of ours made in {EffectColour.MadeMs - _madeMs:0.0} ms"));
                     _framesName = null;
                 }
             }
