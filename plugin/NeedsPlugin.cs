@@ -16,7 +16,6 @@ namespace DoW4Factions
     /// </summary>
     internal static class NeedsPlugin
     {
-        internal const string FileName = "needs-plugin.txt";
         static readonly List<string> Behind = new List<string>(), Unbuilt = new List<string>();
         static float _since = -1f, _next;
         static bool _done;
@@ -28,7 +27,7 @@ namespace DoW4Factions
         /// <summary>At load, for each pack.</summary>
         internal static void Check(Pack p)
         {
-            var f = Path.Combine(p.Dir, FileName);
+            var f = Path.Combine(p.Dir, PackFolders.NeedsFile);
             if (!File.Exists(f)) return;
             var needs = File.ReadAllText(f).Trim();
             if (!Older(Plugin.Version, needs)) return;

@@ -149,7 +149,7 @@ namespace DoW4Factions
             set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                foreach (var dir in new[] { Path.Combine(pack.Dir, "hud"), Path.Combine(pack.Dir, "hud", Mapping.OverrideDir) })
+                foreach (var dir in new[] { Path.Combine(pack.Dir, "hud"), pack.Override("hud") })
                     if (Directory.Exists(dir))
                         foreach (var f in Directory.GetFiles(dir, "*.png")) set.Add(Path.GetFileNameWithoutExtension(f));
                 if (set.Count > 0) Plugin.Note($"hud {pack.Id}: {set.Count} pictures of its own in hud/");
@@ -478,7 +478,7 @@ namespace DoW4Factions
             var key = pack.Id + "|" + name;
             if (Mine.TryGetValue(key, out var s) && s != null) return s;
             if (Missing.Contains(key)) return null;
-            var path = Path.Combine(pack.Dir, "hud", Mapping.OverrideDir, name + ".png");   // made on this computer: wins, as for models and cards
+            var path = Path.Combine(pack.Override("hud"), name + ".png");   // made on this computer: wins, as for models and cards
             if (!File.Exists(path)) path = Path.Combine(pack.Dir, "hud", name + ".png");
             Texture2D tex;
             if (fromFile || File.Exists(path))

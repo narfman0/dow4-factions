@@ -30,7 +30,7 @@ namespace DoW4Factions
         /// <summary>cards/override/&lt;model&gt;.png (the player's own picture) wins over cards/&lt;model&gt;.png.</summary>
         static string PathOf(Pack p, string model)
         {
-            var own = Path.Combine(p.Dir, "cards", Mapping.OverrideDir, model + ".png");
+            var own = Path.Combine(p.Override("cards"), model + ".png");
             return File.Exists(own) ? own : Path.Combine(p.Dir, "cards", model + ".png");
         }
 
@@ -43,7 +43,7 @@ namespace DoW4Factions
         internal static string LobbyKey(Pack p, string model)
         {
             if (!Has(p, model)) return null;
-            string head = "lobby/" + model, dir = Path.Combine(p.Dir, "cards", Mapping.OverrideDir);
+            string head = "lobby/" + model, dir = p.Override("cards");
             bool own = File.Exists(Path.Combine(dir, model + ".png")) && !File.Exists(Path.Combine(dir, "lobby", model + ".png"));
             return p.CardPrefix + (!own && Has(p, head) ? head : model);
         }

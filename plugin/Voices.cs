@@ -114,7 +114,7 @@ namespace DoW4Factions
         {
             var dir = Path.Combine(p.Dir, "audio");
             var rules = Path.Combine(p.Dir, "voices.json");
-            var own = Path.Combine(dir, "override");
+            var own = p.Override("audio");
             if (File.Exists(Path.Combine(own, "index.json")))
             {
                 dir = own;

@@ -11,7 +11,7 @@ namespace DoW4Factions
     /// <summary>
     /// Faction packs for Dawn of War IV single-player skirmish.
     ///
-    /// Each folder under BepInEx/plugins/DoW4Factions/packs/ is a faction (pack.json: id, name, lobby value, donor
+    /// Each folder BepInEx/plugins/*/packs/&lt;id&gt;/ is a faction (PackFolders.cs; pack.json: id, name, lobby value, donor
     /// faction, commanders). A pack's player runs on the donor faction's rules through twins of the donor's data with
     /// the pack's own identifiers, numbers and names; the pack's models (models/*.tyrm, own skeleton and clips) are
     /// drawn over the hidden donor puppets by mapping.json.
@@ -22,6 +22,7 @@ namespace DoW4Factions
         public const string Id = "narfman0.dow4.factions";
         public const string Version = "0.7.0";
         internal static ManualLogSource Log;
+        /// <summary>Dir: BepInEx/plugins/DoW4Factions, for what the plugin writes and test files, whichever faction's copy of the plugin runs.</summary>
         internal static string Dir, DebugDir;
         internal static bool CensusOn, PhotoMainCam, PhotoNoBlur = true;
         internal static float PhotoEvery, PhotoFirst;
@@ -36,7 +37,8 @@ namespace DoW4Factions
         {
             Log = base.Log;
             _self = this;
-            Dir = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+            var running = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+            Dir = Path.Combine(Paths.PluginPath, PackFolders.Home);
             DebugDir = Path.Combine(Dir, "debug");
             Directory.CreateDirectory(DebugDir);
             _log = new StreamWriter(Path.Combine(DebugDir, "factions.log"), false) { AutoFlush = true };
@@ -261,6 +263,7 @@ namespace DoW4Factions
             LobbyProbe.OwnRequest = Config.Bind("Test", "LobbyProbeOwnRequest", false, "Test: with LobbyProbe: the probe may make the lobby with a request of its own that is private from the start (the game's own request is public and cannot be hooked). false = it stops before it makes a lobby.").Value;
 
             Note($"DoW4 Factions {Version}, enabled {enabled}");
+            Note($"running from {Path.GetRelativePath(Paths.PluginPath, running)}");
             if (!enabled) return;
             if (LobbyProbe.On)
             {
@@ -270,7 +273,7 @@ namespace DoW4Factions
 
             Names.Init();
             Cards.Init();
-            Packs.Load(Dir);
+            Packs.Load(running);
             foreach (var p in Packs.All)
             {
                 if (p.Schemes.Count == 0) continue;

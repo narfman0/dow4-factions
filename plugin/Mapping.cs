@@ -83,7 +83,7 @@ namespace DoW4Factions
                 Models[s.Name] = s;
             }
 
-            LoadOverrides(Path.Combine(_pack.Dir, "models", OverrideDir), declared);
+            LoadOverrides(_pack.Override("models"), declared);
 
             foreach (var u in root.GetProperty("units").EnumerateObject())
             {
@@ -216,11 +216,11 @@ namespace DoW4Factions
                     continue;
                 }
 
-                o.File = OverrideDir + "/" + Path.GetFileName(path);
+                o.File = path;   // a whole path: it may lie outside the pack's folder
                 Models[o.Name] = o;
                 Overrides++;
                 if (stock.Absent) Absent--;
-                Plugin.Note($"{_pack.Id}: override {name}: {o.File}" + (File.Exists(json) ? " + " + Path.GetFileName(json) : "") + (stock.Absent ? " (no packaged model)" : ""));
+                Plugin.Note($"{_pack.Id}: override {name}: {Path.GetRelativePath(BepInEx.Paths.PluginPath, path)}" + (File.Exists(json) ? " + " + Path.GetFileName(json) : "") + (stock.Absent ? " (no packaged model)" : ""));
             }
         }
 

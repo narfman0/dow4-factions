@@ -25,6 +25,19 @@ namespace DoW4Factions
         public string Id;              // short id used inside identifiers: unit_<id>_..., bdg_<id>_...
         public string Name;            // lobby name
         public string Dir;
+        /// <summary>pack.json "localArt": all of its art is a conversion in the override folders (the Tyranids).</summary>
+        public bool LocalArt;
+
+        /// <summary>The player's own files of a kind (models, cards, audio, hud), never part of a release: in the pack's folder, else where they went when every
+        /// pack lay in DoW4Factions. So they stay in use when a zip with a folder of its own is unpacked over an older install.</summary>
+        public string Override(string kind)
+        {
+            var own = Path.Combine(Dir, kind, Mapping.OverrideDir);
+            if (LocalArt || Directory.Exists(own)) return own;
+            var home = Path.Combine(Plugin.Dir, "packs", Id, kind, Mapping.OverrideDir);
+            return Directory.Exists(home) ? home : own;
+        }
+
         public int Value;              // the lobby faction value the pack would like (pack.json "value", 10-30; 0 = any)
         public Faction Enum;           // the value it has: handed out by Packs.Assign, never one another mod's faction uses
         public bool Listed;            // this plugin has put Enum into a lobby faction list at least once
@@ -189,20 +202,18 @@ namespace DoW4Factions
             return null;
         }
 
-        public static void Load(string root)
+        /// <param name="running">The folder of the copy of the plugin that runs.</param>
+        public static void Load(string running)
         {
-            var dir = Path.Combine(root, "packs");
-            if (!Directory.Exists(dir)) return;
-            var opts = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-            foreach (var d in Directory.GetDirectories(dir))
+            var opts = PackFolders.Json;
+            foreach (var d in PackFolders.Find(BepInEx.Paths.PluginPath, running, Plugin.Note))
             {
                 var pj = Path.Combine(d, "pack.json");
-                if (!File.Exists(pj)) continue;
                 try
                 {
                     using var doc = JsonDocument.Parse(File.ReadAllText(pj), opts);
                     var r = doc.RootElement;
-                    var p = new Pack { Dir = d, Id = r.GetProperty("id").GetString(), Name = r.GetProperty("name").GetString() };
+                    var p = new Pack { Dir = d, LocalArt = r.TryGetProperty("localArt", out _), Id = r.GetProperty("id").GetString(), Name = r.GetProperty("name").GetString() };
                     if (r.TryGetProperty("value", out var pv) && pv.ValueKind == JsonValueKind.Number) p.Value = pv.GetInt32();
                     if (p.Value != 0 && (p.Value < FirstValue || p.Value > LastValue))
                     {
@@ -303,7 +314,7 @@ namespace DoW4Factions
                         }
                         if (!complete)
                         {
-                            Plugin.Note($"pack {p.Id}: its art is incomplete or an older version's files are in the folder: delete packs/{p.Id} and unpack the faction's zip again");
+                            Plugin.Note($"pack {p.Id}: its art is incomplete or an older version's files are in the folder: delete {Path.GetRelativePath(BepInEx.Paths.PluginPath, d)} and unpack the faction's zip again");
                             NeedsPlugin.NoArt(p);
                             continue;
                         }
