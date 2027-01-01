@@ -1,4 +1,4 @@
-# Commander, primarch, avatar: plan (steps 1 to 7 done; the Death Guard, the Thousand Sons and the Chaos Space Marines have their avatar, the other two packs follow)
+# Commander, primarch, avatar: plan (steps 1 to 7 done; the Death Guard, the Thousand Sons, the Chaos Space Marines and the Emperor's Children have their avatar, the World Eaters follow)
 
 **Steps 4 to 8 are for 0.8.0; avatars were taken out of 0.7.0 (the owner, 2026-12-31, 16:15).** The Death Guard's avatar is back on `main` of dow4-death-guard since the
 evening of that day, with the body from the Tripo model and his fog. The primarchs' price, condition and purchase by computer players are for 0.6.0
@@ -804,13 +804,19 @@ Made with our own tools, no Tripo credits. His fan leaned back in the model and 
 
 **Seen in the game** (without a window, no plugin fault in any run):
 
-- `ec-whole2` (`WHAT=whole tools/avatar_film.sh`): the whole way from the building site to the collapse, walk, fight, Deafening Finale, fall, beside Fulgrim. Building and avatar in Black Legion and Thousand Sons colours.
-- `ec-both1` (`WHAT=both tools/altar_test.sh`): the pack as players get it. A theatre destroyed half built, one built and filled (order and right click), his panel, his way through the passages of 16 m and 15 m. A Very Hard
-  computer player built, filled and used its own theatre and fought with him.
-- `ec-blows1` (`WHAT=blows`): blows and fall; six more army colours apply (log: `paint: emc/avatar in Word Bearers: 4096 px`).
+| Run | Plugin | What it shows |
+|---|---|---|
+| `ec-whole2` (`WHAT=whole tools/avatar_film.sh`) | `52c335e8`, branch | the whole way from the building site to the collapse, walk, fight, Deafening Finale, fall, beside Fulgrim. Building and avatar in Black Legion and Thousand Sons colours |
+| `ec-both1` (`WHAT=both tools/altar_test.sh`) | `52c335e8` | the pack as players get it. A theatre destroyed half built, one built and filled (order and right click), his panel, his way through the passages of 16 m and 15 m. A Very Hard computer player built, filled and used its own theatre and fought with him |
+| `ec-blows1` (`WHAT=blows`) | `52c335e8` | blows and fall; six more army colours apply (log: `paint: emc/avatar in Word Bearers: 4096 px`) |
+| `ec-main1` (`WHAT=all`) | `ca49e01e` | `main` with this work and the pack's own shots and glows (#82): site, squads in, the mirrors light up, they still flash while the bell tolls (log: `its fill clip moves 13 joints and resizes 0`), he comes, walks, fights, Deafening Finale, falls, a second theatre destroyed |
+| `ec-main2` (`WHAT=fall`) | `6019870c`, the plugin's code as on `main` | after the merge with the Chaos Space Marines' avatar: the damaged theatre burns on its wall, then falls; the white steam of the donor building is gone here too |
+
+The film the owner saw is from `ec-whole2` and `ec-blows1`. **Changed after it:** the pack got effects of its own in the meantime (#82), and their fire on damaged buildings hung in the air over the open stage
+(`ec-main1`); the theatre has a line of its own in `effects.json` now, with the fire on its wall.
 
 **Open:** no passage of 14 m was walked (the widest blow has 0.6 m to spare there). Only Very Hard was tried, not Hard. The theatre's collapse disappears in the donor's dust after about a second. The sounds were measured
-(as loud as the pack's other voices), nobody has listened to them. The fan hides most of him from straight behind.
+(as loud as the pack's other voices), nobody has listened to them. The fan hides most of him from straight behind. The round violet patches on the ground after his death are #107.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 
