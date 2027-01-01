@@ -1,7 +1,7 @@
-# Three small faults: the donor's look, the hints, "The Playable is null"
+# Small faults: the donor's look, the hints, "The Playable is null", the flash in films
 
-Seen while testing saved games ([saved-games.md](saved-games.md)), none caused by loading. All three were the plugin's. Repaired on `main` after
-0.6.0, no release yet.
+Seen while testing saved games ([saved-games.md](saved-games.md)), none caused by loading. The first three were the plugin's, repaired after 0.6.0 and in
+0.7.0. The fourth, after 0.7.0, was our film camera's.
 
 ![before and after](img/small-faults.jpg)
 
@@ -58,7 +58,39 @@ Now each kind of fault is said three times, so one cannot swallow the others, an
 rebase, which brought colour changes only. `sf-det6` (`53f53685`): a match recorded with a player's orders and played again is the same over 3841 ticks, notifications included.
 Not tested: online battles.
 
+## 4. A red stock barracks flashes in films when a pack building collapses (#99)
+
+![the frame of the swap](img/collapse-flash.jpg)
+
+Seen in both films of the Death Guard avatar when the Rotting Belfry falls. **The flash was the film camera's, no player saw it.** In each frame the game first swaps the standing
+building for the collapsing one, then the plugin hides the stock look, then the screen is drawn. The films' cameras (orders `film` and `screen`) took their picture between the first step
+and the second. They now take it after the second. The two avatar films were not made again.
+
+Filmed with every frame of the game (`[Test] FilmRate=0`), and the game's own screen saved in the very frame of the swap; the same orders on the old order of steps and on the new one:
+
+| Building | Film before | Film now | Player's screen in that frame |
+|---|---|---|---|
+| Rotting Belfry (Death Guard, Space Marine rules) | stock barracks, 1 frame | belfry (`flash-dgu-new`) | belfry, before and now |
+| Barracks (Chaos, Space Marine rules) | stock barracks, 1 frame | Chaos barracks (`flash-csm-new`) | Chaos barracks, before and now |
+| The same again, order `screen` | no building at all, 1 frame | Chaos barracks | Chaos barracks |
+| Barracks (Daemons, Ork rules) | no stock building; see below | no stock building (`flash-dae-new`, `flash-dae2-new`) | no stock building |
+| Banner (Daemons, Ork rules) | not filmed | Daemon banner in every frame (`flash-dae2-new`) | not looked at |
+
+- So ordinary buildings on Space Marine rules flashed in films too. The Daemon barracks and headquarters (Ork rules) did not: the
+  game switches the meshes of that collapse on only later in the frame (1 of 46 still off by then).
+- `DonorWatch` now counts avatar towers after they are destroyed, as it already did with other buildings, and writes a line for every collapse: the game's frame, whether any stock part
+  is drawn, and which film picture is of that frame. 0 stock looks in all runs.
+- `tools/film_frames.py <run> <out dir>` puts the raw pictures around every collapse on a sheet and finds pictures that flash for a frame: 20.5 and 16.4 for the two stock barracks before,
+  at most 4.2 for the same two buildings now (debris and the bells' slime). The Daemons' explosion gives 55 to 68 by itself, so those pictures were looked at by eye.
+- `screen` still films in a battle without a pack (`flash-nopack-new`).
+- **Found, not repaired:** a Daemon barracks or headquarters is not drawn at all for about 0.2 s when it blows up, behind the fireball, then it is back and sinks. Players see this one.
+  The overlay finds the donor's meshes still off in the first frame, takes the building for hidden and looks again only 0.2 s later (`Overlay.Update`, `NextVis`).
+
+Builds: before = `efbdc47` with the new log lines only (`799c7c9d`); now = `94fa3670`, and `c2bc86dc` (`604d74b`, after the rebase) for `flash-dae2-new`, for a second belfry
+film (`flash-dgu-new-final`) and for the replay: a match recorded with a player's orders and played again is the same over 3841 ticks (`flash-det`). Pushed with the same plugin code. Film strips:
+`~/.cache/dow4-build/flash/` on `ai`.
+
 ## Test switches
 
 `[Test] KeepLost=false` and `OwnHints=false` bring the old behaviour back. Orders for `PlayerOrders`: `hints x` (what stands, what is shown),
-`hintclick rec_...`. With `DonorWatch=true` pictures come by themselves: `donor_*`, `back_*`, `collapse_*`; each new hint is `hint_*`.
+`hintclick rec_...`. With `DonorWatch=true` pictures come by themselves: `donor_*`, `back_*`, `collapse_*` (`_0_` = the frame of the swap); each new hint is `hint_*`.
