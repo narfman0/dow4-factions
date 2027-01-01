@@ -5,7 +5,7 @@
 
 Copies the GLBs to out/glb/{avatar,belfry}.glb, packs them (tools/pack_models.py), makes their cards (tools/pack_cards.sh) and adds the avatar's
 sounds (<leader>/sounds.py, when he has one) to out/audio. Did his bake leave textures/zone.png (how much of the army's three colours a place takes),
-out/models/avatar.paint is made of it, and he follows the army's colour scheme. What the pack's tables need is in its pack/mapping.json, sources.json and voices.json. A worktree
+out/models/<model>.paint is made of it, and he or his building follows the army's colour scheme. What the pack's tables need is in its pack/mapping.json, sources.json and voices.json. A worktree
 of a pack has no out/: it gets one here with links to the main checkout's files, so nothing there is changed.
 """
 import glob
@@ -57,9 +57,9 @@ def main():
             os.unlink(old)
     subprocess.run([PY, os.path.join(HERE, "pack_models.py"), repo, "--force", *names], check=True)
 
-    zone = os.path.join(LEADERS, args[1], "textures", "zone.png")
-    if os.path.exists(zone):
-        paint(repo, os.path.join(LEADERS, args[1], "textures"), os.path.join(repo, "out", "models", "avatar.paint"))
+    for model, leader in names.items():
+        if os.path.exists(os.path.join(LEADERS, leader, "textures", "zone.png")):
+            paint(repo, os.path.join(LEADERS, leader, "textures"), os.path.join(repo, "out", "models", model + ".paint"))
     if os.path.exists(os.path.join(HERE, "..", "art", "leaders", args[1], "sounds.py")):
         voices(repo, args[1])
     if "--no-cards" not in sys.argv:
