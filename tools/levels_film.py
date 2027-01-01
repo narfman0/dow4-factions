@@ -16,7 +16,7 @@ for p in sorted(glob.glob(run + "uf_*.rgbz")):
 load = lambda p: Image.frombytes("RGB", (W, H), zlib.decompress(open(p, "rb").read())).transpose(Image.FLIP_TOP_BOTTOM)
 text = lambda im, at, t, s=26: ImageDraw.Draw(im).text(at, t, font=font(s), fill="white", stroke_width=2, stroke_fill="black")
 # film, caption, the left edge of the half that is shown, from and to (seconds)
-PAIRS = [("stand", "Standing, Choppa Boys beside them", 0, 0, 5), ("close", "Close up", 330, 0, 9), ("run", "Running", 320, 0, 9), ("fight", "Fighting: strikes and deaths", 0, 0, 5.5), ("death", "Dying", 320, 0, 9),
+PAIRS = [("stand", "Standing", 560, 0, 5), ("close", "Close up", 330, 0, 9), ("run", "Running", 320, 0, 9), ("fight", "Fighting Choppa Boys", 0, 0, 5.5), ("death", "Dying", 320, 0, 9),
          ("behemoth", "Scheme Behemoth", 0, 0, 9), ("kraken", "Scheme Kraken", 320, 0, 9)]
 ZOOMS = [("zoom-in", "The game's own camera, zooming in"), ("zoom-out", "and out again")]
 

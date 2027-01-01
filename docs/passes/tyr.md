@@ -248,7 +248,9 @@ own colours, Behemoth and Kraken.
 That is `hg-2`; `hg-1` says the same. Two measurements of the same thing differ by up to 4 ms in the fight and 2 ms standing, so a cost below that would not show. The choosing itself takes 0.1 ms
 a frame for 90 models. Not measured: a weaker graphics card, high settings, several dense units at once.
 
+**While zooming** (`hg-3`): compared picture by picture, the change cannot be seen. The one jump in that film, at the end of the way in, is the game's own camera tilting up at its nearest point.
+
 **Checks:** `tools/levels_check.sh` (the rule, without the game), `tools/test_levels_pack.py` (the packer stops while a level, or only its name, is in `out/override`; without it none is in the zip),
-`tools/levels_test.sh` and `tools/levels_film.py` (films and times). Run `hg-off`: same pack, switch off, no level loaded, 0 plugin faults.
+`tools/levels_test.sh` and `tools/levels_film.py` (films and times). The games ran with plugin `ca997378...` (commit `07a5bed`); `hg-1` with the build before the last rebase. Run `hg-off`: same pack, switch off, no level loaded, 0 plugin faults.
 
 **Not tried:** a level *below* in the game (only its rule is checked), a whole match, a saved game.
