@@ -162,7 +162,7 @@ Waiting for that machine:
 - **Genestealer Cults and Death Korps of Krieg** (#45, #57) are tied to no release: each comes out with the version that is current when it is finished.
 - **Own art in place of the borrowed unit models** (tasks #96, #102, #109 to #119) is tied to no release: one faction at a time, Chaos Space Marines first, begun on 2027-01-01 ([own-art-plan.md](own-art-plan.md)).
 - **0.9.0: the rest, as far as it is ready:** computer players that use transports (#50), two Tyranid squads (#85), doors that open (#77; the Votann hall's gate is on `main`, the other buildings wait for the owner's word), performance of buildings and
-  swarms (#79, #81), leftovers of the paired moves (#80).
+  swarms (#79, #81), transports that hold still while a squad is on its way to board (#120; on `main`, [transports-plan.md](transports-plan.md#result-of-step-6-a-hull-holds-still)), leftovers of the paired moves (#80).
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.

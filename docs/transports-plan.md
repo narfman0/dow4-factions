@@ -1,4 +1,4 @@
-# Transports: plan, steps 1 to 4 done
+# Transports: plan, steps 1 to 4 done, hulls hold still (step 6)
 
 **For 0.7.0 (the owner, 2026-12-31), all transports together.** 0.6.0 has none. The Chimera's entry was out of the Guard pack for that release
 (dow4-guard `8e67fb9`) and is back on its `main` since 2026-12-31, so `tools/transport_test.sh` runs with the pack as it is.
@@ -99,6 +99,7 @@ strong when the owner plays. The Rhino is cheap, fast, lightly armed and availab
 - [x] **New art:** Devilfish and Rhinos: model, card, build option. Built, tested, seen by the owner and merged 2026-12-31.
 - [ ] **Computer player** loads and unloads squads: a proposal first, after all hulls carry.
 - [x] **READMEs.** Each pack's unit table and a section "Transports", the same in this repository's README (2026-12-31).
+- [x] **A hull holds still while a squad is on its way to it** (2027-01-01, for 0.9.0, [result](#result-of-step-6-a-hull-holds-still)).
 - [x] **Show who is inside** (2026-12-31): the squad's card stays in the unit bar, grey.
 
 ## Result of step 1: the Guard Chimera
@@ -306,3 +307,38 @@ repaired `pack_paint.py`; the World Eaters' Rhino seen in Iron Warriors (grey, n
 **Runs** (`out/runs/`): `rhino3-csm`, `-wea`, `-dgu`, `-tso`, `-emc`, `-sob`, `devilfish3-tau`, all on plugin `0c887f97`; the films of the Rhinos are from `rhino2-csm` and `rhino2-sob` (`60526a80`),
 where the panel still lacked the weapon entry. After the runs only the first line of the hulls' description was shortened ("Carries two squads").
 Merged build: `hull5-sob`, `hull5-tau`, `hull5-wea-colours`, plugin `a236be6f`, no plugin faults.
+
+## Result of step 6: a hull holds still
+
+The owner, 2027-01-01: transports often drive away when a unit is ordered to board. Most of that was the click, repaired in [sisters-feedback.md](sisters-feedback.md#6-the-click); this is the rest. For 0.9.0.
+
+**Cause** [code, game]. When a unit has nearly reached the goal of its walk, the game clears the place: it collects the idle units standing there and orders them aside
+(`UnitSystem.ResolvePathTargetCluster`, `AddOverlappingClusterUnits`). It spares the walker's attack target, not the unit it walks to. So a squad sent to the spot of a hull sent the hull
+away, although another squad was on its way to board it.
+
+**Now** the plugin tells the game to spare a hull that somebody has the order to board (`Transports.HoldStill`). The game can spare one unit at a time. Further wanted hulls beside it come off its
+list afterwards, and the answer "found somebody new", on which the game asks again, is given afresh, so that it comes to an end (`HoldTheOthers`). That second part was not in the approved
+proposal: with the first alone, the second of two hulls side by side still left, 13.6 m (`hold-new-csm`). A hull that nobody is to board makes way as in the stock game. `[Test] HullsHold=false` = as up to 0.8.0.
+
+![Above as up to 0.8.0, below now](img/transports-hold.jpg)
+
+Test: `WHAT=hold tools/transport_test.sh <pack> <out dir> [HullsHold=false]`. A squad boards from 30 m; half a second later others, 12 to 16 m away, are sent to the hull's own place.
+How far the hull had moved when the squad got in, last line: where it came to rest [game]:
+
+| | Chaos Rhino, before | now | Dark Eldar Raider, before | now |
+|---|---|---|---|---|
+| a squad gets in from right beside it, on each of the four ticks between two looks of the plugin | 0.0 | 0.0 | 0.0 | 0.0 |
+| one other squad sent there | 13.1 m | 0.0 | 14.9 m | 0.0 |
+| two others, from two sides | 11.4 m | 0.0 | 18.3 m | 0.0 |
+| two hulls side by side, a squad for each, a third one sent between them | 14.6 and 14.1 m | 0.0 and 0.0 | 10.9 and 6.6 m | 0.0 and 0.0 |
+| two squads sent there, nobody boards: it makes way | 12.3 m | 14.3 m | 19.0 m | 11.3 m |
+
+**Replay** (`STEPS=H tools/determinism.sh`, a person's Dark Eldar; one hull, then two hulls side by side, held while other squads were sent there): the same in 2401 of 2401 ticks.
+
+**What stays as it is:** once the squad is inside, the hull makes way again, with the squad in it. When others are sent to the hull's place first and the order to board comes after that, the
+hull is already leaving; the squad follows and gets in where it stops (`hold-new-csm`, orders one tick apart).
+
+**Not proven:** an online match; the same by hand with a mouse (the scripted orders are the commands a click gives); packs on Mechanicus rules, which go through the same code.
+
+**Runs** (`out/runs/`), first digits of the plugin's sha256: `hold2-old-csm`, `hold2-new-csm`, `hold2-old-dke`, `hold2-new-dke` `6529b392`; `hold-det` `f1c7fbb6`, which differs from it in
+when the log names a held hull again and in another change on `main` (`SyncMoves.cs`). First version, without the second part: `hold-old-*`, `hold-new-*` `9fedd4e2`.
