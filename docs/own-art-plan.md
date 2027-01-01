@@ -21,7 +21,7 @@ They are to be replaced by models of our own. Counted on 2027-01-01 from the pac
 - The miniature look: near-black coat, thin cold edge highlights, dark panel lines, aged gold borders, a little sculpted ornament, light grime. **[owner]** 2027-01-01, for the Chaos vehicles.
 - At the size of a tank in a match, a remake with grime alone is hard to tell from the old Chaos tank; the miniature look is a clear gain on Predator and Vindicator, smaller on the Rhino, little on the Leman Russ **[Blender]**.
 - The dark paint does not turn too black in the game's light: seen on the darkest map, see "Step 2".
-- **[open]** whether a squad made the first way looks and moves well. The first squad is finished **[Blender]**, see "Step 1" below; its match and the owner's yes are still to come.
+- A squad made the first way holds up in a match, seen on three maps, "Step 1" below. Whether it is good enough is the owner's to say **[open]**.
 
 ## Rules
 
@@ -52,11 +52,18 @@ sheet and film. In git: descriptions, scripts, the on/off list, the mapping line
 How it is made, what the next figures can take over and what was learned: [art/infantry](../art/infantry/README.md).
 
 - New: model, gun, skeleton (22 bones) and 11 clips (three idle, run, two shooting, two melee, three deaths). Nothing of the old model is in it, so this figure no longer needs its credit. The voices keep theirs.
+- **In the game** (three short matches on 2027-01-01, old and new squad together, plugin `2fdd283d`, no plugin fault and no stopped simulation in any): the squad stands, runs, shoots, fights Orks hand to hand
+  with the game's paired moves (31 blows logged for the new figures) and falls. Nothing tears or hovers in the pictures looked at; whether feet slide was measured in Blender only.
+- Beside the old one it is calmer: upright, rifle held close, small horns, so its outline says "Chaos" less loudly from the player's camera and the gold trim has to carry it. On snow by day the black armour reads well;
+  on the night maps only the trim does, and the old squad is as dark there.
+- Small things left: men who die in the same moment fall alike in pairs; the old leader beside them shows that he is of another make.
 - 15,900 triangles against the old one's 2,600, one 2K texture; the game's own infantry has 15,000 to 17,000. Not measured in a full match.
 - The squad's leader is a model of his own (`aspiring_champion`) and is still the old one; he belongs to step 4 to 6.
 - As tall as the old figure at the helmet when standing (2.15 to 2.18 m against 2.17 to 2.22 m), but much broader.
-- Checked without the game: no skin torn in the game's paired moves, feet and ground speed agree (3.7 m/s measured, 3.8 set). Running at the squad's 5.5 m/s the clip plays 1.45 times as fast as it was made. **[Blender]** for everything that is looks.
+- Checked without the game: no skin torn in the game's paired moves, feet and ground speed agree (3.7 m/s measured, 3.8 set). Running at the squad's 5.5 m/s the clip plays 1.45 times as fast as it was made.
 - Took: one morning of machine work and about 240 Tripo credits by the public price table (two models 60, parts 40, seven motions 140), plus the charge for textures, which the table does not give. The account's own figure was not readable from here.
+- To be done differently for the next 18: judge the outline (horns, pole, shoulders) at 40 pixels before a model is ordered; make a squad's leader together with his men; several figures in one match;
+  the snow map from the first take on (two of the three takes were on maps too dark to judge by); a fourth fall.
 - The next figure with a two-handed gun needs no new motions: about 100 credits plus textures.
 
 ## Step 2: the Chaos vehicles in the miniature look
@@ -86,7 +93,7 @@ How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section.
 
 | Step | What | State on 2027-01-01 |
 |---|---|---|
-| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | finished in Blender, switch works; the match waits for a free machine, then the owner's yes |
+| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | finished, seen in three matches, switch works; film and sheet are with the owner, his yes is missing |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | finished and seen in matches; film and sheet wait for the owner's yes |
 | 3 | Defiler | after the yes to 2 |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |

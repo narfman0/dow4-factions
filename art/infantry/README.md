@@ -36,3 +36,6 @@ Per figure stays: brief and pictures, two models, the list of parts, a look at e
 - "Near-black" from the generator is navy, and as metal it mirrors the sky. Plates are made paint, their colour taken out; gold is made brighter, as the trim is what one sees from the player's camera.
 - Some generated motions have a jump of their own (the head, 44 degrees in a frame). Measure the largest turn per frame before looking.
 - `Image.pack()` in Blender keeps the old picture after the pixels were changed; give it the saved file's bytes.
+- Film on snow by day (`film.sh`, map `Iceland_FrozenTombs_mp_4p_01`). Most of the game's maps are set at dusk or night, and black armour cannot be judged there. With `LONG=` the squads live long enough
+  to be filmed. The machine has to be quiet: beside other heavy jobs the pictures drop from 20 to 8 a second.
+- Both squads in one picture, doing the same at the same moment, say more than two films one after the other.
