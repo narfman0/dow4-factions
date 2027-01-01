@@ -349,15 +349,16 @@ computer player did the rest by itself.
 | `tr5-drive3` `eafa077f`, staged | Guard on Easy | three Chimeras with squads beside them, no trip: below Medium they stay tanks |
 | `tr5-drive8` `bcddb6e7`, staged, two carriers hurt to 35 % on the way | Chaos Rhino, Devilfish | everybody out in the look at which it was seen, 235 and 167 m before the enemy. Also one carrier that did not get on for 6 s: out at 62 m |
 | `tr5-drive4` `c0220d00`, staged, saved and loaded on the way | Chaos, Tau, stock Space Marines | three full carriers in the loaded game drove on and let their squads out |
-@@FINAL@@
+| `tr5-final` `b9732558`, staged, the merged build | Chaos, Tau, Dark Eldar, stock Space Marines and Orks, Very Hard | 15 trips, 22 squads, 33 to 40 m |
 
-Nobody was left inside: at the end of nine of these matches (`tr5-drive2` to `-drive10`) no squad sat in a carrier, except in `tr5-drive8`, which ended while one was 101 s into its drive, moving.
+Nobody was left inside: at the end of the ten matches with this code (`tr5-drive2` to `-drive10`, `tr5-final`) no squad sat in a carrier, except in `tr5-drive8`, which ended while one was 101 s into its drive, moving.
 
-@@REPLAY@@
+**Replay** (`STEPS=H tools/determinism.sh`, `tr5-det6`, build `b9732558`): a battle in which computer players of Tau and Chaos each load two squads, drive and let them out, played again
+from its recorded commands: the same in 2801 of 2801 ticks, the trips too.
 
 **A squad whose path ends short of its transport** (from the altars' fault, #3). Tested first with the old code: 16 squads of four sizes, set down on all sides, one order each
 (`WHAT=near`): all 16 got in, so the fault was **not reproduced** for transports. The altars' cure is in all the same (a squad that has arrived gets in from up to 12 m, before 5 m),
-because computer players board through that path; no run has needed it. 16 of 16 with the new code too, and `WHAT=hold` of step 6 gives the same as before.
+because computer players board through that path; no run has needed it. 16 of 16 with the new code too, and `WHAT=hold` and `WHAT=holdgone` of step 6 give the same as before (`tr5-near1`, `tr5-hold1`, `tr5-holdgone`; old code `tr5-near0b`).
 `[Test] OldBoarding=true` = the old rule.
 
 **Not proven:** whether a computer player wins more, or less, with it (the simulator cannot say, and no series of matches was played); an online match; how it looks on the screen
