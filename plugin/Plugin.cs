@@ -337,6 +337,7 @@ namespace DoW4Factions
             Shots.Install(h);
             Blasts.Install(h);
             Extras.Install(h);
+            Marks.Install(h);
             Wargear.Install(h);
             Transports.Install(h);
             Teleporter.Install(h);
@@ -533,6 +534,7 @@ namespace DoW4Factions
             Extras.Tick();
             Extras.Sweep();
             JumpWatch.Tick();
+            Marks.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner and the film of the screen may still want to run

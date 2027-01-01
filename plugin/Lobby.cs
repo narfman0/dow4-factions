@@ -153,6 +153,7 @@ namespace DoW4Factions
             Altars.Reset();
             AltarAi.Reset();
             Giants.Reset();
+            Marks.Reset();
             // online: the packs in the lobby's slots and nothing else (no test slot, mission or arena), or nothing of ours at all
             FaultWatch.Disarm();
             Gate.PretendScenario = __1?.Identifier;

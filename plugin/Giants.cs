@@ -286,7 +286,13 @@ namespace DoW4Factions
             }
 
             for (int i = Shown.Count - 1; i >= 0; i--)
-                if (Time.time >= Shown[i].until) End(i);
+                if (Time.time >= Shown[i].until) Thin(i);
+            for (int i = Thinning.Count - 1; i >= 0; i--)
+                if (Time.time >= Thinning[i].until)
+                {
+                    Stop(Thinning[i].at, Thinning[i].effects);
+                    Thinning.RemoveAt(i);
+                }
         }
 
         /// <summary>The blighted ground is seen as low vapour, as wide as it hurts, in the colour the pack gives it (effects.json "fall"): the steam itself is pale grey.</summary>
@@ -297,17 +303,20 @@ namespace DoW4Factions
                 var all = KingArt.VisualEffects.VisualEffectSystem.ModelInstances;
                 float y = all.TryGetValue(model, out var mi) && mi != null ? mi.transform.position.y : 0f;
                 var look = Packs.ForSlot(slot)?.Effects;
-                var cloud = new AssetReferenceGameObject(Cloud);
+                var cloud = new AssetReferenceGameObject(look?.FallEffect ?? Cloud);
                 if (look != null) cloud = EffectColour.Of(cloud, look.FallColour, look.FallForm);
                 var root = new GameObject("dow4f_blight");
                 root.transform.position = new Vector3(at.X, y, -at.Y);
                 var l = new List<KingArt.VFX.Pooling.AbstractPooledVFX>();
-                foreach (var (share, n) in new[] { (0f, 1), (0.45f, 6), (0.85f, 12) })
-                    for (int k = 0; k < n; k++)
+                var rings = look?.FallRings ?? new[] { 1, 6, 12 };
+                for (int ring = 0; ring < rings.Length; ring++)
+                    for (int k = 0; k < rings[ring]; k++)
                     {
+                        // no two rings in step, and none quite round: fog has no pattern
                         var t = new GameObject("p").transform;
                         t.SetParent(root.transform, false);
-                        t.localPosition = Quaternion.Euler(0f, 360f * k / n, 0f) * new Vector3(0f, 1.5f, share * radius);
+                        float share = ring == 0 && rings[0] == 1 ? 0f : 0.9f * (ring + (rings[0] == 1 ? 0f : 0.5f)) / (rings.Length - (rings[0] == 1 ? 1f : 0.5f)) - 0.05f * (k % 3);
+                        t.localPosition = Quaternion.Euler(0f, 360f * (k + 0.5f * (ring % 2)) / rings[ring], 0f) * new Vector3(0f, look?.FallEffect != null ? 0.3f : 1.5f, share * radius);
                         var e = ModelInstanceVfxController.EffectManager.SpawnVisualEffect(cloud, t);
                         if (e != null) l.Add(e);
                     }
@@ -321,10 +330,29 @@ namespace DoW4Factions
             }
         }
 
-        static void End(int i)
+        static readonly List<(float until, GameObject at, List<KingArt.VFX.Pooling.AbstractPooledVFX> effects)> Thinning = new List<(float, GameObject, List<KingArt.VFX.Pooling.AbstractPooledVFX>)>();
+
+        /// <summary>Its time is over: nothing new comes, what is there fades. The game's own Stop, which takes it off the screen in one picture, comes later.</summary>
+        static void Thin(int i)
         {
             var (_, root, l) = Shown[i];
             Shown.RemoveAt(i);
+            foreach (var e in l)
+                try
+                {
+                    if (e == null || root == null || e.transform.parent == null || !e.transform.IsChildOf(root.transform)) continue;
+                    foreach (var ps in e.GetComponentsInChildren<ParticleSystem>(true)) ps?.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                }
+                catch (Exception x)
+                {
+                    if (_errors++ < 10) Plugin.Note("giant: " + x.Message);
+                }
+
+            Thinning.Add((Time.time + 6f, root, l));
+        }
+
+        static void Stop(GameObject root, List<KingArt.VFX.Pooling.AbstractPooledVFX> l)
+        {
             foreach (var e in l)
                 try { e?.Stop(); } catch (Exception x) { if (_errors++ < 10) Plugin.Note("giant: " + x.Message); }
             if (root != null) UnityEngine.Object.Destroy(root, 5f);
@@ -332,7 +360,10 @@ namespace DoW4Factions
 
         static void Clear()
         {
-            while (Shown.Count > 0) End(Shown.Count - 1);
+            foreach (var (_, at, l) in Shown) Stop(at, l);
+            foreach (var (_, at, l) in Thinning) Stop(at, l);
+            Shown.Clear();
+            Thinning.Clear();
         }
     }
 }

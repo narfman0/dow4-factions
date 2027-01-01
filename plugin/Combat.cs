@@ -88,6 +88,7 @@ namespace DoW4Factions
         {
             if (!On || __instance == null) return;
             Extras.Read(__instance);
+            Marks.Read();
             var watch = _watch;
             var next = new Dictionary<int, WeaponSnap>(watch.Length);
             try

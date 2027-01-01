@@ -71,6 +71,7 @@ namespace DoW4Factions
         public Clip Clip;
         public float T;
         public float BlendT = 1f;
+        public bool Posed, OneSkin;
         /// <summary>The clip being left, which plays on under the blend (Overlay.Leave); null = its last pose is held.</summary>
         public Clip Prev;
         public float PrevT, PrevRate = 1f, Rate = 1f;
@@ -1573,6 +1574,23 @@ namespace DoW4Factions
             return $"clip {(g.Clip == null ? "-" : g.Clip.Name)} t {g.T:0.0} at {t.position.ToString("F2")} scale {t.lossyScale.ToString("F2")} active {g.Holder.activeInHierarchy}{r}";
         }
 
+        /// <summary>
+        /// Films only: the engine keeps two skins of a model, of this frame and of the one before, and a camera that draws by itself can get the older one: for one picture
+        /// the model stood again as it had before a sudden change. With one skin there is nothing to mix up (and no blur of moving limbs).
+        /// </summary>
+        internal static void OneSkin()
+        {
+            foreach (var i in Instances.Values) One(i);
+            foreach (var g in Ghosts) One(g);
+
+            static void One(Instance i)
+            {
+                if (i.OneSkin || i.Smr == null) return;
+                i.OneSkin = true;
+                i.Smr.skinnedMotionVectors = false;
+            }
+        }
+
         static void DropGhost(Instance g)
         {
             Ghosts.Remove(g);
@@ -2490,7 +2508,9 @@ namespace DoW4Factions
             else if (_poseMs > PoseBudget && far > _farHalf) every = 2;
 
             if (seen) NotePose(inst, every, far, a);
-            if (inst.BlendT < Blend) every = 1;
+            // one that has just come is on no camera yet: it was drawn once as it was built, before its first pose (an altar empty whatever its meter said)
+            if (inst.BlendT < Blend || !inst.Posed) every = 1;
+            inst.Posed = true;
             if (every > 1 && ((inst.Skip + inst.Seed) & 0xffff) % every != 0) return; // not all in the same frame
             float step = inst.Acc;
             inst.Acc = 0f;

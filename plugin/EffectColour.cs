@@ -47,17 +47,20 @@ namespace DoW4Factions
             public float Size = 1f, Speed = 1f, Life = 1f, Rate = 1f, Grey = 1f, Alpha = 1f, Light = 1f;
             /// <summary>They stay where they were made when the model moves on.</summary>
             public bool Trail;
+            /// <summary>It gathers from nothing: most of the game's smokes start as if they had been there all along, and are there in one picture.</summary>
+            public bool Gather;
 
             /// <summary>Everything about it so many times as large: also how fast it flies apart.</summary>
             internal static Form Scale(float by) => by == 1f ? null : new Form { Key = FormattableString.Invariant($"{by}"), Size = by, Speed = by };
 
-            /// <summary>"size=0.6 speed=1.5 life=1.3 rate=0.5 grey=2 alpha=0.8 trail"</summary>
+            /// <summary>"size=0.6 speed=1.5 life=1.3 rate=0.5 grey=2 alpha=0.8 trail gather"</summary>
             internal static Form Parse(string s)
             {
                 var f = new Form { Key = s };
                 foreach (var w in s.Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (w == "trail") { f.Trail = true; continue; }
+                    if (w == "gather") { f.Gather = true; continue; }
                     var p = w.Split('=');
                     float v = p.Length == 2 ? float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) : throw new Exception("not known in a form: " + w);
                     switch (p[0])
@@ -352,7 +355,7 @@ namespace DoW4Factions
         delegate byte ReadFlag(ref IntPtr module);
         delegate void WriteFlag(ref IntPtr module, byte value);
         static ReadFlag _readShines;
-        static WriteFlag _writeShines;
+        static WriteFlag _writeShines, _setPrewarm;
         static bool _formsAsked;
 
         static T Engine<T>(string name) where T : Delegate => IL2CPP.il2cpp_resolve_icall(name) == IntPtr.Zero ? null : IL2CPP.ResolveICall<T>(name);
@@ -403,6 +406,9 @@ namespace DoW4Factions
                 Times(ref self, "startSpeedBlittable", f.Speed);
                 Times(ref self, "startLifetimeBlittable", f.Life);
                 Times(ref self, "rateOverTimeBlittable", f.Rate);
+                if (f.Gather)
+                    _setPrewarm?.Invoke(ref self, 0);
+
                 if (f.Trail)
                 {
                     var main = ps.main;
@@ -485,13 +491,14 @@ namespace DoW4Factions
                 _writeBright = Engine<WriteNumber>(Lights + "set_intensityMultiplier");
                 _readShines = Engine<ReadFlag>(Lights + "get_enabled");
                 _writeShines = Engine<WriteFlag>(Lights + "set_enabled");
-                Plugin.Note($"effect forms: {Curves.Count} of 6 curves can be changed, light {(_writeRange != null ? "too" : "not")}, light off {(_writeShines != null ? "too" : "not")}");
+                _setPrewarm = Engine<WriteFlag>(Main + "set_prewarm_Injected") ?? Engine<WriteFlag>(Main + "set_prewarm");
+                Plugin.Note($"effect forms: {Curves.Count} of 6 curves can be changed, light {(_writeRange != null ? "too" : "not")}, light off {(_writeShines != null ? "too" : "not")}, gather {(_setPrewarm != null ? "too" : "not")}");
             }
         }
 
         static Color Shade(Color c, Form f) => new Color(c.r * f.Grey, c.g * f.Grey, c.b * f.Grey, Mathf.Clamp01(c.a * f.Alpha));
 
-        static readonly string[] GraphProps = { "Color", "ParticleColor", "MainColor", "EmissiveColor", "Emissive Color", "Color01", "Color02", "Color1", "Color2", "BaseColor", "LightColor", "FireColor", "SparksColor" };
+        static readonly string[] GraphProps = { "Main_Color", "Color", "ParticleColor", "MainColor", "EmissiveColor", "Emissive Color", "Color01", "Color02", "Color1", "Color2", "BaseColor", "LightColor", "FireColor", "SparksColor" };
 
         static Material Of(Material m, Tone t, ref int n)
         {

@@ -106,9 +106,10 @@ namespace DoW4Factions
 
         public static void EachTick()
         {
-            if (Asked.IsEmpty || Battle.Instance.CurrentTick % Every != 0) return;
+            if (Battle.Instance.CurrentTick % Every != 0) return;
             try
             {
+                Seek();
                 foreach (int e in Asked.Keys)
                 {
                     if (!SimRead.Alive(e) || !Battle.StructureSystem.IsStructure(e, out var s)) continue;     // the last state stays: the fall starts from it
@@ -124,6 +125,31 @@ namespace DoW4Factions
             {
                 if (_errors++ < 5) Notes.Enqueue("stages FAILED: " + x);
             }
+        }
+
+        static readonly ConcurrentDictionary<string, bool> Follows = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Every such building of a pack's is asked for from the moment it is there, also in a loaded battle: the answer takes some ticks, and one that was asked for only when
+        /// it was first drawn stood there empty for the player's first look.
+        /// </summary>
+        static void Seek()
+        {
+            for (int slot = 1; slot <= 8; slot++)
+            {
+                if (Packs.ForSlot(slot) == null) continue;
+                foreach (int e in SimRead.Structures(slot))
+                    if (!Asked.ContainsKey(e) && Follows.GetOrAdd(SimRead.Id(e), Followed)) Asked.TryAdd(e, 0);
+            }
+        }
+
+        static bool Followed(string id) => Of(id) is { } m && (m.Build ?? m.Fill ?? m.Full) != null;
+
+        static StageSpec Of(string id)
+        {
+            var map = Packs.OfKey(id)?.Map;
+            var name = map?.ModelNameFor(id);
+            return name != null && map.Models.TryGetValue(name, out var m) ? m.Stages : null;
         }
 
         /// <summary>The meter is the production of the altar's unit: "full" points of it, then the bell's seconds (Altar).</summary>
@@ -210,9 +236,7 @@ namespace DoW4Factions
         internal static bool Staged(string id)
         {
             if (id == null || !id.StartsWith("bdg_", StringComparison.Ordinal)) return false;
-            var map = Packs.OfKey(id)?.Map;
-            var name = map?.ModelNameFor(id);
-            return name != null && map.Models.TryGetValue(name, out var m) && m.Stages is { Any: true };
+            return Of(id) is { Any: true };
         }
 
         /// <summary>A building's idle clip while its bell tolls, else null.</summary>
@@ -396,7 +420,8 @@ namespace DoW4Factions
             {
                 if (r == null) continue;
                 if (own && Plugin.CensusOn && Told.Add("fall " + r.transform.parent?.name + "/" + r.name)) Plugin.Note($"stages: in the fall: {r.transform.parent?.parent?.name}/{r.transform.parent?.name}/{r.name}");
-                if (r.forceRenderingOff || r.name.StartsWith("Debris", StringComparison.Ordinal) || r.name.StartsWith("Smoke_Explosion", StringComparison.Ordinal) || r.name.StartsWith("Dust", StringComparison.Ordinal)) continue;
+                // dust and splinters of a falling building stay; a body that is no building's (root == null) is a creature's: no scrap and no smoke of the donor's wreck comes off it
+                if (r.forceRenderingOff || (root != null && (r.name.StartsWith("Debris", StringComparison.Ordinal) || r.name.StartsWith("Smoke_Explosion", StringComparison.Ordinal) || r.name.StartsWith("Dust", StringComparison.Ordinal)))) continue;
                 if (own ? !Burns(r.transform, root) : !Fire(r.transform)) continue;
                 r.forceRenderingOff = true;
                 var ps = r.GetComponent<ParticleSystem>();

@@ -988,6 +988,7 @@ namespace DoW4Factions
             _cam.transform.position = from;
             _cam.transform.LookAt(look);
             Levels.Film(_cam);
+            Overlay.OneSkin();
             OutlineOff.Render(_cam);
             var prev = RenderTexture.active;
             RenderTexture.active = _rt;

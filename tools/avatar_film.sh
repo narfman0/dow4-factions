@@ -9,11 +9,13 @@
 #   WHAT=blows          he alone, set down: fights towards the camera, goes a few steps back out of it, falls; then one each in the army colours of SCHEMES, if given
 #   WHAT=passage        he walks through the two narrowest passages of Labyrinth of Steel (16 m and 15 m): films from close by and pictures of the game's camera
 #   WHAT=fog            his plague fog (effects.json "aura"): stands, walks, fights, each from the game's own camera and from close by, then he falls
+#   WHAT=signs          what hangs on his rules, from close by and from the game's camera: he falls (once for each of TABLES="<name> ...", effects_<name>.json of the pack) until the ground is clean again,
+#                       his button on enemies around him, and a part-filled building at the first sight of it: after it was filled off the screen, and after loading a save (ALTAR=0: without the building)
 #   WHAT=look           both only stand there, from several sides: a short run to judge size, light and colours
 # Then: tools/stage_film.py <out dir> puts the films together. Read: grep -aE "stages|film|altar|player order" <out>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,14p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,16p' "$0"; exit 2; }
 REPO=$(realpath "$1") OUT=$2; shift 2
 # the pack's own ids: avatar, building, his button, its primarch
 read -r ID A T C AB MO < <(/usr/bin/python3 - "$REPO/pack" <<'PY'
@@ -79,9 +81,19 @@ look)      # he comes last: a living avatar uses the belfry up
   o grant 9000 1500; o look 55 210; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o spawn $MO 26 200; o spawn $PM 30 190; o wait 300; o shot 1_game
   for h in 0 90 180 270; do o film tower-$h 2 $X,$Y 40 18 $h 6; o wait 40; done
   o spawn $A 40 200; o wait 30; for h in 0 90 180 270; do o film avatar-$h 2 $A 34 12 $h 5; o wait 40; done; o shot 2_game ;;
+signs)
+  n=1; for c in ${TABLES:-effects}; do
+    [ "$c" = effects ] || o own table $c; o look 24 190; o spawn $A 30 196; o wait 60; o lookat $A; o wait 10; o screen $n falls-game-$c ${BLIGHT:-14}; o film falls-$c 12 $A 34 20 ${FALLS:-50} 4; o wait 40; o turns fall-$c 5 60; o fell $A; n=$((n + 1))
+    o wait 420; o screen $n clears-$c 9; n=$((n + 1)); o wait 260; done
+  o spawn $A 30 196; o wait 60; o lookat $A; o wait 10; for p in "22 182" "16 192" "34 180" "42 190"; do o foes $FOE $p; done; o wait 6; o screen $n ability-game 12; o film ability 12 $A 36 16 ${KH:-0} 4; o wait 50; o ability $A $AB self; o wait 190; n=$((n + 1))
+  o fell $A; o wait 300; o look 24 190; o spawn $A 30 196; o wait 60; o lookat $A; o wait 10; o measured; o turns fall-plain 5 60; o fell $A; o wait 300      # as the player sees it, no film beside it
+  if [ "${ALTAR:-1}" = 1 ]; then      # ALTAR=0: him only
+  o look -20 60; o wait 20; o raise ${P3}_s2 -31.8 227.2; o wait 20; o raise $T $X $Y 1 180; for p in $BL $PM $POX; do o spawn $p 48 227; o wait 16; o board $p $T; done; o wait 260; o turns first-sight 4 40; o look 60 222; o wait 80; o film building 3 $X,$Y 36 $((BPITCH + 1)) $BHEAD 6; o wait 60
+  o look -20 60; o wait 20; o save; o wait 80; o load; o wait 110; o turns first-sight-loaded 4 40; o look 60 222; o wait 80
+  o save; o wait 80; o load; o wait 16; o turns loaded-in-view 7 110; o wait 160; fi ;;
 fall)
   o look 55 215; o raise ${P3}_s2 -31.8 227.2; o wait 10; o raise $T $X $Y; o wait 60; o film stands 2 $X,$Y 34 17 $BHEAD 6; o wait 34; o film destroyed 16 $X,$Y 34 17 $BHEAD 6; o wait 24; o raze $T; o wait 260 ;;
-*) echo "all, whole, altar, avatar, blows, passage, fog, look or fall, not '$WHAT'" >&2; exit 2 ;;
+*) echo "all, whole, altar, avatar, blows, passage, fog, signs, look or fall, not '$WHAT'" >&2; exit 2 ;;
 esac
 export PICTURE="${PICTURE:-1920x1080 medium}" FOLLOW=0 SECS=${SECS:-$(((N + W) / 16 + 200))} MAXREAL=${MAXREAL:-1200} SHOT=60 SLOT=1
 export EXTRA='{"scenario": "'$SCENARIO'", "untilFinished": false, "difficulty": {"1": 0, "2": 0}}'
