@@ -233,6 +233,39 @@ def textures(images, name):
     return {k: (name if k == 'color' else name + '_' + k, png(im)) for k, im in images.items()}
 
 
+def lay_out(sizes, limit):
+    """{key: (width, height)} -> {key: (origin, size)}, side of the square. Halves the square until every picture has a place of its own, the
+    larger pictures with more room. The first choice is the longer axis and an even split; where a picture would get less than it has in
+    either direction, the next cut is tried, then a larger square up to the limit. Only what does not fit into that is made smaller."""
+    area = {k: w * h for k, (w, h) in sizes.items()}
+
+    def split(keys, origin, size, whole):
+        if whole and any((size < sizes[k]).any() for k in keys):
+            return None
+        if len(keys) == 1:
+            return {keys[0]: (origin, size)}
+        mid = np.cumsum([area[k] for k in keys])
+        for axis in sorted((0, 1), key=lambda x: -size[x]):
+            half = size.copy()
+            half[axis] //= 2
+            for i in np.argsort(np.abs(mid[:-1] - mid[-1] / 2), kind="stable") + 1:
+                one = split(keys[:i], origin, half, whole)
+                two = one and split(keys[i:], origin + size - half, half, whole)
+                if two:
+                    return {**one, **two}
+        return None
+
+    keys = sorted(sizes, key=area.get, reverse=True)
+    first = side = min(limit, 1 << (int(np.sqrt(sum(area.values()))) - 1).bit_length())
+    while side <= limit:
+        rects = split(keys, np.zeros(2, int), np.array([side, side]), True)
+        if rects:
+            return rects, side
+        side *= 2
+    side = max(first, side // 2)
+    return split(keys, np.zeros(2, int), np.array([side, side]), False), side
+
+
 def painted_unit(unit, hide, tint, gain, maxtex, maxmap, swap):
     """Paint.With replaces only the first colour texture. Give *all* parts the
     same atlas, moving colour, shares and surface maps together. Work on copies
@@ -263,25 +296,8 @@ def painted_unit(unit, hide, tint, gain, maxtex, maxmap, swap):
     if len(tiles) == 1:
         images = next(iter(tiles.values()))
     else:
-        # Split a square along its longer axis, giving larger pictures more
-        # room. Keep boundaries aligned to DXT blocks, with a wrapped border.
-        sizes = {k: im['color'].width * im['color'].height for k, im in tiles.items()}
-        side = min(maxtex, 1 << (int(np.sqrt(sum(sizes.values()))) - 1).bit_length())
-        rects = {}
-
-        def split(keys, origin, size):
-            if len(keys) == 1:
-                rects[keys[0]] = (origin, size)
-                return
-            axis = size.argmax()
-            mid = np.cumsum([sizes[k] for k in keys])
-            i = np.abs(mid[:-1] - mid[-1] / 2).argmin() + 1
-            half = size.copy()
-            half[axis] //= 2
-            split(keys[:i], origin, half)
-            split(keys[i:], origin + size - half, half)
-
-        split(sorted(tiles, key=sizes.get, reverse=True), np.zeros(2, int), np.array([side, side]))
+        # Boundaries stay aligned to DXT blocks, with a wrapped border.
+        rects, side = lay_out({k: im['color'].size for k, im in tiles.items()}, maxtex)
         gutter = min(2, min(min(size) for _, size in rects.values()) // 4)
         images = {}
         defaults = {'normal': (128, 128, 255), 'orm': (255, 180, 0)}

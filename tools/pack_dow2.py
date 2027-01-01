@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make local stand-ins for a pack's models from your own copy of Dawn of War II: Retribution.
 
-    pack_dow2.py <pack repo> <game folder> [model ...] [--out DIR] [--maxtex 1024] [--maxmap 1024] [--dry] [--drop-glb]
+    pack_dow2.py <pack repo> <game folder> [model ...] [--out DIR] [--maxtex 2048] [--maxmap 2048] [--dry] [--drop-glb]
 
 tools/better_models.py does all of this for a player: finds the games through Steam, runs this, installs the result.
 
@@ -10,8 +10,9 @@ Without model names it makes every model tools/dow2.json lists for the pack. The
 BepInEx/plugins/DoW4Factions/packs/<pack id>/models/override/ in the game folder.
 
 Each override is a set: .tyrm, .json (including paintedIn) and .paint. Colour textures are limited to the largest
-power of two up to --maxtex, to store DXT blocks with matching mipmaps. Requires Pillow 11.2 or newer. For scenery
-without a Retribution team mask the converter reports which diffuse texture it uses to estimate the paint zones.
+power of two up to --maxtex, to store DXT blocks with matching mipmaps; normal and mask maps in the same way by --maxmap.
+Requires Pillow 11.2 or newer. For scenery without a Retribution team mask the converter reports which diffuse texture
+it uses to estimate the paint zones.
 
 Nothing of that game is in this repository. Read its licence first (https://store.steampowered.com/eula/15620_eula_0): it
 allows mods for that game only, not its content in another one, so running this is your decision. Do not pass the results
@@ -74,8 +75,8 @@ def main():
     ap.add_argument("game")
     ap.add_argument("models", nargs="*")
     ap.add_argument("--out")
-    ap.add_argument("--maxtex", type=int, default=1024)
-    ap.add_argument("--maxmap", type=int, default=1024)
+    ap.add_argument("--maxtex", type=int, default=2048)
+    ap.add_argument("--maxmap", type=int, default=2048, help="largest side of normal and mask maps; 0 = leave them out")
     ap.add_argument("--drop-glb", action="store_true", help="do not keep the GLBs in <repo>/out/dow2")
     ap.add_argument("--dry", action="store_true", help="check names against the game's files, write nothing")
     a = ap.parse_args()
@@ -84,6 +85,7 @@ def main():
     if a.maxtex < 16 or a.maxmap < 0:
         ap.error("--maxtex must be at least 16 and --maxmap non-negative")
     limit = 1 << (a.maxtex.bit_length() - 1)
+    a.maxmap = a.maxmap and 1 << (a.maxmap.bit_length() - 1)
     repo = os.path.abspath(os.path.expanduser(a.repo))
     pack = read(os.path.join(repo, "pack", "pack.json"))["id"]
     table = read(os.path.join(HERE, "dow2.json")).get(pack)

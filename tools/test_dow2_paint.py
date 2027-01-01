@@ -49,6 +49,69 @@ class PaintTest(unittest.TestCase):
             xy = (part.uv.mean(0) * 16).astype(int)
             self.assertEqual(share.getpixel(tuple(xy))[0], i * 32)
 
+    def room(self, sizes, limit=2048):
+        """every picture has at least its own size, none lies on another and all lie on the square"""
+        rects, side = dg.lay_out(dict(enumerate(sizes)), limit)
+        used = np.zeros((side, side), int)
+        for k, size in enumerate(sizes):
+            (x, y), (w, h) = rects[k]
+            self.assertTrue(w >= size[0] and h >= size[1], f'{size} got {w}x{h} in {sizes}')
+            used[y:y + h, x:x + w] += 1
+        self.assertEqual((used.min(), used.max()), (1, 1))
+        return rects, side
+
+    def test_no_picture_smaller_than_its_source(self):
+        # the sizes of Old One Eye, HQ, Ravener, Carnifex, Hive Tyrant, Swarmlord, Warrior, Lictor; then one that needs a larger square than its area says
+        for sizes, side in [([(1024, 512), (512, 256), (256, 256), (1024, 1024), (512, 512), (1024, 1024)], 2048),
+                            ([(1024, 512), (2048, 1024)], 2048),
+                            ([(512, 512), (512, 256), (256, 256), (512, 256)], 1024),
+                            ([(1024, 1024), (512, 256), (1024, 512), (512, 512)], 2048),
+                            ([(512, 256), (1024, 1024), (512, 512)], 2048),
+                            ([(512, 256), (256, 256), (256, 512), (512, 512)], 1024),
+                            ([(256, 256), (256, 512), (512, 256), (256, 256)], 1024),
+                            ([(1024, 128), (128, 1024)], 2048)]:
+            self.assertEqual(self.room(sizes)[1], side)
+        # no room at the limit: smaller, but everybody has a place
+        rects, side = dg.lay_out({0: (128, 128), 1: (128, 64), 2: (64, 128)}, 128)
+        self.assertEqual((side, len(rects)), (128, 3))
+
+    def test_atlas_keeps_all_maps_of_wide_pictures(self):
+        # thin stripes across the width are what is lost when a wide picture is squeezed: HQ and Old One Eye
+        from types import SimpleNamespace
+        sizes = [(256, 128), (128, 64)]
+        parts = [SimpleNamespace(variables={'diffusetex': str(i)}, parts=[('mesh', None)], uv=np.array([[0., 0.], [1., 1.]])) for i in range(2)]
+
+        def pictures(game, var, tint, gain, maxtex, maxmap, *args, **kw):
+            w, h = sizes[int(var['diffusetex'])]
+            im = Image.fromarray(np.repeat((np.indices((h, w))[1] // 2 % 2 * 255).astype(np.uint8)[..., None], 3, 2))
+            return {'color': im, 'paint': im, 'orm': dg.shrink(im, maxmap), 'normal': dg.shrink(im, maxmap)}
+
+        unit = SimpleNamespace(game=None, meshes=parts, pictures=pictures)
+        atlas, share = dg.painted_unit(unit, [], {}, 1, 256, 256, ())
+        maps = [np.asarray(Image.open(io.BytesIO(b)).convert('L'), float) for _, b in atlas.pictures().values()] + [np.asarray(share.convert('L'), float)]
+        self.assertEqual(len(maps), 4)
+        for m in maps:
+            self.assertEqual(m.shape, (256, 256))
+            for part, (w, h) in zip(atlas.meshes, sizes):
+                lo, hi = np.round(part.uv * 256).astype(int)
+                self.assertTrue(np.all(hi - lo >= np.array([w, h]) - 4), f'{w}x{h} got {hi - lo}')  # two points of border on each side
+                self.assertGreater(m[lo[1]:hi[1], lo[0]:hi[0]].std(), 80)
+
+    def test_one_conversion_equals_the_installer(self):
+        import re
+        import retribution
+        from unittest import mock
+        code = (Path(dg.HERE) / 'pack_dow2.py').read_text()
+        size = dict(re.findall(r'"--(maxtex|maxmap)", type=int, default=(\d+)', code))
+        installer = re.search(r'"--maxtex", type=int, default=(\d+)', (Path(dg.HERE) / 'better_models.py').read_text())[1]
+        self.assertEqual(size, {'maxtex': installer, 'maxmap': installer})
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(retribution.subprocess, 'run', side_effect=StopIteration) as run:
+            (Path(tmp) / 'pack').mkdir()
+            with self.assertRaises(StopIteration):
+                retribution.build(Path(tmp), 'game', 'dow4', 'python', 2048, [], False)
+        args = run.call_args[0][0]
+        self.assertEqual(args[args.index('--maxmap') + 1], args[args.index('--maxtex') + 1])
+
     def test_missing_and_blank_teamtex_are_errors(self):
         class Game:
             files = {'unit_dif.dds', 'unit_tem.dds'}
@@ -87,6 +150,23 @@ class PaintTest(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv('DOW2_GAME') and os.getenv('DOW2_REPO'), 'set DOW2_GAME and DOW2_REPO for local integration')
 class ConversionTest(unittest.TestCase):
+    def test_every_model_keeps_its_pictures(self):
+        """the sizes of the real pictures of every model in dow2.json, at the installer's limit"""
+        game, n = dg.d2.Game(os.environ['DOW2_GAME']), 0
+        for name, t in json.loads((Path(dg.HERE) / 'dow2.json').read_text())['tyr']['models'].items():
+            if 'sculpt' in t:
+                continue
+            sizes = {}
+            for m in dg.Unit(game, t['skeleton'], t['meshes']).meshes:
+                if any(part not in t.get('hide', []) for part, _ in m.parts):
+                    file = m.variables['diffusetex'].lower() + '.dds'
+                    sizes[file] = Image.open(io.BytesIO(game.read(file))).size
+            if len(sizes) > 1:
+                n += 1
+                with self.subTest(name):
+                    PaintTest.room(self, list(sizes.values()))
+        self.assertGreater(n, 10)
+
     def test_overrides(self):
         import shutil
         from paint_check import tyrm_picture

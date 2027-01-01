@@ -199,7 +199,7 @@ def build(repo, game, dow4, python, maxtex, targets, force):
     with tempfile.TemporaryDirectory(prefix='retribution-', dir=out) as tmp:
         tmp = Path(tmp)
         shutil.copytree(repo/'pack', tmp/'pack')
-        for tool, args in [('pack_dow2.py',[game,'--maxtex',str(maxtex)]),
+        for tool, args in [('pack_dow2.py',[game,'--maxtex',str(maxtex),'--maxmap',str(maxtex)]),
                            ('pack_dow2_voices.py',[game]), ('dow2_cards.py',[]),
                            ('make_hud.py',['--local','--game',dow4])]:  # last: it puts the faction badge of the cards on the meter
             subprocess.run([python, '-B', HERE/tool, tmp, *args], check=True)
