@@ -1,0 +1,149 @@
+# Plan: Death Korps of Krieg as a lobby faction
+
+Status 2027-01-01: **plan only, nothing built, no game run, no repository. Waits for the owner's answers (section 9) and for the Genestealer Cults.**
+Tasks: Vikunja #136 (this plan), #57 (the building). What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
+
+Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy of the Imperial Guard pack (`dow4-guard`, `4bbdbad`), lobby value 14
+(16 to 30 are taken, 15 is reserved for the Cult).
+
+**Own models instead of print kits.** The owner decided this for the Cult on 2027-01-01; it is taken over here, and he can object. No kit was opened.
+
+## 1. In short
+
+- **It can be built on the plugin of 0.9.0 without a change**, with three things left out (section 7): one ability, grey paint on the game's own walkers and
+  Rogal Dorn, and the rules of the game's own field gun.
+- **Said plainly: as single units, most of it is Cadians in other coats.** Of eleven Krieg entries one plays in a way no Cadian unit does (Combat Engineers),
+  four do so in part, six only look and sound different. Tanks, Ogryns, Enginseer and buildings are the Guard's in other colours. What sets the army
+  apart is its numbers as a whole (tougher, slower, weaker shots) and its look.
+- **The look works.** Long coats and a rider on a masked horse both moved properly in Blender (section 5).
+
+## 2. Units
+
+"New" = does it play in a way no Cadian unit does?
+
+| Krieg unit | In place of | What it is | New |
+|---|---|---|---|
+| **Combat Engineers** | nothing, extra squad | Small squad in heavy trench armour with flamers. Has to get close, burns whatever holds cover and weakens it first with Gas Shells. | **yes** |
+| Death Korps Squad | Shock Troops | Ten men with lasguns, plasma guns can be bought. Digs in with Hold the Trench and keeps its ground where Cadians throw grenades. | partly: no Cadian squad can dig in |
+| Krieg Grenadiers | Kasrkin | Armoured assault troops with hellguns, plasma gun or flamer. Over the Top carries them through fire to the enemy; the Kasrkin only shoot harder. | partly: a charge under fire |
+| Death Riders | Rough Riders | Lancers on masked horses. Seen from afar, but 10 % faster; the same Lance Charge. | partly: fast instead of hidden |
+| Krieg Company Commander | Castellan | Joins a squad. Atonement makes the men around him hit harder and bleed more. | partly: his order has a price |
+| Death Korps Platoon | Infantry Platoon | Twenty men with grenade launchers, cheap mass. Lost men come back one by one (Replacements). | no |
+| Heavy Weapons Team | the same | Krieg crew with heavy bolter or lascannon, Suppressing Fire. | no |
+| Krieg Commissar | Commissar | Joins a squad, Stand Fast!. The only one without a mask. | no |
+| Krieg Marshal (commander) | Lord General | Leads the regiment with a bodyguard, same orders. | no |
+| Krieg Astropath (commander) | Primaris Psyker | Blind, robed psyker with the same powers. | no |
+| Earthshaker Carriage | Plasma Emplacement | Long gun on a wheeled carriage, a fixed defence. Fires by the emplacement's rules. | no |
+
+- **As in the Guard, in Krieg colours:** Ogryns, Enginseer, Leman Russ, Vanquisher, Hydra, Basilisk, Baneblade, Chimera, all buildings.
+- **As in the Guard, in Cadian green at first:** Scout Sentinel, Armoured Sentinels, Rogal Dorn (section 7).
+- **Left out at first:** Medusa, Centaur, mortar, autocannon, sniper, medic, motorbike with sidecar.
+
+**Combat Engineers, what they stand on.** The game's "flamer Cadians" turned out to be a squad of 20 with one or two flamers. The only unit of flamers alone is a
+group of three (`mod_imp_guardsman_flamer`) that the game itself never fields. First try: that one as `extra` with `squad` 2. If it does not work: the Space Marines' flamer squad
+(`unit_spm_infernus_pyreblaster`, sold in ten packs since 0.7.0) with a man's health. Price 130 requisition, 10 power, as decided. Computer players can buy
+extra squads through `pack/ai.json` since 0.7.0, so they get the Engineers too.
+
+## 3. Rules and abilities
+
+Decided 2026-12-30 (#57, questions 3 and 4); first guesses, then the simulator.
+
+- Infantry +15 % health, 10 % slower, 10 % less damage. Death Riders not hidden, 10 % faster. Guard prices. The simulator trims the army until it is as strong as the
+  Guard for the same money, within 2 %. The Guard stood at -2 % (±1) against the four stock factions.
+
+| Who | Ability | Instead of | Built from |
+|---|---|---|---|
+| Death Korps Squad | **Hold the Trench**: 10 s of 35 % less damage taken, 60 % slower | Frag Grenades | Guard's Overwatch (slower) and Thick Skulls (protection) |
+| Grenadiers | **Over the Top**: 8 s of 30 % more speed, 25 % less damage taken | Storm Assault | the same two |
+| Combat Engineers | **Gas Shells**: enemies within 25 m lose 2 armour and deal 15 % less damage for 8 s | - | Corroding Fog (Daemons, Death Guard) |
+| Company Commander | **Atonement**: squads within 25 m deal 25 % more damage for 10 s and take 15 % more | For Cadia! | For Cadia! |
+| Platoon | **Replacements**: lost men come back, free | Fresh Recruits, same rule | as it is |
+| Death Riders, Commissar | Lance Charge, Stand Fast! | - | as they are |
+
+All of these are patterns the 0.9.0 plugin already runs in other packs; none was tried with these numbers.
+
+**To the Last Breath does not work on a squad** (read from the game's code and data, not tried in a match). The game's ability belongs to one commander. A squad has one
+common pool of health: the ability would start for all men at once, and at its end it sets that pool to zero, so the whole squad would drop dead. The Platoon
+therefore gets the fallback he agreed to: Fresh Recruits under the name Replacements.
+
+## 4. Voices and colours
+
+Decided (#57, questions 6 and 7), nothing to ask.
+
+- Nine generated sets of about 40 lines, calm, flat, few words, muffled as through a mask: squad and platoon, Grenadiers, Engineers, Riders, heavy weapons, Company
+  Commander, Commissar (no mask), Marshal, Astropath. The rest keeps the Guard's voices without lines that name Cadia. The muffled sound has not been tried.
+- Colours (coat, armour, trim): **143rd Krieg** field grey, dark steel, brass (standard); 261st blue-grey, near black, silver; 1st dark brown, black, brass; 21st khaki, olive
+  brown, pale bronze; 33rd grey-green, dark green, steel; Winter Front off-white, mid grey, brass; Ash Front ash grey, brown, dark red; Mourning Black black, dark grey, bone.
+
+## 5. Look: three drafts and two Blender tests
+
+Everything is in `~/workspace/dow4-own-art/krieg/` (private; models and pictures stay out of the repositories): `drafts.jpg`, `coat.jpg`, `rider.jpg`, the words in `descriptions.py`.
+Made from our own descriptions only, no picture went in. Design, not copies: a low ridge on the helmet, plain round shoulder plates, no emblems.
+
+- **Trooper, Death Rider and Combat Engineer** came out usable at the first try. Known faults: the trooper's coat has no slit at the back, and the draft colours are
+  not yet split into coat, armour and trim.
+- **Long coat on the Chaos Marine squad's skeleton and clips** (`art/infantry/`, proportions of a man): works. Tried in idle, run, fire, bayonet and two deaths, in three ways. Best: the
+  coat follows the thighs. Then at most 1 % of the measured places on the thighs come through the cloth while running and firing, 5 % in the bayonet thrust and 7 % in the worst
+  moment of a death. The closed back stretches between the legs in a long stride; a slit cures that. The rifle was a stand-in made of boxes.
+  The Cadians' own skeleton was not tried: it is not needed.
+- **Rider and horse on the Rough Riders' skeleton and its 12 clips:** works after turning the clips onto our joints. Gallop, idle, lance strikes, rearing and one fall look right. To
+  mend: in the falls the bodies sink up to 0.4 m into the ground, and the second fall tears the mesh.
+- The clips of the riders come from Ultimate Apocalypse, so its credit stays, as it does for tanks and buildings.
+
+**Not proven:** anything in the game: size, look at game distance, effects, paired kills.
+
+## 6. Stages, time and credits
+
+Times are the agent's own work, waiting for the test machines included. What they rest on:
+
+- Votann went from plan to release in about 8 hours, Custodes in 8 h 40 min, both with finished print kits and Votann with new buildings and tanks.
+- **The Cult has no real figures yet:** its first two stages started today. Its plan says 12 to 13 h one after the other. These numbers are to be checked against it before Krieg starts.
+- Our first own squad figure, the Chaos Marine, took one morning, seven motions included. For these drafts it was about 20 minutes from ordering them to both tests moving;
+  the clean figure with weapon, texture and film is what costs.
+
+| Stage | Work | Done when | Time |
+|---|---|---|---|
+| 1. Playable | copy of the Guard, names, numbers, abilities, colours on tanks and buildings; Cadians as stand-ins | AI match won, commander fielded | 1 to 1.5 h |
+| 2. Pilots | Death Korps trooper with lasgun, Death Rider | both on film from a match: walk, shoot or strike, die | 2 to 2.5 h |
+| 3. Infantry | Engineers, Grenadiers, gun crew, squad leaders, bought weapons | same film for each | 3 to 4 h |
+| 4. Leaders | Company Commander, Commissar, Marshal, Astropath | film, plus each one's fall | 2 to 3 h |
+| 5. Earthshaker Carriage | model, aiming, recoil | aims and fires in a match | 1 h |
+| 6. Voices, icons, texts | section 3 and 4 | a match plays the lines and uses the abilities | 1.5 h, beside 3 to 5 |
+| 7. Finish | simulator, build order, README, credits, zip | zip tested from the lobby on a stock map | 1.5 to 2 h |
+
+**One after the other 12 to 15.5 h, with voices alongside 10.5 to 14 h.** The triage of 2026-12-30 said 5 to 7 h; that was with print kits and without own figures.
+
+**Tripo credits** by the public price list (model 30, cut into parts 40, motion 20, export 0; the charge for textures is not listed, the account's own count is not visible):
+
+| What | Credits |
+|---|---|
+| The three drafts of today, kept as the base of the real figures | 90, spent |
+| Five more figures: Grenadier, Company Commander, Commissar, Marshal, Astropath | 150 |
+| About nine weapons, one carriage, one squad leader's gear | 330 |
+| Second tries, about eight | 240 |
+| Parts for about four figures, about four motions | 240 |
+| **Still to come** | **about 960 plus textures; count on 700 to 1,200** |
+
+If credits run out, the card stops and says so. Disk space on `ai`: 112 GB free, the Guard's finished models take 218 MB.
+
+**If a pilot fails three rounds:** trooper with a shorter coat; rider alone on today's horse; last, today's Rough Riders in grey.
+
+## 7. Left out, because it needs a change to the plugin
+
+| What | Why | Until then |
+|---|---|---|
+| Krieg grey on Sentinels and Rogal Dorn | The game's Army Painter has entries for both, so it can probably be done, but a pack's colours do not reach the game's own models | Cadian green, as decided for this case. A task of its own afterwards; the Cadians' colour schemes gain from it too |
+| To the Last Breath, man by man | section 3 | Replacements |
+| The game's own field gun (100 damage every 3 s, 50 m) | It is a finished building of the campaign without a construction phase; packs can borrow units, not buildings | the emplacement's rules (30 damage every 0.5 s, 60 m), as decided for this case |
+
+## 8. Checked
+
+- **No other mod has Krieg as playable units:** all 147 Nexus mods, names, summaries and full texts, searched on 2027-01-01 for Krieg, Death Korps, Death Rider, gas mask and greatcoat. One
+  campaign mod (46) uses the name for a regiment.
+- No named characters, no rulebook text. Nothing of the game's own Cadians goes into the download.
+
+## 9. Open for the owner
+
+1. **Is the unit list of section 2 right?** *Pick: yes, as it stands, knowing that six of eleven only look different.*
+2. **Are the three drafts the look you want?** *Pick: yes, as the base for all figures, with a slit at the back of the coat.*
+3. **May Sentinels and Rogal Dorn start in Cadian green, with the paint as a plugin task afterwards?** *Pick: yes. The other way round Krieg waits for that change.*
