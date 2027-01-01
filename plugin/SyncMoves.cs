@@ -95,22 +95,26 @@ namespace DoW4Factions
         /// <summary>
         /// The donors that strike with the left hand, for models marked "rightHanded". The Intercessor sergeant holds a rifle in both and leads with
         /// the left: the one model with that mark on him cuts better mirrored. Jump packs strike with the left too, but nobody marked rides them.
+        /// The Choppa Boy has his choppa in the left, the slugga in the right; the Burna Boy holds his burna in both hands and is not in the list.
         /// </summary>
-        internal static readonly string[] LeftStriking = { "spm_asintercessor", "spm_intercessorsgt", "spm_terminator", "spm_termcptuniq_assaultcannon" };
+        internal static readonly string[] LeftStriking = { "spm_asintercessor", "spm_intercessorsgt", "spm_terminator", "spm_termcptuniq_assaultcannon", "ork_choppaboy_choppa" };
         /// <summary>
         /// Moves that stay as they are for left-handed models too. The game turns and moves the unit itself, and that is not mirrored; mostly the
-        /// opponent stands before the unit's front when the blade lands, so it lands in the mirror as well. Here he stands well to one side, and the
-        /// mirrored blade would land 1.8 m beside him (tools/mirror_check.py measures all moves of these donors in the game's own clips).
+        /// opponent stands before the unit's front when the blade lands, so it lands in the mirror as well. Here he stands well to one side (the first
+        /// move: of the Librarian and the captains, the second: of the Bladeguard), and the mirrored blade would land 1.8 to 2.2 m beside him
+        /// (tools/mirror_check.py measures all moves of these donors in the game's own clips).
         /// </summary>
-        internal static readonly HashSet<string> NotMirrored = new HashSet<string>(StringComparer.Ordinal) { "SE_1vs1_HI_CS21_oppA_var02" };
+        internal static readonly HashSet<string> NotMirrored = new HashSet<string>(StringComparer.Ordinal) { "SE_1vs1_HI_CS21_oppA_var02", "SE_1vs1_CS05_CS06_oppA" };
         /// <summary>
         /// The same for right-handed models, "beginning of the donor's name/move": two donors have moves of one name that go different ways. In these
-        /// the opponent stands 20 to 74 degrees to the side; mirrored, the models' own blades land 1.3 to 2.8 m beside him, farther than as they are.
+        /// the opponent stands 15 to 74 degrees to the side; mirrored, the models' own blades land 1.2 to 2.8 m beside him, farther than as they are.
         /// </summary>
         internal static readonly HashSet<string> NotMirroredLeft = new HashSet<string>(StringComparer.Ordinal)
         {
             "spm_asintercessor/SE_1vs1_CS01_HI_oppA", "spm_asintercessor/SE_1vs1_CS01_KDb_oppA",
             "spm_intercessorsgt/SE_1vs1_CS04_HI_oppA_var01", "spm_intercessorsgt/SE_1vs1_CS06_KDc_oppA",
+            "ork_choppaboy_choppa/SE_1vs1_CS04_CS01_oppA", "ork_choppaboy_choppa/SE_1vs1_CS04_HI_oppA",
+            "ork_choppaboy_choppa/SE_1vs1_HI_CS04_oppA", "ork_choppaboy_choppa/SE_1vs1_HI_CS05_oppA_var01",
         };
         internal static readonly HashSet<string> PackIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

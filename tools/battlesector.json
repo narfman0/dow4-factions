@@ -28,7 +28,7 @@
   "dlc": {"name": "Daemons of Khorne", "app": 2199370},
   "_none": "That game has Khorne's daemons only: every Tzeentch, Nurgle and Slaanesh model, slaughterer, brass_scorpion and the buildings keep the pack's model.",
   "models": {
-   "bloodletter": {"prefab": "KhorneChaosBloodletterModel00", "scale": 0.95, "moveSpeed": 11.5, "weapons": {"1": "Hellblade"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_02", "Fend_01"], "die": ["Die_01", "Die_02", "Die_03"]},
+   "bloodletter": {"rightHanded": true, "prefab": "KhorneChaosBloodletterModel00", "scale": 0.95, "moveSpeed": 11.5, "weapons": {"1": "Hellblade"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_02", "Fend_01"], "die": ["Die_01", "Die_02", "Die_03"]},
    "flesh_hound": {"prefab": "KhorneChaosFleshHoundModel00", "scale": 0.9, "moveSpeed": 10.9, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move"], "melee": ["Melee_03", "Melee_04"], "die": ["Die"]},
    "alpha_hound": {"prefab": "KhorneChaosFleshHoundModel00", "scale": 1.55, "moveSpeed": 18.8, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move"], "melee": ["Melee_03", "Melee_04"], "die": ["Die"]},
    "juggernaut": {"prefab": "KhorneChaosBloodcrusherModel00", "scale": 1.3, "moveSpeed": 7.0, "weapons": {"1": "BloodCrusherHellblade"}, "idle": ["Idle_01", "Idle_02", "Idle_03"], "move": ["Move_01"], "melee": ["Melee_01"], "die": ["Die_01", "Die_02"]},

@@ -11,11 +11,12 @@ look for packs there first. The first version laid a blade of 1 m across the rig
 import collections, glob, multiprocessing, os, re, sys
 import numpy as np
 import blade_check as C, sync_check as S
-G = C.G + "spacemarines/"; REACH, LIMIT = .8, 1.2
+REACH, LIMIT = .8, 1.2
 
 
 def held(donor, left):
-    """How far the donor's weapon reaches from his striking hand (along z of its attachment point): a chainsword or sword 1.5 m, a fist 0.35."""
+    """How far the donor's weapon reaches from his striking hand (along z of its attachment point): a chainsword or sword 1.5 m, a choppa 0.7, a fist 0.35."""
+    if donor.startswith("ork_choppaboy_choppa"): return .7
     return 1.5 if ("asintercessor" in donor and "pwrflame" not in donor or not left and "chflibr" not in donor) else .35
 
 
@@ -23,8 +24,8 @@ def near(p, q, a, b):
     s = np.linspace(0, 1, 9)[:, None]; return np.linalg.norm((p + (q - p) * s)[:, None] - (a + (b - a) * s)[None], axis=2).min()
 
 
-def moves(name, left):
-    don = S.Donor(G + name + ".glb"); g = don.g; low = {k.lower(): v for k, v in g.id.items() if k}; hand = low["att_l_hand" if left else "att_r_hand"]; r0 = don.u(g.bind[don.root])
+def moves(f, name, left):
+    don = S.Donor(f); g = don.g; low = {k.lower(): v for k, v in g.id.items() if k}; hand = low["att_l_hand" if left else "att_r_hand"]; r0 = don.u(g.bind[don.root])
     names = {a["name"].split("__")[-1] for a in g.j.get("animations", [])}; out = []; L = held(name, left) * (-1 if left else 1)
     for n in sorted(names):
         if "vs" not in n or "oppA" not in n or n.replace("oppA", "oppB") not in names: continue
@@ -39,7 +40,7 @@ def moves(name, left):
 
 def donor(f):
     name = os.path.basename(f)[:-4]; left = name.startswith(C.LEFT); jobs = [j for j in C.JOBS[f] if j[5]]; out = []
-    don, ms = moves(name, left)
+    don, ms = moves(f, name, left)
     for r, m, p, spec, hand, _ in jobs:
         M = S.load(p); at = S.roles(M[0])[hand]; far, j, v = C.tip(M, spec, hand)
         for n, own, side, poses in ms:
