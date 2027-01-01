@@ -53,6 +53,12 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
   - At rest nothing may stick out that a clip hides: the game can draw one frame of the rest pose when the building site turns into the building. Spill and splash lie small under the vat's floor, the slime is low.
   - Rough, open pieces shrink away in the smoothing before the unwrapping, and every face got an island of its own: `RUBBLE` in `bake.py`.
   - A meter has to be read from 105 m at 45 degrees: a rising level alone hardly shows, so the empty vat has a puddle on a dark floor and the pipes begin to run one after another.
+- `final_encore`: the same way for a dancer with four arms, 43 bones, 49,320 triangles, 8 clips. New in it: two pairs of arms, claws whose finger opens, a fan of mirrors that spreads and tips forward (the model's
+  leans back and was a thin line from the game's camera), train and apron as chains. A model of a million triangles takes more memory than `srv` has: `thin.py` (250,000) before recipe and bake.
+- **A building in pieces: `mirrored_theatre`**, 37 bones, 41,995 triangles, 5 clips. `cut.py` saws a round wall into sectors by angle and height; `piece(..., inner=)` in `skin.py` closes the edge of a thin wall with a
+  strip into its middle, where the usual fan round the middle of a hole would cross the room. The light is a bright copy of each pane that stands inside the wall and is pushed out through the dull one by
+  `fill_1`. The fall: masks, pipes and upper walls by rigid bodies, each of which meets only floor and stage (they overlap from the start, and together they blew apart); the lower walls tip by rule.
+- `FILM=10` draws only every tenth frame of the clips, for a quick sheet.
 - Traps: welding leaves folded and double faces, and one of them stalls Blender's thinning for ever (`piece()` drops them). Moss threads from arm to flank tear when an arm goes up: `weights.py` finds
   them by thickness, `recipe.py` cuts them. A hand under the floor must not lift the whole body off it (`solve()`).
 - **Army colours:** a node named `ZONE` in a material says how much of the army's three colours a place takes; `bake.py` bakes it to `textures/zone.png`, `tools/avatar_art.py` turns
