@@ -673,7 +673,7 @@ would have waited two seconds for it. The six clouds are now always there, last 
 | `avts-main1` | `300ac73f`, commit `1f4fbd5` | `main` with this work, a person's slot and a Very Hard computer player with a ring each in one match, below |
 | `avts-main2` | `28b46407`, commit `9b832ca` | together with The Last Toll's fog from `main`: he stands, walks, fights, uses the Gaze, falls, with his mist; World Eaters and Black Legion in the log, Thousand Sons beside them |
 | `avts-main3` | `a8a97f42`, commit `49adf64`, pack `cf8d7d0` | the same with both as they went to `main`; the pack had got effects of its own for its other units in between (#82) |
-| `avts-main4` | `06cec95a`, commit `16c496f`, pack `cf8d7d0` | the whole way once more after a repair in the meter's clip (next line): half, full, bell, he comes, he falls, a second ring destroyed; the same pictures as in `avts-whole3` |
+| `avts-main4` | `06cec95a`, commit `16c496f`, pack `cf8d7d0` | the whole way once more after the repair of the meter's clip (above): half, full, bell, he comes, he falls, a second ring destroyed; the same pictures as in `avts-whole3` |
 
 No run had a plugin fault.
 
