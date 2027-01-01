@@ -11,7 +11,7 @@ mid = [math.radians((CUTS[k] + CUTS[(k + 1) % 8] + (360 if CUTS[(k + 1) % 8] < C
 ON = {"lo0": 0, "lo1": 1, "lo2": 5, "lo3": 6, "fl0": 7, "fl1": 7, "st0": 0, "st1": 6, "st2": 1, "st3": 5, "st4": 3}                     # which wedge a thing stands on
 def still(): M = {b: [I3.copy(), J[b].copy(), 1.0] for b in names}; level(M, LOW); [M[b].__setitem__(2, NONE) for b in names if b in ("pud", "splash") or b[:2] == "st"]; M["splash"][1] = V((MID.x, MID.y, .03)); return M
 def level(M, z, turn=0.):
-    M["slime"][:2] = [rot(turn, "Z"), V((J["slime"].x, J["slime"].y, z))]
+    M["slime"][:] = [rot(turn, "Z"), V((J["slime"].x, J["slime"].y, z)), .56 + .44 * ease((z - LOW) / .16)]      # empty: a puddle on the vat's floor
     for i in BUB: b = "bub%d" % i; M[b][1] = M["slime"][1] + M["slime"][0] @ (J[b] - J["slime"])
 def bells(M, fr, big, clap, small, per):
     """the great bell swings to the stairs and back (its chains hang left and right of it), the small ones as they like"""
@@ -88,7 +88,7 @@ def fall(L):
             s = "sec%d" % k; M[b][:2] = [M[s][0] @ M[b][0], M[s][1] + M[s][0] @ (J[b] - J[s])]
         for s, sg in (("R", 1), ("L", -1)): b = "ch" + s; foot = V(S["CHAIN"][0 if s == "R" else 1][-1]); t = max(0, fr - 9); r = rot(min(.20 * t * t, 150) * sg, "Y"); M[b][:2] = [r, foot + r @ (J[b] - foot)]; M[b][2] = max(NONE, 1 - ease((fr - 30) / 5))      # a chain lets go above and whips down over the rim
         up = ease((fr - HIT + 3) / 5) * (1 - ease((fr - HIT - 3) / 12)); z = .40 + .09 * up - .33 * ease((fr - HIT - 4) / 34); level(M, z); [M["bub%d" % i].__setitem__(2, max(NONE, 1.2 * (1 - ease((fr - 20) / 8)))) for i in BUB]
-        M["splash"][2] = max(NONE, 1.25 * up); M["splash"][1] = J["splash"] + V((0, 0, .46 - J["splash"].z - .16 * (1 - up))); t = min(max((fr - HIT - 2) / 55, 0), 1); M["pud"][2] = max(NONE, 1 - (1 - t) ** 2.4); M["pud"][1] = J["pud"] + V((0, 0, .012)) ; M["mud"][1] = J["mud"] - V((0, 0, .03 * ease((fr - HIT) / 20))); P.append(M)
+        M["splash"][2] = max(NONE, 1.25 * up); M["splash"][1] = J["splash"] + V((0, 0, .46 - J["splash"].z - .16 * (1 - up))); t = min(max((fr - HIT - 2) / 55, 0), 1); M["pud"][2] = max(NONE, (1 - (1 - t) ** 2.4) / S["SPILL"]); M["pud"][1] = J["pud"] + V((0, 0, .025)); M["mud"][1] = J["mud"] - V((0, 0, .03 * ease((fr - HIT) / 20))); P.append(M)
     for o, c in hull.values(): bpy.data.objects.remove(o)
     for n in ("rb_floor", "rb_vat"): bpy.data.objects.remove(bpy.data.objects[n])
     bpy.ops.rigidbody.world_remove(); return P

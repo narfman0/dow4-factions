@@ -17,7 +17,7 @@ def surface(name, cap, tone=(1., 1., 1.), coat=.85, metal=.5):
     m, nt, b = K._new(name); N = Nodes(nt); at = N.attr; g = N.node("ShaderNodeGamma"); N.link(picture(nt, "base", True), g.inputs[0]); g.inputs[1].default_value = .78; c = N.mix(1.0, g.outputs[0], tuple(1.34 * t for t in tone), "MULTIPLY"); q = N.node("ShaderNodeSeparateColor"); N.link(c, q.inputs[0]); r, gr, bl = q.outputs
     wet = N.math("MULTIPLY", N.ramp(N.math("SUBTRACT", gr, N.math("MAXIMUM", N.math("MULTIPLY", r, 1.12), N.math("MULTIPLY", bl, 2.2))), [(.02, (0, 0, 0)), (.10, (1, 1, 1))]), N.math("SUBTRACT", 1.0, at("patch")))
     lum = N.node("ShaderNodeRGBToBW"); N.link(c, lum.inputs[0]); chip = N.ramp(N.noise(N.rest(), 24.0, 6.0, .72), [(.44, (1, 1, 1)), (.60, (.35, .35, .35))]); k = N.math("MULTIPLY", N.math("MULTIPLY", at("z0"), coat), N.math("MULTIPLY", chip, N.math("SUBTRACT", 1.0, wet)))
-    c = N.mix(k, c, N.mix(1.0, COAT, N.ramp(lum.outputs[0], [(.0, (.25, .25, .25)), (.10, (1.05, 1.05, 1.05)), (.45, (1.8, 1.8, 1.8))]), "MULTIPLY")); zc = N.node("ShaderNodeSeparateXYZ"); N.link(N.rest(), zc.inputs[0]); c = N.mix(at("patch"), c, cap if name != "vat" else N.mix(N.math("GREATER_THAN", zc.outputs[2], .45), cap, (.050, .035, .022))); off = N.math("SUBTRACT", 1.0, N.math("MAXIMUM", wet, at("patch")))
+    c = N.mix(k, c, N.mix(1.0, COAT, N.ramp(lum.outputs[0], [(.0, (.20, .20, .20)), (.12, (.88, .88, .88)), (.45, (1.35, 1.35, 1.35))]), "MULTIPLY")); zc = N.node("ShaderNodeSeparateXYZ"); N.link(N.rest(), zc.inputs[0]); c = N.mix(at("patch"), c, cap if name != "vat" else N.mix(N.math("GREATER_THAN", zc.outputs[2], .45), cap, (.050, .035, .022))); off = N.math("SUBTRACT", 1.0, N.math("MAXIMUM", wet, at("patch")))
     o = N.node("ShaderNodeSeparateColor"); N.link(picture(nt, "orm", False), o.inputs[0]); N.link(c, b.inputs["Base Color"]); N.link(N.mix(wet, o.outputs[1], (.22, .22, .22)), b.inputs["Roughness"]); N.link(N.math("MULTIPLY", o.outputs[2], metal), b.inputs["Metallic"])
     N.link(N.mix(wet, (0, 0, 0), c), b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .9; zone(N, (N.math("MULTIPLY", at("z0"), off), 0., N.math("MULTIPLY", at("z2"), off)))
     n = N.node("ShaderNodeNormalMap"); n.uv_map = "UVMap"; N.link(picture(nt, "normal", False), n.inputs["Color"]); N.link(n.outputs[0], b.inputs["Normal"]); return m
@@ -28,7 +28,7 @@ def slime(name, strength, own=False):
     m, nt, b = K._new(name); N = Nodes(nt)
     if own: g = N.node("ShaderNodeSeparateColor"); N.link(picture(nt, "base", True), g.inputs[0]); f = N.math("ADD", N.math("MULTIPLY", g.outputs[1], 1.1), N.math("MULTIPLY", N.attr("patch"), .35)); n = N.node("ShaderNodeNormalMap"); n.uv_map = "UVMap"; N.link(picture(nt, "normal", False), n.inputs["Color"]); N.link(n.outputs[0], b.inputs["Normal"])
     else: f = N.ramp(N.noise(N.rest(), 7.0, 4.0, .6), [(.30, (.12, .12, .12)), (.70, (.75, .75, .75))])
-    c = N.ramp(f, [(.05, SLIME[0]), (.40, SLIME[1]), (.85, SLIME[2])]); N.link(c, b.inputs["Base Color"]); N.link(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = strength; K._set(b, rough=.30); zone(N, (0., 0., 0.)); return m
+    c = N.ramp(f, [(.05, SLIME[0]), (.40, SLIME[1]), (.85, SLIME[2])]); N.link(c, b.inputs["Base Color"]); N.link(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = strength; K._set(b, rough=.30 if strength > .3 else .55); zone(N, (0., 0., 0.)); return m
 
 
 def wall():
@@ -69,7 +69,7 @@ def build(fast):
         global HERE_
         fs = F[faces]; ok = (fs[:, 0] != fs[:, 1]) & (fs[:, 1] != fs[:, 2]) & (fs[:, 2] != fs[:, 0]); HERE_ = P[np.unique(fs[ok])]; T.close = lid; o = piece(name, P, fs, uv[faces], mat, {bone: 1.}, attrs, R.arm); T.close = fan; return o
     of = lambda *q: np.isin(part, q); under = (Nf[:, 2] < -.9) & (P[F].mean(1)[:, 2] < .012)      # its sole is never seen
-    vat, bone_, bronze, iron = surface("vat", SLIME[1], (1.15, 1.13, 1.10)), surface("bone", (.10, .045, .028), (1.02, .98, .92)), surface("bronze_t", (.05, .05, .04), (1.15, 1.25, 1.15), .45), surface("iron_t", (.05, .04, .03), (1.3, 1.2, 1.1)); goo, stream, free_ = slime("goo", .60, True), slime("stream", .9, True), slime("goo2", .60)
+    vat, bone_, bronze, iron = surface("vat", SLIME[1], (1.08, 1.06, 1.03)), surface("bone", (.10, .045, .028), (.90, .86, .79)), surface("bronze_t", (.05, .05, .04), (1.05, 1.14, 1.05), .45), surface("iron_t", (.05, .04, .03), (1.3, 1.2, 1.1)); goo, stream, free_ = slime("goo", .60, True), slime("stream", .9, True), slime("goo2", .60)
     for i in range(8): split(put("sector%d" % i, of(i) & ~under, vat, "sec%d" % i, small))
     none = lambda F_, m: (np.zeros((0, 3), int), []); calm = np.zeros(n, bool); calm[F[of(8)].ravel()] = True; flat = zz.copy()
     for _ in range(40): flat = np.where(calm & (rr < .58), (np.bincount(e[:, 0], flat[e[:, 1]], n) + np.bincount(e[:, 1], flat[e[:, 0]], n)) / dg, flat)
@@ -89,9 +89,9 @@ def build(fast):
     more = K.Part("bubbles"); dome = lambda c_, r_: (lambda VF: (VF[0], VF[1]))(K.ball(c_, r_, 12, (1, 1, .85)))
     for i, (bx, by, br) in enumerate(BUB): more.add(dome((bx, by, LEVEL - br * .15), br), free_, bone="bub%d" % i)
     for i in range(16):                                                          # what the bell throws up: a crown of slime round the place where it falls in
-        a = i / 16 * 2 * math.pi + g_.uniform(-.12, .12); h = g_.uniform(.16, .34); o = np.array((math.cos(a), math.sin(a), 0)); p0 = np.array((AX, .11, LEVEL - .03)) + o * .36; more.add(tube([p0, p0 + o * .05 + (0, 0, h * .6), p0 + o * .12 + (0, 0, h)], [.055, .035, .012], 7), free_, bone="splash"); more.add(K.ball(p0 + o * .17 + (0, 0, h * 1.2), g_.uniform(.016, .030), 8), free_, bone="splash")
+        a = i / 16 * 2 * math.pi + g_.uniform(-.12, .12); h = g_.uniform(.16, .34); o = np.array((math.cos(a), math.sin(a), 0)); p0 = np.array((AX, .11, .03)) + o * .36; more.add(tube([p0, p0 + o * .05 + (0, 0, h * .6), p0 + o * .12 + (0, 0, h)], [.055, .035, .012], 7), free_, bone="splash"); more.add(K.ball(p0 + o * .17 + (0, 0, h * 1.2), g_.uniform(.016, .030), 8), free_, bone="splash")
     more.object(R.arm)
-    spilt = slime("spilt", .22); run = K.Part("spill"); far = lambda a: 1.40 + .12 * math.sin(3 * a + 1) + .09 * math.sin(7 * a) + .05 * math.sin(13 * a + 2); run.add(disc(far, lambda t, a: .020 + .020 * (1 - t ** 6), (1, .97, .9, .75, .5, .02), 72), spilt, bone="pud"); run.object(R.arm)
+    spilt = slime("spilt", .22); run = K.Part("spill"); far = lambda a: 1.40 + .12 * math.sin(3 * a + 1) + .09 * math.sin(7 * a) + .05 * math.sin(13 * a + 2); run.add(disc(lambda a: far(a) * S["SPILL"], lambda t, a: .018 + .004 * (1 - t ** 6), (1, .97, .9, .75, .5, .02), 72), spilt, bone="pud"); run.object(R.arm)
     burn, fl = fire(), K.Part("flames_star")
     for i, p in enumerate(FIRE):
         for j, (off, rad_, h) in enumerate(((.0, .040, .235), (.034, .024, .165), (.036, .026, .190), (.032, .022, .140), (.040, .018, .110))):

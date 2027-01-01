@@ -1169,14 +1169,19 @@ namespace DoW4Factions
             return keep;
         }
 
+        /// <summary>An effect of the donor building itself, not one of ours (Extras.cs, Smoke.cs) that hangs under it.</summary>
+        static bool StageLeftover(Renderer r, Transform root) => !Smoke.Is(r.transform, root) && !Extras.Owns(r.transform, root);
+
         static void HideDonor(Instance inst)
         {
             var rs = inst.Root.GetComponentsInChildren<Renderer>(true);
+            // a building shown in stages has nothing of the donor's shape: its braziers and the drop's flames would hang in the air beside it
+            bool staged = inst.Spec.Stages is { Any: true } && inst.Collapse == null && IsBuilding(inst.Id);
             foreach (var r in rs)
             {
                 if (r == null || r.Pointer == inst.SmrPtr) continue;
                 if (r.forceRenderingOff) continue;
-                if (KeepEffect(r, inst.Root))
+                if (KeepEffect(r, inst.Root) && !(staged && StageLeftover(r, inst.Root)))
                 {
                     continue;
                 }
