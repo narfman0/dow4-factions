@@ -62,6 +62,8 @@ namespace DoW4Factions
             Levels.On = Config.Bind("General", "CloseUpModels", true, "Zoomed in, models that have a denser mesh show it. No faction has such a model yet. false = they keep the one of the normal view.").Value;
             var look = Config.Bind("Test", "BuildingLook", "", "Test: buildings drawn in another way, to measure what each costs (words in BuildPerf.cs).").Value;
             if (look.Trim().Length > 0) BuildPerf.Set(look);
+            look = Config.Bind("Test", "UnitLook", "", "Test: units drawn in another way, to measure what each costs (words in SwarmPerf.cs, + between them).").Value;
+            if (look.Trim().Length > 0) SwarmPerf.Set(look);
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
             Own.Drift = Config.Bind("Test", "DonorDrift", false, "Test: the Lion, whom the packs' greatest heroes are copied from, is changed first, the way a balance mod does it.").Value;
             Fingerprint.Detail = Split(Config.Bind("Test", "DataDetail", "", "Test: every value of the entries whose id begins like this goes into debug/data_detail_N.txt.").Value);

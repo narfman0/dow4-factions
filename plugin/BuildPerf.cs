@@ -253,6 +253,7 @@ namespace DoW4Factions
             ("Shadow Casters Count", Unity.Profiling.ProfilerCategory.Render, "casters"), ("Visible Skinned Meshes Count", Unity.Profiling.ProfilerCategory.Render, "skinned"),
             ("CPU Main Thread Frame Time", Unity.Profiling.ProfilerCategory.Render, "main_ns"), ("CPU Render Thread Frame Time", Unity.Profiling.ProfilerCategory.Render, "render_ns"),
             ("GPU Frame Time", Unity.Profiling.ProfilerCategory.Render, "gpu_ns"), ("Gfx Used Memory", Unity.Profiling.ProfilerCategory.Memory, "gfx_bytes"),
+            ("Total Used Memory", Unity.Profiling.ProfilerCategory.Memory, "used_bytes"), ("System Used Memory", Unity.Profiling.ProfilerCategory.Memory, "system_bytes"),
         };
 
         static Unity.Profiling.ProfilerRecorder[] _rec;
@@ -353,7 +354,7 @@ namespace DoW4Factions
                 string[] t = { "main", "wait", "render", "gpu" };
                 for (int i = 0; i < 4; i++) b.Append(string.Create(CultureInfo.InvariantCulture, $" {t[i]} {Mid(Times[i]):0.000}"));
                 for (int i = 0; i < Stats.Length; i++) if (_count[i] > 0) b.Append(string.Create(CultureInfo.InvariantCulture, $" {Stats[i].label} {_sum[i] / _count[i]:0}"));
-                Plugin.Note($"perf {_name}:{b} | buildings of ours {drawn}, on screen {seen}, switched off by the game {parked} | overlay ms a frame: {Overlay.ProfReport(frames)}");
+                Plugin.Note($"perf {_name}:{b} | buildings of ours {drawn}, on screen {seen}, switched off by the game {parked} | overlay ms a frame: {Overlay.ProfReport(frames)} | {SwarmPerf.Count()}");
                 _name = null;
             }
             catch (Exception e)

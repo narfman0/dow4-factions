@@ -134,7 +134,7 @@ class Clips:
 class Unit(dg.Unit):
     """A skeleton with its clips and the meshes hung on it, all in that game's space."""
 
-    def __init__(self, game, skeleton, meshes):
+    def __init__(self, game, skeleton, meshes, least=False):
         self.game, self.bones, self.index, self.meshes, self.clips = game, [], {}, [], {}
         self.held = set()
         at = path_of(game, skeleton)
@@ -151,7 +151,7 @@ class Unit(dg.Unit):
             b = game.read(at)
             self._bones(d2.read_skeleton(b), name)
             stuff = d2.read_materials(b)
-            for m in d2.read_meshes(b):
+            for m in d2.read_meshes(b, least=least):
                 m.source, m.variables = name, stuff.get(m.material, {})
                 m.variables["diffusetex"] = m.variables.get("diffusetex", "")
                 self.meshes.append(m)

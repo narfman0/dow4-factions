@@ -283,7 +283,7 @@ came with the download stays. The packer stops when a listed level is missing or
 says "no model with levels" and counts no change of mesh. The packer stops with the approved Hormagaunt still in `out/override`, and goes through without it (965 files, none of a level).
 
 **The switch** (`plugin/Levels.cs`, rule in `plugin/LevelRules.cs`). A model may have further meshes, denser ones shown *above* a share of the screen's height and thinner ones shown
-*below* one, as many as wanted; #81 only has to add files and numbers. One renderer changes its mesh on the same bones, so the pose cannot jump. Back to the coarser mesh it goes
+*below* one, as many as wanted. #81 measured thinner ones for the swarm: [no gain](../swarm-performance.md), none is in the pack. One renderer changes its mesh on the same bones, so the pose cannot jump. Back to the coarser mesh it goes
 only at 85 % of the size at which the finer one came. Every level has a `.paint` of its own. With the switch off, or for a model without `levels`, nothing is loaded or done.
 #79 has a switch of its own for thinner
 meshes (`plugin/Lod.cs` on its branch `building-performance`, `Lod.Group` and `Lod.Swap`); it was read first and not used here, because its levels share the model's pictures and joint order, while

@@ -971,14 +971,24 @@ namespace DoW4Factions
             if (Time.time > _screenUntil)
             {
                 Plugin.Note($"film {_screenN:00} {_screenName}: done, {_dropped} pictures dropped so far");
+                if (_screenName.StartsWith("duo-", StringComparison.Ordinal)) Levels.Turn(true);
                 _screenName = null;
                 return;
             }
 
-            _screenNext = Math.Max(_screenNext + Step, Time.time - 0.1f);
+            bool duo = _screenName.StartsWith("duo-", StringComparison.Ordinal);   // both meshes by turns, as StageFilm
+            _screenNext = Math.Max(_screenNext + (duo ? Step * 0.5f : Step), Time.time - 0.1f);
+            var name = _screenName;
+            if (duo)
+            {
+                var shows = Levels.Turn(false);
+                if (shows.Length == 0) return;
+                name = name.Substring(4) + "-" + shows;
+            }
+
             Camera_();
             _cam.fieldOfView = c.fieldOfView;
-            Frame(c.transform.position, c.transform.position + c.transform.forward * 10f, _screenN, _screenName, (int)((Time.time - _screenFrom) * 1000f));
+            Frame(c.transform.position, c.transform.position + c.transform.forward * 10f, _screenN, name, (int)((Time.time - _screenFrom) * 1000f));
         }
 
         /// <summary>One picture of a film: debug/uf_[n]_[kind]_[ms].rgbz.</summary>

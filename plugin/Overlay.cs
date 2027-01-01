@@ -45,6 +45,8 @@ namespace DoW4Factions
         /// <summary>Levels.cs: the step shown now and every step's materials in this slot's colours; null = the model has one mesh only.</summary>
         public int Level;
         public Material[][] LevelMats;
+        /// <summary>Test: the way of drawing it has been given (SwarmPerf.cs).</summary>
+        public int SwarmStamp;
         public IntPtr SmrPtr;
         /// <summary>Further renderers of the same model (Lod.cs): thinner levels, one for the shadow alone.</summary>
         public readonly List<Renderer> Also = new List<Renderer>();
@@ -346,7 +348,7 @@ namespace DoW4Factions
                 if (r != null && r.enabled && r.gameObject.activeInHierarchy) on++;
             }
 
-            return inst.Hidden.Count > 0 && on == 0 && !(BuildPerf.NoDonor && IsBuilding(inst.Id));
+            return inst.Hidden.Count > 0 && on == 0 && !(IsBuilding(inst.Id) ? BuildPerf.NoDonor : SwarmPerf.NoDonor);
         }
 
         /// <summary>Test (DonorWatch): are any of the donor's meshes switched on by the game, and is the entity in fog (1, 0, ? = the game does not know it)?</summary>
@@ -391,7 +393,7 @@ namespace DoW4Factions
             var ptr = go.Pointer;
             int entity = info.EntityId;
             if (entity < 0 || Blanks.ContainsKey(ptr)) return;
-            if (BuildPerf.Stock && IsBuilding(info.Identifier)) return;
+            if (IsBuilding(info.Identifier) ? BuildPerf.Stock : SwarmPerf.Stock) return;
             if (Rejected.TryGetValue(ptr, out var rej) && rej.entity == entity && _now < rej.until) return;
             var id = Ident(go, info);
             int slot = SlotOf(entity);
@@ -624,8 +626,8 @@ namespace DoW4Factions
             }
 
             TickWaiting();
-            if (BuildPerf.Changed) Redo();
-            if (_now >= _nextScan)
+            if (BuildPerf.Changed || SwarmPerf.Changed) Redo();
+            if (_now >= _nextScan && !(SwarmPerf.NoScan && Hooked > 0))
             {
                 _nextScan = _now + (Hooked > 0 ? 3f : 0.5f);
                 Scan();
@@ -655,7 +657,7 @@ namespace DoW4Factions
                         continue;
                     }
 
-                    if (BuildPerf.Still && _now - inst.Born > 1f && IsBuilding(inst.Id)) continue;
+                    if ((BuildPerf.Still || SwarmPerf.Still) && _now - inst.Born > 1f && (IsBuilding(inst.Id) ? BuildPerf.Still : SwarmPerf.Still)) continue;
                     Update(inst, dt);
                     if (inst.Shown && inst.Spec.Muzzle.Length > 0) Muzzle.Follow(inst);
                 }
@@ -672,6 +674,7 @@ namespace DoW4Factions
             long t2 = Stopwatch.GetTimestamp();
             TickGhosts(dt);
             Levels.Tick(_main, Instances.Values, Ghosts);
+            SwarmPerf.Tick(Instances.Values, Ghosts);
             long t3 = Stopwatch.GetTimestamp();
             HideCorpses();
             Cards.PanelTick();
@@ -697,12 +700,18 @@ namespace DoW4Factions
             return r;
         }
 
+        /// <summary>Scan's own cost, for the order "perf": how often, how many objects, what finding them and looking at them took.</summary>
+        internal static long ScanFind, ScanLook;
+        internal static int Scans, ScanObjects;
+
         static void Scan()
         {
             try
             {
                 // heroes and vehicles have no VisualPuppetController: look for entity infos
+                long t0 = Stopwatch.GetTimestamp();
                 var all = UnityEngine.Object.FindObjectsByType<EntityInfoComponent>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                long t1 = Stopwatch.GetTimestamp();
                 foreach (var info in all)
                 {
                     var go = info.gameObject;
@@ -715,6 +724,11 @@ namespace DoW4Factions
                     Try(go, info, null);
                     if (Instances.Count > before) ScanFound++;
                 }
+
+                Scans++;
+                ScanObjects = all.Length;
+                ScanFind += t1 - t0;
+                ScanLook += Stopwatch.GetTimestamp() - t1;
             }
             catch (Exception e)
             {
@@ -909,13 +923,14 @@ namespace DoW4Factions
             BuildPerf.Dress(inst);
         }
 
-        /// <summary>Test (BuildPerf): every building's model is made anew, in the way it is to be drawn now.</summary>
+        /// <summary>Test (BuildPerf, SwarmPerf): every building's, or every unit's, model is made anew, in the way it is to be drawn now.</summary>
         static void Redo()
         {
-            BuildPerf.Changed = false;
-            BuildPerf.GiveBack();
+            bool buildings = BuildPerf.Changed, units = SwarmPerf.Changed;
+            BuildPerf.Changed = SwarmPerf.Changed = false;
+            if (buildings) BuildPerf.GiveBack();
             foreach (var kv in new List<KeyValuePair<IntPtr, Instance>>(Instances))
-                if (IsBuilding(kv.Value.Id)) Release(kv.Key, false);
+                if (IsBuilding(kv.Value.Id) ? buildings : units) Release(kv.Key, false);
             Rejected.Clear();
             _nextScan = 0f;
         }
@@ -2332,7 +2347,7 @@ namespace DoW4Factions
             {
                 inst.NextScan = _now + 0.5f;
                 inst.ParentId = ParentOf(inst.Root);
-                HideDonor(inst);
+                if (!SwarmPerf.NoLook) HideDonor(inst);
                 if (inst.HeightProvisional) Remeasure(inst);
             }
 

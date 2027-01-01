@@ -33,10 +33,11 @@ namespace DoW4Factions
     ///
     ///     "levels": {"near": {"above": 0.08}, "far": {"below": 0.015}}
     ///
-    /// The files are [model]~near.tyrm and [model]~far.tyrm beside the model's own, each with pictures and a .paint of its own. Skeleton, clips and size stay the
-    /// model's: a level has to be made on the same joints in the same rest pose, else it is refused (Fit), and one renderer changes its mesh, so the pose cannot
-    /// jump. The size is the model's height against the screen's, zoom included. A change to a coarser mesh waits until the model is LevelRules.Slack smaller than where
-    /// the finer one came, so nothing flickers at the border. A model without "levels" is drawn as ever.
+    /// The files are [model]~near.tyrm and [model]~far.tyrm beside the model's own, each with pictures and a .paint of its own, or without any: then it is drawn with
+    /// the model's, army colours included (tools/dow2_native_levels.py). Skeleton, clips and size stay the model's: a level has to be made on the same joints in the
+    /// same rest pose, else it is refused (Fit), and one renderer changes its mesh, so the pose cannot jump. The size is the model's height against the screen's,
+    /// zoom included. A change to a coarser mesh waits until the model is LevelRules.Slack smaller than where the finer one came, so nothing flickers at the border.
+    /// A model without "levels" is drawn as ever.
     /// </summary>
     internal static class Levels
     {
@@ -44,6 +45,8 @@ namespace DoW4Factions
 
         /// <summary>Test (order "levels"): "" = by size, "own" = always the model's own mesh, else the level of that name.</summary>
         static string _force = "";
+        /// <summary>The level a "duo-" film sets against the model's own mesh (order "levels duo:name").</summary>
+        static string _duo = "near";
 
         static Vector3 _eye;
         static float _tan = 0.27f, _filmUntil = -1f;
@@ -80,6 +83,7 @@ namespace DoW4Factions
                     if (!File.Exists(path)) throw new FileNotFoundException("no such file");
                     var m = TyrModel.Load(path);
                     Fit(m, spec.Model);
+                    if (m.Textures.Count == 0 && m.Subs.Count != spec.Model.Subs.Count) throw new InvalidDataException("no pictures of its own, and another split into parts than the model");
                     m.Build();
                     var s = spec.Copy();
                     s.Model = m;
@@ -159,6 +163,12 @@ namespace DoW4Factions
                         continue;
                     }
 
+                    if (l.Spec.Model.Textures.Count == 0)
+                    {
+                        mats[i] = inst.Smr.sharedMaterials;
+                        continue;
+                    }
+
                     l.Spec.Model.UseUnitShader(inst.Donor);
                     mats[i] = Paint.For(l.Spec, Packs.ForSlot(inst.Slot), inst.Slot) ?? l.Spec.Model.Materials;
                 }
@@ -233,14 +243,15 @@ namespace DoW4Factions
         internal static string Turn(bool last)
         {
             var now = _force;
-            _force = last ? "" : now == "own" ? "near" : "own";
+            _force = last ? "" : now == "own" ? _duo : "own";
             return now;
         }
 
         internal static void Force(string how)
         {
             Plugin.Note(Report());
-            _force = how == "size" ? "" : how;
+            if (how.StartsWith("duo:", StringComparison.Ordinal)) _duo = how.Substring(4);
+            else _force = how == "size" ? "" : how;
             Plugin.Note($"levels: {(On ? how : "the switch [General] CloseUpModels is off")}");
         }
 

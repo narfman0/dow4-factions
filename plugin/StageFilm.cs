@@ -82,7 +82,7 @@ namespace DoW4Factions
                 if (duo)
                 {
                     var shows = Levels.Turn(false);
-                    if (shows != "own" && shows != "near") return;
+                    if (shows.Length == 0) return;
                     name = k.Name.Substring(4) + "-" + shows;
                 }
 

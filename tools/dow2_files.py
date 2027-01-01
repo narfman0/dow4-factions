@@ -132,20 +132,22 @@ class Mesh:
     """One vertex buffer: parts = [(name, triangles)], a bone table with bind matrices, one material name."""
 
 
-def read_meshes(b, state="healthy"):
-    """-> [Mesh] of a .model in the game's own space (Y up), the most detailed ones of the undamaged unit"""
+def read_meshes(b, state="healthy", least=False):
+    """-> [Mesh] of a .model in the game's own space (Y up), the most detailed ones of the undamaged unit; least = the coarsest ones that are in the file.
+    The levels have numbers with gaps (0 and 2, 0 and 1); a mesh with one level only gives that one. Mesh.level says which."""
     out = []
     groups = [g for top in chunky(b).children[0].children if top.tag == "MESH"
               for mgrp in top.children for g in mgrp.children if g.tag == "MESH"]
     for g in [g for g in groups if g.name.lower() == state] or groups[:1]:
         lods = [(struct.unpack_from("<I", imod.children[0].data())[0], imod)
                 for imod in g.all("IMOD") if imod.children and imod.children[0].tag == "DATA"]
-        best = min((n for n, _ in lods), default=0)
+        best = (max if least else min)((n for n, _ in lods), default=0)
         for sub in [s for n, imod in lods if n == best for s in imod.children if s.tag == "MESH"]:
             trim = sub.first("TRIM")
             if trim is None:
                 continue
             r, m = Reader(trim.first("DATA").data()), Mesh()
+            m.level = best
             elements, at = {}, 0
             for _ in range(r.u()):
                 what, _, kind = r.u("3I")
