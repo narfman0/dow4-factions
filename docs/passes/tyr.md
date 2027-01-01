@@ -339,3 +339,23 @@ broad saw-tooth; the eyes do not shine.
 
 **When the faction is swapped:** the five files of `final/` named in `tools/dow2_level.py` (`FILES`) to `~/.local/share/dow4-nids/termagant~near`, `"levels"` for `termagant` in `tools/dow2.json`, then as for the Hormagaunt: conversion, card,
 README and CREDITS of the pack, one match and one saved game on the merged plugin.
+
+## Own models: Genestealer and Broodlord (task #126, for the Cult first)
+
+**[owner]** 2027-01-01: the models of our own stay aside until the whole faction can be swapped at once; Genestealer and Broodlord come first, because they become the Purestrains and the Patriarch of the
+Genestealer Cults; the other Tyranids follow after the Cult and the Krieg.
+
+**State on 2027-01-01:** both made, **in no pack and no download, seen in Blender only, not in a match.** On `ryza` in `~/workspace/dow4-own-art/tyranids/` (README there: all units in order with their
+triangles, how the next one is made, what is open for the swap); film and sheets in `group1/`.
+
+| | Today | Ours | What is different |
+|---|---|---|---|
+| Genestealer | 3,112 triangles | 15,999 | one row of eleven tall spines from neck to hips, bare ribs, violet muscle on the limbs, black talons; the trunk is leaner |
+| Broodlord | 3,326 | 21,999 | a heavier body of his own with a violet shell on the back and a ridged skull; today he is the Genestealer with blades. Blades as today |
+| the same with claws | - | 22,000 | for the Patriarch: his own claw hands instead of the blades |
+
+- Same skeleton and clips as today's (Retribution's Genestealer): standing, running, the melee moves and both deaths were looked at side by side, no torn skin seen.
+- Army colours: mean of flesh and shell at most 11 of 255 away from today's in all nine schemes, worked out with the plugin's own sum. The Broodlord shows more shell than today (29 % of the surface against 13 %).
+- From our own descriptions through Tripo, 90 credits by the public price list for the two (360 for all Tyranids so far, unused tries and the unfinished Warrior included).
+- The Ripper is made too (7,000 triangles against 413) and has not been shown yet; for the Warrior the Tripo models are there.
+- **Not tried:** a match, the time of a frame, cards, a saved game.
