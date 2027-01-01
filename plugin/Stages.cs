@@ -263,7 +263,7 @@ namespace DoW4Factions
             inst.HiddenLights.Clear();
         }
 
-        static readonly Dictionary<IntPtr, (Renderer r, Light l, float until)> Quiet = new Dictionary<IntPtr, (Renderer, Light, float)>();
+        static readonly Dictionary<IntPtr, (Renderer r, Light l, ParticleSystem p, float until)> Quiet = new Dictionary<IntPtr, (Renderer, Light, ParticleSystem, float)>();
         static float _nextQuiet;
         static int _quieted;
 
@@ -280,7 +280,8 @@ namespace DoW4Factions
         /// <summary>The body of a "quiet" model, while the donor's wreck has not blown up yet.</summary>
         internal static void NoWreckFire(Instance g)
         {
-            if (g.Spec.Stages?.Quiet == true && Overlay.Now >= _nextQuiet) NoFire(g.Holder.transform.position, null);
+            // a small one comes at once, the big explosion 5.9 s later, and its light fills the screen: there no frame is left out
+            if (g.Spec.Stages?.Quiet == true && (Overlay.Now >= _nextQuiet || g.GhostT < 0.4f || (g.GhostT > 5.5f && g.GhostT < 6.5f))) NoFire(g.Holder.transform.position, null);
         }
 
         static void NoFire(Vector3 at, Transform root)
@@ -313,8 +314,10 @@ namespace DoW4Factions
                 if (r.forceRenderingOff || r.name.StartsWith("Debris", StringComparison.Ordinal) || r.name.StartsWith("Smoke_Explosion", StringComparison.Ordinal) || r.name.StartsWith("Dust", StringComparison.Ordinal)) continue;
                 if (own ? !Burns(r.transform, root) : !Fire(r.transform)) continue;
                 r.forceRenderingOff = true;
-                Quiet[r.Pointer] = (r, null, Overlay.Now + 8f);
-                if (Plugin.CensusOn && Told.Add("off " + r.name)) Plugin.Note($"stages: not drawn: {r.transform.root.name} ... {r.name}");
+                var ps = r.GetComponent<ParticleSystem>();
+                bool shone = EffectColour.Shine(ps, false);
+                Quiet[r.Pointer] = (r, null, shone ? ps : null, Overlay.Now + 8f);
+                if (Plugin.CensusOn && Told.Add("off " + r.name)) Plugin.Note($"stages: not drawn: {r.transform.root.name} ... {r.name}{(shone ? ", its lights off" : "")}");
                 _quieted++;
             }
 
@@ -326,7 +329,7 @@ namespace DoW4Factions
             {
                 if (l == null || !l.enabled) continue;
                 l.enabled = false;
-                Quiet[l.Pointer] = (null, l, Overlay.Now + 8f);
+                Quiet[l.Pointer] = (null, l, null, Overlay.Now + 8f);
                 _quieted++;
             }
         }
@@ -334,7 +337,7 @@ namespace DoW4Factions
         static void GiveBack(bool all)
         {
             if (Quiet.Count == 0) return;
-            foreach (var kv in new List<KeyValuePair<IntPtr, (Renderer r, Light l, float until)>>(Quiet))
+            foreach (var kv in new List<KeyValuePair<IntPtr, (Renderer r, Light l, ParticleSystem p, float until)>>(Quiet))
             {
                 if (!all && Overlay.Now < kv.Value.until) continue;
                 Quiet.Remove(kv.Key);
@@ -342,6 +345,7 @@ namespace DoW4Factions
                 {
                     if (kv.Value.r != null) kv.Value.r.forceRenderingOff = false;
                     if (kv.Value.l != null) kv.Value.l.enabled = true;
+                    if (kv.Value.p != null) EffectColour.Shine(kv.Value.p, true);
                 }
                 catch
                 {

@@ -89,6 +89,9 @@ namespace DoW4Factions
             public AbstractPooledVFX Now;
             public int Seen;
             public float Next;
+            /// <summary>An aura goes beside its owner and does not hang on him: the game switches his model off the moment he dies, and the fog would be gone in one picture.</summary>
+            public Transform Owner;
+            public Vector3 Place;
         }
 
         struct Wish
@@ -102,6 +105,7 @@ namespace DoW4Factions
         static readonly ConcurrentQueue<(bool on, int unit, string ability, int[] members)> Heard = new ConcurrentQueue<(bool, int, string, int[])>();
         static readonly Dictionary<int, (string ability, int unit, float until)> Running = new Dictionary<int, (string, int, float)>();
         static readonly Dictionary<(IntPtr, ExtraRule, int), Live> Lives = new Dictionary<(IntPtr, ExtraRule, int), Live>();
+        static readonly List<Live> Beside = new List<Live>();
         static readonly List<Wish> Wishes = new List<Wish>();
         static readonly List<(IntPtr, ExtraRule, int)> Gone = new List<(IntPtr, ExtraRule, int)>();
         static readonly Dictionary<(Pack, string), ExtraRule[]> ByModel = new Dictionary<(Pack, string), ExtraRule[]>();
@@ -158,6 +162,8 @@ namespace DoW4Factions
         internal static void Tick()
         {
             if (!On || Heard.IsEmpty && Overlay.Drawn.Count == 0 && Lives.Count == 0) return;
+            foreach (var l in Beside)
+                if (l.Anchor != null && l.Owner != null && l.Owner.gameObject.activeInHierarchy) Follow(l);
             float t = Time.time;
             if (t < _next && t > _next - 5f) return;
             _next = t + Every;
@@ -174,6 +180,8 @@ namespace DoW4Factions
             _ms += w.Elapsed.TotalMilliseconds;
             _looks++;
         }
+
+        static void Follow(Live l) => l.Anchor.SetPositionAndRotation(l.Owner.TransformPoint(l.Place), l.Owner.rotation * Quaternion.Euler(l.Rule.Pitch, 0f, 0f));
 
         static void Look(float t)
         {
@@ -305,16 +313,29 @@ namespace DoW4Factions
             {
                 l = new Live { Rule = w.Rule };
                 var a = new GameObject(Name).transform;
-                a.SetParent(w.Inst.Root, false);
+                bool beside = w.Rule.Kind == ExtraRule.Kinds.Aura;
+                if (!beside) a.SetParent(w.Inst.Root, false);
                 var p = w.Rule.At[w.Place];
                 var m = w.Inst.M;
                 float hull = w.Rule.Kind == ExtraRule.Kinds.Damage && m != null ? Math.Max(0f, m.BMin.y * w.Inst.Height / Math.Max(0.01f, m.Height)) : 0f;
                 var s = w.Inst.Root.lossyScale;
                 float k = s.x > 0.01f ? 1f / s.x : 1f;
-                a.localPosition = new Vector3(p.x, w.Inst.Spec.Lift + hull + p.y * w.Inst.Height, p.z) * k;
-                a.localRotation = Quaternion.Euler(w.Rule.Pitch, 0f, 0f);
-                a.localScale = Vector3.one * (w.Rule.Size * k);
+                l.Place = new Vector3(p.x, w.Inst.Spec.Lift + hull + p.y * w.Inst.Height, p.z) * k;
                 l.Anchor = a;
+                if (beside)
+                {
+                    l.Owner = w.Inst.Root;
+                    a.localScale = Vector3.one * w.Rule.Size;
+                    Follow(l);
+                    Beside.Add(l);
+                }
+                else
+                {
+                    a.localPosition = l.Place;
+                    a.localRotation = Quaternion.Euler(w.Rule.Pitch, 0f, 0f);
+                    a.localScale = Vector3.one * (w.Rule.Size * k);
+                }
+
                 Lives[key] = l;
             }
 
@@ -331,6 +352,7 @@ namespace DoW4Factions
 
         static void End(Live l)
         {
+            Beside.Remove(l);
             try
             {
                 if (Ours(l)) l.Now.Stop();
@@ -393,6 +415,7 @@ namespace DoW4Factions
             Healths.Clear();
             _ask = Array.Empty<int>();
             Lives.Clear();
+            Beside.Clear();
             Ending.Clear();
             while (Heard.TryDequeue(out _)) { }
         }

@@ -367,6 +367,17 @@ namespace DoW4Factions
             f.set(ref system, ref c);
         }
 
+        /// <summary>The lights of a particle system on or off: they are no Light in the scene, and go on shining when the particles are not drawn. True = it was the other way.</summary>
+        internal static bool Shine(ParticleSystem ps, bool on)
+        {
+            Ask();
+            if (ps == null || _readShines == null || _writeShines == null) return false;
+            var self = ps.Pointer;
+            if (_readShines(ref self) != 0 == on) return false;
+            _writeShines(ref self, on ? (byte)1 : (byte)0);
+            return true;
+        }
+
         /// <summary>So many times the particles a second.</summary>
         internal static void Rate(GameObject go, float by)
         {
