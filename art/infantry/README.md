@@ -29,6 +29,7 @@ Per figure stays: brief and pictures, two models, the list of parts, a look at e
 - Cutting into parts is worth its price: armour plates stay stiff. The numbers of the parts differ from model to model, so the list is made by eye (72 parts, 21 bones and the weapon).
 - Generated soldiers stoop and stand with their legs wide apart. Taken over as they are, the new figure stood 0.2 m lower than the old one (`upright`, `stance`, `tall` in the clip table).
 - A nearly straight leg has no clear knee direction: knees flipped within one frame until the direction was averaged. In kneeling falls the hip sank onto the ankle; a greave folds only so far, the foot then slides back.
+- Generated falls know nothing of a backpack and broad armour: the fallen figure hovered. `settle` lays chest, hips, legs and arms on the ground, `ease` keeps limbs from flipping. Look at the shadow of every last frame.
 - "Near-black" from the generator is navy, and as metal it mirrors the sky. Plates are made paint, their colour taken out; gold is made brighter, as the trim is what one sees from the player's camera.
 - Some generated motions have a jump of their own (the head, 44 degrees in a frame). Measure the largest turn per frame before looking.
 - `Image.pack()` in Blender keeps the old picture after the pixels were changed; give it the saved file's bytes.

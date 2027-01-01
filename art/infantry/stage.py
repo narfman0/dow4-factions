@@ -9,7 +9,7 @@ for who, path, k, x in (("old", old, float(so), -1.9), ("new", new, float(sn), 1
     for o in obs:
         if o.parent is None: o.parent = root
         if o.name.startswith("Icosphere"): o.hide_render = True
-    root.scale = (k, k, k); root.location.x = x; root.location.y = -x * .4; A = {c.name.split("|")[-1]: c for c in bpy.data.actions if c not in acts}; R[who] = (arm, A, root)
+    root.scale = (k, k, k); root.location.x = x; root.location.y = x * .4; A = {c.name.split("|")[-1]: c for c in bpy.data.actions if c not in acts}; R[who] = (arm, A, root)
     for t in arm.animation_data.nla_tracks: t.mute = True
     arm.animation_data.action = None
     for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"

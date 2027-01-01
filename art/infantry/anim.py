@@ -88,6 +88,49 @@ def calm(PP, loop, r=4):
         for d in "lr": P["f" + d][2] = h[d]
 
 
+def settle(PP):
+    """a body on the ground rests on its chest and its hips, and its legs and arms lie down too: generated motions know nothing of a backpack and broad greaves"""
+    n = len(PP); k = np.exp(-(np.arange(-6, 7) / 3.) ** 2 / 2); k /= k.sum(); soft = lambda v: np.convolve(np.pad(v, 6, mode="edge"), k, "valid"); z = np.array([(JJ["pelvis"][0].z + P["p"].z) for P in PP]); L = np.clip((.36 - z) / .16, 0, 1); L = soft(L * L * (3 - 2 * L))
+    for _ in range(5):
+        th, dz, dl = np.zeros(n), np.zeros(n), {"l": np.zeros(n), "r": np.zeros(n)}; R_.last.clear()
+        for f, P in enumerate(PP):
+            if L[f] <= 0: continue
+            M = R_.solve(P); lc, lp = R_.low(M, "chest", "padl", "padr", "head"), R_.low(M, "pelvis", "hipl", "hipr", "thighl", "thighr", "spine"); d = M["chest"][1] - M["pelvis"][1]; flat = V((d.x, d.y, 0))
+            if flat.length > .05: th[f] = max(-.25, min(.25, (lp - lc) / max(flat.length + .15, .2))) * L[f] * .8
+            dz[f] = min(lc, lp) * L[f]
+            for s in "lr": dl[s][f] = R_.low(M, "calf" + s, "foot" + s) * L[f] * .8
+        th, dz = soft(th), soft(dz); dl = {s: soft(v) for s, v in dl.items()}
+        for f, P in enumerate(PP):
+            if L[f] <= 0: continue
+            M_ = P["tr"]; d = (M_["chest"] @ V((0, 0, 1))); u = V((d.x, d.y, 0)); P["p"] = P["p"] - V((0, 0, dz[f]))
+            if u.length > .05:
+                r = Matrix.Rotation(th[f], 3, u.normalized().cross(V((0, 0, 1)))); [M_.__setitem__(b, r @ M_[b]) for b in M_]
+            for s in "lr": P["f" + s][0] = P["f" + s][0] - V((0, 0, dl[s][f]))
+    late = soft(np.r_[np.zeros(5), L[:-5]])          # the arms follow the body down
+    for f, P in enumerate(PP):
+        for s, side in RG.SIDES:
+            out = []
+            for x, below in zip(P["arm" + s], (8, 16)):
+                x = (x.normalized() + P["tr"]["chest"] @ V((side * .35 * late[f], 0, 0))).normalized(); flat = math.hypot(x.x, x.y); up = math.degrees(math.atan2(x.z, flat)); t = math.radians(up + min(0, -below - up) * late[f]); k_ = math.cos(t) / max(flat, 1e-3); out.append(V((x.x * k_, x.y * k_, math.sin(t))))
+            P["arm" + s] = tuple(out)
+
+
+def ease(M, f0):
+    """the limbs of a fall, each turn averaged with its neighbours; joints stay together. Nothing before frame f0, where the hands still hold the weapon"""
+    limbs = [b for d in "lr" for b in ("uarm" + d, "farm" + d, "hand" + d, "pad" + d, "thigh" + d, "calf" + d, "foot" + d, "hip" + d)]; n = len(M); new = {}
+    for b in limbs:
+        r = 4 if b[:-1] in ("uarm", "farm", "hand", "pad") else 2; q = [m[b][0].to_quaternion() for m in M]
+        for f in range(n):
+            t = min(1, max(0, (f - f0) / 4)) if r == 4 else 1; a = [0.] * 4
+            for k in range(-r, r + 1):
+                g = q[min(max(f + k, 0), n - 1)]; w = math.exp(-(k / (r * .55)) ** 2 / 2) * (1 if g.dot(q[f]) >= 0 else -1); a = [x + y * w for x, y in zip(a, g)]
+            new[b, f] = q[f].slerp(Quaternion(a).normalized(), t).to_matrix()
+        for f in range(max(1, f0), n if r == 4 else 0):          # and no arm turns faster than 22 degrees a frame
+            p, g = new[b, f - 1].to_quaternion(), new[b, f].to_quaternion(); g = g if p.dot(g) >= 0 else -g; an = math.degrees(2 * math.acos(min(1, p.dot(g)))); new[b, f] = p.slerp(g, min(1, 22 / max(an, 1e-3))).to_matrix()
+    for f, m in enumerate(M):
+        for b in limbs: p = R_.par[b]; m[b] = (new[b, f], m[p][1] + m[p][0] @ (JJ[b][0] - JJ[p][0]))
+
+
 def finish(name, c, PP):
     """weapon, look, shots, sinking, letting go; then solve every frame"""
     n = len(PP); M, rel = [], c.get("release"); R_.last.clear(); calm(PP, "cycle" in c or bool(c.get("loop")))
@@ -101,13 +144,18 @@ def finish(name, c, PP):
             if f >= s: k = math.exp(-(f - s) / 1.6); P["gun"][0] = P["gun"][0] - P["gun"][1] * .016 * k; P["gun"][1] = (P["gun"][1] + V((0, 0, .035 * k))).normalized(); tr["chest"] = tr["chest"] @ E(-1.6 * k, 1.2 * k); tr["head"] = tr["head"] @ E(-.8 * k)
         if c.get("tilt"): t = float(curve(c["tilt"], f)[0]); [tr.__setitem__(b, rot(t, "X") @ tr[b]) for b in tr]
         if rel: t = min(1, max(0, (f - rel[0]) / 6)); t = t * t * (3 - 2 * t); P["free"] = {"l": t, "r": min(1, max(0, (f - rel[0]) / (rel[1] - rel[0])))}
+    if rel: settle(PP)
     parts = ("pelvis", "spine", "chest", "head", "hipl", "hipr", "thighl", "thighr", "padl", "padr") + (("calfl", "calfr") if c.get("knees") or name.startswith("die") else ())
     need = np.array([max(0, -R_.low(R_.solve(P), *parts)) for P in PP]); R_.last.clear()
     if need.max() > 0: k = np.array([max(need[max(0, i - 2):i + 3]) for i in range(n)]); need = np.convolve(np.pad(k, 3, mode="edge"), np.ones(7) / 7, "valid")
     for f, P in enumerate(PP): M.append(R_.solve(P, name, f, float(need[f])))
     if c.get("loop") or "cycle" in c:          # hands settle slowly: go round once more so that the end meets the beginning
         M = [R_.solve(P, name, f, float(need[f])) for f, P in enumerate(PP)]; M[-1] = M[0]
-    if rel: drop(c, M, rel[1])
+    if rel:
+        ease(M, rel[0])
+        for m in M: k = min(R_.low(m, b) for b in ("calfl", "calfr", "footl", "footr", "thighl", "thighr", "farml", "farmr")); [m.__setitem__(b, (r, h - V((0, 0, min(0, k + .006))))) for b, (r, h) in m.items()]
+        for m in M[:rel[1] + 1]: m["gun"] = (m["gun"][0], m["gun"][1] + V((0, 0, max(0, -R_.low(m, "gun")))))
+        drop(c, M, rel[1])
     print("PART", name, n, "frames, lifted at most %.3f" % need.max(), "weapon hand bent at most", max(R_.bend.get((name, "r"), [(0, 0)])), "other", max(R_.bend.get((name, "l"), [(0, 0)]))); return M
 
 
