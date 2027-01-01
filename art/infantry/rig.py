@@ -2,7 +2,8 @@
 
 Pose P, in units of the figure's height: p pelvis offset, tr {bone: turn} for pelvis spine chest neck head; f{l,r} (ankle place, foot turn, knee direction); gun (grip place as if
 the chest stood at rest, muzzle direction, top direction, share of the world 0..1: 0 = moves with the chest, 1 = keeps its direction in the world) ; free {l,r}: 0 = hand on the
-weapon .. 1 = arm hangs as arm{l,r} (upper arm direction, forearm direction) says; loose: (turn, place) of a weapon that has left the hand."""
+weapon .. 1 = arm hangs as arm{l,r} (upper arm direction, forearm direction) says; loose: (turn, place) of a weapon that has left the hand; close: how near to the trunk a free
+arm may come (.22 for broad armour); arm3: turns of upper arm, forearm and hand of a third arm (uarm3, farm3, hand3) against the chest."""
 import math
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -68,11 +69,18 @@ class Rig:
             u = s.turn(c, "uarm" + d, el - sh); f = s.turn(u, "farm" + d, w2 - el)
             tw = f.inverted() @ hm; q = tw.to_quaternion(); ax = (J["farm" + d][1] - J["farm" + d][0]).normalized(); t = 2 * math.atan2(V((q.x, q.y, q.z)).dot(ax), q.w); t = (t + math.pi) % (2 * math.pi) - math.pi; f = f @ Matrix.Rotation(t * .6, 3, ax); u = u @ Matrix.Rotation(t * .15, 3, (J["uarm" + d][1] - J["uarm" + d][0]).normalized())
             if free > 0:          # let go: the arm swings over to the way the motion carries it
-                ua, fa = (s.clear(V(x).normalized(), c, k) for x in P["arm" + d]); r = up_[d]; ua, fa = (ua + V((0, 0, r * 3))).normalized(), (fa + V((0, 0, r * 5))).normalized()
-                u_ = s.turn(c, "uarm" + d, ua); f_ = s.turn(u_, "farm" + d, fa); u, f, hm = mix(u, u_, free), mix(f, f_, free), mix(hm, f_, free); el = sh + u @ (J["farm" + d][0] - J["uarm" + d][0]); w2 = el + f @ (J["hand" + d][0] - J["farm" + d][0])
+                ua, fa = (s.clear(V(x).normalized(), c, k, P.get("close", .22)) for x in P["arm" + d]); r = up_[d]; l3, l5 = P.get("lift", (3, 5)); ua, fa = (ua + V((0, 0, r * l3))).normalized(), (fa + V((0, 0, r * l5))).normalized()
+                u_ = s.turn(c, "uarm" + d, ua); f_ = Matrix.Rotation(math.radians(P.get("roll", {}).get(d, 0)), 3, fa) @ s.turn(u_, "farm" + d, fa); u, f, hm = mix(u, u_, free), mix(f, f_, free), mix(hm, f_, free); el = sh + u @ (J["farm" + d][0] - J["uarm" + d][0]); w2 = el + f @ (J["hand" + d][0] - J["farm" + d][0])
             s.bend.setdefault((name, d), []).append((round(math.degrees((f.inverted() @ hm).to_quaternion().angle)), fr)); M["uarm" + d] = (u, sh); M["farm" + d] = (f, el); M["hand" + d] = (hm, w2); M["pad" + d] = (c @ mix(I3, c.inverted() @ u, .45), sh)
         hr = M["handr"]; M["gun"] = (R, hr[1] + hr[0] @ (s.grip - J["handr"][0])) if P["free"]["r"] == 0 else (hr[0], hr[1] + hr[0] @ (s.grip - J["handr"][0]))
         if P["free"]["r"] > 0 and P["free"]["r"] < 1: M["gun"] = (mix(R, hr[0], P["free"]["r"]), M["gun"][1])
+        if "uarm3" in J:
+            way = [c @ r @ (J[b][1] - J[b][0]).normalized() for b, r in zip(("uarm3", "farm3", "hand3"), P.get("arm3", (I3, I3, I3)))]
+            for _ in range(12):          # it does not go through the floor either
+                x = at("chest", J["uarm3"][0])
+                for b, d in zip(("uarm3", "farm3", "hand3"), way): r = s.turn(c, b, d); M[b] = (r, x); x = x + r @ (J[b][1] - J[b][0])
+                if not name or s.low(M, "uarm3", "farm3", "hand3") > -.004: break
+                way = [(d + V((0, 0, h))).normalized() for d, h in zip(way, (.12, .2, .25))]
         if P.get("loose"): M["gun"] = (P["loose"][0], V(P["loose"][1]))
         if name and deep < 5 and max(P["free"].values()) > 0:          # a falling arm must not go through the floor
             dip = {d: s.low(M, "farm" + d, "hand" + d, "uarm" + d) for d in "lr"}
@@ -82,9 +90,9 @@ class Rig:
     def calm(s, name, d, hm, w, grip, arm, axis, base, ang):
         """the hand may turn about what it holds; from frame to frame it does so slowly"""
         a = s.last.get((name, d)); a = ang if a is None else a + max(-4, min(4, (ang - a + 180) % 360 - 180)); s.last[name, d] = a; hm = Matrix.Rotation(math.radians(a), 3, axis) @ base; return hm, grip - hm @ arm
-    def clear(s, d, c, k):
+    def clear(s, d, c, k, near=.22):
         """an arm in broad armour cannot lie against the trunk"""
-        q = c.inverted() @ d; q.x = k * max(k * q.x, .22); return (c @ q).normalized()
+        q = c.inverted() @ d; q.x = k * max(k * q.x, near); return (c @ q).normalized()
     def miss(s, name, what, fr, d):
         if d.length > .012 and name: s.over.setdefault((name, what), []).append((round(d.length, 3), fr))
 

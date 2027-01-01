@@ -19,6 +19,9 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - **Skeleton** `MARINE` (`skeleton.py`): for every figure in this armour; measured joints can be overridden in the figure file. Bone names are those of our print-kit figures, so the game's paired moves work (checked with `tools/sync_check.py`).
 - **Motions**: seven generated ones, no body in them. They fit any figure, also human-sized ones; `motion.py <file> <strip.png>` shows one.
 - **Clips** (`clips_rifle.py`): for every figure with a two-handed gun. Pistol and blade, heavy weapons and two blades each need a table of their own, and mostly motions of their own for the blows.
+- **Cloth and bare skin** (`"skin": "one"`, `skin.py`; first: Neophyte, Acolyte): the body stays one closed mesh, the parts only say which bone a place follows, borders are blended along the surface.
+- **Free arms, a third arm** (`clips_claw.py`, `"clips"` in the figure file) and things in other hands (`"props"`). `legs` draws out the short legs generated figures have, `detail` takes triangles from the head, `hold` and `stride` fit the shared motions to another build.
+- `film_two.sh`: two squads of a new faction in one match, where there is no old model to stand beside.
 - `build.py`, `rig.py`, `anim.py`, `coat.py`, the cards, the switch and the film script as they are.
 
 Per figure stays: brief and pictures, two models, the list of parts, a look at every clip.

@@ -21,7 +21,7 @@ if poses:
         act = bpy.data.actions[n]; arm.animation_data_create(); arm.animation_data.action = act; arm.animation_data.action_slot = act.slots[0]
         for t in arm.animation_data.nla_tracks: t.mute = True
         sc.frame_set(int(fr))
-        for az in AZ: shot(az, float(os.environ.get("EL", 18)), (0, 0, .48), 3.3)
+        for az in AZ: shot(az, float(os.environ.get("EL", 18)), (0, 0, .48), float(os.environ.get("DIST") or 3.3))
 else:
     for v in ((0, 5), (90, 5), (180, 5), (35, 45)): shot(*v, (0, 0, .5), 3.1)
 while len(A) % cols: A.append(np.ones_like(A[0]))

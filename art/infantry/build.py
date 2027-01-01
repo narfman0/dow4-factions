@@ -3,13 +3,20 @@
     blender -b --factory-startup -P build.py -- <figure.json> <work dir> [fast]
 
 Needs <work dir>/tripo/: the uncut export (pictures), the same model cut into parts (tripo_segment_model "detailed": which part hangs on which bone stands in the
-figure file) and the weapon. Every bone gets a closed piece of its own, so armour plates stay stiff; where a body has to bend (waist, elbow, wrist) two bones share the strip."""
+figure file) and the weapon. Every bone gets a closed piece of its own, so armour plates stay stiff; where a body has to bend (waist, elbow, wrist) two bones share the strip.
+"skin": "one" in the figure file is for bodies in cloth or bare skin: the uncut model stays one closed mesh, the cut one only says which bone a place belongs to, and the borders
+are blended along the surface (skin.py)."""
 import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Vector
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import skeleton as SK
 a = sys.argv[sys.argv.index("--") + 1:]; FIG = json.load(open(a[0])); W = os.path.abspath(a[1]); FAST = "fast" in a; RES = 1024 if FAST else FIG["texture"]; NAME = os.path.splitext(os.path.basename(a[0]))[0]
-J = SK.skeleton(getattr(SK, FIG["skeleton"]), **{k: tuple(v) for k, v in FIG.get("joints", {}).items()}); I4 = Matrix.Identity(4)
+J = SK.skeleton(getattr(SK, FIG["skeleton"]), **{k: tuple(v) for k, v in FIG.get("joints", {}).items()}); I4 = Matrix.Identity(4); ONE = FIG.get("skin") == "one"
+LEGS, UPTO = FIG.get("legs", (1, 0)); TALL = 1 + (LEGS - 1) * UPTO; SH = np.array(FIG.get("shift", (0, 0, 0)), float)
+def warp(q):
+    """places in the figure file are those of the generated model. "legs" [factor, up to]: what lies below is drawn out, generated figures have short ones; "shift" puts his weight over the middle"""
+    q = np.array(q, float); z = q[..., 2]; q[..., 2] = np.where(z < UPTO, z * LEGS, z + UPTO * (LEGS - 1)); return q / TALL + SH
+J = {b: (tuple(warp(h)), tuple(warp(t)), p) for b, (h, t, p) in J.items()}
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 
 
@@ -26,10 +33,18 @@ def apply(o, kind, **k):
     bpy.ops.object.modifier_apply(modifier="m")
 
 
-high = load(FIG["body"], FIG["yaw"])[0]; high.name = "high"; q = co(high); high.data.transform(Matrix.Scale(1 / (q[:, 2].max() - q[:, 2].min()), 4)); print("PART sculpt", len(high.data.polygons))
-parts = load(FIG["parts"], FIG["yaw"]); num = lambda o: int("".join(c for c in o.name.split(".")[0].split("_")[-1] if c.isdigit()) or 0); parts = {num(o): o for o in parts}; low = {}
-left = set(parts) - {n for g in FIG["bones"].values() for n in g}; assert not left, ("parts without a bone", left)
-for bone, ns in FIG["bones"].items():
+def stand(ms):
+    """1.0 high, soles on the ground, whatever the export's middle is"""
+    z = np.concatenate([co(o)[:, 2] for o in ms]); k = 1 / (z.max() - z.min()); lo = z.min()
+    for o in ms:
+        q = co(o) * k; q[:, 2] -= lo * k
+        for c, s in FIG.get("smaller", []): r = np.abs((q - c[:3]) / c[3:]).max(1); t = np.clip((1.2 - r) / .2, 0, 1)[:, None]; q = q + (np.array(c[:3]) + [0, -c[4], 0] - q) * (1 - s) * t          # [[middle, half sizes], share]: smaller, towards the body
+        o.data.vertices.foreach_set("co", warp(q).astype(np.float32).ravel()); o.data.update()
+high = load(FIG["body"], FIG["yaw"])[0]; high.name = "high"; stand([high]); print("PART sculpt", len(high.data.polygons))
+parts = load(FIG["parts"], FIG["yaw"]); stand(parts); num = lambda o: int("".join(c for c in o.name.split(".")[0].split("_")[-1] if c.isdigit()) or 0); parts = {num(o): o for o in parts}; low = {}
+left = set(parts) - {n for g in FIG["bones"].values() for n in g} - {int(n) for n in FIG.get("mix", {})}; assert not left, ("parts without a bone", left)
+if ONE: import skin; low["skin"] = (skin.body(high, parts, FIG, warp), 1)
+for bone, ns in ({} if ONE else FIG["bones"]).items():
     bm = bmesh.new()
     for n in ns: bm.from_mesh(parts[n].data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4); seen, crumbs = set(), []
@@ -47,15 +62,17 @@ for bone, ns in FIG["bones"].items():
     area = sum(f.calc_area() for f in bm.faces); me = bpy.data.meshes.new(bone); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(bone, me); sc.collection.objects.link(o); low[bone] = (o, area)
     print("PART", bone, len(me.polygons), "faces, open edges", n0)
 for o in parts.values(): bpy.data.objects.remove(o)
-share = lambda b: low[b][1] ** .8 * FIG["share"].get(b, 1); tot = sum(map(share, low))
-for b, (o, ar) in low.items(): apply(o, "DECIMATE", ratio=min(1, FIG["triangles"] * share(b) / tot / len(o.data.polygons)))
+share = lambda b: low[b][1] ** .8 * FIG.get("share", {}).get(b, 1); tot = sum(map(share, low))
+for b, (o, ar) in ({} if ONE else low).items(): apply(o, "DECIMATE", ratio=min(1, FIG["triangles"] * share(b) / tot / len(o.data.polygons)))
 
-# the weapon, laid into the right fist as it lies there at rest
-w = FIG["weapon"]; gun = load(w["glb"], w["yaw"])[0]; gun.name = "high_gun"; q = co(gun); k = w["length"] / (q[:, 0].max() - q[:, 0].min()); mid = [(q[:, 0].max() + q[:, 0].min()) / 2, (q[:, 1].max() + q[:, 1].min()) / 2, q[:, 2].min()]
-m = Vector(w["points"]).normalized(); up = Vector(w["top"]); up = (up - m * up.dot(m)).normalized(); R = Matrix((-m, up.cross(-m), up)).transposed()      # the file's +X is the butt, +Z the top
-place = lambda p: Vector(w["fist"]) + R @ ((Vector(p) - Vector(w["grip"])) * k); gun.data.transform(Matrix.Translation(Vector(w["fist"])) @ R.to_4x4() @ Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(w["grip"]) - Vector(mid)))
-g = gun.copy(); g.data = gun.data.copy(); g.name = "gun"; sc.collection.objects.link(g); apply(g, "WELD", merge_threshold=1e-5); apply(g, "DECIMATE", ratio=w["triangles"] / len(g.data.polygons)); low["gun"] = (g, 0)
-grip, muzzle, front = place(w["grip"]), place(w["muzzle"]), place(w["front"]); J["gun"] = (tuple(grip), tuple(muzzle), w["hand"])
+# the weapon, laid into the right fist as it lies there at rest; "props": more things in other hands
+def put(w, name):
+    gun = load(w["glb"], w["yaw"])[0]; gun.name = "high_" + name; q = co(gun); k = w["length"] / (q[:, 0].max() - q[:, 0].min()); mid = [(q[:, 0].max() + q[:, 0].min()) / 2, (q[:, 1].max() + q[:, 1].min()) / 2, q[:, 2].min()]
+    m = Vector(w["points"]).normalized(); up = Vector(w["top"]); up = (up - m * up.dot(m)).normalized(); R = Matrix((-m, up.cross(-m), up)).transposed()      # the file's +X is the butt, +Z the top
+    fist = Vector(warp(w["fist"])); place = lambda p: fist + R @ ((Vector(p) - Vector(w["grip"])) * k); gun.data.transform(Matrix.Translation(fist) @ R.to_4x4() @ Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(w["grip"]) - Vector(mid)))
+    g = gun.copy(); g.data = gun.data.copy(); g.name = name; sc.collection.objects.link(g); apply(g, "WELD", merge_threshold=1e-5); apply(g, "DECIMATE", ratio=w["triangles"] / len(g.data.polygons)); return gun, g, place, m, up
+w = FIG["weapon"]; gun, g, place, m, up = put(w, "gun"); low["gun"] = (g, 0); grip, muzzle, front = place(w["grip"]), place(w["muzzle"]), place(w["front"]); J["gun"] = (tuple(grip), tuple(muzzle), w["hand"]); more = []
+for w in FIG.get("props", []): h, g, place, _, _ = put(w, "prop_" + w["hand"]); low[w["hand"]] = (g, 0); more.append(h); print("PART muzzle of", w["glb"], "on", w["hand"], [round(x, 4) for x in place(w["muzzle"])])
 
 # skeleton
 ad = bpy.data.armatures.new("rig"); arm = bpy.data.objects.new("rig", ad); sc.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
@@ -64,8 +81,9 @@ for b, (h, t, p) in J.items():
     if p: ad.edit_bones[b].parent = ad.edit_bones[p]
 bpy.ops.object.mode_set(mode="OBJECT")
 B = {}
-for bone, other, at, to, half in FIG["bends"]: B.setdefault(bone, []).append((other, np.array(at), np.array(to) / np.linalg.norm(to), half))
+for bone, other, at, to, half in FIG["bends"]: B.setdefault(bone, []).append((other, warp(at), np.array(to) / np.linalg.norm(to), half))
 for b, (o, _) in low.items():
+    if b == "skin": continue          # has its weights
     q = co(o); W_ = {b: np.ones(len(q))}
     for other, at, to, half in B.get(b, []):
         t = np.clip(((q - at) @ to + half) / (2 * half), 0, 1); t = t * t * (3 - 2 * t); W_[other] = W_.get(other, 0) + W_[b] * t; W_[b] = W_[b] * (1 - t)
@@ -76,7 +94,7 @@ bpy.ops.object.select_all(action="DESELECT")
 for o, _ in low.values():
     for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
     o.data.materials.clear(); o.select_set(True)
-bpy.context.view_layer.objects.active = low["chest"][0]; bpy.ops.object.join(); L = bpy.context.object; L.name = NAME; L.data.uv_layers.new(name="uv")
+bpy.context.view_layer.objects.active = low["skin" if ONE else "chest"][0]; bpy.ops.object.join(); L = bpy.context.object; L.name = NAME; L.data.uv_layers.new(name="uv")
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0015, area_weight=.3); bpy.ops.object.mode_set(mode="OBJECT"); L.data.shade_smooth()
 bpy.ops.object.shade_auto_smooth(angle=.8)
 for x in list(L.modifiers): bpy.ops.object.modifier_apply(modifier=x.name)
@@ -85,7 +103,7 @@ print("PART triangles", len(L.data.polygons), "places", len(L.data.vertices))
 # pictures: each from the sculpt right above the low surface; what lies inside a joint finds nothing and stays dark
 sc.render.engine = "CYCLES"; sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.view_settings.view_transform = "Standard"
 mat = bpy.data.materials.new(NAME); mat.use_nodes = True; L.data.materials.append(mat); nt = mat.node_tree; pb = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); src = []
-for o in (high, gun):
+for o in (high, gun, *more):
     t = o.data.materials[0].node_tree; bs = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED"); out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL"); col = bs.inputs["Base Color"].links[0].from_node; mr = bs.inputs["Roughness"].links[0].from_node
     mr = mr if mr.type == "TEX_IMAGE" else next(l.from_node for i in mr.inputs for l in i.links); src.append((t, bs, out, {"base": col, "orm": mr}, t.nodes.new("ShaderNodeEmission")))
 def bake(name, kind, data, **k):
@@ -93,9 +111,9 @@ def bake(name, kind, data, **k):
     for t, bs, out, pics, em in src:
         if name in pics: t.links.new(pics[name].outputs["Color"], em.inputs["Color"]); t.links.new(em.outputs[0], out.inputs["Surface"])
         else: t.links.new(bs.outputs[0], out.inputs["Surface"])
-    if kind != "AO": high.select_set(True); gun.select_set(True)
+    if kind != "AO": [o.select_set(True) for o in (high, gun, *more)]
     L.select_set(True); bpy.context.view_layer.objects.active = L; bpy.ops.object.bake(type=kind, use_selected_to_active=kind != "AO", cage_extrusion=.006, max_ray_distance=.014, use_clear=True, **k); return i, n
-ci, cn = bake("base", "EMIT", False); mi, mn = bake("orm", "EMIT", True); ni, nn = bake("normal", "NORMAL", True); high.hide_render = gun.hide_render = True; sc.cycles.samples = 16 if FAST else 64; ai, an = bake("ao", "AO", True)
+ci, cn = bake("base", "EMIT", False); mi, mn = bake("orm", "EMIT", True); ni, nn = bake("normal", "NORMAL", True); [setattr(o, "hide_render", True) for o in (high, gun, *more)]; sc.cycles.samples = 16 if FAST else 64; ai, an = bake("ao", "AO", True)
 A = lambda i: np.array(i.pixels[:], np.float32).reshape(RES, RES, 4); c, mr, ao = A(ci), A(mi), A(ai)[..., 0]; np.savez_compressed(os.path.join(W, "build", "raw.npz"), base=c[..., :3], orm=mr[..., :3], ao=ao)
 exec(open(os.path.join(H, "coat.py")).read()); orm = np.ones_like(mr); c[..., :3], orm[..., :3], zone = coat(c[..., :3], mr[..., :3], ao, FIG["coat"])
 z = np.ones_like(c); z[..., :3] = zone; zi = bpy.data.images.new(f"{NAME}_zone", RES, RES); zi.colorspace_settings.name = "Non-Color"
@@ -104,6 +122,6 @@ os.makedirs(os.path.join(W, "build", "textures"), exist_ok=True)
 for i, n in ((ci, "base"), (mi, "orm"), (ni, "normal"), (zi, "zone")): i.filepath_raw = os.path.join(W, "build", "textures", n + ".png"); i.file_format = "PNG"; i.save(); i.pack()
 nt.links.new(cn.outputs[0], pb.inputs["Base Color"]); sep = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(mn.outputs[0], sep.inputs[0]); nt.links.new(sep.outputs[1], pb.inputs["Roughness"]); nt.links.new(sep.outputs[2], pb.inputs["Metallic"]); nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(nn.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], pb.inputs["Normal"])
 gs = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree"); gs.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat"); gn = nt.nodes.new("ShaderNodeGroup"); gn.node_tree = gs; nt.links.new(sep.outputs[0], gn.inputs[0]); nt.nodes.remove(an)
-for o in (high, gun): bpy.data.objects.remove(o)
+for o in (high, gun, *more): bpy.data.objects.remove(o)
 L.parent = arm; md = L.modifiers.new("Armature", "ARMATURE"); md.object = arm; sc["muzzle"] = list(muzzle); sc["barrel"] = list(m); sc["top"] = list(up); sc["front"] = list(front); sc["joints"] = json.dumps(J); bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(W, "build", "body.blend")); p = c[..., :3][A(ci)[..., 3] > .5].mean(1) * 255; print("PART colour 5/50/95 %", np.percentile(p, (5, 50, 95)).round(), "army colours", zone.reshape(-1, 3).mean(0).round(3))

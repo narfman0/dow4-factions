@@ -5,9 +5,9 @@ hands follow it. Falls let go of it. Prints what does not reach, what goes under
 import bpy, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import motion as MO, rig as RG, clips_rifle as CL
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import importlib, motion as MO, rig as RG
 from rig import V, I3, E, mix, rot, curve, frame, A
-a = sys.argv[sys.argv.index("--") + 1:]; FIG = json.load(open(a[0])); W = os.path.abspath(a[1]); NAME = os.path.splitext(os.path.basename(a[0]))[0]; only = [x[7:].split(",") for x in a if x.startswith("--only=")]
+a = sys.argv[sys.argv.index("--") + 1:]; FIG = json.load(open(a[0])); CL = importlib.import_module(FIG.get("clips", "clips_rifle")); W = os.path.abspath(a[1]); NAME = os.path.splitext(os.path.basename(a[0]))[0]; only = [x[7:].split(",") for x in a if x.startswith("--only=")]
 bpy.ops.wm.open_mainfile(filepath=os.path.join(W, "build", "body.blend")); sc = bpy.context.scene; sc.render.fps = 30; arm = next(o for o in sc.objects if o.type == "ARMATURE"); body = next(o for o in sc.objects if o.type == "MESH")
 J = json.loads(sc["joints"]); R_ = RG.Rig(J, body, sc["barrel"], sc["top"], sc["front"]); JJ = R_.J; REST = {b.name: b.matrix_local.copy() for b in arm.data.bones}; MOT = {}
 LEG = JJ["thighl"][0].z - JJ["footl"][0].z; S = LEG / .854; METRES = FIG.get("metres", 2.6); TRUNK = {"pelvis": "Hips", "spine": "Spine2", "chest": "Chest", "neck": "Neck1", "head": "Head"}; SIDE = {"l": "Left", "r": "Right"}
@@ -22,7 +22,7 @@ def taken(X, G, f, yaw=0.):
     """one frame of a motion as a pose of ours, hips path and feet in our units, without the weapon"""
     Y = rot(yaw, "Z"); g = lambda n: Y @ Matrix(G[n][f].tolist()); x = lambda n: Y @ (V(X[n][f]) * S); P = dict(tr={b: g(n) for b, n in TRUNK.items()}, hips=x("Hips"))
     for d, k in RG.SIDES:
-        n = SIDE[d]; an = x(n + "Foot"); off = JJ["foot" + d][0] - V((k * .10 * S, 0, 0)); an = V((an.x, an.y, 0)) + Y @ V((off.x, off.y + .02, 0)) * 1. + V((0, 0, JJ["foot" + d][0].z + an.z - .085 * S)); hip, kn, a2 = x(n + "Leg"), x(n + "Shin"), x(n + "Foot"); bend = kn - (hip + a2) / 2
+        n = SIDE[d]; an = x(n + "Foot"); off = JJ["foot" + d][0] - V((k * .10 * S, 0, 0)); an = V((an.x, an.y, 0)) + Y @ V((off.x, JJ["pelvis"][0].y + .025, 0)) * 1. + V((0, 0, JJ["foot" + d][0].z + an.z - .085 * S)); hip, kn, a2 = x(n + "Leg"), x(n + "Shin"), x(n + "Foot"); bend = kn - (hip + a2) / 2
         fwd = g(n + "Leg") @ V((k * .12, -1, 0)); P["f" + d] = [an, g(n + "Foot"), bend.normalized() * min(1, bend.length / (.12 * S)) + fwd * .5]; P["arm" + d] = (g("%sArm" % n) @ V((k, 0, 0)), g("%sForeArm" % n) @ V((k, 0, 0)))
     return P
 
@@ -50,7 +50,7 @@ def poses(name, c):
         f0, L, way = cycle(c); yaw = math.degrees(math.atan2(way[0], -way[1])) * -1; n = 5; raw = [taken(X, G, f0 + i, yaw) for i in range(L + n)]; step = (rot(yaw, "Z") @ V(way)) * S; h0 = raw[0]["hips"].copy()
         for i, P in enumerate(raw): shift(P, V((-h0.x, -h0.y, 0)) - step * i)
         for i in range(n): raw[i] = blend(raw[L + i], raw[i], (i + 1) / (n + 1))
-        raw = raw[:L]; q = c.get("stride", 1)
+        raw = raw[:L]; q = c.get("stride", 1) * FIG.get("stride", 1)
         for P in raw:
             for s in "lr": P["f" + s][0].y = P["hips"].y * 0 + P["f" + s][0].y * q
         c["speed"] = -step.y * q; out = raw + [raw[0]]
@@ -73,7 +73,7 @@ def poses(name, c):
 
 
 def table(c, f):
-    g = c["gun"]; keys = [(t, (*d["G"], *V(d["M"]).normalized(), *V(d["T"]).normalized(), d["w"])) for t, d in g]; v = curve(keys, f); return [V(v[:3]), V(v[3:6]), V(v[6:9]), float(v[9])]
+    g = c["gun"]; keys = [(t, (*d["G"], *V(d["M"]).normalized(), *V(d["T"]).normalized(), d["w"])) for t, d in g]; v = curve(keys, f); return [V(v[:3]) + V(FIG.get("hold", (0, 0, 0))), V(v[3:6]), V(v[6:9]), float(v[9])]
 
 
 def calm(PP, loop, r=4):
@@ -131,19 +131,36 @@ def ease(M, f0):
         for b in limbs: p = R_.par[b]; m[b] = (new[b, f], m[p][1] + m[p][0] @ (JJ[b][0] - JJ[p][0]))
 
 
+def own_arms(c, P, f, n):
+    """a fighter whose arms go their own ways, the weapon fixed in the right fist. "armr", "arml": [(frame, share)], share of the way the arm is held at rest, 0 = as in the motion;
+    "leadr", "leadl": [(frame, (upper arm direction, forearm direction, share))], a blow led by hand, seen from the way the chest faces;
+    "rolll": [(frame, degrees)] forearm and hand turned about the forearm; "arm3": [(frame, (upper arm pitch, yaw, forearm pitch, yaw, hand pitch))] on top of a slow sway"""
+    P["free"] = {"l": 1., "r": 1.}; P["close"] = c.get("close", .05); P["lift"] = c.get("lift", (3, 5)); P["roll"] = {d: float(curve(c["roll" + d], f)[0]) for d in "lr" if c.get("roll" + d)}; ch = P["tr"]["chest"]
+    for d in "lr":
+        k = float(curve(c["arm" + d], f)[0]) if c.get("arm" + d) else 0.
+        if k > 0: P["arm" + d] = tuple((V(x).normalized() * (1 - k) + ch @ (JJ[b + d][1] - JJ[b + d][0]).normalized() * k).normalized() for x, b in zip(P["arm" + d], ("uarm", "farm")))
+        if c.get("lead" + d):
+            v = curve(c["lead" + d], f); y = ch @ V((0, -1, 0)); y = rot(math.degrees(math.atan2(y.x, -y.y)), "Z"); P["arm" + d] = tuple((V(x).normalized() * (1 - v[6]) + y @ V(u).normalized() * v[6]).normalized() for x, u in zip(P["arm" + d], (v[:3], v[3:6])))
+    if "uarm3" in JJ:
+        a, b, e, g, h = curve(c["arm3"], f) if c.get("arm3") else (0,) * 5; w = 2 * math.pi * f / max(n - 1, 1) * c.get("sways", 1); q = c.get("sway", 1)
+        for x in c.get("shots", []): k = math.exp(-(f - x) / 1.6) if f >= x else 0; e, h = e + 5 * k, h + 11 * k
+        P["arm3"] = (E(-a - 5 * q * math.sin(w), b), E(-e - 9 * q * math.sin(w - .7), g + 5 * q * math.sin(w)), E(-h - 14 * q * math.sin(w - 1.4), g))
+
+
 def finish(name, c, PP):
     """weapon, look, shots, sinking, letting go; then solve every frame"""
     n = len(PP); M, rel = [], c.get("release"); R_.last.clear(); calm(PP, "cycle" in c or bool(c.get("loop")))
     for f, P in enumerate(PP):
-        P["p"] = P["hips"] - V((0, 0, S * .96)) + V((0, 0, c.get("sink", 0))); P["elbow"] = CL.ELBOW; P["gun"] = table(c, f); P["heading"] = I3; P["knees"] = c.get("knees"); P["free"] = {"l": 0., "r": 0.}; tr = P["tr"]
-        if c.get("upright"): u = c["upright"]; h = tr["pelvis"].to_euler("ZXY"); y = rot(math.degrees(h.z), "Z"); tr.update({b: mix(tr[b], y, u * q) for b, q in (("pelvis", 1), ("spine", 1), ("chest", .9), ("neck", .8), ("head", .6))})          # generated soldiers stoop
+        P["p"] = P["hips"] - V((0, 0, S * .96)) + V((0, 0, c.get("sink", 0) + (FIG.get("sink", 0) if "cycle" in c else 0))); P["elbow"] = CL.ELBOW; P["gun"] = table(c, f); P["heading"] = I3; P["knees"] = c.get("knees"); P["free"] = {"l": 0., "r": 0.}; tr = P["tr"]
+        if c.get("upright"): u = c["upright"]; u = float(curve(u, f)[0]) if isinstance(u, list) else u; h = tr["pelvis"].to_euler("ZXY"); y = rot(math.degrees(h.z), "Z"); tr.update({b: mix(tr[b], y, u * q) for b, q in (("pelvis", 1), ("spine", 1), ("chest", .9), ("neck", .8), ("head", .6))})          # generated soldiers stoop
         if c.get("turn"): tr["spine"] = rot(c["turn"] * .5, "Z") @ tr["spine"]; tr["chest"] = rot(c["turn"], "Z") @ tr["chest"]
-        if c.get("head"): tr["head"] = mix(tr["head"], E(4), c["head"]); tr["neck"] = mix(tr["chest"], tr["head"], .5)
+        if c.get("head"): tr["head"] = mix(tr["head"], E(c.get("chin", 4)), c["head"]); tr["neck"] = mix(tr["chest"], tr["head"], .5)
         if c.get("look"): p, y = curve(c["look"], f); tr["head"] = mix(tr["head"], I3, .6) @ E(p, y); tr["neck"] = mix(tr["chest"], tr["head"], .45)
         for s in c.get("shots", []):
             if f >= s: k = math.exp(-(f - s) / 1.6); P["gun"][0] = P["gun"][0] - P["gun"][1] * .016 * k; P["gun"][1] = (P["gun"][1] + V((0, 0, .035 * k))).normalized(); tr["chest"] = tr["chest"] @ E(-1.6 * k, 1.2 * k); tr["head"] = tr["head"] @ E(-.8 * k)
         if c.get("tilt"): t = float(curve(c["tilt"], f)[0]); [tr.__setitem__(b, rot(t, "X") @ tr[b]) for b in tr]
         if rel: t = min(1, max(0, (f - rel[0]) / 6)); t = t * t * (3 - 2 * t); P["free"] = {"l": t, "r": min(1, max(0, (f - rel[0]) / (rel[1] - rel[0])))}
+        if c.get("free"): own_arms(c, P, f, n)
     if rel: settle(PP)
     parts = ("pelvis", "spine", "chest", "head", "hipl", "hipr", "thighl", "thighr", "padl", "padr") + (("calfl", "calfr") if c.get("knees") or name.startswith("die") else ())
     need = np.array([max(0, -R_.low(R_.solve(P), *parts)) for P in PP]); R_.last.clear()
@@ -169,6 +186,7 @@ def drop(c, M, f0):
         if t_land is None and x.z <= flat: x.z = flat; t_land = f
         if t_land is not None and f <= t_land + 6: k = 1 - (f - t_land) / 6; x = x + V((v.x, v.y, 0)) * k * .5; x.z = flat
         fall = max(1, (t_land or f0 + 14) - f0); q = mix(r, best[1], min(1, (f - f0) / fall)); M[f]["gun"] = (q, x - q @ mid)
+        if FIG.get("skin") == "one": M[f]["gun"] = (q, x - q @ mid + V((0, 0, max(0, -.004 - R_.low(M[f], "gun")))))          # a long magazine
 
 
 C = {k: dict(v) for k, v in CL.CLIPS.items() if not only or k in only[0]}; arm.animation_data_create(); names = R_.names

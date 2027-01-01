@@ -169,3 +169,28 @@ Taken as settled by earlier decisions: public repo from the start, the agent sta
 **For the art tasks:** a finished model goes to `out/models/<name>.tyrm` of the pack under the name in section 3; from then on `art/standins.py` uses it instead of the stand-in. The working checkout on `ai` is
 `~/workspace/gsc/dow4-genestealer-cults`, outside the row of the other packs, so that tools which take every pack beside dow4-factions do not pick up a faction without models while 0.9.0 is built.
 `tests/truck.sh` there is the test for stage 4.
+
+## 10. Stage 2, the two pilots of our own (#129)
+
+2027-01-01. What every unit, commander and building looks like: [genestealer-cults-look.md](genestealer-cults-look.md). Built from it: **Neophyte** and **Acolyte**. They wait for the owner's answer to one question: is this the look for
+the whole Cult? Until his yes the models stay on `ai`.
+
+| | Neophyte | Acolyte |
+|---|---|---|
+| Triangles, bones, clips | 15,700, 20, 11 | 15,700, 23 (third arm), 9 |
+| Weapon | rifle, both hands | knife right, claw left, pistol in the third hand (the donor shoots on his way in) |
+| Motions | the seven of the Chaos Marine | own standing, running, two blows; the falls are the Chaos Marine's |
+| In the pack | `height` 2.2, `moveSpeed` 3.7, muzzle on `gun` | `height` 2.5, `moveSpeed` 3.6, muzzle on `hand3` |
+
+**Seen in the game** (test pack with only these two models mapped, plugin checksum `2c54ac5a...`, built from `cc094c7`): both load, stand, walk, shoot, charge and fall, Acolytes fight hand to hand; 0 plugin faults, no stopped simulation.
+Runs `gsc2-film1` (on `mars`, all of it, paint a little paler than now) and `gsc2-film3` (on `ai`, final paint). `gsc2-film2` on a desert map showed only standing, walking and falling: the squads stood in high grass and nobody fought.
+`sync_check`: both hold together in the game's paired moves. The Chaos Marine, made again with the changed scripts, has the same clips to 0.0001.
+
+**Not proven:** the Neophyte's rifle blow was never seen in a match, he shot at every distance (it is in the Blender film); the paired moves were checked by numbers, not watched; saving, frame time, leaders and bought weapons (#130).
+
+**Known faults:** in the army's view from behind the Neophyte is mostly orange air pack; the rifle looks close to a real one (Kalashnikov); both figures' shares of the third army colour are tiny (0.2 %), so stripes hardly change with it.
+
+**Cost:** 310 Tripo credits by the price list plus the textures of five models, which the list does not price; about 0.70 dollars for five pictures. Sums: `~/workspace/dow4-own-art/gsc/README.md`.
+
+**For the next figures:** `"skin": "one"` in the figure file keeps cloth and bare skin in one piece (armour: closed pieces, as the Chaos Marine); `clips_claw.py` is the clip table for arms that go their own ways;
+`film_two.sh` films two squads in one match. Film in the hall map: at night, but without grass.
