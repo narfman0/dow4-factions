@@ -1,5 +1,7 @@
 # World Eaters: abilities and icons
 
+> **Changed on 2027-01-01** (owner: "i dont like that", then "yes" to the proposal): Khorne Berzerkers with jump packs stay Khorne Berzerkers. They keep figure, voice, health, damage and Blood Rage, get a jump pack on their back and the jump beside it; the upgrade is called Jump Packs, the leader Skull Champion. Raptors are no longer in this pack. Where a line below says that they become Raptors, this takes its place: [jump packs](../jump-packs.md).
+
 **Approved 2026-12-30 ("yes" to every recommendation), built and tested in matches the same day**, not in a release. It needs a shared plugin
 newer than 0.4.7. Pack `wea`, Space Marine rules. What came out of it, and what differs from the plan: [Result](#result). Below that stands the
 proposal as approved. Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). What all five Chaos

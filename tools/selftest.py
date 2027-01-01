@@ -2054,6 +2054,71 @@ def test_swaps(tmp):
     check("plugin: both ways the game removes what an upgrade replaced are marked as no death", "EntityRemovalType.Replace || __1 == EntityRemovalType.Converted" in code)
 
 
+def test_graft(tmp):
+    """tools/pack_graft.py: a body of two pieces in one mesh, a pack from a lender whose back bone stands elsewhere and has another number."""
+    try:
+        import numpy as np
+    except ImportError:
+        print("skip the graft checks (no numpy in this python)")
+        return
+    import pack_graft
+    from remake_colours import write_glb
+
+    def skinned(path, bones, meshes, clips):
+        """bones: {name: rest place}; meshes: {name: [(triangle, bone)]}; clips: {name: {bone: [places]}}"""
+        o, names = pack_graft.Out(), list(bones)
+
+        def acc(x, kind, comp=5126):
+            x = np.asarray(x, pack_graft.TYPES[comp]).reshape(-1, pack_graft.WIDTH[kind])
+            o.j["accessors"].append({"bufferView": o.view(x.tobytes()), "componentType": comp, "count": len(x), "type": kind})
+            return len(o.j["accessors"]) - 1
+        binds = [np.eye(4) for _ in names]
+        for m, n in zip(binds, names):
+            m[:3, 3] = -np.array(bones[n], float)
+        nodes = [{"name": n, "translation": list(map(float, bones[n]))} for n in names]
+        o.j.update(asset={"version": "2.0"}, scene=0, materials=[], meshes=[],
+                   skins=[{"joints": list(range(len(names))), "inverseBindMatrices": acc([m.T for m in binds], "MAT4")}])
+        for name, parts in meshes.items():
+            n = 3 * len(parts)
+            joints = [[names.index(b), 0, 0, 0] for _t, b in parts for _ in range(3)]
+            at = {"POSITION": acc([t for t, _b in parts], "VEC3"), "NORMAL": acc([[0, 0, 1]] * n, "VEC3"), "TEXCOORD_0": acc([[0, 0]] * n, "VEC2"),
+                  "JOINTS_0": acc(joints, "VEC4", 5121), "WEIGHTS_0": acc([[1, 0, 0, 0]] * n, "VEC4")}
+            o.j["materials"].append({"name": name + "_mat"})
+            o.j["meshes"].append({"name": name, "primitives": [{"attributes": at, "indices": acc(range(n), "SCALAR", 5125), "material": len(o.j["materials"]) - 1}]})
+            nodes.append({"name": name, "mesh": len(o.j["meshes"]) - 1, "skin": 0})
+        o.j["nodes"], o.j["scenes"] = nodes, [{"nodes": list(range(len(nodes)))}]
+        o.j["animations"] = [{"name": c, "samplers": [{"input": acc(range(len(k)), "SCALAR"), "output": acc(k, "VEC3")} for k in ch.values()],
+                              "channels": [{"sampler": i, "target": {"node": names.index(b), "path": "translation"}} for i, b in enumerate(ch)]} for c, ch in clips.items()]
+        o.j["buffers"] = [{"byteLength": len(o.b)}]
+        write_glb(path, o.j, bytes(o.b))
+        return path
+
+    def tri(z):
+        return [[0, 0, z], [1, 0, z], [0, 1, z]]
+    man = skinned(os.path.join(tmp, "man.glb"), {"back": (0, 1, 0), "axe": (1, 1, 0)}, {"body": [(tri(0), "back"), (tri(-1), "back")], "bag": [(tri(-2), "back")]},
+                  {"idle_1": {"back": [(0, 1, 0), (0, 2, 0)], "axe": [(5, 5, 5), (6, 6, 6)]}, "run": {"back": [(0, 1, 0)]}})
+    flyer = skinned(os.path.join(tmp, "flyer.glb"), {"root": (0, 0, 0), "back": (0, 1.5, 0)}, {"pack": [(tri(-3), "back")], "suit": [(tri(0), "root")]},
+                    {"fly": {"back": [(0, 1, 0), (0, 9, 0)], "root": [(0, 0, 0)]}, "idle_1": {"back": [(0, 0, 0)]}})
+    dst = os.path.join(tmp, "man_jump.glb")
+    said = pack_graft.graft(man, flyer, {"drop": ["bag"], "cut": {"body": -0.5}, "parts": ["pack"], "clips": ["fly"]}, dst)
+    m = pack_graft.Model(dst)
+    shown = [n["name"] for n in m.j["nodes"] if "mesh" in n]
+    check("graft: the dropped mesh is gone, the lent one is there, nothing else of the lender", shown == ["body", "pack"] and len(m.j["materials"]) == 2, f"{shown}; {said}")
+    prim = {n: m.j["meshes"][m.mesh_node(n)["mesh"]]["primitives"][0] for n in shown}
+    check("graft: the piece behind the line is cut, the one before it stays", m.array(prim["body"]["indices"]).ravel().tolist() == [0, 1, 2])
+    pos, joints = m.array(prim["pack"]["attributes"]["POSITION"]), m.array(prim["pack"]["attributes"]["JOINTS_0"])
+    check("graft: the lent part hangs on the figure's own bone and moved with it", set(joints[:, 0]) == {0} and np.allclose(pos, np.array(tri(-3)) - [0, .5, 0]), pos.tolist())
+    clip = {x["name"]: {m.j["nodes"][c["target"]["node"]]["name"]: m.array(x["samplers"][c["sampler"]]["output"]).tolist() for c in x["channels"]} for x in m.j["animations"]}
+    check("graft: the lent clip comes in, the figure's own stay its own", set(clip) == {"idle_1", "run", "fly"} and clip["idle_1"]["back"][1] == [0, 2, 0], clip)
+    check("graft: a bone the lender lacks is held as the idle clip begins", clip["fly"] == {"back": [[0, 1, 0], [0, 9, 0]], "axe": [[5, 5, 5]]}, clip["fly"])
+    try:
+        pack_graft.graft(man, flyer, {"parts": ["suit"]}, dst)
+        told = ""
+    except SystemExit as e:
+        told = str(e)
+    check("graft: a part on a bone the figure does not have is refused", "hangs on root" in told, told)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -2086,6 +2151,7 @@ def main():
         test_words(tmp)
         test_zips(tmp)
         test_swaps(tmp)
+        test_graft(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))

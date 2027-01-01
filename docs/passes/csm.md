@@ -1,5 +1,7 @@
 # Chaos Space Marines: abilities and icons
 
+> **Changed on 2027-01-01** (owner: "i dont like that", then "yes" to the proposal): Khorne Berzerkers with jump packs stay Khorne Berzerkers. They keep figure, voice, health, damage and Blood Rage, get a jump pack on their back and the jump beside it; the upgrade is called Jump Packs, the leader Skull Champion. Raptors are a squad of their own, bought where the Berzerkers are. Where a line below says that they become Raptors, this takes its place: [jump packs](../jump-packs.md).
+
 **Approved and built 2026-12-30**, not in a release yet; it needs a shared plugin newer than 0.4.7. Pack `csm`, Space Marine rules. What came out of
 it, and what differs from the plan: [Result](#result). Below that stands the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything in the proposal is worked out from the

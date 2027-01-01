@@ -67,12 +67,16 @@ def of_pack(repo, table=None):
         return parts[0] if parts else None
     rows = []
     for twin, donor, _n, slots in panel_places.of_pack(repo):
+        bought = doc.get("extra", {}).get(twin, {}).get("bought", {})   # an extra squad's own copies: the man is named after the copy
         for _tag, _kind, pre, _ignore, options in slots:
             for up in options:
                 kind, target, seconds = table["upgrades"].get(up, (None, None, 0))
                 if kind is None or up == pre:
                     continue
                 after = first(target) if kind == "unit" else target
+                if up in bought:
+                    rows.append((kind, twin, bought[up], model(twin[5:]), model(bought[up][4:]), twin, seconds))
+                    continue
                 rows.append((kind, twin, up.replace(f"_{own}_", f"_{pid}_", 1), model(first(donor)), model(after),
                              twin if kind != "unit" else named.get(target) or target.replace(f"_{own}_", f"_{pid}_", 1), seconds))
     return sorted(set(rows))

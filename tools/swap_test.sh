@@ -6,6 +6,7 @@
 # Pictures in <out>/factions: <nr>_<unit>_0 before, _1 half a second after the first upgrade, _1b 3 s later, order_* the whole screen, _dead.
 # Then: tools/swap_upgrades.py --log <out>/factions/factions.log     The old fault, for comparison: add SwapBodies=true.
 # env JOIN=<squad id>: the first unit, a commander, joins such a squad before his upgrades
+#     PANEL=1: the unit is selected for the pictures of the whole screen, so that they show its name, card and what it can buy
 #     OLD=1: for a build older than this script (no order "swapped"): waits the upgrade's time instead. Before dbdda07 the order "upgrade"
 #     cannot change a commander's weapon: PlayerOrders.cs of such a build needs its line with ReplaceUpgrade
 set -euo pipefail
@@ -29,11 +30,13 @@ while [ $# -gt 0 ] && [[ $1 == unit_*:* ]]; do
   o look $X $y; o grant 1500 800; o wait 60
   if [ $I = 1 ] && [ -n "${JOIN:-}" ]; then o spawn "$JOIN" $((X + 8)) $y; o wait 30; o attach "$u" "$JOIN"; o wait 120; fi
   pic "$u" "${n}_0" ""
+  [ -z "${PANEL:-}" ] || { o select "$u"; o wait 20; o shot "${n}_0"; }
   for g in $(tr , ' ' <<< "${1#*:}"); do
     k=$((k + 1)); b=$(tools/swap_upgrades.py --becomes "$REPO" "$u" "$g"); read -r kind then secs model <<< "$b"
     o upgrade "$u" "$g"; W=$((W + secs * 16))
     if [ "${OLD:-0}" = 0 ]; then o swapped "$then"; elif [ "$kind" = unit ]; then o members "$then"; else o wait $((secs * 16 + 8)); fi
     u=$then
+    [ -z "${PANEL:-}" ] || o select "$u"
     o wait 8; pic "$u" "${n}_$k" "$model"; o wait 40; pic "$u" "${n}_${k}b" "$model"; o shot "${n}_$k"; o wait 8
   done
   o fell "$u"; o wait 24; o photo "${n}_dead" "$model"; o shot "${n}_dead"; o wait 30

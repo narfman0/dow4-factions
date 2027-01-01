@@ -50,9 +50,11 @@ namespace DoW4Factions
         public static Jump For(Instance inst)
         {
             if (!On || inst.Vpc == null || inst.Id == null) return null;
+            // a squad of its own made from a jumping donor (units.json "extra") does not carry the donor's name
+            var of = Units.ModelAlias.TryGetValue(inst.Id, out var d) || Units.ModelAlias.TryGetValue("md_" + inst.Id, out d) ? d : inst.Id;
             foreach (var (donor, hips) in Donors)
             {
-                if (inst.Id.IndexOf(donor, StringComparison.Ordinal) < 0) continue;
+                if (inst.Id.IndexOf(donor, StringComparison.Ordinal) < 0 && of.IndexOf(donor, StringComparison.Ordinal) < 0) continue;
                 Transform joint = null;
                 foreach (var t in inst.Donor.GetComponentsInChildren<Transform>(true))
                     if (t.name == Hips) { joint = t; break; }

@@ -321,12 +321,14 @@ namespace DoW4Factions
                     continue;
                 }
 
-                var key = s.In + " " + kinds[0];
+                // an extra unit's own copy of the upgrade ("bought"): its man is named after it, so that mapping.json can give him a figure of his own
+                var mine = s.Users.Find(q => q.Spec != null && q.Spec.Bought.ContainsValue(s.Upgrade._identifier)) != null ? "md" + s.Upgrade._identifier.Substring(3) : null;
+                var key = mine ?? s.In + " " + kinds[0];
                 if (!made.TryGetValue(key, out var m))
                 {
                     var stem = s.In.StartsWith("md_", StringComparison.Ordinal) ? s.In.Substring(3) : s.In;
                     if (stem.StartsWith(pack.DonorWord + "_", StringComparison.Ordinal)) stem = stem.Substring(pack.DonorWord.Length + 1);
-                    var id = "md" + pack.Infix + "wg_" + stem;
+                    var id = mine ?? "md" + pack.Infix + "wg_" + stem;
                     while (Units.SquadCopy.ContainsKey(id)) id += "_b";
                     made[key] = m = Units.CopyWargear(pack, spec, s.Model, id, keep);
                 }

@@ -14,6 +14,9 @@ Reads <repo>/pack/sources.json:
           "keys": ["tls_bdg_dke_mekgun*", ...],  extra mapping "units" keys, written exactly as given
           "race": "daemons",                     survey race of this model, when it is not the pack's own
           "building": false,
+          "lender": true,                        converted only to lend parts or clips to a "graft": not in mapping.json, not in the game
+          "graft": {...},                        in place of "source": made out of two other models of the pack, no conversion
+                                                 (tools/pack_graft.py)
           "show": ["mesh", ...],                 export exactly these meshes
           "hide": ["mesh", ...],                 export everything but these (after "show" when both are given);
                                                  [] = hide nothing, export every mesh
@@ -278,6 +281,13 @@ def main():
         sys.exit("mapping.json already has models: pass --force to replace the draft")
     models, units, jobs, notes, jobfiles = {}, {}, [], [], {}
     for name, spec in src["models"].items():
+        if "graft" in spec:
+            g, other = spec["graft"], src["models"]
+            notes += [f"{name}: \"graft\" names {x}, which is no converted model of the pack" for x in (g["on"], g["from"]) if "source" not in other.get(x, {})]
+            models[name] = dict({"source": name}, **spec.get("mapping", {}))
+            units.update({pre + "*": name for stem in spec.get("donor", []) for pre in (f"{word}_{stem}", f"mod_{word}_{stem}", f"{pid}_{stem}")})
+            units.update({key: name for key in spec.get("keys", [])})
+            continue
         base = spec["source"]
         mrace = spec.get("race", race)
         probe = os.path.join(survey, "probe", f"{mrace}__{base}.json")
@@ -302,7 +312,8 @@ def main():
         lnotes = narrow_to_exported(m, spec)
         if not spec.get("building") and not m.get("move") and "_note" not in m:
             m["_note"] = "no move clip by name (fine for tanks and skimmers)"
-        models[name] = m
+        if not spec.get("lender"):
+            models[name] = m
         for stem in spec.get("donor", []):
             if spec.get("building"):
                 units[f"bdg_{pid}_{stem}*"] = name

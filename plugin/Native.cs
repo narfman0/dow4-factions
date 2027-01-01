@@ -21,7 +21,8 @@ namespace DoW4Factions
     ///   "dropResearch"  donor research ids no building of the pack offers.
     ///   "ownUpgrades"   upgrades of another faction that stand on the donor's units (the Stealth of the Mechanicus' assassins is the
     ///            Space Marines'): the pack gets a twin, so it can give it a name and a picture of its own.
-    ///   "extra"  units beyond the donor's roster: a second copy of a donor unit under an id of its own.
+    ///   "extra"  units beyond the donor's roster: a second copy of a donor unit under an id of its own. "bought" in it: upgrades it buys
+    ///            as copies of its own, so that the man with the new weapon has its numbers and figure and not those of the donor's squad.
     ///   "offers" build options added to the pack's buildings, for an extra unit or a twin no building makes. The skirmish AI
     ///            plans in the donor's roster, so it never buys these (but for a primarch: Primarch.cs).
     ///   "altars" buildings beyond the donor's: they take squads and bring one unit for them (Altars.cs).
@@ -130,6 +131,13 @@ namespace DoW4Factions
                     s.Equipment = eq.GetString();
                     if (!s.Equipment.StartsWith("upg" + p.Infix, StringComparison.Ordinal)) throw new Exception("\"equipment\" must start with upg" + p.Infix);
                 }
+
+                if (e.Value.TryGetProperty("bought", out var bought))
+                    foreach (var b in bought.EnumerateObject())
+                    {
+                        if (!b.Value.GetString().StartsWith("upg" + p.Infix, StringComparison.Ordinal)) throw new Exception("the ids in \"bought\" must start with upg" + p.Infix);
+                        s.Bought[b.Name] = b.Value.GetString();
+                    }
 
                 Units.ReadStats(p, "extra " + e.Name, e.Value, s);
                 n.Extra.Add(s);
@@ -356,6 +364,32 @@ namespace DoW4Factions
                     if (!string.IsNullOrEmpty(on) && (on == x || on == twin)) Plugin.Note($"native {pack.Id}: {r._identifier} waits for the dropped {on}: nobody can research it now");
                 }
             }
+        }
+
+        /// <summary>"bought" of an extra unit: its slots offer its own copies of these upgrades in place of the pack's twins.</summary>
+        internal static void BuyOwn(Pack pack, UnitData u, List<(string donor, UpgradeData own)> copies)
+        {
+            int n = 0;
+            foreach (var (donor, own) in copies)
+            {
+                pack.EquipmentUpgrades.Add((donor, own._identifier));
+                foreach (var sys in Units.Find<UpgradeSlotsData>(u.UnitySystemData))
+                {
+                    if (sys.UpgradeSlots?._list == null) continue;
+                    foreach (var slot in sys.UpgradeSlots._list)
+                    {
+                        var o = slot?.AvailableUpgradeOptions?._list;
+                        for (int i = 0; o != null && i < o.Count; i++)
+                            if (o[i]?.Upgrade?._identifier is string id && (id == donor || (pack.ToTwin.TryGetValue(donor, out var t) && id == t)))
+                            {
+                                o[i].Upgrade = own;
+                                n++;
+                            }
+                    }
+                }
+            }
+
+            Plugin.Note($"native {pack.Id}: {u._identifier} buys {n} of {copies.Count} upgrades as copies of its own: {string.Join(", ", copies.Select(x => x.own._identifier))}");
         }
 
         /// <summary>Takes upgrades off a unit twin (ids inside are the pack's by now): the options, and a slot that comes with one of them.</summary>

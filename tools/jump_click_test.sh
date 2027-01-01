@@ -2,6 +2,7 @@
 # Jump troops, clicks on transports, places over the bar, vehicle sizes, heavy bolters (docs/small-faults.md, feedback of 2027-01-01). One unattended run, slot 1 by orders.
 #   tools/jump_click_test.sh <pack repo with built out/> <out dir> [key=value...]
 #   WHAT=jump   any pack with jump troops: three jumps filmed, near, far and from the side (JUMPER=<unit id> when it is neither Space Marine nor Ork rules)
+#               FIGHT=<s> of film for the jump among enemies (8)
 #               UPGRADE="unit_ID_asintercessor_chainswd_default upg_ID_asintjumppack_chainswd"  the squad on foot buys its jump packs first (Space Marine rules)
 #   WHAT=all    Sisters of Battle (default): that, and a right click with the mouse itself on a Rhino (squad alone; squad and Rhino selected; Rhino full), the
 #               vehicles in a row beside infantry, each one selected, and the Retributors firing
@@ -38,7 +39,7 @@ else
 fi
 o film jump1 7 $J 22 8 90 6; o wait 60; o ability $J $A 10 184; o wait 130
 o wait 450; o film jump2 7 $J 13 4 20 3; o wait 60; o ability $J $A -24 190; o wait 130
-o wait 450; o foes $FOE 12 184 2; o film jump3 8 $J 30 12 60 8; o wait 60; o ability $J $A 10 184; o wait 150
+o wait 450; o foes $FOE 12 184 2; o film jump3 ${FIGHT:-8} $J 30 12 60 8; o wait 60; o ability $J $A 10 184; o wait $((${FIGHT:-8} * 16 + 22))
 if [ "${WHAT:-all}" = all ]; then
   o spawn $E -20 176; o wait 60; o foes $FOE 24 176 2; o foes $FOE 26 184 2; o film guns 12 $E 12 4 60 2; o wait 220
   o move $E -60 120; o wait 60

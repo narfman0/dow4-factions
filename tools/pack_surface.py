@@ -64,7 +64,7 @@ def main():
     sharp = os.environ.get("UPSCALE") == "1"
     ver, jobs, fresh, off, missing = version(), [], 0, 0, []
     for name, spec in src.get("models", {}).items():
-        if only and name not in only:
+        if only and name not in only or spec.get("lender"):
             continue
         own = spec.get("surface", {})
         dst, stamp = os.path.join(out, name + ".glb"), os.path.join(out, name + ".stamp")

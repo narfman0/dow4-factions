@@ -267,7 +267,7 @@ their models, weapons, animations and voices, and no file of its own (`plugin/Na
 | `icons` | donor upgrade id -> stock upgrade whose icons it shows, or a picture of the game by its key (`UpgradeIconsAtlas$$Icon_upg_imp_sentinel_multilaser`) |
 | `looks` | donor unit id prefix -> stock unit whose card, icon, voice name and `Attach_*` tags it takes |
 | `drop` | donor unit id prefix, or an extra unit's id -> upgrade ids it does not offer; `"*"` = all; `"loadout"` = also the button of the weapon it comes with, for a unit that does not use it |
-| `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., "cardFrom": ..., ...stats }`: a unit beyond the donor's roster. Its picture: `card` = a pack model's, `cardFrom` = a stock unit's (the game's own Cadian commander has none and shows a white box). `equipment` = an id of your own (`upg_<pack>_...`) for the weapon shown in its panel: names.json gives it `<id>_name` and `<id>_description`, icons.json a wide picture under that id; without it the panel names the donor's weapon |
+| `extra` | new unit id -> `{ "donor": <any stock unit>, "card": ..., "cardFrom": ..., ...stats }`: a unit beyond the donor's roster. Its picture: `card` = a pack model's, `cardFrom` = a stock unit's (the game's own Cadian commander has none and shows a white box). `equipment` = an id of your own (`upg_<pack>_...`) for the weapon shown in its panel: names.json gives it `<id>_name` and `<id>_description`, icons.json a wide picture under that id; without it the panel names the donor's weapon. `bought` = `{ <donor upgrade id>: <an id of your own, upg_<pack>_...> }` for weapons a man of the squad can buy, when the pack also fields the donor's squad with other numbers or another figure: the extra unit then buys a copy, names.json needs its `_name` and `_description`, and `mapping.json` draws the man by the copy's id without `upg_` (`csm_raptor_hmrplasma`; the squad itself by `csm_raptor`, its leader by `csm_raptor_1`) |
 | `offers` | `{ "at": <donor building prefix>, "like": <donor unit it makes>, "unit": <extra or donor unit>, "price": [requisition, power], "time": s }`. Also for a hero no building of the donor makes (`"primarch"` in `pack.json`): `at` the headquarters, `like` one of the commanders; he then has this price in place of a multiple of theirs. `"needs"`: the donor id of a building the slot must own, finished and at exactly that stage (`bdg_spm_production3_s2` = the third production building, upgraded). Until then the button is grey and its text says `Requires an upgraded <building>`. `"marks": true`: whoever may join the `like` unit may join this one too, and it can bleed like that one (the game's flamer squad lacks the marks for both). `"rating"`: how much a unit is worth to an enemy computer player, for one the game gave 0 (the Space Marines' main squad has 8; the number stands as written, `stats` do not scale it). The price stands as written only when the unit has no `cost` in `stats`, which would multiply it: give its running cost as `upkeep` |
 | `altars` | new building id -> `{ "donor": <donor building>, "needs": <donor building>, "price": [requisition, power], "time": s, "unit": <extra unit>, "full": worth, "bell": s }`: a building beyond the donor's that takes squads and brings one unit for them (`plugin/Altars.cs`). It has the donor building's health, size and delivery, and sells nothing. The player sends infantry in by right click; each squad is gone for good and adds its price (1 power = 5 requisition, less for men lost; a commander who leads it stays outside and does not count). At `full` a bell tolls for `bell` seconds, then the unit comes and the building is used up. If it falls before, all is lost. One at a time, none while the unit lives. A computer player builds one from Hard up (`plugin/AltarAi.cs`): it saves for it when its army is as large as the phase asks for, then sends in the squads it has beyond that. Everyone sees it, with a message and a mark on the map. Its model goes into `mapping.json` under the new id. No released pack has one yet |
 
@@ -651,6 +651,17 @@ A source model carries every wargear option at once. Per model, `pack/sources.js
           "args": "--allparts 0",                          // any other converter option
           "mapping": { "fit": 1.1, "move": ["run_1"] } }   // hand corrections to the drafted mapping entry
 ```
+
+The same figure with other gear needs no source model: `"graft"` in place of `"source"` puts it together from two converted models of the pack
+(their bones must have the same names), here a squad that gets jump packs:
+
+```json
+"berzerker_jump": { "graft": { "on": "berzerker", "cut": {"korn_body": -0.3}, "drop": [], "from": "raptor",
+                               "parts": ["chaos_jump_pack"], "clips": ["fly_launch", "fly_climb", "fly_descend", "fly_land"] },
+                    "donor": ["asintjumppack"], "mapping": { "height": 3.05 } }
+```
+
+`pack_convert.sh` does it after the conversions (`tools/pack_graft.py` explains the keys). `"lender": true` on a model: converted only to lend, not in the game.
 
 The lists are JSON arrays of whole names, spelled as the model spells them, so names with spaces or commas work;
 `tools/whm_info.py <model.whm>` lists a model's meshes, their sizes and what each animation shows or hides, without

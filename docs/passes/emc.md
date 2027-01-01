@@ -1,5 +1,7 @@
 # Emperor's Children: abilities and icons
 
+> **Changed on 2027-01-01** (owner: "i dont like that", then "yes" to the proposal): Flawless Blades with jump packs stay Flawless Blades. They keep figure, voice, health, damage and Perfect Stroke, get a jump pack on their back and the jump beside it; the upgrade is called Jump Packs, the leader Blade Champion. Raptors are no longer in this pack. Where a line below says that they become Raptors, this takes its place: [jump packs](../jump-packs.md).
+
 Pack `emc`, Space Marine rules. Proposed, approved, **built and tested 2026-12-30**; the bought weapons' models went in last. The section
 "Result" says what was built and what the matches showed; everything below it is the proposal as approved.
 Method, limits and icon style: [abilities-plan.md](../abilities-plan.md), [icons-plan.md](../icons-plan.md). Everything is worked out from the

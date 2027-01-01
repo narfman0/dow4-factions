@@ -24,6 +24,7 @@ Where the shares come from
                     They have to come from the converter that made the model: another one lays the picture out otherwise, and
                     the shares land in the wrong places. recipe() finds it, matches() checks the result against the model and
                     refuses it when it does not fit.
+  grafted model     (sources.json "graft") the same two conversions of both models it is made of, put together the same way.
   remade building   its Blender materials: pack/paint.json {"buildings": {"hull": 0, "maroon": 1, "white": 2}} says which
                     are primary, secondary, trim (tools/paint_zones.py paints them in the model's layout);
                     "only": {"bld_x": {"stone": null}} changes the list for one building.
@@ -185,10 +186,19 @@ def art(repo):
     return new, old
 
 
+def grafted(repo, name):
+    """The "graft" entry of a model made out of two others. pack_graft.py imports a tool that imports this one, hence here and not above."""
+    from pack_graft import grafts
+    return grafts(repo).get(name)
+
+
 def recipe(repo, name, lists):
     """The line that made out/glb/<name>.glb. pack_convert.sh leaves a <name>.job beside what it converts; without one the
     model is the older converter's, whether or not a generated art.tsv lies there and names it too."""
     new, old = lists
+    g = grafted(repo, name)
+    if g:  # its colours are the figure's; what hangs on it is part of the record
+        return recipe(repo, g["on"], lists) + ["graft " + json.dumps(g, sort_keys=True), *recipe(repo, g["from"], lists)]
     if os.path.exists(os.path.join(repo, "out", "glb", name + ".job")):
         if name in new:
             return new[name]
@@ -244,8 +254,19 @@ def gains(times, own):
     return np.where(strong, times[..., None], np.minimum(times[..., None], 1.1))
 
 
-def converted(repo, name, lists, tc, tmp, bres, own):
-    """Shares of a converted model."""
+def measure(repo, name, lists, tc, tmp, bres):
+    """The two measuring conversions of a model: in pure colours, in black."""
+    g = grafted(repo, name)
+    if g:
+        from pack_graft import graft
+        made = []
+        for m in (g["on"], g["from"]):
+            os.makedirs(os.path.join(tmp, m), exist_ok=True)
+            made.append(measure(repo, m, lists, tc, os.path.join(tmp, m), bres))
+        out = [os.path.join(tmp, f"{i}.glb") for i in (1, 0)]
+        for a, b, dst in zip(*made, out):
+            graft(a, b, dict(g, clips=[]), dst)  # only the picture is measured
+        return out
     row = recipe(repo, name, lists)
     if row[2]:  # a model may have a team colour file of its own (sources.json): its other colours, weapons and eyes, are in the
         tc = tc_file(row[2])  # fixed part, and its light is measured against its own first look
@@ -277,6 +298,12 @@ def converted(repo, name, lists, tc, tmp, bres, own):
         if "UA_CONVERT_OK" not in r.stdout + r.stderr or not os.path.exists(g):
             raise RuntimeError("conversion failed, see " + log)
         glbs.append(g)
+    return glbs
+
+
+def converted(repo, name, lists, tc, tmp, bres, own):
+    """Shares of a converted model."""
+    log, glbs = os.path.join(tmp, "log.txt"), measure(repo, name, lists, tc, tmp, bres)
     base = os.path.join(repo, "out", "glb", name + ".glb")
     done = os.path.join(repo, "out", "surface", name + ".glb")
     opts = json.loads(open(done[:-4] + ".stamp").read().split("\n")[0])["opts"]

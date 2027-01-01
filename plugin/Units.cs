@@ -25,6 +25,9 @@ namespace DoW4Factions
             public string Id, Donor, Card, CardFrom;
             /// <summary>"equipment" of an extra unit: the id of its own copy of the upgrade that shows its weapon in the panel, so that it has its own name and icon.</summary>
             public string Equipment;
+            /// <summary>"bought" of an extra unit: upgrades it buys as copies of its own, donor upgrade id -> own id. Else it shares those of the
+            /// donor's squad, and with them that squad's figure and numbers for the man who carries the new weapon.</summary>
+            public readonly Dictionary<string, string> Bought = new Dictionary<string, string>(StringComparer.Ordinal);
             public float Squad = 1, Hp = 1, Speed = 1, Damage = 1, Cost = 1, Time = 1;
             // combat keys (absent = the donor's value): armour and AP are points added, the others are set
             public int Armor, Ap;

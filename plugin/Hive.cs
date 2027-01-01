@@ -153,6 +153,12 @@ namespace DoW4Factions
                     continue;
                 }
 
+                foreach (var (of, own) in x.Bought)
+                {
+                    if (!pack.ToTwin.ContainsKey(of) || !UpgradeData.TryGetData(of, out var bought) || bought == null) Plugin.Note($"hive {pack.Id}: {x.Id} cannot buy {own}: the donor has no {of}");
+                    else items.Add(new Item { Kind = "upgrade", Donor = of, Twin = own, Src = bought, Of = bought, Extra = x });
+                }
+
                 if (x.Equipment == null) continue;
                 var shown = DoW4Factions.Native.Loadout(from)?.PreInstalledUpgradeData;
                 if (shown == null) Plugin.Note($"hive {pack.Id}: {x.Donor} shows no weapon in its panel, \"equipment\" of {x.Id} does nothing");
@@ -286,7 +292,7 @@ namespace DoW4Factions
 
                     if (it.Rule?.Calls != null && it.Clone is AbstractAbilityData)
                         DoW4Factions.Abilities.SetCalled(pack, it.Rule, items.Find(x => x.Clone is UnitData && (x.Twin == it.Rule.Calls || (x.Extra == null && x.Donor == it.Rule.Calls)))?.Clone as UnitData);
-                    if (it.Kind == "unit" && it.Extra?.Equipment != null && items.Find(x => x.Kind == "upgrade" && x.Extra == it.Extra)?.Clone is UpgradeData own &&
+                    if (it.Kind == "unit" && it.Extra?.Equipment != null && items.Find(x => x.Kind == "upgrade" && x.Extra == it.Extra && x.Twin == it.Extra.Equipment)?.Clone is UpgradeData own &&
                         DoW4Factions.Native.Loadout((UnitData)it.Clone) is { } gun)
                     {
                         gun.PreInstalledUpgradeData = own;
@@ -294,6 +300,9 @@ namespace DoW4Factions
                         Plugin.Note($"hive {pack.Id}: {it.Twin} shows its weapon as {own._identifier}");
                     }
 
+                    if (it.Kind == "unit" && it.Extra?.Bought.Count > 0)
+                        Native.BuyOwn(pack, (UnitData)it.Clone, items.Where(x => x.Kind == "upgrade" && x.Extra == it.Extra && x.Twin != it.Extra.Equipment && x.Clone != null)
+                            .Select(x => (x.Donor, (UpgradeData)x.Clone)).ToList());
                     if (it.Clone is UnitData unit)
                         (it.Extra ?? pack.SpecForDonor(it.Donor))?.Own?.Fit(pack, unit, id => items.Find(x => !x.Added && x.Clone != null && x.Donor == id)?.Clone);
                     shared += FixUp(pack, it);
