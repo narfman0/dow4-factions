@@ -3,6 +3,7 @@
 #   tools/work_test.sh film <out dir> <votann repo>     the Hearthkyn hall built, idle, a squad, the upgrade, a walker, destroyed; close and with the game's own camera
 #   tools/work_test.sh odd <out dir> <votann repo>      given up and destroyed half built, looked away and back, saved and loaded half built and while it makes something
 #   tools/work_test.sh light <out dir> <votann repo>    saved while the gate stands open, loaded: the light goes out with the gate
+#   tools/work_test.sh making <out dir> <votann repo>  HOUSE=production2: looked away and back, saved and loaded while the upgraded building makes something
 #   tools/work_test.sh lift <out dir> <votann repo>     HOUSE=production2: saved while the tank comes up behind the shut gate, loaded
 #   tools/work_test.sh tables <out dir> <votann repo>   a squad made under each pack/effects_<a-e>.json, if there are any: for choosing effects
 #   tools/work_test.sh many <out dir> <votann repo>     eight halls at work, and eight gates opening: what the effects cost a frame (log: blink, work)
@@ -13,7 +14,7 @@
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,15p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
 N=100 ORDERS= SHOT_N=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
@@ -60,6 +61,9 @@ builds)
       production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8; o wait 260; s=${h}_s2 ;;
     esac; o raze bdg_vot_$s; o wait 260
   done ;;
+making)
+  MAP=DesertWasteland_DeepDesert_mp_4P_01
+  o look $L; o raise ${B}_s2 $X $Y 1 $DIR; o wait 60; o grant 9000 3000; o produce 1:$SQUAD 2; o wait 60; near making 6; o wait 130; o look 60 -300; o wait 100; o look $L; o wait 12; o shot make_back; o save x; o wait 40; o load x; o wait 10; o look $L; near made 12; o wait 40; o shot make_loaded; o wait 260 ;;
 lift)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
   o look $L; o raise ${B}_s2 $X $Y 1 $DIR; o wait 60; o grant 9000 3000; o exits 60; o produce 1:$SQUAD; o due $SQUAD 0.2; near before 2; o wait 28; o save x; o wait 40; o load x; o wait 4; o look $L; o exits 30; near after-load 12; o wait 300 ;;
@@ -90,10 +94,10 @@ replay)
   export GRANT="20 grant 9000 3000" REC="Census=true" REP="General.OwnEffects=false" NEED="StartConstruction StartProduction StartUpgrade" DONE="build produce upgrade"
   export ORDERS="30 look $L|40 build $CON $X $Y $DIR|420 produce $SQUAD 2|1000 upgrade ${B}_s1 $UP|1250 produce $WALKER"
   if [ "${HOUSE:-production1}" != production1 ]; then                # larger buildings and tanks take longer
-    export TICKS=3000 GRANT="20 grant 20000 9000" ORDERS="30 look $L|40 build $CON $X $Y $DIR|800 produce 1:$SQUAD|1500 upgrade ${B}_s1 $UP|2200 produce 1:$WALKER"
+    export TICKS=3000 GRANT="20 grant 20000 9000" ORDERS="30 look $L|40 build $CON $X $Y $DIR|800 upgrade ${B}_s1 $UP|1500 produce 1:$SQUAD|2200 produce 1:$WALKER"
   fi
   exec tools/determinism.sh "$OUT" ;;
-*) echo "film, odd, light, lift, tables, builds, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
+*) echo "film, odd, light, lift, making, tables, builds, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}"     # at the lowest effects quality there are no effects
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
