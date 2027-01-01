@@ -909,7 +909,7 @@ on `mars`, 0.6 ms (`left-cost3`). It lies there for 30 s after an avatar's death
 
 | Run | Plugin | What it shows |
 |---|---|---|
-| `left-csm8` | `51e900b5`, commit `3eec9e1` | The Fourfold, every point on the code as pushed: signs, death on the player's screen and in the film, fog, 6 s after it, the altar's first pictures out of view and after two loaded games |
+| `left-csm8` | `51e900b5`, the plugin code of `67a387b` | The Fourfold, every point on the code as pushed: signs, death on the player's screen and in the film, fog, 6 s after it, the altar's first pictures out of view and after two loaded games |
 | `left-csm7` | `91e7a40b` | found: a man 24 m away kept a red arrow (the radius was 20 m) |
 | `left-dgu5` | `6ab3c95f` | The Last Toll: the same points, and no steam beside the Rotting Belfry |
 | `left-tso5`, `left-wea5` | `6ab3c95f` | Gaze and Roar on him and his victims, fog a quarter thicker than now |
