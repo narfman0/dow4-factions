@@ -336,7 +336,7 @@ How far the hull had moved when the squad got in, last line: where it came to re
 **Replay**, first version (`STEPS=H tools/determinism.sh`, a person's Dark Eldar; one hull, then two hulls side by side, held while other squads were sent there): the same in 2401 of 2401 ticks. As it is now, with a squad told to
 stop and a squad shot dead by three Gorkanauts on its way as well: the same in 2881 of 2881 ticks (`hold4-det`).
 
-**When the squad does not arrive** the hull is let go again. The first version forgot that for a squad that was killed on its way: nobody struck it off the list, and the hull stood where it was for
+**When the squad does not arrive** the hull is let go again. The first version forgot that for a squad that was killed on its way: nobody struck it off the list, and the hull stayed held for
 the rest of the battle (found in the review, seen in `hold3-old-ork`). Now a squad comes off the list at the next look, every 4th tick, when it is dead, in the reserve, or stands still more than 5 m away, and when
 the hull is destroyed (`Transports.Forget`, `Follow`). Test: `WHAT=holdgone tools/transport_test.sh <any pack> <out dir>`, the game's own Orks with a Gunwagon; a squad of ten Choppa Boyz has the order to board from
 30 m, ten Shoota Boyz and the Meganobz are sent to the wagon's place. How far the wagon went [game]:
@@ -345,7 +345,7 @@ the hull is destroyed (`Transports.Forget`, `Follow`). Test: `WHAT=holdgone tool
 |---|---|---|
 | the squad boards | 0.0 | 0.0 |
 | it is told to stop half way, then the others are sent | 18.7 m | 18.7 m |
-| it is killed half way, then the others are sent | **0.0, held for good** | 18.4 m |
+| it is killed half way, then the others are sent | **0.0, still held when the run ended, 11 s later** | 18.4 m |
 
 A stop was noticed by the first version too, on each of the four ticks between two looks.
 
