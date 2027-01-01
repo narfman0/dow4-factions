@@ -155,7 +155,8 @@ Waiting for that machine:
   pack by pack; a pack without `pack/ai.json` plays its base faction's order. As much as is ready goes into every release.
   Tyranids ship with their Retribution art in the zip, like the other factions (owner, 2026-12-31). `package_pack.py` takes it only from a complete [conversion](https://github.com/narfman0/dow4-tyranids#making-the-art-again) in `out/override` and stops at any file of the withdrawn art; the old converters refuse the Tyranids. Gargoyles and Harpy are retired. Ravener Alpha, Barbed Strangler Carnifex and Tyrant Guard replace Trygon, Biovore and Norn. Performance profiling and LODs are separate (#81).
 - **0.8.0: the avatars of the five Chaos packs and the Tyranids' Norn** (owner, 2026-12-31, 16:25; tasks #90 to #94, #88). The revert `f2c8231` in dow4-death-guard has to be reverted for them. The Norn Emissary is on `main`, approved as filmed; downloads are built without him until the sculpt's maker agrees or the owner decides otherwise: [passes/tyr.md](passes/tyr.md#the-norn-emissary-for-080-task-88).
-  0.8.0 also waits for faction zips that each stand alone in a folder of their own, where the newest copy of the plugin runs (#106; owner, 2026-12-31).
+  Faction zips that each stand alone in a folder of their own, where the newest copy of the plugin runs (#106; owner, 2026-12-31): on `main` since 2027-01-01, tested with zips of two
+  throwaway versions over and beside 0.7.0 ([faction-folders.md](faction-folders.md)). The notes of 0.8.0 have to say that old zips (0.7.0 and older) still follow the old rule.
 - **Genestealer Cults and Death Korps of Krieg** (#45, #57) are tied to no release: each comes out with the version that is current when it is finished.
 - **0.9.0: the rest, as far as it is ready:** effects of the other packs (#82), computer players that use transports (#50), two Tyranid squads (#85), doors that open (#77; the Votann hall's gate is on `main`, the other buildings wait for the owner's word), performance of buildings and
   swarms (#79, #81), leftovers of the paired moves (#80).
@@ -180,7 +181,7 @@ Vehicles that carry squads, for the stock Space Marines and Orks and 13 packs. E
 - One place per number: a pack's resource values and its lobby number wish are in its own `pack/pack.json`.
 - No parked branches: merge or drop. The worktree `dow4-factions-build` is the owner's, for art builds.
 - Art, textures and voices stay out of every repository; screenshots of the running game may go in `docs/`.
-- Releases when the owner asks, with `tools/package_pack.py`: one zip per faction, plugin, art and voices included, in the
+- Releases when the owner asks, with `tools/package_pack.py`: one zip per faction with a folder of its own, plugin, art and voices included, in the
   faction's repository, and the plugin alone here (owner's decisions, 2026-12-27; sources in [pack credits](pack-credits.md) or the pack’s own credits). No zip with all
   factions: eight are 2.1 GB and GitHub takes less than 2 GiB a file. Stand-ins made from other games stay out.
 - 0.3.1 is the first with art (plugin DLL sha256 `966eca2e80c16300`); 0.3.0 and older hold code and tables only.
