@@ -148,7 +148,8 @@ corpse's clip too.
   rest poses are the same left and right, the bones' axes need not be.
 - **The unit's way and turn stay the game's.** `tools/mirror_check.py` measures what that does in the game's own clips, where both halves of a move stand in one
   scene: of 12 moves of these donors whose blade reaches the opponent, it still does in 11. In one (`SyncMoves.NotMirrored`) he stands 53 degrees to the
-  side, the mirrored blade would land 1.8 m beside him; that move stays as it is, and the model blends into and out of it.
+  side, the mirrored blade would land 1.8 m beside him; that move stays as it is, and the model blends into and out of it. Since 2027-01-01 a second one stays,
+  the Bladeguard's `SE_1vs1_CS05_CS06_oppA`: see "Two leftovers" below.
 - **Effects** (`MirrorEffects`, `EffectsBegin`): the flash of a fist, sparks and dust stand on the other side as well. An effect's bone gives way to a point
   where that bone would be in the mirror, and its place in the move's data is turned round while the game updates that figure, and back right after. Shots
   a donor fires inside a paired move are not mirrored.
@@ -206,13 +207,13 @@ the right then swung the empty arm and held the blade still. The mirror is the s
 - **Left as they are:** Sentinels, their leader (15.7 m as it is, 9.3 mirrored) and the Knight-Centura (10.7 and 9.4) are on donors that strike with the right. Wyches hold the
   trident in the left hand already, Chaos Terminators strike with the left fist like their donor. The other models that `blade_check.py` marks "other way" carry guns: Wraithguard,
   Rubric, Chaos and Plague Marines, Legionaries, Noise Marines, Sagittarum, Retributors, Dark Reapers, Fire Dragons, Purgation Squad, Hearthkyn and others.
-- **Not decided:** the local better Bloodletter (sword in the right hand) on the Choppa Boy, the one case on Ork rules: 16.4 m as it is, 20.6 mirrored. His blade strikes today, he is not marked.
+- **The local better Bloodletter** (sword in the right hand) on the Choppa Boy, the one case on Ork rules, was left open here and is marked since 2027-01-01: "Two leftovers" below.
 - **Jump packs** could not be measured (their export has no body), and no figure with a blade in the right hand is known on them.
 - **Four moves stay as they are** (`SyncMoves.NotMirroredLeft`): the opponent stands 20 to 74 degrees to the side, and mirrored our blade would land 1.3 to 2.8 m beside him, farther than
   as it is. `tools/mirror_check.py` puts our models into the move beside its opponent and measures from their own blades: of 444 pairs of move and model in which the donor's
   weapon reaches the opponent, our blade comes within 1.2 m of him in 356 as it is and in 404 mirrored.
-- **Found on the way, not changed:** the first version of that tool laid the blade across the right hand instead of along it. Measured rightly, one more move of the *left-handed* models
-  above would better stay unmirrored: `SE_1vs1_CS05_CS06_oppA` of the Bladeguard (mirrored 1.75 m off, as it is 0.69).
+- **Found on the way, changed on 2027-01-01** ("Two leftovers" below): the first version of that tool laid the blade across the right hand instead of along it. Measured rightly, one more move of the *left-handed* models
+  above was better unmirrored: `SE_1vs1_CS05_CS06_oppA` of the Bladeguard (mirrored 1.75 m off, as it is 0.69).
 - `[Test] RightHanded=false` is the old way.
 
 ![Vigilators' leader, Repentia and Legatine before and now, a Vigilator dying in a mirrored move](img/right-hand.jpg)
@@ -231,6 +232,35 @@ the right then swung the empty arm and held the blade still. The mirror is the s
 
 **Not seen on film:** the local better Repentia and Howling Banshee (she fought in the Eldar run, no fault), the Vigilators' leader on the two other sergeants. For them there is the measurement, and `sync_check.py` finds
 nothing torn. Shots a donor fires inside a paired move are still not mirrored.
+
+### Two leftovers (2027-01-01, task #80)
+
+1. **The Bladeguard's `SE_1vs1_CS05_CS06_oppA` is shown as it is** for left-handed models (`SyncMoves.NotMirrored`): the opponent stands 41 degrees to the side, mirrored the blade
+   lands 1.75 m beside him, as it is 0.69 **[data]**. Of the donors that strike with the right only he and his sergeant have this move. It concerns Celestians, Striking
+   Scorpions and Purifiers.
+2. **The local better Bloodletter is marked `"rightHanded": true`** (`tools/battlesector.json`, which writes it into the model's own `.json`), and `ork_choppaboy_choppa` is in
+   `SyncMoves.LeftStriking`: the Choppa Boy has the choppa in the left hand and the slugga in the right **[data]**. The sword's tip now travels 20.6 m in a strike instead of 16.4.
+   Mirrored alone it would reach the opponent a little less often (14 of 22 moves within 1.2 m, 16 as it is), so the four moves in which he stands 15 to 58 degrees to the side stay as
+   they are (`NotMirroredLeft`): with them it is 18 of 22. The Burna Boy holds his burna in both hands and is not in the list: a Bloodletter on him moves as before. The pack's own
+   Bloodletter and the Bloodreaper have no mark and are unchanged.
+
+`tools/mirror_check.py` measures Ork donors too now and names no move that is missing in the lists. One old entry is broader than it has to be: `SE_1vs1_HI_CS21_oppA_var02` counts for
+all captains, and on the Terminator captain without a hammer (Lord of the Thousand Sons) the mirror would come nearer (1.11 m against 1.76); left as it is.
+
+**Seen in matches [game]** (plugin `a17885bf`, commit cfd32be, no plugin fault in any run):
+
+| Run | What it shows |
+|---|---|
+| `mel80-det1` | `tools/determinism.sh` step H, Bloodletters (the local model) and Celestians against blades before the camera: recorded with both switches off, replayed with both on, **3842 ticks the same**; in the replay 61 of 78 clips were mirrored, in the recording none |
+| `mel80-w1-dae`, `mel80-w2-dae` | the same waves of Bloodletters with the mark working and with `RightHanded=false` (`PoseLog`): `SE_1vs1_HI_CS04_oppA`, one of the four moves, has the same 66 of 66 poses, every other move on the Choppa Boy differs |
+| `mel80-film1` | eight films of Bloodletters: whole, the sword cuts (picture) |
+| `mel80-w1-sob`, `mel80-sob1`, `mel80-fair1`, `mel80-fair2` | Celestians against blades: 0 faults, their other moves mirrored as before |
+
+**Not seen in a match:** `SE_1vs1_CS05_CS06_oppA` itself on the new build. None of these five runs with Celestians happened to play it. That it is played for them, under exactly this
+name, is in the record of `lh-old2-sob` (107 poses on the Bladeguard and his sergeant); the list it stands in works the same way as the one of the four Bloodletter moves. The other
+three of those four moves did not come up either.
+
+![A Bloodletter's blow, mirrored: the sword swings in his right hand](img/bloodletter-sword.jpg)
 
 ## Integration
 
