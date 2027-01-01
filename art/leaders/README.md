@@ -47,6 +47,12 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
   baking (the first bake gave his plates 5 % of the picture, and three schemes looked alike in the match).
 - `altar_of_four`: a building cut into 24 pieces that all hang on the root. `close()` shuts every cut with broken stone, sunk under the skin so that it never shows through the steps. The streams are faces of the
   model, lifted out as skins of their own in four lengths; the meter raises them one after the other.
+- **`plague_cauldron`: the Rotting Belfry**, 42 bones, 37,041 triangles, 5 clips (the older `rotting_belfry` is the draft it replaced). `cut.py` saws the vat into eight wedges, the ribs at their collars, and frees bells,
+  clapper, chains, slime and the five streams; a crumb goes to the piece it hangs on. The model is filled to the brim, so `recipe.py` gives the vat an inner wall, drawn along the edge the slime left. Traps:
+  - An edge with more than two faces makes the baking step lay a lid over a wedge's whole open side (black or green plates between the roots): `split()` parts such edges first.
+  - At rest nothing may stick out that a clip hides: the game can draw one frame of the rest pose when the building site turns into the building. Spill and splash lie small under the vat's floor, the slime is low.
+  - Rough, open pieces shrink away in the smoothing before the unwrapping, and every face got an island of its own: `RUBBLE` in `bake.py`.
+  - A meter has to be read from 105 m at 45 degrees: a rising level alone hardly shows, so the empty vat has a puddle on a dark floor and the pipes begin to run one after another.
 - Traps: welding leaves folded and double faces, and one of them stalls Blender's thinning for ever (`piece()` drops them). Moss threads from arm to flank tear when an arm goes up: `weights.py` finds
   them by thickness, `recipe.py` cuts them. A hand under the floor must not lift the whole body off it (`solve()`).
 - **Army colours:** a node named `ZONE` in a material says how much of the army's three colours a place takes; `bake.py` bakes it to `textures/zone.png`, `tools/avatar_art.py` turns

@@ -639,10 +639,39 @@ would have waited two seconds for it. The six clouds are now always there, last 
 
 **Open:**
 
-- The old belfry stands in until the new one is made.
+- ~~The old belfry stands in until the new one is made.~~ [The new one](#result-the-rotting-belfry-from-a-tripo-model).
 - Close up, a few black scraps and a glowing stick of the donor's wreck fly from his body for half a second, 6 s after his death.
 - His Death Knell marks its victims with the game's red flames, not green; that was so in the films the owner has seen.
 - Three runs on `mars` hung while the battle loaded (`Could not open file ns:` in the `Player.log` of the one that was kept, never in the good runs). Cause not known; the same runs went through afterwards, two of them on `ai`.
+
+## Result: the Rotting Belfry from a Tripo model
+
+**For 0.8.0, on the branches `avatar-dgu-belfry` of dow4-factions and dow4-death-guard. It waits for the owner's yes to the film.** He turned the old one down on 2026-12-31 and chose model B, the plague cauldron
+under a giant bell. Name, price, rules, meter, panel and sounds are the old ones. Made with our own tools, no Tripo credits.
+
+![Old model, Tripo model, finished model; the four states from the player's camera; building, avatar, fall; army colours, panel, card](img/avatar-belfry-tripo.jpg)
+
+| | Old belfry | This one |
+|---|---|---|
+| Size in the game | 18.3 x 16.0 m, 15 m high | 16.2 x 16.8 m, 13 m high |
+| Triangles, joints, clips | 24,526, 28, 5 | 37,041 (from 1,165,636), 42, 5 |
+| Army colours | none | bells, rim of the vat, collars, banners; gold or steel on clasp, pipes and the bell's rims |
+
+- **Goes up** out of the ground wedge by wedge, then ribs, clasp, chains, bells, slime and the two fires on the stairs.
+- **Fills:** empty it is a puddle on a dark floor; the slime rises to the rim, and from a quarter on one pipe after another begins to run. A little green vapour hangs where it runs (`effects.json`, `"filled"`).
+- **Full:** the great bell swings towards the stairs and back with its clapper, the small ones ring, the slime boils, the fires flare.
+- **Falls:** the clasp breaks, the bell drops into the vat and throws up slime, the ribs come down, the vat bursts and runs out. The same when he comes out.
+- The stairs turn to the player's camera (`"front": "camera-round"`). The plugin is the one on `main`, nothing in it was changed for this.
+
+**Seen in the game** (`belfry-tripo3`, `WHAT=altar BHEAD=140 BPITCH=30 RING="worldeaters thousandsons" tools/avatar_film.sh`, plugin `13b908a5`, commit `83bee7e`, no window, no plugin fault): built in 60 s; squads in, meter 750, 1210, 1472,
+1500; the bell for 30 s; The Last Toll comes; a second one destroyed; World Eaters and Thousand Sons colours. `tools/film_frames.py` finds no picture that flashes up for one frame. Two runs before it
+(`belfry-tripo1`, `belfry-tripo2`) showed the two faults that are repaired: the spill drawn for one frame when the site became the building, and an empty vat that looked half full.
+
+**Open:**
+
+- Not seen with this model: a site destroyed half built, a computer player's belfry, a saved game. All of it is the code the old one ran with.
+- A small white puff of steam hangs beside the building: it is the Space Marine building's own, so presumably beside every altar on those rules (not compared). One effect for the whole map draws it at places it reads once; hiding or moving those
+  places did nothing. The vat's dust cloud in the fall is the game's too.
 
 ## Result: The Unblinking and the Ring of Obelisks (Thousand Sons), from the Tripo models
 
