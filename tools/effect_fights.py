@@ -26,7 +26,7 @@ MARINES = {
     'eld': 'intercessor_boltrifle_default eliminator_boltsniper_default infiltrat_boltcarbine_default gladiator_reaper_default gladiator_valiant repulsorexec_lasdestroyer invictor_twinautocannon'}
 ORKS = 'shootaboy_shoota_default flashgitz_snazzgun_default deffkopta_rokkit_default deffdread_bigshoota_default gunwagon_zzapgun gunwagon_kannon_default meganob_kombiskorcha|meganob_kustomshoota_default'
 MECHANICUS = 'skivanguard_radium_default skiranger_arquebus skorpius_ferrumitecannon skorpius_belleroscannon_default kastelan_hvyphosphor dunecrawler_eradicbeamer_default ironstrider_cognislas'
-DONOR = {'tau': 'adm', 'gua': 'adm', 'tyr': 'ork', 'dke': 'ork', 'dae': 'ork', 'ork': 'ork'}
+DONOR = {'spm': 'spm', 'tau': 'adm', 'gua': 'adm', 'tyr': 'ork', 'dke': 'ork', 'dae': 'ork', 'ork': 'ork'}
 # kept damaged, whatever they are hit by: the first of each below the limit of the fire, the others below that of the smoke
 HURT = {'spm': ['gladiator_valiant', 'dreadnoughtrdm_onsgatling_default', 'dreadnoughtrdm_plasmainci', 'invictor_incendium_default', 'invictor_twinautocannon'],
         'ork': ['gunwagon_kannon_default', 'deffdread_bigshoota_default'], 'adm': ['skorpius_belleroscannon_default', 'kastelan_hvyphosphor']}
@@ -47,8 +47,8 @@ def units(pack):
     """[(donor's name, id in the battle)]: the plain twin where there is one, else the unit that took its place."""
     donor = DONOR.get(pack, 'spm')
     names = (MARINES.get(pack, MARINES['']) if donor == 'spm' else ORKS if donor == 'ork' else MECHANICUS).split()
-    if pack == 'ork':
-        return donor, [(n.split('|')[0], 'unit_ork_' + n.split('|')[0]) for n in names]
+    if pack in ('ork', 'spm'):   # the game's own armies
+        return donor, [(n.split('|')[0], f'unit_{pack}_' + n.split('|')[0]) for n in names]
     first, known = twins(pack)
     r = []
     for n in names:
@@ -65,6 +65,7 @@ def units(pack):
 def slots_of(text):
     s = {p: int(n) for n, p in (x.split(':') for x in text.split(','))}
     s.setdefault('ork', 4)
+    s.setdefault('spm', 1)
     return s
 
 
