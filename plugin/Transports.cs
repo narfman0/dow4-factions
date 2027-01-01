@@ -173,7 +173,7 @@ namespace DoW4Factions
         /// <summary>Carrier -> who is in it. Read back from the reserve at every look, so a loaded game has it too.</summary>
         static readonly SortedDictionary<int, Load> Aboard = new SortedDictionary<int, Load>();
         static readonly Dictionary<int, Kind> Seen = new Dictionary<int, Kind>();
-        /// <summary>Squad -> the carrier it was sent to, while it has no other order.</summary>
+        /// <summary>Squad -> the carrier it was sent to, until it is inside, has another order, stands still too far off, or is dead.</summary>
         static readonly SortedDictionary<int, int> Wants = new SortedDictionary<int, int>();
         static readonly List<int> Asked = new List<int>();
         static readonly SortedDictionary<int, (int squad, int tries)> Rejoin = new SortedDictionary<int, (int, int)>();
@@ -272,6 +272,7 @@ namespace DoW4Factions
         /// <summary>All units of the slots whose pack has transports: who sits where, who has reached the carrier he was sent to.</summary>
         static void Look()
         {
+            Forget();
             if (Wants.Count == 0) Held.Clear();      // the next time is worth a line in the log again
             var next = new State();
             for (int slot = 1; slot <= Slots; slot++)
@@ -308,7 +309,7 @@ namespace DoW4Factions
                     {
                         if (Lives(e) && Bare.Add(e)) Note($"{SimRead.Name(e)} has no button to unload (a game saved without it): nobody gets in; its slots: {Slotted(e)}");
                     }
-                    else if (k.Boards && People.Contains(slot) && !Battle.ReserveSystem.IsUnitInReserve(e))
+                    else if (k.Boards && People.Contains(slot) && !Battle.ReserveSystem.IsUnitInReserve(e) && Lives(e))      // a squad that falls keeps its order for some ticks
                     {
                         next.Boarders.Add(e);
                         Follow(slot, e);
@@ -404,6 +405,21 @@ namespace DoW4Factions
             return move && to >= 0 && SimRead.Alive(to) && SimRead.Slot(to) == slot && KindOf(slot, to).Room > 0 && HasButton(Side(slot), to) ? to : -1;
         }
 
+        /// <summary>
+        /// Strikes out who cannot get there any more: dead, or taken into the reserve (a commander who went in with his squad too), or the carrier is gone.
+        /// Follow() does not see them, it is asked about units on the field only.
+        /// </summary>
+        static void Forget()
+        {
+            foreach (var kv in new List<KeyValuePair<int, int>>(Wants))
+            {
+                bool dead = !Lives(kv.Key);
+                if (!dead && Lives(kv.Value) && !Battle.ReserveSystem.IsUnitInReserve(kv.Key)) continue;
+                Wants.Remove(kv.Key);
+                Note($"{SimRead.Name(kv.Key)} does not go to #{kv.Value} any more: {(dead ? "it is dead" : Lives(kv.Value) ? "it is off the field" : "that is destroyed")}");
+            }
+        }
+
         /// <summary>A squad that may be on its way to a carrier.</summary>
         static void Follow(int slot, int e)
         {
@@ -421,6 +437,13 @@ namespace DoW4Factions
                 return;
             }
             else if (!Wants.ContainsKey(e)) return;
+            else if (Reach(e, to) is var far && far > Gap)
+            {
+                // told to stop, or no way through: a carrier may not be held for one who stands still, nor swallow him when it happens to pass
+                Wants.Remove(e);
+                Note($"{SimRead.Name(e)} does not go to #{to} any more: it stands still {far:0.0} m from it");
+                return;
+            }
 
             if (Reach(e, to) > Gap || Battle.UnitSystem.IsUnitAttachedToAnotherUnit(e, out _, out _)) return;
             Wants.Remove(e);

@@ -30,6 +30,7 @@ namespace DoW4Factions
     ///                                        "3:unit-id" = in slot 3's newest building that offers it, with "*" for n in every one of them (stages a test: give that
     ///                                        slot money first)
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
+    ///   stop units                           (the button that lets them stand still)
     ///   board units carrier                  (the order of a right click on a transport)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6) | unit-id (an own unit)
     ///   cover units x y [garrison]           (behind the nearest low wall, or into the nearest garrison)
@@ -1060,6 +1061,18 @@ namespace DoW4Factions
                     {
                         Select(game, who.ToArray());
                         game.ChangeCombatStyle(style);
+                    };
+                }
+
+                case "stop":
+                {
+                    var who = Owned(w[2]);
+                    if (who.Count == 0) { why = "no such unit"; return null; }
+                    why = string.Join(", ", who.ConvertAll(SimRead.Name));
+                    return () =>
+                    {
+                        Select(game, who.ToArray());
+                        game.Halt();
                     };
                 }
 
