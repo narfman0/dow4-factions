@@ -135,9 +135,10 @@ function draw() {
   if (S.cloud) {
     const low = Q.left === null || Q.left <= Q.reserve, day = t => new Date(t).toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
     qp.textContent = Q.left === null ? 'Antigravity: allowance unknown, not drawing' : `Antigravity: ${Math.round(Q.left * 100)}% of the week left` + (low ? ', stopped at the reserve' : Q.hold ? `, waiting ${Math.ceil(Q.hold / 60)} min after a failure` : '');
+    if (Q.name === 'gemini') qp.textContent = `Gemini API: $${Q.spent.toFixed(2)} of $${Q.limit.toFixed(0)} this month` + (Q.left * Q.limit < .14 ? ', limit reached' : Q.hold ? `, waiting ${Math.ceil(Q.hold / 60)} min after a failure` : '');
     if (Q.empty_until) qp.textContent = 'Antigravity: pictures used up, back ' + day(Q.empty_until * 1000);
     qp.className = 'pill ' + (low || Q.hold || Q.empty_until ? 'warn' : 'good');
-    qp.title = 'Pictures have a quota of their own that Antigravity does not show; the percentage is the general one.';
+    qp.title = Q.name === 'gemini' ? 'Counted by this app at $0.14 a picture; the real bill is in Google AI Studio.' : 'Pictures have a quota of their own that Antigravity does not show; the percentage is the general one.';
   }
   $('#start').style.display = !S.gpu && S.can_start && !S.busy ? '' : 'none';
   if (document.activeElement !== $('#share')) $('#share').checked = S.share;

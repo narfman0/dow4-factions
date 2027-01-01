@@ -28,6 +28,7 @@ from PIL import Image
 
 import engines
 from antigravity import AgyError, Antigravity
+from gemini import Gemini, Source
 
 HERE = Path(__file__).resolve().parent
 SOURCES = ("brief", "dummy", "redraw", "reference", "both")   # what a picture is drawn from; both = own and redrawn in turn
@@ -121,7 +122,7 @@ class Hub:
 
 
 class Worker(threading.Thread):
-    def __init__(self, hub: Hub, comfy: engines.Comfy, start_cmd: str | None, busy_cmd: str | None, agy: Antigravity | None):
+    def __init__(self, hub: Hub, comfy: engines.Comfy, start_cmd: str | None, busy_cmd: str | None, agy: Source | None):
         super().__init__(daemon=True)
         self.agy = agy
         self.hub, self.comfy, self.start_cmd, self.busy_cmd = hub, comfy, start_cmd, busy_cmd
@@ -165,7 +166,7 @@ class Worker(threading.Thread):
             said = [c["note"] for c in st.s["cands"] if c["unit"] == uid and c["status"] == "rejected" and c.get("note")][-4:]
         form = FORMS["figure" if unit.get("kind", "figure") == "figure" else "object"]
         folder = st.dir / "agy" / uid
-        rec = {"unit": uid, "seed": random.randrange(1, 2**31), "engine": "antigravity", "source": "brief", "derived_from": ""}
+        rec = {"unit": uid, "seed": random.randrange(1, 2**31), "engine": self.agy.name, "source": "brief", "derived_from": ""}
         if parent is not None:
             change = parent.get("change") or "a new variant: same kind of thing, colours, pose and framing, different plates, trim and gear"
             rec.update(parent=parent["id"], derived_from=parent.get("derived_from", ""), source=parent["source"], change=change)
@@ -503,7 +504,8 @@ def make_handler(hub: Hub, worker: Worker):
                     body = {"packs": [{"id": k, "title": v.s.get("title", k)} for k, v in hub.stores.items()], "busy": worker.busy,
                             "can_start": bool(worker.start_cmd), "detail_pass": worker.use_hires, "share": hub.share,
                             "forms": FORMS, "cloud": worker.agy is not None and s.get("engine") == "antigravity", "look": s.get("look", ""),
-                            "quota": {"left": worker.agy.left, "reserve": worker.agy.reserve, "resets": worker.agy.resets,
+                            "quota": {"name": worker.agy.name, "spent": round(worker.agy.spent(), 2) if worker.agy.name == "gemini" else 0,
+                                      "limit": worker.agy.limit if worker.agy.name == "gemini" else 0, "left": worker.agy.left, "reserve": worker.agy.reserve, "resets": worker.agy.resets,
                                       "empty_until": worker.agy.empty_until if worker.agy.empty_until > time.time() else 0,
                                       "hold": max(0, round(worker.agy.hold_until - time.time()))} if worker.agy else None,
                             "pack": s["pack"], "paused": s["paused"], "target_pending": s["target_pending"], "palette": s.get("palette", ""),
@@ -642,13 +644,19 @@ def main():
     ap.add_argument("--busy-cmd", help="shell command that exits 0 while a game runs on the GPU box (1 = free): drawing waits meanwhile")
     ap.add_argument("--agy-cmd", help="command that runs the Antigravity CLI: called as <command> <folder> <agy arguments ...>")
     ap.add_argument("--agy-reserve", type=float, default=0.1, help="stop drawing when less than this share of the allowance is left")
+    ap.add_argument("--gemini-key", type=Path, help="file with a Gemini API key; while it exists pictures come from there instead of Antigravity")
+    ap.add_argument("--gemini-limit", type=float, default=10, help="dollars a month this app may spend on pictures (default 10)")
+    ap.add_argument("--gemini-url", default="https://generativelanguage.googleapis.com", help="for tests")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8790)
     a = ap.parse_args()
     data = a.data.expanduser()
     data.mkdir(parents=True, exist_ok=True)
     hub = Hub(data, [p.expanduser().resolve() for p in a.pack])
-    worker = Worker(hub, engines.Comfy(a.comfy), a.start_cmd, a.busy_cmd, Antigravity(a.agy_cmd, a.agy_reserve, data / "agy-empty-until.txt") if a.agy_cmd else None)
+    agy = Antigravity(a.agy_cmd, a.agy_reserve, data / "agy-empty-until.txt") if a.agy_cmd else None
+    gem = Gemini(a.gemini_key.expanduser(), a.gemini_limit, data / "gemini-spend.json", a.gemini_url) if a.gemini_key else None
+    source = Source(agy, gem) if agy or gem else None
+    worker = Worker(hub, engines.Comfy(a.comfy), a.start_cmd, a.busy_cmd, source)
     worker.start()
     print(f"concept review for {', '.join(hub.stores)} (current {hub.cur_id}): http://{a.host}:{a.port}  data {data}", flush=True)
     ThreadingHTTPServer((a.host, a.port), make_handler(hub, worker)).serve_forever()

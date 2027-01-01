@@ -25,6 +25,8 @@ def reset_seconds(text: str) -> int | None:
 
 
 class Antigravity:
+    name = "antigravity"
+
     def __init__(self, cmd: str, reserve: float = 0.1, memory: Path | None = None):
         self.memory = memory                # file that keeps "pictures are used up until ..." over a restart
         self.empty_until = 0.0              # pictures have a quota of their own, which `agy usage` does not show
