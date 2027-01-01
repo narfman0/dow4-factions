@@ -108,7 +108,7 @@ judge it by pictures alone.
 |---|---|---|
 | Daemon banner, film camera / player's screen | 6 of 19 / 9 of 22 frames | 0 of 20 / 0 of 22 |
 | Daemon barracks, film camera / player's screen | 2 of 12 / 8 of 21 | 0 of 20 / 0 of 21 |
-| Daemon headquarters (an Ork barracks takes what stands within 30 m with it) | 2 of 8 | 0 of 8 |
+| Daemon headquarters (blew up with a barracks 29 m away) | 2 of 8 | 0 of 8 |
 | Daemon barracks destroyed while the camera was elsewhere | 10 of 27 | 0 of 27 |
 | Tyranid barracks and headquarters | not filmed | 0 of 15 |
 | Dark Eldar barracks and headquarters | not filmed | 0 of 14 |
