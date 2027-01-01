@@ -4,6 +4,7 @@ the other (plugin/BuildPerf.cs), the same buildings over the same ground in one 
 
   tools/building_cost.py orders <pack id> [rounds [scene,scene...]]     PlayerOrders for the run; scenes: one, eight, away (eight bases, the camera elsewhere)
   tools/building_cost.py read <run dir>...                              milliseconds a frame of every way against "now", window by window
+NOWS=1 puts a "now" window between every two ways.
 Env: WAYS="name:words;name:words..." instead of the built-in list, AT="x y", SECONDS=5, SHOTS=0 (no pictures)
 Run: EXTRA, SLOT and the rest as in tools/building_cost.sh."""
 import os, re, statistics, sys
@@ -19,6 +20,8 @@ WAYS = [('now', 'now'), ('hidden', 'hidden'), ('stock', 'stock'), ('old', 'varia
         ('lodgroup', 'lodgroup=' + LOD), ('lodswap', 'lodswap=' + LOD), ('now', 'now')]
 if os.environ.get('WAYS'):
     WAYS = [tuple(w.split(':', 1)) for w in os.environ['WAYS'].split(';')]
+if os.environ.get('NOWS'):
+    WAYS = [('now', 'now')] + [x for w in WAYS if w[0] != 'now' for x in (w, ('now', 'now'))]
 AWAY = {'now', 'hidden', 'stock', 'old', 'onscreen', 'nodonor', 'still'}
 
 
@@ -47,31 +50,41 @@ def orders(pack, rounds, scenes):
 
 
 def read(runs):
+    """Every window against the "now" windows right before and behind it, in the order they were played: the match itself gets slower and faster over the minutes."""
     for run in runs:
-        got, more, order = {}, {}, []
+        seq, more = {}, {}
         for l in open(run + '/factions/factions.log', errors='replace'):
             m = re.search(r' frames (\w+)-(\w+)_(\d+): (\d+) in [\d.]+ s = ([\d.]+) ms each.*?median ([\d.]+), 95 of 100 under ([\d.]+)', l)
             if m:
-                got.setdefault(m[1], []).append((m[2], int(m[3]), float(m[5]), float(m[6]), float(m[7])))
+                seq.setdefault(m[1], []).append({'way': m[2], 'mid': float(m[6]), 'high': float(m[7])})
             m = re.search(r' perf (\w+)-(\w+)_(\d+):(.*?)\| buildings of ours (\d+), on screen (\d+), switched off by the game (\d+) \| overlay ms a frame: .*?update ([\d.]+)', l)
             if m:
                 w = m[4].split()
                 d = {k: float(v) for k, v in zip(w[::2], w[1::2])}
                 d.update(ours=int(m[5]), seen=int(m[6]), parked=int(m[7]), overlay=float(m[8]))
-                more.setdefault((m[1], m[2]), []).append(d)
+                more.setdefault(m[1], []).append(d)
         print('\n' + run)
-        for s, l in got.items():
-            # against the middle of the "now" windows of the same round
-            base = {r: statistics.median(x[3] for x in l if x[0] == 'now' and x[1] == r) for r in {x[1] for x in l if x[0] == 'now'}}
-            names = list(dict.fromkeys(x[0] for x in l))
-            print(f'\n### {s}\n| Way | Middle frame ms | against now | each round | 95 of 100 | main | render | card | triangles | draws | our poses |\n|' + '---|' * 11)
-            for n in names:
-                w = [x for x in l if x[0] == n]
-                d = [x[3] - base[x[1]] for x in w if x[1] in base]
-                k = more.get((s, n), [{}])
-                f = lambda key, by=1, form='.2f': format(statistics.mean(x.get(key, 0) for x in k) / by, form)
-                wait = statistics.mean(x.get('main', 0) - x.get('wait', 0) for x in k)
-                print(f"| {n} | {statistics.median(x[3] for x in w):.2f} | {statistics.mean(d):+.2f} | {' '.join(f'{x:+.2f}' for x in d)} | {statistics.median(x[4] for x in w):.2f} | {wait:.2f} | {f('render')} | {f('gpu')} | {f('triangles', 1e6)} M | {f('draws', 1, '.0f')} | {f('overlay')} |")
+        for s, l in seq.items():
+            k = more.get(s, [])
+            if len(k) == len(l) + 1 or len(k) == len(l) - 1:       # (the log's last window was cut off)
+                k = l = None
+            if k is None or len(k) != len(l):
+                print(f'{s}: {len(seq[s])} windows, {len(more.get(s, []))} of them with their shares: not read')
+                continue
+            for x, y in zip(l, k):
+                x.update(y)
+            now = [i for i, x in enumerate(l) if x['way'] == 'now']
+            for i, x in enumerate(l):
+                near = [j for j in now if j != i]
+                near = [j for j in (max((j for j in near if j < i), default=None), min((j for j in near if j > i), default=None)) if j is not None]
+                for key in ('mid', 'high', 'gpu'):
+                    x['d_' + key] = x[key] - statistics.mean(l[j][key] for j in near) if near else 0.0
+            print(f"\n### {s}: {max(x['seen'] for x in l)} buildings on the screen\n| Way | windows | frame ms | against now (middle, spread) | 95 of 100 against now | graphics card ms | against now (middle, spread) | triangles | draws | our poses ms |\n|" + '---|' * 10)
+            for n in dict.fromkeys(x['way'] for x in l):
+                w = [x for x in l if x['way'] == n]
+                f = lambda key, by=1, form='.2f': format(statistics.median(x.get(key, 0) for x in w) / by, form)
+                spread = lambda key: f"{min(x[key] for x in w):+.2f} to {max(x[key] for x in w):+.2f}"
+                print(f"| {n} | {len(w)} | {f('mid')} | **{f('d_mid', 1, '+.2f')}** ({spread('d_mid')}) | {f('d_high', 1, '+.2f')} | {f('gpu')} | **{f('d_gpu', 1, '+.2f')}** ({spread('d_gpu')}) | {f('triangles', 1e6, '.1f')} M | {f('draws', 1, '.0f')} | {f('overlay')} |")
 
 
 if __name__ == '__main__':

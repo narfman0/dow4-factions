@@ -139,7 +139,12 @@ namespace DoW4Factions
             {
                 var smr = inst.Smr;
                 var m = inst.M;
-                if (m.Textures.Count == 0) smr.sharedMaterials = inst.Spec.Model.Materials;
+                if (!ReferenceEquals(m, inst.Spec.Model) && m.Textures.Count == 0)
+                {
+                    inst.Spec.Model.UseUnitShader(inst.Donor);
+                    smr.sharedMaterials = Paint.For(inst.Spec, Packs.ForSlot(inst.Slot), inst.Slot) ?? inst.Spec.Model.Materials;
+                }
+
                 if (!_offscreen)
                 {
                     smr.updateWhenOffscreen = false;
