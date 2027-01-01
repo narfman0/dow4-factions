@@ -175,7 +175,7 @@ namespace DoW4Factions
         }
 
         internal static string Status() =>
-            $"sync moves {Shown} own {OwnShown} waits {Waits} ({WaitFrames} frames, longest {LongestWait}) faults {_faults} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {DebrisHidden.Count}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} mirrored {MirroredShown}, effects {EffectsMirrored}, frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+            $"sync moves {Shown} own {OwnShown} waits {Waits} ({WaitFrames} frames, longest {LongestWait}) faults {_faults} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {Felled.PieceCount}) fell on the corpse object {Felled.Fell} (bodies {Felled.Bodies}, {Felled.Early} of them before their entity was gone; no body {Felled.Bodiless}; not seen {Felled.Unseen}; heroes down {Felled.Downed}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} mirrored {MirroredShown}, effects {EffectsMirrored}, frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
 
         static float Travel()
         {
@@ -583,7 +583,6 @@ namespace DoW4Factions
 
         // ---------- what the game leaves of the donor ----------
         static readonly List<(SyncPlay play, float until)> Fallen = new List<(SyncPlay, float)>();
-        static readonly HashSet<IntPtr> DebrisHidden = new HashSet<IntPtr>();
         static int _fragmentNotes;
         internal static int CorpsesStopped, FragmentsStopped, LimbsStopped;
 
@@ -611,6 +610,7 @@ namespace DoW4Factions
         // The game drops what is left of a unit from its puppet's own code: while that runs it is known whose it is.
         // (SyncPuppet.Destroy starts with a short jump and cannot be hooked: TrySpawnCorpse, which it calls, is.)
         static int _scope, _outer; // 1 = one of ours, -1 = not, 0 = not known
+        internal static int Scoped => _scope;
         const int OSyncEntity = 0x70, OReactionEntity = 0x60;
 
         /// <summary>SyncPuppet.UpdateFrame prefix (its postfix is Frame).</summary>
@@ -634,6 +634,21 @@ namespace DoW4Factions
         /// <summary>ReactionVisualPuppet.SpawnCorpse and SetupAnimatedCorpseSpectacle: deaths outside a paired move.</summary>
         public static void ReactionBegin(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet __instance) => _scope = Overlay.Ours(*(int*)((byte*)__instance.Pointer + OReactionEntity)) ? 1 : -1;
         public static void ReactionEnd() => _scope = 0;
+
+        /// <summary>SetupAnimatedCorpseSpectacle prefix: the killed soldier's puppet has just taken its corpse object.</summary>
+        public static void SpectacleBegin(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet __instance)
+        {
+            ReactionBegin(__instance);
+            if (_scope <= 0) return;
+            try
+            {
+                Felled.Took(__instance);
+            }
+            catch (Exception e)
+            {
+                Fault("corpse object", e);
+            }
+        }
 
         /// <summary>CorpsesManager.TrySpawn prefix: the donor's final corpse (entities, not GameObjects) is not laid on our model.
         /// "Nothing spawned" is a normal answer there, the game has a chance and a limit for corpses.</summary>
@@ -682,6 +697,12 @@ namespace DoW4Factions
             try
             {
                 var t = __instance.transform;
+                if (Felled.Corpse(Body(t).gameObject.Pointer))
+                {
+                    LimbsStopped++;
+                    return false;
+                }
+
                 foreach (var (play, _) in Fallen)
                     if (play.Corpse != null && play.Fresh && t.IsChildOf(play.Corpse.transform))
                     {
@@ -704,20 +725,38 @@ namespace DoW4Factions
             return true;
         }
 
-        /// <summary>VisualPuppetCorpseHelper.SpawnDebris postfix (armour pieces, pooled): unseen from our models, seen again for the next user.</summary>
+        /// <summary>VisualPuppetCorpseHelper.SpawnDebris prefix (armour pieces and weapons, pooled): whose are they? By the body the
+        /// piece comes from: its hand may be 2 m from where the body stands. While the game makes the piece, Felled.PieceHidden keeps
+        /// it out of the picture: it is drawn by the entity renderer, switching its renderers off does nothing.</summary>
+        public static void DebrisBegin(Transform root)
+        {
+            Felled.Piece = Felled.KeptOut = 0;
+            try
+            {
+                var body = root == null ? null : Body(root);
+                bool ours = body != null && (OurDeath(body.position, 1.2f) || Overlay.Of(body.gameObject.Pointer) != null);
+                Felled.Piece = ours ? 1 : -1;
+            }
+            catch (Exception e)
+            {
+                Fault("debris", e);
+            }
+        }
+
+        /// <summary>SpawnDebris postfix: unseen from our models, seen again for the next user.</summary>
         public static void Debris(GameObject __result, Transform root)
         {
+            bool ours = Felled.Piece > 0;
+            int kept = Felled.KeptOut;
+            Felled.Piece = Felled.KeptOut = 0;
             try
             {
                 if (__result == null) return;
-                // by the body the piece comes from: its hand may be 2 m from where the body stands
                 var body = root == null ? null : Body(root);
-                bool ours = body != null && (OurDeath(body.position, 1.2f) || Overlay.Of(body.gameObject.Pointer) != null);
-                if (Plugin.CensusOn && body != null && Overlay.NearestAt(body.position) < 6f && _debrisNotes++ < 120)
-                    Plugin.Note($"sync debris {__result.name}: ours {ours} (scope {_scope}), body {(body == null ? "-" : body.name + " at " + body.position.ToString("F2"))}, {Overlay.Nearest(body == null ? default : body.position)}");
+                if (Plugin.CensusOn && body != null && Overlay.NearestAt(body.position) < 6f && _debrisNotes++ < 240)
+                    Plugin.Note($"sync debris {__result.name}: ours {ours} (scope {_scope}, kept out of the entity renderer {kept}x), body {body.name} at {body.position.ToString("F2")}, {Overlay.Nearest(body.position)}");
                 // a piece used again for us may have been made visible in between: always set it when it is ours
-                if (ours) DebrisHidden.Add(__result.Pointer);
-                else if (!DebrisHidden.Remove(__result.Pointer)) return;
+                if (!Felled.Mark(__result, ours)) return;
                 foreach (var x in __result.GetComponentsInChildren<Renderer>(true)) x.forceRenderingOff = ours;
             }
             catch (Exception e)
@@ -847,7 +886,6 @@ namespace DoW4Factions
             Downs.Clear();
             Turns.Clear();
             Fallen.Clear();
-            DebrisHidden.Clear();
             foreach (var r in Rigs.Values)
             {
                 try

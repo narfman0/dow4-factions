@@ -210,15 +210,20 @@ creatures the pack has already; models come from the local conversion (`tools/do
 
 So neither replaces the Carnifex or the Genestealers. The abilities are not in these figures.
 
-**Seen in matches** (script `tools/tyr_squads_test.sh`; last run `tyrnew-3`, plugin `c34bf99e...` built from `c5838d5`; nothing in `plugin/` was changed):
+**Seen in matches** (script `tools/tyr_squads_test.sh`; last run `tyrnew-3`, plugin `c34bf99e...` built from `c5838d5`; nothing in `plugin/` was changed for these; the deaths were repaired after them):
 
 - Player (`tyrnew-1`, `tyrnew-2`, `tyrnew-3`): both squads in their building's menu with card and tooltip, bought by order at the price above, came out, grew to 6 and 7 at veteran level 3 and 6, used their ability (damage taken by Guard
-  and Warriors x0.90 -> x0.65, of which the Synaptic Web is 0.10; speed 5.6 -> 7.9), struck and killed Orks. A Carnifex bought his claws for 90 and broke a Deff Dread. All three fall with their own death.
+  and Warriors x0.90 -> x0.65, of which the Synaptic Web is 0.10; speed 5.6 -> 7.9), struck and killed Orks. A Carnifex bought his claws for 90 and broke a Deff Dread. The clawed Carnifex falls with his own death; how the two squads fall: "Deaths" below.
 - Computer player: `tyrnew-ai`, with the lists of `pack/ai.json` as they are, bought the Warriors twice, three Carnifexes and the claws, and used Adrenal Surge. It did not buy the Guard. `tyrnew-ai2`, the same match with the Guard's
   weight raised from 1 to 8 for the test, bought it twice and used its ability. In both, slot 1 was given extra money; the other Tyranid player without it bought none of the new units in 12 minutes.
 - Save of the released 0.8.0 zip (`tyrnew-oldsave`, loaded in `tyrnew-load`): one finished Tyrant Guard, one Carnifex whose upgrade was being grown, one without. All three load; the Guard is a clawed Carnifex with the right card and panel and fights, the half-grown one
   is finished, the third can buy the claws, and a new Tyrant Guard squad is sold in that same game. The 0.8.0 save with the Norn Emissary loads too.
 - **Found, older than this task:** a Carnifex, with either weapon, still dies in the walker's orange fireball. The pack's rule for a green burst (`blasts`, `expl_ork_*_destruction`) never takes hold: the log says `aoe_expl_ork_deffdread_destruction stays as it is (no effect)`, in earlier runs and for other packs too. The fireball comes from somewhere else. Not touched here.
+- **Deaths** (repaired after the review, 2027-01-01). In `tyrnew-2` and `tyrnew-3` orange Ork armour burst out of falling Guards and Warriors with talons, and in `tyrnew-3` five of six Guards left no body. Both are
+  older faults of the plugin, shared by every pack: the Warriors with guns did the same in the old way (`fall-old`). Worst on these squads, because the Meganob is hung with seven pieces of armour. Repaired for all
+  packs: no piece of the donor is drawn, each model falls at once instead of after a second, and always leaves its body. `fall-3` (plugin `ee2af605...`): Guards 9 of 9, Warriors with talons 12 of 12, Warriors with
+  guns 9 of 9. How and what is proven: [sync-kills.md](../sync-kills.md), "Deaths outside a paired move".
+- **Texts** (same review): Hardened Chitin works on the tag `Type_Infantry`; the Tyrant Guard is heavy infantry like the Warriors, so it is named among the exceptions. README: the Warriors with talons have the Synaptic Web too.
 - Not seen: a computer player buying the Guard without help, an online match, the other colour schemes.
 
 ## Up close: no picture smaller than its source (for 0.9.0, task #122)

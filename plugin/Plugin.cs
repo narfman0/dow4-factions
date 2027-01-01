@@ -68,6 +68,9 @@ namespace DoW4Factions
             float rate = Config.Bind("Test", "FilmRate", 24f, "Test: pictures a second of the films (UnitFilm, orders film and screen); 0 = every frame of the game.").Value;
             UnitFilm.Step = rate > 0f ? 1f / rate : 0f;
             JumpWatch.On = Config.Bind("Test", "JumpWatch", false, "Test: log every jump of jump troops, the game's own ones too, with the clips in their animator.").Value;
+            Felled.On = Config.Bind("Test", "FallAtOnce", true, "Test: false = as up to 0.8.0, a killed soldier's model stands on the game's corpse object until that is gone, and sometimes leaves no body.").Value;
+            Felled.Stays = Config.Bind("Test", "EntityStays", false, "Test: the entity of a killed soldier is taken to stay for 5 s, as the game does now and then: with FallAtOnce=false he then leaves no body.").Value;
+            Felled.Pieces = Config.Bind("Test", "HidePieces", true, "Test: false = as up to 0.8.0, the donor's armour and weapons that fly off a killed soldier are still drawn.").Value;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
             FactionList.Above = Config.Bind("Test", "FactionListAbove", true, "Test: false = a faction list never opens above its row, as in 0.4.5 to 0.5.0.").Value;
@@ -408,11 +411,11 @@ namespace DoW4Factions
                 Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(SyncMoves), prefix: nameof(SyncMoves.SyncBegin), postfix: nameof(SyncMoves.Frame));
                 Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "TrySpawnCorpse", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseBegin), postfix: nameof(SyncMoves.CorpseEnd));
                 Hook(h, typeof(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet), "SpawnCorpse", typeof(SyncMoves), prefix: nameof(SyncMoves.ReactionBegin), postfix: nameof(SyncMoves.ReactionEnd));
-                Hook(h, typeof(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet), "SetupAnimatedCorpseSpectacle", typeof(SyncMoves), prefix: nameof(SyncMoves.ReactionBegin), postfix: nameof(SyncMoves.ReactionEnd));
+                Hook(h, typeof(Assets.Code.Gameplay.Puppet.ReactionVisualPuppet), "SetupAnimatedCorpseSpectacle", typeof(SyncMoves), prefix: nameof(SyncMoves.SpectacleBegin), postfix: nameof(SyncMoves.ReactionEnd));
                 Hook(h, typeof(Assets.Code.Destruction.CorpsesManager), "TrySpawn", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseSpawn));
                 Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnFragments", typeof(SyncMoves), prefix: nameof(SyncMoves.Fragments));
                 Hook(h, typeof(KingArt.Destruction.Public.DestructiblePartsVisibilityHandler), "SpawnCorpseFragment", typeof(SyncMoves), prefix: nameof(SyncMoves.CorpseLimb));
-                Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnDebris", typeof(SyncMoves), postfix: nameof(SyncMoves.Debris));
+                Hook(h, typeof(KingArt.Destruction.VisualPuppetCorpseHelper), "SpawnDebris", typeof(SyncMoves), prefix: nameof(SyncMoves.DebrisBegin), postfix: nameof(SyncMoves.Debris));
             }
             if (CodiMoves.On) Hook(h, typeof(Assets.Code.Gameplay.CombatDirector.SyncPuppet), "UpdateFrame", typeof(CodiMoves), postfix: nameof(CodiMoves.Frame));
             Hook(h, typeof(KingArt.UI.DataBindingItems.InGameHud.InfoCard.InfoCardViewModel), "RefreshPortraitData", typeof(Cards), postfix: nameof(Cards.Portrait));

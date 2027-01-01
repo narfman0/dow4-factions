@@ -125,6 +125,35 @@ Seen in the game (2026-12-27, runs `sync1-dke` and `sync1-eld`, about three minu
   attack at some point in 15. Of the 29 killing ones, 8 showed an attack, all of them Dark Eldar.
 - So the stock victim is thrown about by a model that runs on the spot or slides past.
 
+## Deaths outside a paired move (2027-01-01)
+
+Shots, blasts and ordinary blows end in `ReactionVisualPuppet`, type Killed, not in a `SyncPuppet`. The game puts the soldier's object
+away at once and shows a corpse object (`cha_*_corpse*`) for about a second, thrown by the blow; then the object goes. Up to 0.8.0, in every
+pack, that gave three faults:
+
+- **The model stood for that second** on the corpse object and only then began to fall. Now it falls on the object at once, from its last
+  pose, and the body goes on with the same clip (`Overlay.Fall`; which objects those are: `plugin/Felled.cs`).
+- **Some left no body.** The simulation can keep a dead soldier's entity longer than the game draws him. Such an overlay counted as "out of
+  view" and was dropped. Now a model on a corpse object always leaves its body.
+- **The donor's armour and weapons flew off.** `SpawnDebris` hands the pieces to the entity renderer
+  (`ArmyPainterDestructible.SetVisibility`), so switching their renderers off did nothing. Now they are kept from it while they are made.
+  Worst on the Meganob, who is hung with seven pieces; Choppa and Shoota Boys drop a shoulder pad and their gun. Stock units keep theirs.
+
+| Run (plugin) | What | Result |
+|---|---|---|
+| `fall-old`, `fall-old2` | the old way | 95 deaths, 95 bodies, all pieces of the donor drawn |
+| `fall-1` (an earlier build) | six Tyranid squads | 95 deaths, 95 bodies, 195 pieces kept out, 0 drawn |
+| `fall-3` (`ee2af605...`) | Tyrant Guard, Warriors with talons, Warriors with guns | 30 deaths, 30 bodies, 181 pieces kept out, 0 drawn; every frame of the three whole squads falling looked at: no Ork part, nobody missing |
+| `fall-ai2` (`a93bdecb...`, built from the commit that is on main) | a whole match, computer players, Tyranids against Space Marines, Mechanicus, Orks and Necrons | 110 fell, every one left a body (one still falling as the last count was taken); 186 pieces kept out, 0 drawn; 0 plugin faults. Counted, not filmed |
+| `fall-stay-old`, `fall-stay-new` (the same plugin) | the dead kept in the simulation for 5 s (`EntityStays`) | old way: 1 body for 9 dead; now: 9 for 9 |
+| `fall-sob2` (`ee2af605...`) | Sisters, on Space Marine rules, with a Canoness who goes down | 36 deaths, 36 bodies; the Canoness, three times down, goes on from her fall |
+
+A dead soldier's entity staying that long happened by itself once (`tyrnew-3`, five of six Tyrant Guards) and not again in 95 deaths of the old
+way; that it was the cause there is concluded from the same picture, not read in that log.
+The view only: nothing of this reaches the simulation. Not seen: a pack on Mechanicus rules.
+
+Test: `tools/fall_test.sh`, read with `tools/fall_read.py`; `[Test] FallAtOnce=false HidePieces=false` is the old way.
+
 ## Left-handed models: the move in a mirror (2026-12-31)
 
 A model whose sword is in the other hand than the donor's strikes with its pistol or shield in paired moves (its own clips are right). For models with

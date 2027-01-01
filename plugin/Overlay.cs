@@ -77,6 +77,11 @@ namespace DoW4Factions
         /// <summary>When the state last changed (Overlay time), for the smoothness report.</summary>
         public float StateAt = -9f;
         public float[] From, Pose;
+        /// <summary>This overlay stands on the corpse object the game shows a killed soldier with (Felled): it falls.</summary>
+        public bool Falls;
+        /// <summary>Where the model stands on that object; it does not hang under it, for the object is switched off a frame before the body is laid.</summary>
+        public Vector3 FallPos;
+        public Quaternion FallRot;
         public bool[] ScaleSet;
         public int Seed;
         public bool Shown = true;
@@ -289,6 +294,7 @@ namespace DoW4Factions
                 var t = __instance.transform;
                 if (t == null) return;
                 Hooked++;
+                Felled.Reused(t.gameObject);
                 if (Pending.Count < 4000) Pending.Add(t.gameObject);
                 if (DonorWatch.On) DonorWatch.Add(t.gameObject);
                 if (JumpWatch.On) JumpWatch.Add(__instance, t.gameObject);
@@ -312,7 +318,8 @@ namespace DoW4Factions
         }
 
         /// <summary>A dead entity's id no longer resolves to a battle slot (corpses report -100).</summary>
-        static bool EntityAlive(Instance inst) => SlotOf(inst.Entity) == inst.Slot;
+        static bool EntityAlive(Instance inst) => SlotOf(inst.Entity) == inst.Slot ||
+            (Felled.Stays && _now - inst.Born < 5f && inst.Donor != null && inst.Donor.name.Contains("_corpse"));
 
         /// <summary>Hidden by fog of war (game API, when it knows the entity) or by the game turning the donor's renderers off.</summary>
         static bool Hidden(Instance inst)
@@ -385,6 +392,7 @@ namespace DoW4Factions
             if (Rejected.TryGetValue(ptr, out var rej) && rej.entity == entity && _now < rej.until) return;
             var id = Ident(go, info);
             int slot = SlotOf(entity);
+            bool falls = Felled.Corpse(ptr, entity, ref slot);
             Census(go, id, slot, entity);
             var pack = PackOf(id, entity, ref slot);
             if (pack != null && Wrecks.ContainsKey(entity))
@@ -409,11 +417,18 @@ namespace DoW4Factions
                 return;
             }
 
+            if (falls && Ghosts.Exists(g => g.Entity == entity))
+            {
+                MakeBlank(go, info, id, slot, entity, pack, true); // our body lies there already
+                return;
+            }
+
             if (vpc == null) vpc = go.GetComponent<VisualPuppetController>();
             var inst = Create(go, info, vpc, spec, id, slot, entity, collapse);
             if (inst != null)
             {
                 if (collapse != null) TakeOver(inst);
+                if (falls) Fall(inst);
                 Instances[ptr] = inst;
                 inst.Key = PhotoKey(inst);
                 EverDrawn.Add(inst.Key);
@@ -710,7 +725,7 @@ namespace DoW4Factions
             if (inst.Info == null || inst.Info.EntityId != inst.Entity) return false;
             if (!inst.Donor.activeInHierarchy)
             {
-                if (!IsParked(inst)) return false;
+                if (inst.Falls || !IsParked(inst)) return false; // (the corpse object is done: our body lies there from now on)
                 if (!inst.Parked)
                 {
                     inst.Parked = true;
@@ -1312,7 +1327,16 @@ namespace DoW4Factions
                 if (Plugin.CensusOn && _swapNotes++ < 200) Plugin.Note($"replaced: {inst.Spec.Name} e{inst.Entity} ({inst.Id}) slot {inst.Slot}, no body");
             }
 
-            bool alive = !wreck && EntityAlive(inst);
+            if (Falling.TryGetValue(inst.Entity, out var falling))
+            {
+                if (ReferenceEquals(falling, inst)) Falling.Remove(inst.Entity);
+                else mayDie = false; // it falls on another object already
+            }
+
+            // the simulation keeps a killed soldier for a moment longer than the game draws him
+            bool alive = !wreck && !inst.Falls && EntityAlive(inst);
+            bool early = inst.Falls && mayDie && EntityAlive(inst);
+            if (early) Felled.Early++;
             if (!alive) Muzzle.Forget(inst.Entity);
             var death = mayDie ? SyncMoves.TakeDeath(inst, alive) : null;
             if (!mayDie) SyncMoves.Forget(inst);
@@ -1324,7 +1348,7 @@ namespace DoW4Factions
                     var body = inst.Holder.transform;
                     body.SetParent(null, true);
                     // (a wreck: its object may be back in the pool already, somewhere else on the map)
-                    if (inst.BodyScale.x > 0.01f && (body.lossyScale.x < 0.01f || (wreck && (body.position - inst.BodyPos).sqrMagnitude > 4f)))
+                    if (inst.BodyScale.x > 0.01f && (body.lossyScale.x < 0.01f || ((wreck || inst.Falls) && (body.position - inst.BodyPos).sqrMagnitude > 4f)))
                     {
                         body.position = inst.BodyPos;
                         body.rotation = inst.BodyRot;
@@ -1353,7 +1377,7 @@ namespace DoW4Factions
 
                         SyncMoves.StartDeath(inst, death);
                     }
-                    else
+                    else if (!inst.Falls || inst.Clip == null) // (one that falls goes on with its clip)
                     {
                         Array.Copy(inst.Pose, inst.From, inst.Pose.Length);
                         inst.BlendT = 0f;
@@ -1369,7 +1393,8 @@ namespace DoW4Factions
 
                     if (!inst.Holder.activeSelf) inst.Holder.SetActive(true);
                     Ghosts.Add(inst);
-                    if (Plugin.CensusOn && _bodyNotes++ < 200) Plugin.Note($"body {inst.Spec.Name} e{inst.Entity}: {Where(inst)}");
+                    if (inst.Falls) Felled.Bodies++;
+                    if (Plugin.CensusOn && _bodyNotes++ < 400) Plugin.Note($"body {inst.Spec.Name} e{inst.Entity}: {Where(inst)}{(early ? " (its entity is still there)" : "")}");
                     RecentDeaths.Add(inst.Holder.transform.position);
                     DeadEntities[inst.Entity] = _now + 3f;
                     _corpseScanUntil = _now + (death != null ? 6f : 3f);
@@ -1380,6 +1405,14 @@ namespace DoW4Factions
                 }
             }
 
+            if (inst.Falls && mayDie)
+            {
+                if (inst.Downed) Felled.Downed++;
+                else if (inst.Shown) Felled.Bodiless++;
+                else Felled.Unseen++; // killed in the fog or out of view
+            }
+
+            if (inst.Falls && mayDie && inst.Shown && !inst.Downed && Plugin.CensusOn && _bodilessNotes++ < 40) Plugin.Note($"fell without a body: {inst.Spec.Name} e{inst.Entity}, shown {inst.Shown}, downed {inst.Downed}");
             try
             {
                 if (inst.Holder != null) UnityEngine.Object.Destroy(inst.Holder);
@@ -1438,6 +1471,8 @@ namespace DoW4Factions
             Waiting.Clear();
             ParkedCount = 0;
             DonorWatch.Clear();
+            Falling.Clear();
+            Felled.Clear();
         }
 
         static bool IsDowned(int entity)
@@ -1461,6 +1496,19 @@ namespace DoW4Factions
             if (inst.Spec.Die.Length == 0) return;
             inst.Downed = true;
             Instance from = null;
+            foreach (var f in Falling.Values)
+                if (f.Slot == inst.Slot && ReferenceEquals(f.Spec, inst.Spec) && f.Holder != null && !f.Downed && !ReferenceEquals(f, inst))
+                {
+                    // he is falling on the corpse object just now: this one goes on, that one leaves no body
+                    inst.DownT = f.T;
+                    f.Downed = true;
+                    f.Holder.SetActive(false);
+                    f.Shown = false;
+                    f.NextVis = float.MaxValue;
+                    Plugin.Note($"downed hero {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: goes on from e{f.Entity}, which falls, at {f.T:0.00} s");
+                    return;
+                }
+
             foreach (var g in Ghosts)
                 if (g.Slot == inst.Slot && ReferenceEquals(g.Spec, inst.Spec) && g.GhostT < 2f && (from == null || g.GhostT < from.GhostT)) from = g;
             if (from != null && from.Death != null)
@@ -1477,7 +1525,44 @@ namespace DoW4Factions
             Plugin.Note($"downed hero {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: {(from == null ? "falls from the start" : from.Death != null ? "after the paired death of e" + from.Entity : $"goes on from e{from.Entity} at {inst.DownT:0.00} s")}");
         }
 
-        static int _bodyNotes, _swapNotes;
+        /// <summary>Killed soldiers whose overlay stands on the game's corpse object, by entity.</summary>
+        static readonly Dictionary<int, Instance> Falling = new Dictionary<int, Instance>();
+
+        /// <summary>
+        /// The game draws a killed soldier for about a second as a corpse object of its own, thrown by the blow, and only then lets
+        /// the entity go. Our model falls on that object at once, from the pose it had.
+        /// </summary>
+        static void Fall(Instance inst)
+        {
+            if (inst.Spec.Die.Length == 0) return;
+            Falling.TryGetValue(inst.Entity, out var old);
+            if (old == null)
+                foreach (var i in Instances.Values)
+                    if (i.Entity == inst.Entity && ReferenceEquals(i.Spec, inst.Spec)) old = i;
+            inst.Falls = true;
+            inst.State = Anim.Die;
+            inst.Clip = old != null && old.Falls ? old.Clip : Pick(inst, Anim.Die);
+            inst.T = old != null && old.Falls ? old.T : 0f;
+            if (old != null && old.Pose.Length == inst.From.Length)
+            {
+                Array.Copy(old.Pose, inst.From, old.Pose.Length);
+                inst.BlendT = 0f;
+            }
+
+            // Seen or not is settled now: of a dead soldier's entity the game says whatever it likes.
+            inst.Shown = old != null ? old.Shown : !Hidden(inst);
+            inst.NextVis = float.MaxValue;
+            if (!inst.Shown) inst.Holder.SetActive(false);
+            var h = inst.Holder.transform;
+            inst.FallPos = h.localPosition;
+            inst.FallRot = h.localRotation;
+            h.SetParent(null, true);
+            Falling[inst.Entity] = inst;
+            Felled.Fell++;
+            if (Plugin.CensusOn && _fallNotes++ < 120) Plugin.Note($"falls {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: {(inst.Clip == null ? "no clip" : inst.Clip.Name)} on {inst.Donor.name}, {(old == null ? "no model before it" : old.Falls ? "fell already" : "from its last pose")}, entity {(EntityAlive(inst) ? "still there" : "gone")}");
+        }
+
+        static int _bodyNotes, _swapNotes, _fallNotes, _bodilessNotes;
 
         /// <summary>Test: where a body lies and whether anything of it is drawn.</summary>
         static string Where(Instance g)
@@ -1785,6 +1870,7 @@ namespace DoW4Factions
         {
             try
             {
+                if (Felled.PieceHidden(__instance.gameObject, __0)) return false;
                 return !__0 || !HideRemains(__instance.gameObject);
             }
             catch (Exception e)
@@ -1846,7 +1932,7 @@ namespace DoW4Factions
             {
                 var go = __instance.gameObject;
                 if (DeathTest.On) AllRemains.Add(go);
-                return !HideRemains(go);
+                return !Felled.PieceHidden(go, true) && !HideRemains(go);
             }
             catch (Exception e)
             {
@@ -1908,6 +1994,7 @@ namespace DoW4Factions
                     {
                         var root = c.transform.root;
                         if (root.name.IndexOf("corpse", StringComparison.OrdinalIgnoreCase) < 0 && root.name.IndexOf("wreck", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        if (Instances.ContainsKey(root.gameObject.Pointer)) continue; // one of ours falls on it: hidden already, and given back with the object
                         foreach (var rr in root.GetComponentsInChildren<Renderer>(true)) rr.forceRenderingOff = true;
                     }
                 }
@@ -1920,6 +2007,7 @@ namespace DoW4Factions
                     if (r.forceRenderingOff) continue;
                     var root = r.transform.root;
                     if (root.name.IndexOf("corpse", StringComparison.OrdinalIgnoreCase) < 0 && root.name.IndexOf("wreck", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (Instances.ContainsKey(root.gameObject.Pointer)) continue;
                     var p = r.bounds.center;
                     foreach (var d in RecentDeaths)
                     {
@@ -2169,6 +2257,8 @@ namespace DoW4Factions
         static void Update(Instance inst, float dt)
         {
             var body = inst.Holder.transform;
+            if (inst.Falls && inst.Root.lossyScale.x > 0.01f && inst.Root.position.sqrMagnitude > 0.01f)
+                body.SetPositionAndRotation(inst.Root.TransformPoint(inst.FallPos), inst.Root.rotation * inst.FallRot);
             var size = body.lossyScale;
             if (size.x > 0.01f)
             {
@@ -2203,13 +2293,14 @@ namespace DoW4Factions
             }
 
             long d0 = Stopwatch.GetTimestamp();
-            var a = inst.Downed ? Anim.Die : Decide(inst, dt);
+            bool lies = inst.Downed || inst.Falls;
+            var a = lies ? Anim.Die : Decide(inst, dt);
             Prof[5] += Stopwatch.GetTimestamp() - d0;
             // a paired melee move of the Combat Director goes over everything else
             SyncPlay play = null;
-            var sync = inst.Downed ? null : SyncMoves.For(inst, out play);
+            var sync = lies ? null : SyncMoves.For(inst, out play);
             if (sync != null) a = Anim.Sync;
-            if (inst.Jump != null && inst.Jump.Update(inst, dt, sync != null || inst.Downed)) a = Anim.Jump;
+            if (inst.Jump != null && inst.Jump.Update(inst, dt, sync != null || lies)) a = Anim.Jump;
             if (!vis)
             {
                 inst.Sync = sync;
@@ -2237,8 +2328,8 @@ namespace DoW4Factions
 
             // an ability with a clip of its own is shown in the place of a shot
             var cast = Stages.Cast(inst, _now);
-            if (cast != null && sync == null && a != Anim.Jump) a = Anim.Fire;
-            else if (a == Anim.Jump) cast = null;
+            if (cast != null && sync == null && a != Anim.Jump && !inst.Falls) a = Anim.Fire;
+            else if (a == Anim.Jump || inst.Falls) cast = null;
             bool other = a == Anim.Idle && inst.State == Anim.Idle && inst.Clip != null && Stages.Idle(inst) is { } full && !ReferenceEquals(full, inst.Clip);
             if (a != inst.State || other)
             {
@@ -2422,7 +2513,7 @@ namespace DoW4Factions
             Doors.Pose(inst);
             long s1 = Stopwatch.GetTimestamp();
             Apply(inst, step);
-            if (inst.Aim != null && inst.BuildStart < 0f && sync == null) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);
+            if (inst.Aim != null && inst.BuildStart < 0f && sync == null && !inst.Falls) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);
             Prof[6] += s1 - s0;
             Prof[7] += Stopwatch.GetTimestamp() - s1;
         }
