@@ -62,7 +62,7 @@ namespace DoW4Factions
         static readonly Dictionary<int, (string ability, float at)> Casting = new Dictionary<int, (string, float)>();
         static readonly Dictionary<int, (float built, float fill)> Shown = new Dictionary<int, (float, float)>();
         static readonly HashSet<string> CastIds = new HashSet<string>(StringComparer.Ordinal);
-        static readonly Dictionary<Clip, bool[]> Moved = new Dictionary<Clip, bool[]>();
+        static readonly Dictionary<Clip, (bool[] moved, bool[] resized)> Moved = new Dictionary<Clip, (bool[], bool[])>();
         static int _errors;
 
         internal static void Install(Harmony h)
@@ -410,13 +410,14 @@ namespace DoW4Factions
             }
 
             int nj = inst.M.JointCount, last = (c.Frames - 1) * nj * 10;
-            if (!Moved.TryGetValue(c, out var moved))
+            if (!Moved.TryGetValue(c, out var does))
             {
-                moved = new bool[nj];
+                does = (new bool[nj], new bool[nj]);
                 for (int j = 0; j < nj; j++)
                     for (int k = 0; k < 10; k++)
-                        if (k < 3 || k > 6) moved[j] |= Math.Abs(c.Data[j * 10 + k] - c.Data[last + j * 10 + k]) > 1e-4f;
-                Moved[c] = moved;
+                        if ((k < 3 || k > 6) && Math.Abs(c.Data[j * 10 + k] - c.Data[last + j * 10 + k]) > 1e-4f) (k < 3 ? does.moved : does.resized)[j] = true;
+                Moved[c] = does;
+                Plugin.Note($"stages: {inst.Spec.Name}: its fill clip moves {Array.FindAll(does.moved, x => x).Length} joints and resizes {Array.FindAll(does.resized, x => x).Length}");
             }
 
             float f = (inst.Collapse != null ? Shown[inst.Entity].fill : Follow(inst, dt).fill) * (c.Frames - 1);
@@ -424,10 +425,11 @@ namespace DoW4Factions
             float w = f - a;
             for (int j = 0; j < nj; j++)
             {
-                if (!moved[j]) continue;
+                if (!does.moved[j] && !does.resized[j]) continue;
                 int p = a * nj * 10 + j * 10, q = b * nj * 10 + j * 10;
                 for (int k = 0; k < 10; k++)
-                    if (k < 3 || k > 6) inst.Pose[j * 10 + k] = Mathf.Lerp(inst.Pose[j * 10 + k], Mathf.Lerp(c.Data[p + k], c.Data[q + k], w), share);     // its place and size only: the water goes on turning
+                    if (k < 3 ? does.moved[j] : k > 6 && does.resized[j])     // its place, and its size only where the clip changes it: the water goes on turning, a mirror goes on flashing by its size
+                        inst.Pose[j * 10 + k] = Mathf.Lerp(inst.Pose[j * 10 + k], Mathf.Lerp(c.Data[p + k], c.Data[q + k], w), share);
             }
         }
     }
