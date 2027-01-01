@@ -333,12 +333,29 @@ How far the hull had moved when the squad got in, last line: where it came to re
 | two hulls side by side, a squad for each, a third one sent between them | 14.6 and 14.1 m | 0.0 and 0.0 | 10.9 and 6.6 m | 0.0 and 0.0 |
 | two squads sent there, nobody boards: it makes way | 12.3 m | 14.3 m | 19.0 m | 11.3 m |
 
-**Replay** (`STEPS=H tools/determinism.sh`, a person's Dark Eldar; one hull, then two hulls side by side, held while other squads were sent there): the same in 2401 of 2401 ticks.
+**Replay**, first version (`STEPS=H tools/determinism.sh`, a person's Dark Eldar; one hull, then two hulls side by side, held while other squads were sent there): the same in 2401 of 2401 ticks. As it is now, with a squad told to
+stop and a squad shot dead by three Gorkanauts on its way as well: the same in 2881 of 2881 ticks (`hold4-det`).
+
+**When the squad does not arrive** the hull is let go again. The first version forgot that for a squad that was killed on its way: nobody struck it off the list, and the hull stood where it was for
+the rest of the battle (found in the review, seen in `hold3-old-ork`). Now a squad comes off the list at the next look, every 4th tick, when it is dead, in the reserve, or stands still more than 5 m away, and when
+the hull is destroyed (`Transports.Forget`, `Follow`). Test: `WHAT=holdgone tools/transport_test.sh <any pack> <out dir>`, the game's own Orks with a Gunwagon; a squad of ten Choppa Boyz has the order to board from
+30 m, ten Shoota Boyz and the Meganobz are sent to the wagon's place. How far the wagon went [game]:
+
+| | first version | now |
+|---|---|---|
+| the squad boards | 0.0 | 0.0 |
+| it is told to stop half way, then the others are sent | 18.7 m | 18.7 m |
+| it is killed half way, then the others are sent | **0.0, held for good** | 18.4 m |
+
+A stop was noticed by the first version too, on each of the four ticks between two looks.
 
 **What stays as it is:** once the squad is inside, the hull makes way again, with the squad in it. When others are sent to the hull's place first and the order to board comes after that, the
 hull is already leaving; the squad follows and gets in where it stops (`hold-new-csm`, orders one tick apart).
 
-**Not proven:** an online match; the same by hand with a mouse (the scripted orders are the commands a click gives); packs on Mechanicus rules, which go through the same code.
+**Not proven:** an online match; the same by hand with a mouse (the scripted orders are the commands a click gives); packs on Mechanicus rules, which go through the same code. The Dark Eldar
+squads in the table have 8 models, not ten; squads of ten are the Orks' in the second table. Read in the code, not seen in a match: a squad that goes into the reserve on its way, a hull that is destroyed
+while a squad walks to it, and a walk that ends too far off because there is no way through.
 
 **Runs** (`out/runs/`), first digits of the plugin's sha256: `hold2-old-csm`, `hold2-new-csm`, `hold2-old-dke`, `hold2-new-dke` `6529b392`; `hold-det` `f1c7fbb6`, which differs from it in
 when the log names a held hull again and in another change on `main` (`SyncMoves.cs`). First version, without the second part: `hold-old-*`, `hold-new-*` `9fedd4e2`.
+As it is now: `hold4-new-ork`, `hold4-det` `3ed919c3` = commit `d288e75`, on `main` as `cbbb02c` with the same plugin files; `hold3-old-ork` `b2891f4a`, the first version with the test's `stop` order added.
