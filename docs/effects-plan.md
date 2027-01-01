@@ -1,7 +1,8 @@
 # Weapon effects and other visual effects of the packs
 
-Task #63. Looks only: range, damage, timing and the simulation stay as they are. State: **the Eldar have their own effects, approved by the owner on
-2026-12-31 and on `main` for 0.7.0; the other packs are not changed**, they are a task of their own. Without a file `pack/effects.json` a pack looks as before.
+Tasks #63 and #82. Looks only: range, damage, timing and the simulation stay as they are. State: **the Eldar have their own effects, approved by the owner on
+2026-12-31, in 0.7.0. The other packs (section 6) have finished tables and are filmed, but large battles cost more time than allowed; a pack's table goes to `main` when it is inside
+the limit.** Without a file `pack/effects.json` a pack looks as before.
 
 ## What was decided (owner, 2026-12-31: "yes to all")
 
@@ -339,7 +340,7 @@ because the test script itself wrote the health at different ticks (2806 and 281
 
 ## 6. The other packs (#82)
 
-Tables: `pack/effects.json` in each pack's repository. All of it goes into **0.8.0**; 0.7.0 has only the Eldar with the repaired smoke.
+Tables: `pack/effects.json` in each pack's repository, for **0.8.0**; 0.7.0 has only the Eldar with the repaired smoke. The films show the tables before they were thinned out (frame times, below).
 
 | Pack | Its own look | Unchanged |
 |---|---|---|
@@ -366,9 +367,28 @@ All 14, by the owner's list of extras: a glow while an ability runs, smoke and f
 ![Before and after for the ten packs with shots of their own, at the moment of the film where the pack's colour is strongest](img/effects-packs.jpg)
 
 The films (`tools/effect_fights.py`) load the same saved battle with the effects off and on; the two fights then go their own way. Counted over the films, the pack's colour is in no or next to no frame
-before, and after in: @@COUNTS@@.
+before, and after in 87 of 167 frames looked at (Dark Eldar), 33 of 167 (Tau), 165 of 168 (Tyranids), 7 of 168 (Daemons, the pink fire alone), 17 of 168 (Thousand Sons), 59 of 168
+(Emperor's Children, 12 before), 43 of 168 (Death Guard), 37 of 168 (Votann), 3 of 167 (Custodes). White cannot be counted for the Inquisition, whose armour is white; the picture shows it.
 
-@@RESULTS@@
+**Frame times: over the limit, being thinned out.** Two battles of about 26 units a side on `ai`, 1080p medium, windows of 25 s with the same saved battle (`tools/effect_fights.py cost`). Another program on
+the machine doubles the numbers, so its load is logged beside them and only windows without any count.
+
+| Run | Compared with off | Average | Pairs |
+|---|---|---|---|
+| `fx2-i-cost` (load not logged) | everything | +6.4 ms | 8 |
+| `fx2-l-cost` | everything | +4.9 ms | 6 |
+| `fx2-l-cost` | everything, shots and hits without light | +2.4 ms | 4 |
+| `fx2-m-cost` | thinned out: no light, spit hits half as large, small hits for the Tau | +2.0 ms | 2 |
+| `fx2-m-cost` | the same without glow, smoke and engine light | +2.5 ms | 3 |
+
+- About half of the cost was the light each bolt throws. Glow, smoke and engine light cost nothing that can be measured; the rest is in the shots.
+- By battle, clean windows of `fx2-m-cost`: Death Guard against Daemons 39.3 ms off and 39.9 ms thinned out; Tau against Tyranids 36.6 ms off and 39.8 ms (one window).
+- A first run with one clean pair had shown no cost at all (`fx2-k2`). One pair is not enough: the windows of one state differ by up to 5 ms.
+
+**Match and replay.** One whole match of computer players with Tyranids, Tau, Votann, Dark Eldar and Daemons, won, no fault, 4198 guns drawn as others (`fx2-i-match`, plugin `db0bb1a42739566c`). A battle
+recorded with the effects on and played again with them off: 3841 ticks (240 s) the same, with the same build (`fx2-i-det2`) and with the code merged for
+`main` (`fx2-l-det`, plugin `8f7b884f2a84e49e`). In the second the scripted move order was not carried out, so that recording holds spawned units and what they do by themselves. An earlier try differed from tick 512 on, because the test script wrote health
+values one tick later in the replay than in the recording.
 
 ### Not proven
 
