@@ -616,7 +616,29 @@ then falls. In `fog3` and `fog4` he was brought to 2 to 6 % of his health in the
 and the enemy did the rest: 27 deaths, and by the log he fell every time, at most 109 ticks (6.8 s) after the last of his health. He stood because the test's own order `fell` gave him a touch of health again each second, which began the wait anew; repaired in `PlayerOrders.cs`.
 One thing was wrong in the match too: the blight came where and when he lost his health, up to those seconds before he fell. It now comes where and when he falls (`plugin/Giants.cs`).
 
-@@EVID@@
+The same is on film in `fog-film-whole`: the test killed him in the middle of a blow, he struck on for 133 ticks and fell.
+
+**Seen in the game** (no plugin fault in any run):
+
+| Run | Plugin | What it shows |
+|---|---|---|
+| `fog-film-fog2` | `acff2bbc` | he stands, walks, fights and falls, each from the game's camera and from close by; the blight; no flash of the wreck |
+| `fog-film-whole` | `c1b2533e` | the whole way out of the belfry: the fog starts in the moment he is there; walk, Death Knell, fight, fall, three army colours |
+| `fog-cost` | `acff2bbc` | frame times, below |
+| `fog-det6` | `c1b2533e` | replay, below |
+
+**Frame times** (`fog-cost`, on `ai`, 1080p medium, the same saved battle of 12 squads, 16 Ork units and him, windows of 20 s with and without the fog): of six pairs two were disturbed by another program. The other four:
+with the fog -2.5, -2.6, +0.8 and +0.9 ms, on average **0.8 ms less**. So the fog costs less than the battle itself varies, and stays inside the limit of 1 ms.
+
+**Between the two builds** an aura was also made to burn off the screen. In the first whole film (`fog-film-whole1`) the film camera saw him without fog while the player's camera looked elsewhere, and a player who jumps to him
+would have waited two seconds for it. The six clouds are now always there, last in line when there are too many effects.
+
+**Open:**
+
+- The old belfry stands in until the new one is made.
+- Close up, a few black scraps and a glowing stick of the donor's wreck fly from his body for half a second, 6 s after his death.
+- His Death Knell marks its victims with the game's red flames, not green; that was so in the films the owner has seen.
+- Three runs on `mars` hung while the battle loaded (`Could not open file ns:` in the `Player.log` of the one that was kept, never in the good runs). Cause not known; the same runs went through afterwards, two of them on `ai`.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 
