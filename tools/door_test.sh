@@ -5,8 +5,8 @@
 #   tools/door_test.sh door <out dir> <votann repo>    the first door (Hearthkyn hall): squads, walkers, stage 1 and 2, many of them at work (frame time)
 #   tools/door_test.sh show <out dir> <votann repo>    the same hall for a film to look at: brighter map, gate towards the camera, squads in
 #                                                      a row, a walker, out of view and back
-#   tools/door_test.sh still <out dir> <repo> ...      packs as above: does a building stand still while it makes a squad? Every frame filmed and logged, the
-#                                                      player's screen too, drawn as up to 0.7.0 (old) and now (new): tools/still_check.py <out dir>
+#   tools/door_test.sh still <out dir> <repo> ...      one pack on SpaceMarine or Ork rules (slot 1) and/or one on AdeptusMechanicus (slot 2):
+#                                                      does a building stand still while it makes a squad? Every frame filmed and logged, the player's screen too, drawn as up to 0.7.0 (old) and now (new): tools/still_check.py <out dir>
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|exits|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -62,23 +62,22 @@ show)
   o grant 9000 1500; o produce $SQUAD; o due $SQUAD 0.3; o look 60 -300; o wait 11; o look $L; o wait 4; o shot back_open; o screen 3 back 8; o wait 160
   o produce $SQUAD; o due $SQUAD 0.3; o look 60 -300; o wait 160; o look $L; o wait 10; o shot back_shut; o wait 60 ;;
 still)
-  a=ork b=adm c=spm
+  a=ork b=adm c=spm h=spm
   for r in "$@"; do
     i=$(packid "$r" id); ID=$i
-    case $(packid "$r" donor) in Ork) a=$i s=3 ;; AdeptusMechanicus) b=$i s=2 ;; *) c=$i s=1 ;; esac
+    case $(packid "$r" donor) in Ork) a=$i h=$i s=1 ;; AdeptusMechanicus) b=$i s=2 ;; *) c=$i h=$i s=1 ;; esac    # the player has to see the building: his own or his ally's
     LOBBY="$LOBBY${LOBBY:+,}$s:$i"
   done
   MAP=DesertWasteland_DeepDesert_mp_4P_01 MORE="FilmRate=0 StillRoot=false"
   one() {   # name site slot building unit
-    site "$2"; o look $S; [ "$3" != 3 ] || o spawn unit_${c}_intercessor_boltrifle_default "${S% *}" $((${S#* } - 30))    # the player has to see an enemy's place
-    o raise "$4" $S "$3" 225; o wait 40; o gift "$3" 1500 300 100; o produce "$3:$5"; o due "$5" 0.6
+    site "$2"; o look $S; o raise "$4" $S "$3" 225; o wait 40; o gift "$3" 1500 300 100; o produce "$3:$5"; o due "$5" 0.6
     o film "$1" 6 "${S/ /,}" 33 19 250 2.5; o turns "$1" 6.5; o measured; o wait 30
     o gift "$3" 1500 300 100; o produce "$3:$5"; o due "$5" 0.6; o turns "$1-player" 4 30; o measured; o wait 30; }
   all() { [ $c = spm ] || one "$c-$1" A 1 bdg_${c}_production1_s2 unit_${c}_infiltrat_boltcarbine_default
-          [ $a = ork ] || one "$a-$1" C 3 bdg_${a}_production1_s1 unit_${a}_shootaboy_shoota_default
+          [ $a = ork ] || one "$a-$1" C 1 bdg_${a}_production1_s1 unit_${a}_shootaboy_shoota_default
           [ $b = adm ] || one "$b-$1" B 2 bdg_${b}_production1_s2 unit_${b}_skiranger_galvrifle_default; }
-  o lookat bdg_${c}_hq_s1; o wait 60; o film "$c-hq-old" 5 bdg_${c}_hq_s1 50 30 250 2.5; o turns "$c-hq-old" 5.5; o measured; o wait 10; o turns "$c-hq-old-player" 4 30; o measured   # the game set this one up
-  all old; o stillroot on; for x in "1:bdg_${c}_production1_s2" "3:bdg_${a}_production1_s1" "2:bdg_${b}_production1_s2"; do case $x in *_spm_*|*_ork_*|*_adm_*) ;; *) o raze "$x" ;; esac; done; o wait 400; all new ;;
+  o lookat bdg_${h}_hq_s1; o wait 60; o film "$h-hq-old" 5 bdg_${h}_hq_s1 50 30 250 2.5; o turns "$h-hq-old" 5.5; o measured; o wait 10; o turns "$h-hq-old-player" 4 30; o measured   # the game set this one up
+  all old; o stillroot on; for x in "1:bdg_${c}_production1_s2" "1:bdg_${a}_production1_s1" "2:bdg_${b}_production1_s2"; do case $x in *_spm_*|*_ork_*|*_adm_*) ;; *) o raze "$x" ;; esac; done; o wait 400; all new ;;
 *) echo "stock, packs, door, show or still, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} EXTRA='{"untilFinished": false}'

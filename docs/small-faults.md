@@ -116,14 +116,16 @@ One production building per base faction, while it makes a squad, every frame fi
 |---|---|---|---|
 | Votann hall (Space Marine rules) | 47 of 384 pictures | 0 of 406 | still (at most 1 pixel) |
 | Votann headquarters, set up by the game itself | 8 of 329 | not filmed | still (3 pixels in the first frames, the camera was coming to rest) |
-| Daemon barracks (Ork rules) | 8 of 464 | 0 of 357 (one picture counted is a shot's flash) | in the fog, nothing to see |
+| Daemon barracks (Ork rules) | 9 of 323 | 0 of 287 | still (0 pixels, its pillars) |
+| Daemon headquarters, set up by the game itself | 12 of 328 | not filmed | still (0 pixels, its pillars) |
 | Tau barracks (Adeptus Mechanicus rules), first joint still | 0 of 565 | 0 of 516 | still (0 pixels) |
 
 - In the usual camera's films everything, ground included, can move by 1 or 2 pixels at a walker's steps: the game shakes its camera.
 - The owner's film was made again: 0 jumps in all ten takes (runs `doors-show3`, `doors-showold3`).
 - Films of units made before this have the same fault in small: a unit's first joint moves too. Not measured.
 
-Builds: `042d5ae5` for the first run (`doors-still1`) and the owner's film, `7a3d5b66` (commit `c099763`) for the table (`doors-still-vot`, `-dae`, `-tau`), no plugin fault in any; pushed with the same plugin code. Pictures: `~/.cache/dow4-build/doors/still/` on `ai`.
+Builds: `042d5ae5` for the first run (`doors-still1`) and the owner's film, `7a3d5b66` (commit `c099763`) for the table (`doors-still-vot`, `-tau`), `e96add72` (commit `9d25d30`, as on `main`) for the Daemons (`doors-still-dae3`, they are the player's own there), no plugin fault in any; the plugin code is the same in both. Two
+Daemon runs before that do not count: in `doors-still-dae` the building lay in the fog, in `doors-still-dae2` a squad set down to lift the fog shot it to pieces. Pictures: `~/.cache/dow4-build/doors/still/` on `ai`.
 
 ## Test switches
 
