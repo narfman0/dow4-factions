@@ -644,6 +644,42 @@ would have waited two seconds for it. The six clouds are now always there, last 
 - His Death Knell marks its victims with the game's red flames, not green; that was so in the films the owner has seen.
 - Three runs on `mars` hung while the battle loaded (`Could not open file ns:` in the `Player.log` of the one that was kept, never in the good runs). Cause not known; the same runs went through afterwards, two of them on `ai`.
 
+## Result: The Unblinking and the Ring of Obelisks (Thousand Sons), from the Tripo models
+
+**For 0.8.0, on the branches `avatar-ts` of dow4-factions and dow4-thousand-sons. They wait for the owner's yes to the film.** Nothing is on `main`. Made with our own tools, no Tripo credits.
+
+![Tripo model, finished model, match](img/avatar-unblinking.jpg)
+
+| | The Unblinking | Ring of Obelisks |
+|---|---|---|
+| Triangles, joints, clips | 44,498, 49, 8 | 30,873, 46, 5 |
+| Size in the game | 12 m high, 11.4 to 13.1 m wide in all clips (stand, walk, three blows, ability, death) | 14 m high |
+| New against the Tripo model | staff, crystal and two rings of splinters cut free; they turn | two of the nine stones are copies; the lights under and between the stones |
+| Army colours | robe, wings, gold | blue stone, gold |
+
+- **The ring fills:** one stone after another lights up and rises off its socket. Full: nine lines of light meet round the crystal and the stones turn. It goes up in pieces (platform, crystal, then the stones come
+  down one by one) and falls in pieces (the crystal bursts, the stones break through the middle).
+- **His own:** Unblinking Gaze (the button) and Warp Glare (always on), with the numbers of the Death Guard's avatar; blue and violet warp mist, warpfire where he falls, 32 computed sounds.
+- **New in the plugin:** the meter's clip may make joints larger, not only move them, and what it lifted sinks back when the building falls. `"front": "camera-round"` turns a round building exactly to the
+  player's camera. `tools/avatar_film.sh` shows the building in other army colours with `RING=`.
+
+| Run | Plugin (DLL sha256) | What it shows |
+|---|---|---|
+| `avts-pass1` | `00ec087e` | he walks through the passages of 16 m and 15 m on Labyrinth of Steel |
+| `avts-whole2` | `00ec087e` | the whole way; his fall in full |
+| `avts-whole3` | `ee1d6997`, commit `149f204` | the whole way again with the ring facing the camera; meter 750, 1230, 1492, 1500, bell, he comes; log lines of the army colours: ring in two, he in three other schemes |
+
+No run had a plugin fault.
+
+**Open:**
+
+- The Gaze flashes red on him and on the enemies it hits. That is the game's own picture of this kind of ability, as with the Death Guard's avatar.
+- No passage of 14 m was walked; the widest clip has 0.9 m to spare there.
+- The computer player with this avatar, a person's mouse and an online match were not tried. The rules are the shared ones, shown with the Death Guard.
+- Killed in the middle of a paired kill he first ends it, then falls.
+- `avts-whole1` never got past loading the map on `mars`, nor did the World Eaters' run of the same second; the same run again was fine.
+- After the last run one line of `effects.json` was taken out. It coloured the Scarab Occult Lord's burst, not this avatar.
+
 ## Result of steps 5 and 6: the computer player and the numbers
 
 **A computer player builds the tower, gives it squads and fights with the avatar; and primarch, avatar and both have fought armies of their price.** The code is on
