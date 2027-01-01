@@ -33,6 +33,7 @@ from pack_paint import write as write_paint  # noqa: E402
 import dow2_files as d2  # noqa: E402
 from muzzles import local_guns
 import dow2_glb as dg2  # noqa: E402
+import dow2_sculpt  # noqa: E402
 
 KINDS = ("idle", "move", "melee", "fire", "die")
 
@@ -100,7 +101,11 @@ def main():
             print(f"FAIL {name}: not in the game's files: {', '.join(missing)}")
             bad.append(name)
             continue
-        unit = dg2.Unit(game, t["skeleton"], t["meshes"])
+        sculpt = t.get("sculpt")
+        if sculpt and dow2_sculpt.path_of(sculpt) is None:  # not part of that game: a player has the finished model from the pack's download
+            print(f"skip {name}: no {sculpt['file']} here, its finished model stays")
+            continue
+        unit = dow2_sculpt.Unit(game, t["skeleton"], t["meshes"], sculpt) if sculpt else dg2.Unit(game, t["skeleton"], t["meshes"])
         clips = list(dict.fromkeys(c for k in KINDS for c in t.get(k, [])))
         missing = [c for c in clips if c not in unit.clips]
         if missing:
@@ -118,7 +123,10 @@ def main():
         glb = os.path.join(repo, "out", "dow2", name + ".glb")
         tint = {**table.get("tint", {}), **t.get("tint", {})}
         hide = set(t.get("hide", []))
-        unit, share = dg2.painted_unit(unit, hide, tint, t.get("gain", dg2.GAIN), limit, a.maxmap, t.get("swap", []))
+        if sculpt:
+            unit, share = dow2_sculpt.painted_unit(unit, sculpt["painted"], [tint[c] for c in "bga"], limit, a.maxmap)
+        else:
+            unit, share = dg2.painted_unit(unit, hide, tint, t.get("gain", dg2.GAIN), limit, a.maxmap, t.get("swap", []))
         info = dg2.convert(unit, glb, clips, hide)
         if "lighten" in t:
             lighten(glb, t["lighten"])

@@ -133,3 +133,32 @@ Found on the way, both older than the pictures:
 Both fixed for all packs on 2026-12-30, with pictures at 1920 x 1080 and 2560 x 1440: [unit-panel.md](../unit-panel.md).
 
 Not proven: with a release zip.
+
+## The Norn Emissary (for 0.8.0, task #88)
+
+A new unit, `unit_tyr_norn_emissary`, model `norn_emissary`. The key `norn` stays the Tyrant Guard, which the Carnifex' melee upgrade brings.
+
+- **Shape:** Kaitech's sculpt "Space Alien Big N", mesh and baked textures of `norn.glb` only (33,965 triangles, colour 1024). Its own skeleton, weights and
+  17 clips are never read. `tools/dow2_sculpt.py` works out new weights from the shape (14 closed pieces: limbs, hips and tail along a chain of bones, the rest on one bone each) and puts it on
+  Retribution's Swarmlord skeleton with the bone swords' joints; the clips are the Swarmlord's (`melee_blade`), turned into no other pose, only moved with
+  the joints. Tyrant Guard, Carnifex and Hive Tyrant lack joints for four arms and a tail. Its flesh and shell take the pack's colours, the claws stay red.
+- **Size and gait:** 8.0 m; the run clip's planted foot makes 3.68 m/s at that size, the unit walks 4.7 m/s, so the clip runs at 1.27 times.
+- **Numbers:** sold by the Hive Cyst for 750 requisition and 90 power, 40 s, 15 population, 104 requisition a minute. Donor: the melee Deff Dread;
+  14,400 health, armour 7, damage 1.6 times, speed 0.85 times, class Monster, no gun.
+- **Ability:** Singular Purpose, the squig's bite: 12 m, every 40 s, kills a member and heals it. Not the Battering Charge of the Carnifex.
+- **Computer player:** list `emissary` in `pack/ai.json`, mostly in the late army "beasts".
+- **Strength** (simulator, 300 fights per opponent and tier): +2.7 % with it, +2.5 % without, chance 1.0. Build orders won: hard 45 %, medium 52 %,
+  insane 52 %, with an error of 1 (the page in docs/ai says 48, 54, 54 for the order without it). For the same money two Carnifexes beat it, two Barbed Stranglers do not.
+
+**Only with the owner's word into a download:** `package_pack.py` stops while the sculpt has no `"ship": true` in `tools/dow2.json`. The kit holds no licence file and
+its page could not be read; another kit of the same maker says "for Personal Use Only. No Destribution". A player who makes the art again from
+Retribution has no sculpt: the finished model of the download stays.
+
+Seen in the game (2026-12-31, plugin `b71e50c9...`, runs under `out/runs/`):
+
+- Bought at the Hive Cyst, 750 and 90 taken; card, panel, tooltip; walked, fought, used the ability (+799 health), died and lay there: `norn08-3`, `norn08-film`.
+- A computer player on hard, given 700 and 90 every 30 s, bought one after 2 min 20 s and used the ability three times: `norn08-ai`, won, 0 plugin faults.
+- From a trial zip: the 0.6.0 save with the historical Norn loads, that one is the Tyrant Guard; a Norn Emissary put beside it is saved and loaded too: `norn08-load`.
+- The trial zip has none of the 218 withdrawn files, no STL and no GLB.
+
+Not proven: a computer player buying it without gifts, the other colour schemes, paired kills by eye. Like every walker of the Orks it ends with the donor's explosion.

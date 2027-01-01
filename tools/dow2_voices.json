@@ -33,7 +33,8 @@
    "oldoneeye": {"size": "tbi", "from": 4, "pitch": 0.9},
    "trygon": {"size": "tbi", "from": 8, "pitch": 0.94},
    "hivetyrant": {"size": "tbi", "from": 12, "pitch": 1.0},
-   "swarmlord": {"size": "tbi", "from": 6, "pitch": 0.92}
+   "swarmlord": {"size": "tbi", "from": 6, "pitch": 0.92},
+   "emissary": {"size": "tbi", "from": 10, "pitch": 0.8}
   },
   "sounds": {
    "spore": {"selection": ["wav/sfx/abilities/tyranid/general_splosh/splosh1.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh2.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh3.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh4.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh5.fsb"], "move": ["wav/sfx/abilities/tyranid/general_splosh/splosh1.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh2.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh3.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh4.fsb", "wav/sfx/abilities/tyranid/general_splosh/splosh5.fsb"], "attack": ["wav/sfx/abilities/tyranid/charge_launch/ty_launch_charge_01.fsb", "wav/sfx/abilities/tyranid/charge_launch/ty_launch_charge_02.fsb", "wav/sfx/abilities/tyranid/charge_launch/ty_launch_charge_03.fsb"], "die": ["wav/sfx/abilities/tyranid/poison_gas/tyr_weap_poison_gas_01.fsb", "wav/sfx/abilities/tyranid/poison_gas/tyr_weap_poison_gas_02.fsb", "wav/sfx/abilities/tyranid/poison_gas/tyr_weap_poison_gas_03.fsb"], "unit_complete": ["wav/sfx/abilities/tyranid/hatch_spawn/ty_hatch_01.fsb"]},
@@ -62,6 +63,7 @@
    "_biovore": "biovore",
    "_alphasquig": "oldoneeye",
    "_deffdread": "carnifex",
+   "_norn_emissary": "emissary",
    "_deffdread_melee": "norn",
    "_carnifex": "carnifex",
    "_gorkanaut": "trygon",

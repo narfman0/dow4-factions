@@ -17,6 +17,25 @@ def read(p):
     return json.loads(p.read_text(encoding='utf-8'))
 
 
+def sculpts():
+    """models whose shape is not from Retribution (tools/dow2_sculpt.py): {name: its "sculpt" block}. A player cannot make these, only keep the finished ones"""
+    return {n: t['sculpt'] for n, t in read(HERE/'dow2.json')['tyr']['models'].items() if 'sculpt' in t}
+
+
+def held():
+    """sculpts the owner has not released: "ship" in the block is his word on the maker's terms, never set it without that"""
+    return sorted(n for n, s in sculpts().items() if s.get('ship') is not True)
+
+
+def files_of(name):
+    return [f'models/{name}{ext}' for ext in ('.tyrm', '.paint', '.json')] + [f'cards/{name}.png', f'cards/cut/{name}.png']
+
+
+def absent(src):
+    """sculpts of which src has no file at all: converted without the sculpt"""
+    return {n for n in sculpts() if not any((src/f).exists() for f in files_of(n))}
+
+
 def retired(src):
     """files of the art that was withdrawn on 2026-12-31, under any name"""
     known = {s for s in (HERE/'tyr_retired_art.txt').read_text(encoding='utf-8').split('\n') if s and s[0] != '#'}
@@ -33,6 +52,10 @@ def art(repo):
     if not src.is_dir():
         raise ValueError('no out/override: run better_models.py --build-only first')
     validate(src)
+    if absent(src):
+        raise ValueError(f'models missing: {sorted(absent(src))}: convert on the machine that has the sculpts')
+    if held():
+        raise ValueError(f'not released for a download yet: {held()} ("ship" in tools/dow2.json)')
     return {f'{k}/override/{p.relative_to(src/k).as_posix()}': str(p) for k in KINDS for p in sorted((src/k).rglob('*')) if p.is_file()}
 
 
@@ -40,7 +63,7 @@ def validate(src):
     old = retired(src)
     if old:
         raise ValueError(f'withdrawn art, not from Retribution: {old[:5]} ({len(old)} files)')
-    names = set(read(HERE/'dow2.json')['tyr']['models'])
+    names = set(read(HERE/'dow2.json')['tyr']['models']) - absent(src)
     models = src/'models'
     expect = {name+ext for name in names for ext in ('.tyrm','.paint','.json')}
     cards = {prefix+name+'.png' for name in names for prefix in ('','cut/')}
@@ -96,6 +119,10 @@ def install(root, src, replace):
         if src is not None:
             for k in KINDS:
                 shutil.copytree(src/k, stage/k/'override')
+            for f in (f for n in absent(src) for f in files_of(n)):  # what the conversion cannot make stays as the download brought it
+                kind, _, rest = f.partition('/')
+                if (root/kind/'override'/rest).is_file():
+                    shutil.copy2(root/kind/'override'/rest, stage/kind/'override'/rest)
         try:
             for k in old:
                 (root/k).rename(backup/k)

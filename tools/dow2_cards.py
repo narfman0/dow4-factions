@@ -162,8 +162,10 @@ def badge(head):
 
 
 def build(repo):
-    names = json.loads(Path(__file__).with_name("dow2.json").read_text(encoding="utf-8"))["tyr"]["models"]
+    table = json.loads(Path(__file__).with_name("dow2.json").read_text(encoding="utf-8"))["tyr"]["models"]
     out = repo / "out"
+    # a sculpt that is not here was left out by pack_dow2.py; its finished card stays
+    names = [n for n, t in table.items() if "sculpt" not in t or (out / f"dow2/{n}.glb").exists()]
     dst = out / "override/cards"
     # Finish every render before replacing any previous cards.
     pictures = {}

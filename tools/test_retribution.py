@@ -52,7 +52,9 @@ class Tyranids(unittest.TestCase):
         self.assertEqual(set(mapping['units'].values()), names)
         self.assertFalse(set(mapping['cards'].values())-names)
         self.assertNotIn('gargoyle',json.dumps(load(HERE/'dow2_voices.json')))
-        self.assertNotRegex(json.dumps(pack('names')), 'Gargoyle|Harpy|Harpies|Norn|Trygon|Biovore')
+        self.assertNotRegex(json.dumps(pack('names')), 'Gargoyle|Harpy|Harpies|Norn(?! Emissary)|Trygon|Biovore')
+        self.assertEqual(mapping['units']['tyr_norn_emissary*'], 'norn_emissary')   # `norn` stays the Tyrant Guard: older saves have it
+        self.assertEqual(mapping['units']['tyr_deffdread_melee*'], 'norn')
         self.assertTrue('Ids("dropUnits", n.DropUnits)' in (HERE.parent/'plugin/Native.cs').read_text())
 
     def test_meter(self):
@@ -89,6 +91,12 @@ class Tyranids(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, 'no out/override'): package_pack.pack_files(temp, False)  # old art alone: nothing to pack
             if not (repo/'out/override/hud').exists(): self.skipTest('convert locally first')
             (tmp/'out/override').symlink_to(repo/'out/override')
+            import retribution as rt
+            held = rt.held
+            if held():
+                with self.assertRaisesRegex(SystemExit, 'not released'): package_pack.pack_files(temp, False)
+            self.addCleanup(setattr, rt, 'held', held)
+            rt.held = lambda: []
             _, files = package_pack.pack_files(temp, False)
             art = [p for p in files if any('/'+f+'/' in p for f in ['audio','models','cards','hud'])]
             self.assertGreater(len(art), 700)
@@ -111,6 +119,25 @@ class Tyranids(unittest.TestCase):
             finally: rt.HERE = here
         if (repo/'out/override').exists(): self.assertEqual(rt.retired(repo/'out/override'), [])
 
+    def test_sculpt(self):
+        """the one shape that is not Retribution's: only the finished model may exist, on that game's own joints and clips"""
+        import shutil
+        import retribution as rt
+        self.assertEqual(list(rt.sculpts()), ['norn_emissary'])
+        if not (repo/'out/override/models/norn_emissary.tyrm').exists(): self.skipTest('convert locally first')
+        with tempfile.TemporaryDirectory() as temp:   # a player's own conversion has no sculpt: the downloaded model stays
+            tmp = Path(temp); src = tmp/'src'; root = tmp/'BepInEx/plugins/DoW4Factions/packs/tyr'
+            shutil.copytree(repo/'pack', root)
+            shutil.copytree(repo/'out/override', src)
+            for k in rt.KINDS: shutil.copytree(src/k, root/k/'override')
+            for f in rt.files_of('norn_emissary'): (src/f).unlink()
+            self.assertEqual(rt.absent(src), {'norn_emissary'})
+            rt.install(root, src, True)
+            for f in rt.files_of('norn_emissary'):
+                self.assertEqual((root/f.replace('/', '/override/', 1)).read_bytes(), (repo/'out/override'/f).read_bytes())
+            (src/'models/norn_emissary.paint').touch()   # a part of it is no conversion
+            with self.assertRaises((ValueError, OSError)): rt.validate(src)
+
     def test_upgrade(self):
         import retribution as rt
         import shutil
@@ -132,8 +159,8 @@ class Tyranids(unittest.TestCase):
             import hud_names
             self.assertLessEqual(hud_names.NEEDED, {p.stem for p in (root/'hud/override').glob('*.png')})  # without them the meter says WAAAGH!
             self.assertEqual([p.name for p in (root/'hud').iterdir()], ['override'])  # Pack.cs refuses anything beside it
-            self.assertEqual(len(list((root/'models/override').glob('*.paint'))),31)
-            self.assertEqual(len(list((root/'cards/override').rglob('*.png'))),67)
+            self.assertEqual(len(list((root/'models/override').glob('*.paint'))),32)
+            self.assertEqual(len(list((root/'cards/override').rglob('*.png'))),69)
             self.assertTrue((root/'audio/override/index.json').exists())
             self.assertTrue((root/'icons.json').exists())
             rt.install(root,None,True)
