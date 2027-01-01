@@ -97,6 +97,7 @@ namespace DoW4Factions
             Now.Clear();
             Casting.Clear();
             Shown.Clear();
+            Fronts.Clear();
             GiveBack(true);
             while (Casts.TryDequeue(out _)) { }
         }
@@ -182,6 +183,27 @@ namespace DoW4Factions
         internal static bool Builds(Instance inst) => Of(inst, inst.Spec.Stages?.Build) != null;
 
         internal static bool Falls(Instance inst) => Of(inst, inst.Spec.Stages?.Fall) != null;
+
+        /// <summary>Which way a "front": "camera" building was turned, by entity: building site, finished building and ruin are objects of their own.</summary>
+        static readonly Dictionary<int, float> Fronts = new Dictionary<int, float>();
+
+        /// <summary>The model's turn against the donor. Building places lie every way round, so a building with a face gets the quarter turn that shows it to this player's camera. Looks only, each player's own.</summary>
+        internal static float Yaw(Instance inst)
+        {
+            if (!inst.Spec.FrontToCamera) return inst.Spec.Yaw;
+            if (inst.Entity >= 0 && Fronts.TryGetValue(inst.Entity, out float y)) return y;
+            var cam = Camera.main;
+            if (cam == null) return inst.Spec.Yaw;
+            var d = inst.Root.InverseTransformDirection(-cam.transform.forward);
+            y = Mathf.Round(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg / 90f) * 90f + inst.Spec.Yaw;
+            if (inst.Entity < 0) return y;
+            Fronts[inst.Entity] = y;
+            Plugin.Note(FormattableString.Invariant($"stages: {inst.Spec.Name} e{inst.Entity} turned by {y:0} to the camera, which looks {cam.transform.eulerAngles.y:0}"));
+            return y;
+        }
+
+        /// <summary>How full its meter is, 0 to 1; -1 while it is still being built or nothing is known of it.</summary>
+        internal static float Filled(Instance inst) => inst.BuildStart < 0f && Now.TryGetValue(inst.Entity, out var n) && n.Built >= 1f ? n.Fill : -1f;
 
         /// <summary>A building's idle clip while its bell tolls, else null.</summary>
         internal static Clip Idle(Instance inst) => inst.Spec.Stages?.Full != null && Now.TryGetValue(inst.Entity, out var n) && n.Full ? Of(inst, inst.Spec.Stages.Full) : null;

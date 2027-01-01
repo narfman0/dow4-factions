@@ -28,6 +28,8 @@ namespace DoW4Factions
         /// <summary>Glow: the abilities (of the pack or the donor); the others: the pack's models (mapping.json names) or bdg_ ids.</summary>
         public Regex[] For;
         public float Size = 1f, Below = 1f, Seconds = 8f, Pitch;
+        /// <summary>Aura of an altar: only once it stands and its meter (0 to 1) is so full. Below 0 = always.</summary>
+        public float Filled = -1f;
         /// <summary>Places on the model: metres to the right, share of its height, metres forward. Damage counts the height from the lowest point of the model (a skimmer's hull hangs in the air), the others from its ground.</summary>
         public Vector3[] At = { Vector3.zero };
         AssetReferenceGameObject _made;
@@ -47,6 +49,7 @@ namespace DoW4Factions
                         case "colour": e.Colour = EffectColour.Parse(p.Value.GetString()); break;
                         case "form": e.Form = EffectColour.Form.Parse(p.Value.GetString()); break;
                         case "size": e.Size = p.Value.GetSingle(); break;
+                        case "filled": e.Filled = p.Value.GetSingle(); break;
                         case "below": e.Below = p.Value.GetSingle(); break;
                         case "seconds": e.Seconds = p.Value.GetSingle(); break;
                         case "pitch": e.Pitch = p.Value.GetSingle(); break;
@@ -231,6 +234,8 @@ namespace DoW4Factions
                             if (health <= 0f || health > r.Below) continue;
                         }
 
+                        if (r.Filled >= 0f && Stages.Filled(inst) < r.Filled) continue;
+
                         for (int i = 0; i < r.At.Length; i++) Wishes.Add(new Wish { Inst = inst, Rule = r, Place = i, Rank = 1000f * (int)r.Kind + 40f * i + at.z });
                     }
                 }
@@ -322,6 +327,7 @@ namespace DoW4Factions
                 bool beside = w.Rule.Kind == ExtraRule.Kinds.Aura;
                 if (!beside) a.SetParent(w.Inst.Root, false);
                 var p = w.Rule.At[w.Place];
+                if (w.Inst.Spec.FrontToCamera) p = Quaternion.Euler(0f, Stages.Yaw(w.Inst), 0f) * p;      // such a building counts from its own front
                 var m = w.Inst.M;
                 float hull = w.Rule.Kind == ExtraRule.Kinds.Damage && m != null ? Math.Max(0f, m.BMin.y * w.Inst.Height / Math.Max(0.01f, m.Height)) : 0f;
                 var s = w.Inst.Root.lossyScale;

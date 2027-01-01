@@ -816,7 +816,7 @@ namespace DoW4Factions
             holder.transform.SetParent(root, false);
             float s = m.Height > 0.01f ? inst.Height / m.Height : 1f;
             holder.transform.localPosition = new Vector3(0f, spec.Lift, 0f);
-            holder.transform.localRotation = Quaternion.Euler(0f, spec.Yaw, 0f);
+            holder.transform.localRotation = Quaternion.Euler(0f, Stages.Yaw(inst), 0f);
             holder.transform.localScale = new Vector3(s, s, s);
             inst.Holder = holder;
             int nj = m.JointCount;
