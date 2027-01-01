@@ -79,12 +79,16 @@ def read(runs):
                 near = [j for j in (max((j for j in near if j < i), default=None), min((j for j in near if j > i), default=None)) if j is not None]
                 for key in ('mid', 'high', 'gpu'):
                     x['d_' + key] = x[key] - statistics.mean(l[j][key] for j in near) if near else 0.0
-            print(f"\n### {s}: {max(x['seen'] for x in l)} buildings on the screen\n| Way | windows | frame ms | against now (middle, spread) | 95 of 100 against now | graphics card ms | against now (middle, spread) | triangles | draws | our poses ms |\n|" + '---|' * 10)
+            # another test on the same card throws whole windows off (24 ms, then 40): the calm ones are those within 0.6 ms of the fastest "now", or faster
+            floor = min(l[i]['mid'] for i in now) if now else 0.0
+            calm = lambda w: [x['mid'] for x in w if x['mid'] <= floor + 0.6]
+            calm_now = statistics.median(calm([l[i] for i in now])) if now else 0.0
+            print(f"\n### {s}: {max(x['seen'] for x in l)} buildings on the screen\n| Way | windows | frame ms | against now (middle, spread) | 95 of 100 against now | graphics card ms | against now (middle, spread) | triangles | draws | our poses ms | calm windows only, ms against calm now |\n|" + '---|' * 11)
             for n in dict.fromkeys(x['way'] for x in l):
                 w = [x for x in l if x['way'] == n]
                 f = lambda key, by=1, form='.2f': format(statistics.median(x.get(key, 0) for x in w) / by, form)
                 spread = lambda key: f"{min(x[key] for x in w):+.2f} to {max(x[key] for x in w):+.2f}"
-                print(f"| {n} | {len(w)} | {f('mid')} | **{f('d_mid', 1, '+.2f')}** ({spread('d_mid')}) | {f('d_high', 1, '+.2f')} | {f('gpu')} | **{f('d_gpu', 1, '+.2f')}** ({spread('d_gpu')}) | {f('triangles', 1e6, '.1f')} M | {f('draws', 1, '.0f')} | {f('overlay')} |")
+                print(f"| {n} | {len(w)} | {f('mid')} | **{f('d_mid', 1, '+.2f')}** ({spread('d_mid')}) | {f('d_high', 1, '+.2f')} | {f('gpu')} | **{f('d_gpu', 1, '+.2f')}** ({spread('d_gpu')}) | {f('triangles', 1e6, '.1f')} M | {f('draws', 1, '.0f')} | {f('overlay')} | {(format(statistics.median(calm(w)) - calm_now, '+.2f') + f' ({len(calm(w))})') if calm(w) else '-'} |")
 
 
 if __name__ == '__main__':

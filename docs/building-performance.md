@@ -7,10 +7,9 @@ Eldar, the pack with the most building triangles. Nothing in any pack was change
 
 1. **Where from:** eleven packs have our own Blender remakes of 26 December, Votann own designs, the Imperial Guard old converted models, the Tyranids Retribution's
    ([table](#where-they-come-from)).
-2. **Far fewer triangles: possible, but it gains next to nothing.** Half the triangles cannot be told from today's models, not even close up. That saves **0.2 ms of a 20.7 ms
-   frame with one base on the screen** and 0.75 ms of 24.6 ms with 123 buildings on one screen, which no match shows. Away from the screen buildings cost nothing at all.
-   The game's own Space
-   Marine buildings cost about the same: with eight bases 1.2 ms less than ours at 4K, 0.9 ms more at 1080p (they need twice as many draw calls).
+2. **Far fewer triangles: possible, but it gains next to nothing.** Half the triangles cannot be told from today's models, not even close up. That saves **about 0.2 ms of a
+   20.7 ms frame with one base on the screen**, less than can be measured well, and 0.75 ms of 24.6 ms with 123 buildings on one screen, which no match
+   shows. Away from the screen buildings cost nothing at all. The game's own Space Marine buildings cost about the same: with eight bases 1.2 ms less than ours at 4K, 0.9 ms more at 1080p (they need twice as many draw calls).
 3. **LODs: possible, both ways work, no use for buildings.** The usual camera stands about 105 m away, so a level has to be good enough for the usual view to save anything, and then
    it can simply be the model. Gain: the same 0.8 ms in the extreme scene.
 
@@ -24,7 +23,8 @@ limit of 45,000 for new ones.
 One match, the same standing buildings over the same ground, drawn another way every 7 seconds; every window is compared with the two "as now" windows right before and behind it.
 Player's machine without a window (RTX 5070 Ti), **3840x2160, high: there the graphics card is the limit, so what a way saves shows in the frame time.** Three windows a way,
 middle one given; the "as now" windows among themselves differ by 0.3 ms at most in the large scene (run `bperf-k1`). The small scene had a slow spell of some minutes
-(40 ms a frame instead of 20), its numbers are good to about 0.5 ms.
+(40 ms a frame instead of 20), its numbers are good to about 0.5 ms. Rows that name `bperf-k2` or `-k3`: another test shared the graphics card and threw whole windows off; only windows
+within 0.6 ms of the calmest count there (one to three a way), checked on the mesh change, which gave -0.80 alone and -0.75 that way.
 
 - **One base:** 20 buildings, 19 on the screen, 20.7 ms a frame.
 - **Eight bases:** 139 buildings pushed into one place, 123 on the screen, 24.6 ms a frame.
@@ -43,7 +43,10 @@ middle one given; the "as now" windows among themselves differ by 0.3 ms at most
 | shadow from a tenth of the triangles | -0.07 | -0.24 | 18.5 M |
 | no skinning and bounds off the screen (`updateWhenOffscreen` off) | +0.13 | +0.03 | 24.4 M |
 | plain renderer instead of a skinned one, all models frozen: the most it could save | -0.33 | -0.93 | 20.2 M |
-@@ROWS@@
+| plain renderer for the 9 of 17 models with one joint (`bperf-k3`) | not measured | -0.47 | 21.1 M |
+| the hidden donor's renderers and animators switched off altogether (`bperf-k2`) | not measured | 0.00 | 23.7 M |
+| a quarter, baked anew (below; `bperf-k2`, `-k3`) | not measured | -0.9 | 10.0 M |
+| LODs by `LODGroup`: half from 60 m, a quarter from 130 m (`bperf-k3`, one calm window) | not measured | -0.80 | 13.3 M |
 | LODs by changing the mesh: half from 60 m, a quarter from 130 m | -0.53 | -0.80 | 12.6 M |
 | the lamps of the hidden donor building off (**changes the look**) | -0.4 to -1.1 | -2.30 | 23.7 M |
 
@@ -85,9 +88,9 @@ Tried on all Eldar buildings with three levels (now, half from 60 m, a quarter f
 | Works with the game's camera | yes, the engine picks by size on the screen | yes, by distance, looked at every frame by the plugin |
 | Army colours, selection, going up, guns, collapse, out of view and back | as now ([same places, same moments](img/building-perf-ways.jpg)) | as now |
 | Fog of war | hidden with the rest of the model (all levels hang on the same object); not filmed with an enemy's building | the same |
-| Cost of its own | a renderer more for every level. One trap, repaired: a level that is not shown counts as "not seen", so the plugin posed the model only every fourth frame (`Instance.Seen`) | nothing to speak of |
-| Gain | @@GROUP@@ | @@SWAP@@ |
-| Download | @@SIZE@@ for the Eldar's 17 buildings, without pictures | the same |
+| Cost of its own | a renderer more for every level. Two traps, both repaired in `Lod.cs`: with `updateWhenOffscreen` on, the levels not shown are skinned all the same and the gain is gone (-0.09 ms in `bperf-k2`); a level not shown counts as "not seen", so the plugin posed the model only every fourth frame (`Instance.Seen`) | nothing to speak of |
+| Gain | -0.80 ms with eight bases (one calm window; 23.11 ms against 23.91) | -0.75 to -0.83 ms (two runs) |
+| Download | 5.4 MB for half and 3.4 MB for a quarter, for the Eldar's 17 buildings, without pictures | the same |
 | Memory | about 2 MB for half and 1.3 MB for a quarter of a headquarters, calculated | the same |
 
 The game's building bodies have no LODs either. Both functions take any model of the plugin, units too, and nothing in the game uses them yet: only the test orders do.
@@ -96,7 +99,8 @@ If a unit ever needs one: `Lod.Group`, because it follows the zoom by itself. It
 ## Small repairs of the plugin that were on the list
 
 None is worth doing for its time: `updateWhenOffscreen` off saves nothing (nothing vanished at the edges of the screen either), a plain renderer for models with one joint
-@@PLAIN@@, a thin mesh for the shadow saves 0.24 ms at best. They stay as test words, off.
+saves 0.47 ms with 123 buildings on the screen, 0.1 ms with one base by that measure, a thin mesh for the shadow saves 0.24 ms at best. The hidden
+donor building costs nothing measurable either. They stay as test words, off.
 
 ## Custodes headquarters
 
@@ -137,4 +141,4 @@ match's own swing out.
 **Not proven:** another card than these two, or the older one with this precision; a real late match with eight players (the eight bases stand in an otherwise quiet one); less graphics memory
 than the buildings' pictures need; LODs over an enemy's building in fog.
 
-Runs: `bperf-t1`, `bperf-m1`, `bperf-a1` (plugin `be08a4f0...`), `bperf-k1`, `bperf-l1`, `bperf-c1` (`0f66b24e...`), @@RUNS@@; game build 27447005.
+Runs: `bperf-t1`, `bperf-m1`, `bperf-a1` (plugin `be08a4f0...`), `bperf-k1`, `bperf-l1`, `bperf-c1` (`0f66b24e...`), `bperf-l2`, `bperf-k2` (`a173886f...`), `bperf-k3` (`ee693a72...`); game build 27447005.
