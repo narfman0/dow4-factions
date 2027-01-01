@@ -1,23 +1,25 @@
 # Plan: Death Korps of Krieg as a lobby faction
 
-Status 2027-01-01: **plan only, nothing built, no game run, no repository. Waits for the owner's answers (section 9) and for the Genestealer Cults.**
-Tasks: Vikunja #136 (this plan), #57 (the building). What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
+Status 2027-01-01: **approved by the owner (section 9), nothing built, no game run, no repository. Building starts after the Genestealer Cults.**
+Tasks: Vikunja #57 (the faction), #136 (this plan), #137 to #140 (stages 1 to 6), #141 (Sentinels and Rogal Dorn in Krieg colours), #142 (finish); section 6 says which does what. What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
 Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy of the Imperial Guard pack (`dow4-guard`, `4bbdbad`), lobby value 14
 (16 to 30 are taken, 15 is reserved for the Cult).
 
-**Own models instead of print kits.** The owner decided this for the Cult on 2027-01-01; it is taken over here, and he can object. No kit was opened.
+**Own models instead of print kits.** The owner decided this for the Cult on 2027-01-01; it was taken over here, and he approved the plan with it. No kit was opened.
 
 ## 1. In short
 
-- **It can be built on the plugin of 0.9.0 without a change**, with three things left out (section 7): one ability, grey paint on the game's own walkers and
-  Rogal Dorn, and the rules of the game's own field gun.
+- **Everything but one step is built on the plugin of 0.9.0 without a change.** The exception comes last: Krieg colours on the game's own Sentinels and Rogal Dorn
+  need a plugin change (#141). Two things are left out (section 7): one ability and the rules of the game's own field gun.
 - **Said plainly: as single units, most of it is Cadians in other coats.** Of eleven Krieg entries one plays in a way no Cadian unit does (Combat Engineers),
   four do so in part, six only look and sound different. Tanks, Ogryns, Enginseer and buildings are the Guard's in other colours. What sets the army
   apart is its numbers as a whole (tougher, slower, weaker shots) and its look.
 - **The look works.** Long coats and a rider on a masked horse both moved properly in Blender (section 5).
 
 ## 2. Units
+
+Approved by the owner on 2027-01-01 as it stands.
 
 "New" = does it play in a way no Cadian unit does?
 
@@ -36,7 +38,7 @@ Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy
 | Earthshaker Carriage | Plasma Emplacement | Long gun on a wheeled carriage, a fixed defence. Fires by the emplacement's rules. | no |
 
 - **As in the Guard, in Krieg colours:** Ogryns, Enginseer, Leman Russ, Vanquisher, Hydra, Basilisk, Baneblade, Chimera, all buildings.
-- **As in the Guard, in Cadian green at first:** Scout Sentinel, Armoured Sentinels, Rogal Dorn (section 7).
+- **As in the Guard, repainted in Krieg colours as the last step:** Scout Sentinel, Armoured Sentinels, Rogal Dorn (#141, section 7). Cadian green until then.
 - **Left out at first:** Medusa, Centaur, mortar, autocannon, sniper, medic, motorbike with sidecar.
 
 **Combat Engineers, what they stand on.** The game's "flamer Cadians" turned out to be a squad of 20 with one or two flamers. The only unit of flamers alone is a
@@ -101,17 +103,18 @@ Times are the agent's own work, waiting for the test machines included. What the
 - Our first own squad figure, the Chaos Marine, took one morning, seven motions included. For these drafts it was about 20 minutes from ordering them to both tests moving;
   the clean figure with weapon, texture and film is what costs.
 
-| Stage | Work | Done when | Time |
-|---|---|---|---|
-| 1. Playable | copy of the Guard, names, numbers, abilities, colours on tanks and buildings; Cadians as stand-ins | AI match won, commander fielded | 1 to 1.5 h |
-| 2. Pilots | Death Korps trooper with lasgun, Death Rider | both on film from a match: walk, shoot or strike, die | 2 to 2.5 h |
-| 3. Infantry | Engineers, Grenadiers, gun crew, squad leaders, bought weapons | same film for each | 3 to 4 h |
-| 4. Leaders | Company Commander, Commissar, Marshal, Astropath | film, plus each one's fall | 2 to 3 h |
-| 5. Earthshaker Carriage | model, aiming, recoil | aims and fires in a match | 1 h |
-| 6. Voices, icons, texts | section 3 and 4 | a match plays the lines and uses the abilities | 1.5 h, beside 3 to 5 |
-| 7. Finish | simulator, build order, README, credits, zip | zip tested from the lobby on a stock map | 1.5 to 2 h |
+| Stage | Task | Work | Done when | Time |
+|---|---|---|---|---|
+| 1. Playable | #137 | copy of the Guard, names, numbers, abilities, colours on tanks and buildings; Cadians as stand-ins | AI match won, commander fielded | 1 to 1.5 h |
+| 2. Pilots | #138 | Death Korps trooper with lasgun, Death Rider | both on film from a match: walk, shoot or strike, die; the owner sees film and sheet once | 2 to 2.5 h |
+| 3. Infantry | #139 | Engineers, Grenadiers, gun crew, squad leaders, bought weapons | same film for each | 3 to 4 h |
+| 4. Leaders | #139 | Company Commander, Commissar, Marshal, Astropath | film, plus each one's fall | 2 to 3 h |
+| 5. Earthshaker Carriage | #140 | model, aiming, recoil | aims and fires in a match | 1 h |
+| 6. Voices, icons, texts | #140 | section 3 and 4 | a match plays the lines and uses the abilities | 1.5 h, beside 3 to 5 |
+| Repaint | #141 | Sentinels and Rogal Dorn in Krieg colours, a plugin change (section 7) | both in field grey beside stock ones in a match, picture to the owner | not estimated |
+| 7. Finish | #142 | simulator, build order, README, credits, zip | zip tested from the lobby on a stock map | 1.5 to 2 h |
 
-**One after the other 12 to 15.5 h, with voices alongside 10.5 to 14 h.** The triage of 2026-12-30 said 5 to 7 h; that was with print kits and without own figures.
+**One after the other 12 to 15.5 h, with voices alongside 10.5 to 14 h, both without the repaint:** how much work that is in the plugin has not been looked at yet. The triage of 2026-12-30 said 5 to 7 h; that was with print kits and without own figures.
 
 **Tripo credits** by the public price list (model 30, cut into parts 40, motion 20, export 0; the charge for textures is not listed, the account's own count is not visible):
 
@@ -128,11 +131,20 @@ If credits run out, the card stops and says so. Disk space on `ai`: 112 GB free,
 
 **If a pilot fails three rounds:** trooper with a shorter coat; rider alone on today's horse; last, today's Rough Riders in grey.
 
-## 7. Left out, because it needs a change to the plugin
+## 7. What needs a change to the plugin
 
-| What | Why | Until then |
+**Sentinels and Rogal Dorn in Krieg colours: the last step before publishing (#141).** The owner's decision of 2027-01-01: they are repainted, after the rest of the army is done and as
+far as time allows. Until then they stand in Cadian green.
+
+- The game's Army Painter has entries for both, so it can probably be done, but today a pack's colours do not reach the game's own models. Not tried.
+- Krieg field grey first; the Cadians' colour schemes in the Guard pack gain from it too. Other packs and the stock Adeptus Mechanicus in the same match must keep their look.
+- It changes the plugin, so it needs a replay check, a match with other packs and a plugin version of its own. With it Krieg no longer runs on the plugin of 0.9.0.
+- If time gets short, the owner is asked whether Krieg goes out before the repaint; that is not decided without him.
+
+**Left out:**
+
+| What | Why | Instead |
 |---|---|---|
-| Krieg grey on Sentinels and Rogal Dorn | The game's Army Painter has entries for both, so it can probably be done, but a pack's colours do not reach the game's own models | Cadian green, as decided for this case. A task of its own afterwards; the Cadians' colour schemes gain from it too |
 | To the Last Breath, man by man | section 3 | Replacements |
 | The game's own field gun (100 damage every 3 s, 50 m) | It is a finished building of the campaign without a construction phase; packs can borrow units, not buildings | the emplacement's rules (30 damage every 0.5 s, 60 m), as decided for this case |
 
@@ -142,8 +154,12 @@ If credits run out, the card stops and says so. Disk space on `ai`: 112 GB free,
   campaign mod (46) uses the name for a regiment.
 - No named characters, no rulebook text. Nothing of the game's own Cadians goes into the download.
 
-## 9. Open for the owner
+## 9. The owner's answers
 
-1. **Is the unit list of section 2 right?** *Pick: yes, as it stands, knowing that six of eleven only look different.*
-2. **Are the three drafts the look you want?** *Pick: yes, as the base for all figures, with a slit at the back of the coat.*
-3. **May Sentinels and Rogal Dorn start in Cadian green, with the paint as a plugin task afterwards?** *Pick: yes. The other way round Krieg waits for that change.*
+2027-01-01, about 15:50: *"krieg looks perfect! no - we repaint sentinels and rogal dorn, but defer that until the rest is done depending on time."*
+
+1. **Unit list of section 2:** approved as it stands.
+2. **The three drafts:** approved as the base for all figures, with a slit at the back of the coat.
+3. **Sentinels and Rogal Dorn:** they are repainted, as the last step and as far as time allows (#141, section 7). The plan had proposed to start in Cadian green and paint them afterwards.
+
+Nothing is open.

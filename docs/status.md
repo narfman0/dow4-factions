@@ -160,7 +160,7 @@ Waiting for that machine:
   Repaired on the way: the fire on two damaged altars hung in the air ([avatars-plan.md](avatars-plan.md)); READMEs said that the plugin has to be updated apart and that all effects are stock.
   Not proven: Windows, online, the sound of the borrowed shots; no computer player reached an avatar in the matches with the zips (it was seen with the builds before).
 - **Genestealer Cults and Death Korps of Krieg** (#45, #57) are tied to no release: each comes out with the version that is current when it is finished. Plans: [genestealer-cults-plan.md](genestealer-cults-plan.md),
-  [krieg-plan.md](krieg-plan.md) (2027-01-01, waits for the owner's answers; nothing built).
+  [krieg-plan.md](krieg-plan.md) (approved 2027-01-01, tasks #137 to #142, starts after the Cult; nothing built).
 - **Own art in place of the borrowed unit models** (tasks #96, #102, #109 to #119) is tied to no release: one faction at a time, Chaos Space Marines first, begun on 2027-01-01 ([own-art-plan.md](own-art-plan.md)).
 - **0.9.0: the rest, as far as it is ready:** computer players that use transports (#50; on `main`, [transports-plan.md](transports-plan.md#result-of-step-5-the-computer-player)), two Tyranid squads and the clawed Carnifex (#85, on `main`: [passes/tyr.md](passes/tyr.md)), doors that open (#77; the Votann hall's gate is on `main`, the other buildings wait for the owner's word), performance of buildings and
   swarms (#79, #81), transports that hold still while a squad is on its way to board (#120; on `main`, [transports-plan.md](transports-plan.md#result-of-step-6-a-hull-holds-still)), leftovers of the paired moves (#80).
