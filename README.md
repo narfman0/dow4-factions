@@ -1,14 +1,17 @@
 # DoW4 Factions
 
-A shared BepInEx plugin for loading faction packs in Dawn of War IV skirmish. Install the plugin once, then choose the packs you want.
+A shared BepInEx plugin for loading faction packs in Dawn of War IV skirmish. Every faction's download brings it along: choose the factions you want, nothing else is needed.
 
 ## Install
 
 1. Install the [DoW4 BepInEx Pack](https://www.nexusmods.com/warhammer40000dawnofwariv/mods/2) and start the game once.
-2. Close the game. Download [DoW4 Factions](https://github.com/narfman0/dow4-factions/releases) and extract it next to `DawnOfWar4.exe`.
-3. Follow the instructions on each pack’s page. If a pack download also contains the shared plugin, install or reapply the version you intend to use last.
+2. Close the game. Download the factions you want from their pages below and extract each zip next to `DawnOfWar4.exe`, in any order.
 
-Update the plugin and all your factions together: factions of 0.7.0 need the plugin 0.7.0. Before you unpack Tyranids 0.7.0, delete the folder of any older ones, `BepInEx/plugins/DoW4Factions/packs/tyr`.
+From 0.8.0 on each faction has a folder of its own, for example `BepInEx/plugins/DoW4Eldar/`, with its own copy of the plugin in it. Only the newest copy runs, and it loads the factions of all folders. To update a faction, extract its new zip over the old one; to remove it, delete its folder.
+
+**From 0.7.0 or older:** just extract the new zips. Up to 0.7.0 everything lay in `BepInEx/plugins/DoW4Factions/`; factions you have not updated go on working from there, and of one that is there twice the newer one is used (to remove such a faction, delete its folder in `DoW4Factions/packs/` too). Your own models and pictures in the `override` folders there stay in use. While you still install zips of 0.7.0 or older: extract the one with the highest version last, and delete `DoW4Factions/packs/tyr` of older Tyranids before Tyranids 0.7.0.
+
+The plugin alone, on [this page’s releases](https://github.com/narfman0/dow4-factions/releases), is only needed for factions downloaded without it (Nexus Mods). Settings are in `BepInEx/config/narfman0.dow4.factions.cfg`, the log is `BepInEx/plugins/DoW4Factions/debug/factions.log`.
 
 On Linux/Proton, set `WINEDLLOVERRIDES="winhttp=n,b" %command%` in Steam’s launch options.
 

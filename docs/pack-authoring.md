@@ -4,7 +4,11 @@ Run commands from the repository root unless noted otherwise.
 
 ## How a pack works
 
-A pack is a folder `BepInEx/plugins/DoW4Factions/packs/<id>/`:
+A pack is a folder `BepInEx/plugins/<any folder>/packs/<id>/`. A faction's release zip has a folder of its own there, `DoW4Eldar/` for example, with a copy of the
+plugin beside `packs/`; BepInEx runs the copy with the highest version only, and that one loads the packs of all folders, in the order of their ids. `DoW4Factions/`
+is the folder of the plugin alone, of packs without a copy of the plugin (Nexus, our test scripts, everything up to 0.7.0) and of whatever the plugin writes,
+whichever copy runs. An id that is there twice: the higher version in `needs-plugin.txt` is used, then the one beside the running plugin, then the first folder by
+name; the log names the one left out (`plugin/PackFolders.cs`, `tools/pack_folders_check.sh`). The files of a pack:
 
 | file | what it holds |
 |---|---|
@@ -372,7 +376,8 @@ sprite names, and first tables for the packs: [docs/resources.md](resources.md).
 yourself from a game you own. An optional `<model>.json` beside it holds the `mapping.json` fields that differ
 (`fit`, `height`, `yaw`, `lift`, `moveSpeed`, `leftHanded`, `rightHanded`, clip lists; the two hands and `muzzle` are never taken over from the pack's model); `packs/<id>/cards/override/<model>.png` replaces its
 picture. If the file is broken or has none of the idle or move clips it names, the pack's own model is used.
-`tools/pack_override.py <pack repo> <model> <your.glb>` makes the files. They are never part of a release.
+`tools/pack_override.py <pack repo> <model> <your.glb>` makes the files. They are never part of a release. When the pack's own folder has no `override`
+folder of that kind, the one in `DoW4Factions/packs/<id>/` is used, so that files from before 0.8.0 stay in use (not for the Tyranids, whose whole art is such a folder).
 A GLB material's normal, metallic-roughness and occlusion pictures are used too (`--maxmap 0` leaves them out).
 
 ### The name in the Army Painter
@@ -477,7 +482,8 @@ tools/build.sh          # needs a .NET 9 SDK and the game's BepInEx core/interop
 
 ## Art
 
-Each faction repository has its own install instructions and credits. The shared build tools write to each pack’s `out/` folder from its own sources; `tools/package_pack.py` makes the pack ZIPs from there.
+Each faction repository has its own install instructions and credits. The shared build tools write to each pack’s `out/` folder from its own sources; `tools/package_pack.py` makes the pack ZIPs from there
+(`RELEASE_ZIP="<zip> <zip> ..."` with `tools/box_away.sh` tries them in the game, unpacked in that order).
 
 ```bash
 DRY=1 tools/pack_all.sh     # check that every model job finds its source files; builds nothing
