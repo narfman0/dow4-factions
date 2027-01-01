@@ -30,6 +30,8 @@ namespace DoW4Factions
         public float Size = 1f, Below = 1f, Seconds = 8f, Pitch;
         /// <summary>Aura of an altar: only once it stands and its meter (0 to 1) is so full. Below 0 = always.</summary>
         public float Filled = -1f;
+        /// <summary>Aura: this joint of our model carries it, and "at" counts in metres from there, along the unit's own axes.</summary>
+        public string Joint;
         /// <summary>Places on the model: metres to the right, share of its height, metres forward. Damage counts the height from the lowest point of the model (a skimmer's hull hangs in the air), the others from its ground.</summary>
         public Vector3[] At = { Vector3.zero };
         AssetReferenceGameObject _made;
@@ -49,6 +51,7 @@ namespace DoW4Factions
                         case "colour": e.Colour = EffectColour.Parse(p.Value.GetString()); break;
                         case "form": e.Form = EffectColour.Form.Parse(p.Value.GetString()); break;
                         case "size": e.Size = p.Value.GetSingle(); break;
+                        case "joint": e.Joint = p.Value.GetString(); break;
                         case "filled": e.Filled = p.Value.GetSingle(); break;
                         case "below": e.Below = p.Value.GetSingle(); break;
                         case "seconds": e.Seconds = p.Value.GetSingle(); break;
@@ -93,7 +96,7 @@ namespace DoW4Factions
             public int Seen;
             public float Next;
             /// <summary>An aura goes beside its owner and does not hang on him: the game switches his model off the moment he dies, and the fog would be gone in one picture.</summary>
-            public Transform Owner;
+            public Transform Owner, Joint;
             public Vector3 Place;
         }
 
@@ -184,7 +187,7 @@ namespace DoW4Factions
             _looks++;
         }
 
-        static void Follow(Live l) => l.Anchor.SetPositionAndRotation(l.Owner.TransformPoint(l.Place), l.Owner.rotation * Quaternion.Euler(l.Rule.Pitch, 0f, 0f));
+        static void Follow(Live l) => l.Anchor.SetPositionAndRotation(l.Joint != null ? l.Joint.position + l.Owner.rotation * l.Place : l.Owner.TransformPoint(l.Place), l.Owner.rotation * Quaternion.Euler(l.Rule.Pitch, 0f, 0f));
 
         static void Look(float t)
         {
@@ -337,6 +340,9 @@ namespace DoW4Factions
                 if (beside)
                 {
                     l.Owner = w.Inst.Root;
+                    int j = w.Rule.Joint == null || m == null || w.Inst.Joints == null ? -1 : Array.IndexOf(m.JointNames, w.Rule.Joint);
+                    if (j >= 0 && w.Inst.Joints[j] != null) { l.Joint = w.Inst.Joints[j]; l.Place = p; }
+                    else if (w.Rule.Joint != null && Told.Add(w.Inst.Key + w.Rule.Joint)) Plugin.Note($"effects: {w.Inst.Key} has no joint {w.Rule.Joint}");
                     a.localScale = Vector3.one * w.Rule.Size;
                     Follow(l);
                     Beside.Add(l);
