@@ -254,10 +254,21 @@ Seen in the game (2027-01-01, `tyrclose-1` and `tyrclose-2`, high settings, plug
 
 Not seen in the game: Swarmlord, Barbed Strangler Carnifex and Ravener Alpha (checked in the files only); a full match; the other colour schemes.
 
-## Up close: a denser mesh near the camera (task #124, a trial)
+## Up close: a denser mesh near the camera (task #124, for 0.9.0)
 
-**State on 2027-01-01:** the switch is in the plugin, off (`[Test] ModelLevels`). The one model made for it, a Hormagaunt of our own, waits for the owner's yes: it is in no
-repository, no pack and no download.
+**State on 2027-01-01:** on. The owner saw film and sheet and said "Yes to all"; the Hormagaunt of our own is part of the pack and of its download, and shows when he zooms in. The normal view
+keeps Retribution's mesh. A player turns it off with `CloseUpModels = false` under `[General]`. The same look goes on to the Termagant, then Genestealer and Warrior, one at a time, as tasks of their own.
+
+**In the pack.** `tools/dow2.json` names the level (`"levels"` of the model: from which size on, and the checksum of its files). `pack_dow2.py` makes it with the model, from the mesh folder
+`hormagaunt~near` beside the sculpts (`~/.local/share/dow4-nids`, on `ryza`; the work behind it lies in `~/workspace/dow4-own-art/tyranids/hormagaunt`). The unit card and its cut-out are drawn from the
+dense mesh. A player who converts for himself has no such folder: the level that came with the download stays. The packer stops when a listed level is missing or any other is there,
+so a trial cannot get out: `tools/test_levels_pack.py`, nine cases. A whole new conversion gives the same 104 model files, byte for byte.
+
+**Checked before it was switched on** (plugin `f8b720e6...`, 0 plugin faults in both):
+
+- `hg-match`: a whole match of computer players, won, with the camera zoomed in from the start to the end: up to 48 dense ones at a time, about 2,100 changes of mesh, 0.05 ms a frame at most for choosing.
+- `hg-save` (`tools/save_test.sh tyr`): bought and placed Hormagaunts, zoomed in and out, saved, loaded, zoomed again, leader upgrade and leap, 200 s more of play. 15 of 15 dense before the save and 31 in view after it, in the
+  same colours; what slot 1 has and may do is the same before and after.
 
 **The switch** (`plugin/Levels.cs`, rule in `plugin/LevelRules.cs`). A model may have further meshes, denser ones shown *above* a share of the screen's height and thinner ones shown
 *below* one, as many as wanted; #81 only has to add files and numbers. One renderer changes its mesh on the same bones, so the pose cannot jump. Back to the coarser mesh it goes
@@ -289,7 +300,7 @@ a frame for 90 models. Not measured: a weaker graphics card, high settings, seve
 
 **While zooming** (`hg-3`): compared picture by picture, the change cannot be seen. The one jump in that film, at the end of the way in, is the game's own camera tilting up at its nearest point.
 
-**Checks:** `tools/levels_check.sh` (the rule, without the game), `tools/test_levels_pack.py` (the packer stops while a level, or only its name, is in `out/override`; without it none is in the zip),
-`tools/levels_test.sh` and `tools/levels_film.py` (films and times). The games ran with plugin `ca997378...` (commit `07a5bed`); `hg-1` with the build before the last rebase. Run `hg-off`: same pack, switch off, no level loaded, 0 plugin faults.
+**Checks:** `tools/levels_check.sh` (the rule, without the game), `tools/levels_test.sh` and `tools/levels_film.py` (films and times). Those games ran with plugin `ca997378...` (commit `07a5bed`); `hg-1` with the
+build before the last rebase. Run `hg-off`: same pack, switch off, no level loaded, 0 plugin faults.
 
-**Not tried:** a level *below* in the game (only its rule is checked), a whole match, a saved game.
+**Not tried:** a level *below* in the game (only its rule is checked), a weaker graphics card, an online match (only the picture changes, nothing of the simulation).

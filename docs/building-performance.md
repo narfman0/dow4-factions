@@ -94,7 +94,7 @@ Tried on all Eldar buildings with three levels (now, half from 60 m, a quarter f
 | Memory | about 2 MB for half and 1.3 MB for a quarter of a headquarters, calculated | the same |
 
 The game's building bodies have no LODs either. `Lod.cs` only serves the test orders of this measurement. **For a real model, unit or building, use `Levels.cs`** (`"levels"` in `mapping.json`,
-`[Test] ModelLevels`, made for the Hormagaunt trial at the same time): one renderer whose mesh changes by the size on the screen, zoom included, with slack against flicker, and levels may have pictures of their own.
+`[General] CloseUpModels`, made for the Hormagaunt at the same time): one renderer whose mesh changes by the size on the screen, zoom included, with slack against flicker, and levels may have pictures of their own.
 The files of `thin_tyrm.py` have the same kind of name (`<model>~half.tyrm`), but need `FULL=1` there, because `Levels.cs` expects pictures in every level.
 
 ## Small repairs of the plugin that were on the list
