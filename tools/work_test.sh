@@ -3,26 +3,36 @@
 #   tools/work_test.sh film <out dir> <votann repo>     the Hearthkyn hall built, idle, a squad, the upgrade, a walker, destroyed; close and with the game's own camera
 #   tools/work_test.sh odd <out dir> <votann repo>      given up and destroyed half built, looked away and back, saved and loaded half built and while it makes something
 #   tools/work_test.sh light <out dir> <votann repo>    saved while the gate stands open, loaded: the light goes out with the gate
+#   tools/work_test.sh lift <out dir> <votann repo>     HOUSE=production2: saved while the tank comes up behind the shut gate, loaded
 #   tools/work_test.sh tables <out dir> <votann repo>   a squad made under each pack/effects_<a-e>.json, if there are any: for choosing effects
 #   tools/work_test.sh many <out dir> <votann repo>     eight halls at work, and eight gates opening: what the effects cost a frame (log: blink, work)
+#   tools/work_test.sh builds <out dir> <votann repo>   every building that can stand anywhere, one after the other: built (HOUSE="production2 hq ..." for some of them only), then an
+#                                                       upgrade or research of its own; then a post, a tap and a generator on points of the map (capture), and the post's next tiers
 #   tools/work_test.sh replay <out dir> <votann repo>   a hall built, making and upgraded, recorded with all of it drawn and replayed with OwnEffects=false: same battle? (determinism.sh)
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,10p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,13p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
 N=100 ORDERS= SHOT_N=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
 B=bdg_vot_production1 CON=con_vot_production1_s1 SQUAD=unit_vot_intercessor_boltrifle_default WALKER=unit_vot_invictor_incendium_default UP=upg_vot_production1_upgrade1
 X=-150 Y=40 L="-146 46" DIR=225
-near() { o film "$1" "$2" $X,$Y "${3:-33}" "${4:-19}" 250 "${5:-2.5}"; }                                                # the gate looks down the game's screen
+# HOUSE=production2 (odd, lift, many, replay): the Forge in place of the Muster Hall, with a tank for the squad; HOUSE=production3, hq likewise
+case ${HOUSE:-production1} in
+production2) SQUAD=unit_vot_gladiator_reaper_default WALKER=unit_vot_dreadnoughtrdm_onsgatling_default FAR="56 33 250 4" ;;
+production3) SQUAD=unit_vot_terminator_stormbolter_default WALKER=unit_vot_dreadnoughtrdm_onsgatling_default FAR="50 29 250 4" ;;
+hq) SQUAD=unit_vot_infiltrat_boltcarbine_default WALKER=$SQUAD FAR="62 36 250 6" ;;
+esac
+[ "$WHAT" = builds ] || [ -z "${HOUSE:-}" ] || { B=bdg_vot_$HOUSE CON=con_vot_${HOUSE}_s1 UP=upg_vot_${HOUSE}_upgrade1; }
+near() { o film "$1" "$2" $X,$Y ${FAR:-${3:-33} ${4:-19} 250 ${5:-2.5}}; }                                                # the gate looks down the game's screen
 case $WHAT in
 film)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
   o look $L; o grant 9000 3000; o site $CON; o build $CON $X $Y $DIR; o wait 2; near built 24; o wait 420
   near idle 5; o wait 110
-  o grant 9000 3000; o produce $SQUAD; o wait 8; near squad 24; o wait 440
-  o grant 9000 3000; o produce $SQUAD; o wait 60; o screen 2 usual-squad 20; o wait 380
+  o grant 9000 3000; o produce 1:$SQUAD; o wait 8; near squad 24; o wait 440
+  o grant 9000 3000; o produce 1:$SQUAD; o wait 60; o screen 2 usual-squad 20; o wait 380
   o upgrade ${B}_s1 $UP; o wait 10; near upgrade 12; o wait 300; o grant 9000 3000
   o look -86 114; o build $CON -90 108 $DIR; o screen 1 usual-built 24; o wait 420; o upgrade ${B}_s1 $UP; o wait 20; o screen 3 usual-upgrade 8; o wait 220; o look $L; o wait 40
   o produce $WALKER; o due $WALKER 12; near walker 20; o wait 420
@@ -33,17 +43,32 @@ odd)
   o look $L; begin; o wait 250; near given-up 9; o wait 24; o scrap ${B}_s1; o wait 220
   begin; o wait 250; near destroyed-half 10; o wait 24; o raze ${B}_s1; o wait 300
   begin; o wait 50; o look 60 -300; o wait 60; o look $L; o wait 12; o shot site_back; o save x; o wait 40; o shot site_saved; o load x; o wait 20; o look $L; near loaded 12; o wait 60; o shot site_loaded; o wait 400
-  o grant 9000 3000; o produce $SQUAD 2; o wait 120; o look 60 -300; o wait 100; o look $L; o wait 12; o shot make_back; o save x; o wait 80; o shot make_saved; o load x; o wait 20; o look $L; near made 12; o wait 60; o shot make_loaded; o wait 260 ;;
+  o grant 9000 3000; o produce 1:$SQUAD 2; o wait 120; o look 60 -300; o wait 100; o look $L; o wait 12; o shot make_back; o save x; o wait 80; o shot make_saved; o load x; o wait 20; o look $L; near made 12; o wait 60; o shot make_loaded; o wait 260 ;;
 light)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
-  o look $L; o raise ${B}_s1 $X $Y 1 $DIR; o wait 60; o grant 9000 3000; o produce $SQUAD 2; o due $SQUAD 0.2; near open 3; o wait 24; o save x; o wait 40; o load x; o wait 10; o look $L; near after-load 16; o wait 300 ;;
+  o look $L; o raise ${B}_s1 $X $Y 1 $DIR; o wait 60; o grant 9000 3000; o produce 1:$SQUAD 2; o due $SQUAD 0.2; near open 3; o wait 24; o save x; o wait 40; o load x; o wait 10; o look $L; near after-load 16; o wait 300 ;;
+builds)
+  FAR=
+  MAP=DesertWasteland_DeepDesert_mp_4P_01
+  o look 60 -300; for h in production1_s2 production2_s2 production3_s2 researchcenter_s1 powergenerator_s1; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); done; o wait 60      # (what the others need)
+  far() { case $1 in hq) D="66 38 250 7" ;; production*|redep*) D="54 31 250 4" ;; research*) D="52 30 250 6" ;; turretsmall) D="22 13 250 1" ;; *) D="32 18 250 3" ;; esac; }
+  for h in ${HOUSE:-production2 production3 hq researchcenter redeployment turretlarge turretsmall}; do
+    far $h; s=${h}_s1; c=$s; case $h in turret*) s=${h}_base_s1; c=$s ;; esac
+    o look $L; o grant 9000 3000; o site con_vot_$c; o build con_vot_$c $X $Y $DIR; o wait 2; near "built-$h" ${BUILT:-26} $D; o wait 560
+    o grant 9000 3000; o list; case $h in
+      production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8 $D; o wait 260 ;;
+    esac; o raze "bdg_vot_${h}*"; o wait 260
+  done ;;
+lift)
+  MAP=DesertWasteland_DeepDesert_mp_4P_01
+  o look $L; o raise ${B}_s2 $X $Y 1 $DIR; o wait 60; o grant 9000 3000; o exits 60; o produce 1:$SQUAD; o due $SQUAD 0.2; near before 2; o wait 28; o save x; o wait 40; o load x; o wait 4; o look $L; o exits 30; near after-load 12; o wait 300 ;;
 tables)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
   o look $L; o raise ${B}_s1 $X $Y 1 $DIR; o wait 60
   for t in a b c d e; do
     [ -e "$1/pack/effects_$t.json" ] || continue
-    o own table $t; o grant 9000 3000; o produce $SQUAD; o due $SQUAD 4; near "make-$t" 8; o wait 190
-    o produce $SQUAD; o due $SQUAD 4; o screen $((++SHOT_N)) "usual-$t" 8; o wait 190
+    o own table $t; o grant 9000 3000; o produce 1:$SQUAD; o due $SQUAD 4; near "make-$t" 8; o wait 190
+    o produce 1:$SQUAD; o due $SQUAD 4; o screen $((++SHOT_N)) "usual-$t" 8; o wait 190
   done ;;
 many)
   MAP=HiveCity_HighStratum_mp_2p_01
@@ -60,7 +85,7 @@ replay)
   export GRANT="20 grant 9000 3000" REC="Census=true" REP="General.OwnEffects=false" NEED="StartConstruction StartProduction StartUpgrade" DONE="build produce upgrade"
   export ORDERS="30 look $L|40 build $CON $X $Y $DIR|420 produce $SQUAD 2|1000 upgrade ${B}_s1 $UP|1250 produce $WALKER"
   exec tools/determinism.sh "$OUT" ;;
-*) echo "film, odd, light, tables, many or replay, not '$WHAT'" >&2; exit 2 ;;
+*) echo "film, odd, light, lift, tables, builds, many or replay, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}"     # at the lowest effects quality there are no effects
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
