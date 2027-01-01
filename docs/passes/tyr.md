@@ -214,3 +214,41 @@ Seen in the game (2027-01-01, `tyrclose-1` and `tyrclose-2`, high settings, plug
 - At the normal game camera: no difference on any of them. The coarse outlines stay, they come from the small meshes.
 
 Not seen in the game: Swarmlord, Barbed Strangler Carnifex and Ravener Alpha (checked in the files only); a full match; the other colour schemes.
+
+## Up close: a denser mesh near the camera (task #124, a trial)
+
+**State on 2027-01-01:** the switch is in the plugin, off (`[Test] ModelLevels`). The one model made for it, a Hormagaunt of our own, waits for the owner's yes: it is in no
+repository, no pack and no download.
+
+**The switch** (`plugin/Levels.cs`, rule in `plugin/LevelRules.cs`). A model may have further meshes, denser ones shown *above* a share of the screen's height and thinner ones shown
+*below* one, as many as wanted; #81 only has to add files and numbers. One renderer changes its mesh on the same bones, so the pose cannot jump. Back to the coarser mesh it goes
+only at 85 % of the size at which the finer one came. Every level has a `.paint` of its own. With the switch off, or for a model without `levels`, nothing is loaded or done.
+#79 has a switch of its own for thinner
+meshes (`plugin/Lod.cs` on its branch `building-performance`, `Lod.Group` and `Lod.Swap`); it was read first and not used here, because its levels share the model's pictures and joint order, while
+this mesh has pictures and colours of its own, and because it has no slack at the border. `Lod.Swap` changes the mesh in the same way. Its finding fits: triangles cost next to nothing.
+
+**The model.** 13,995 triangles against 2,260, pictures 2048, from our own written description through Tripo (HD 3.5, two jobs, 60 credits by the public price list; the tools do not show
+what was charged). No picture or mesh of anyone else's went into the generator. Afterwards it was bent into the rest pose of Retribution's skeleton, measured against today's mesh,
+which also served to match size and colours. Skeleton and clips stay Retribution's, and so does Relic's credit. Height 2.08 against 2.07.
+
+**Army colours:** mean colour of flesh and shell, all nine schemes worked out with the plugin's own sum: at most 2.3 of 255 away from today's. Seen in the game in Leviathan's
+own colours, Behemoth and Kraken.
+
+**Where it changes:** at 8 % of the screen's height, about 39 m from the camera. The game's camera goes from 7 to 130 m and starts at 100 m, where a gaunt takes up 3 %.
+
+**Time of a frame** (1920 x 1080, medium, Radeon RX 5600 XT; runs `hg-1` and `hg-2`, off - on - on - off, 4 s each, mean in ms):
+
+| | switch off | on | dense ones on the screen |
+|---|---|---|---|
+| 90 standing, normal camera | 17.1 | 17.4 | 0 |
+| 90 standing, 30 m | 16.4 | 15.5 | 69 |
+| fight, 30 m | 21.9 | 22.1 | 63 to 81 |
+| fight, normal camera | 24.3 | 23.6 | 0 |
+
+That is `hg-2`; `hg-1` says the same. Two measurements of the same thing differ by up to 4 ms in the fight and 2 ms standing, so a cost below that would not show. The choosing itself takes 0.1 ms
+a frame for 90 models. Not measured: a weaker graphics card, high settings, several dense units at once.
+
+**Checks:** `tools/levels_check.sh` (the rule, without the game), `tools/test_levels_pack.py` (the packer stops while a level, or only its name, is in `out/override`; without it none is in the zip),
+`tools/levels_test.sh` and `tools/levels_film.py` (films and times). Run `hg-off`: same pack, switch off, no level loaded, 0 plugin faults.
+
+**Not tried:** a level *below* in the game (only its rule is checked), a whole match, a saved game.

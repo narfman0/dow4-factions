@@ -15,7 +15,9 @@ for p in sorted(glob.glob(run + "uf_*.rgbz")):
     films.setdefault(name, []).append((int(ms), p))
 load = lambda p: Image.frombytes("RGB", (W, H), zlib.decompress(open(p, "rb").read())).transpose(Image.FLIP_TOP_BOTTOM)
 text = lambda im, at, t, s=26: ImageDraw.Draw(im).text(at, t, font=font(s), fill="white", stroke_width=2, stroke_fill="black")
-PAIRS = [("stand", "Standing, a Choppa Boy beside them"), ("close", "Close up"), ("run", "Running"), ("fight", "Fighting: strikes and deaths"), ("behemoth", "Scheme Behemoth"), ("kraken", "Scheme Kraken")]
+# film, caption, the left edge of the half that is shown, from and to (seconds)
+PAIRS = [("stand", "Standing, Choppa Boys beside them", 0, 0, 5), ("close", "Close up", 330, 0, 9), ("run", "Running", 320, 0, 9), ("fight", "Fighting: strikes and deaths", 0, 0, 5.5), ("death", "Dying", 320, 0, 9),
+         ("behemoth", "Scheme Behemoth", 0, 0, 9), ("kraken", "Scheme Kraken", 320, 0, 9)]
 ZOOMS = [("zoom-in", "The game's own camera, zooming in"), ("zoom-out", "and out again")]
 
 
@@ -24,16 +26,16 @@ def at(fr, ms):
 
 
 def scenes():
-    for name, what in PAIRS:
+    for name, what, left, start, end in PAIRS:
         a, b = films.get(name + "-own"), films.get(name + "-near")
         if not a or not b:
             print("no film", name); continue
-        t0, t1 = max(a[0][0], b[0][0]), min(a[-1][0], b[-1][0])
+        t0, t1 = max(a[0][0], b[0][0], start * 1000), min(a[-1][0], b[-1][0], end * 1000)
 
-        def pic(ms, a=a, b=b, what=what):
+        def pic(ms, a=a, b=b, what=what, left=left):
             im = Image.new("RGB", (W, H))
             for i, (fr, t) in enumerate(((a, "Today (Retribution's, 2,260 triangles)"), (b, "New (our own, 13,995 triangles)"))):
-                im.paste(load(at(fr, ms)).crop((W // 4, 0, W * 3 // 4, H)), (i * W // 2, 0))
+                im.paste(load(at(fr, ms)).crop((left, 0, left + W // 2, H)), (i * W // 2, 0))
                 text(im, (i * W // 2 + 14, 10), t, 22)
             ImageDraw.Draw(im).line((W // 2, 0, W // 2, H), fill="white", width=2)
             text(im, (14, H - 44), what)
