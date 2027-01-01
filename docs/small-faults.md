@@ -124,7 +124,7 @@ judge it by pictures alone.
 - `DonorWatch=true` writes a line "falls:" for every collapse: drawn or not, frame by frame.
 
 Build: `ac742642` (commit `9896822`) for the runs `vanish-dae-new2`, `-old2`, `-new3`, `-old3`, `-dke-new2`, `-tau-new2`, `-csm-new2`, `-fog-new` and the replay; the Tyranids (`vanish-tyr-new`) on `69923230`,
-the same code built before the commit. Films and sheets: `~/.cache/dow4-build/vanish/` on `ai`.
+a build of the same evening from before that commit. Films and sheets: `~/.cache/dow4-build/vanish/` on `ai`.
 
 ## 5. A building jerks round in films (#77)
 
