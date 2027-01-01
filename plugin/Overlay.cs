@@ -322,7 +322,7 @@ namespace DoW4Factions
                 if (r != null && r.enabled && r.gameObject.activeInHierarchy) on++;
             }
 
-            return inst.Hidden.Count > 0 && on == 0;
+            return inst.Hidden.Count > 0 && on == 0 && !(BuildPerf.NoDonor && IsBuilding(inst.Id));
         }
 
         /// <summary>Test (DonorWatch): are any of the donor's meshes switched on by the game, and is the entity in fog (1, 0, ? = the game does not know it)?</summary>
@@ -367,6 +367,7 @@ namespace DoW4Factions
             var ptr = go.Pointer;
             int entity = info.EntityId;
             if (entity < 0 || Blanks.ContainsKey(ptr)) return;
+            if (BuildPerf.Stock && IsBuilding(info.Identifier)) return;
             if (Rejected.TryGetValue(ptr, out var rej) && rej.entity == entity && _now < rej.until) return;
             var id = Ident(go, info);
             int slot = SlotOf(entity);
@@ -591,6 +592,7 @@ namespace DoW4Factions
             }
 
             TickWaiting();
+            if (BuildPerf.Changed) Redo();
             if (_now >= _nextScan)
             {
                 _nextScan = _now + (Hooked > 0 ? 3f : 0.5f);
@@ -621,6 +623,7 @@ namespace DoW4Factions
                         continue;
                     }
 
+                    if (BuildPerf.Still && _now - inst.Born > 1f && IsBuilding(inst.Id)) continue;
                     Update(inst, dt);
                     if (inst.Shown && inst.Spec.Muzzle.Length > 0) Muzzle.Follow(inst);
                 }
@@ -870,6 +873,18 @@ namespace DoW4Factions
             inst.From = new float[nj * 10];
             inst.ScaleSet = new bool[nj];
             Array.Copy(m.Rest, inst.Pose, inst.Pose.Length);
+            BuildPerf.Dress(inst);
+        }
+
+        /// <summary>Test (BuildPerf): every building's model is made anew, in the way it is to be drawn now.</summary>
+        static void Redo()
+        {
+            BuildPerf.Changed = false;
+            BuildPerf.GiveBack();
+            foreach (var kv in new List<KeyValuePair<IntPtr, Instance>>(Instances))
+                if (IsBuilding(kv.Value.Id)) Release(kv.Key, false);
+            Rejected.Clear();
+            _nextScan = 0f;
         }
 
         /// <summary>A pack model over a donor object that belongs to no entity (the Army Painter's preview): idle only.</summary>
@@ -913,7 +928,7 @@ namespace DoW4Factions
         static Instance Create(GameObject go, EntityInfoComponent info, VisualPuppetController vpc, ModelSpec spec, string id, int slot, int entity,
             Assets.Code.Gameplay.Structures.StructureVisualWreck collapse = null)
         {
-            var m = spec.Model;
+            var m = BuildPerf.ModelFor(spec.Model, id);
             var root = go.transform;
             var inst = new Instance
             {
@@ -1185,7 +1200,7 @@ namespace DoW4Factions
             foreach (var r in rs)
             {
                 if (r == null || r.Pointer == inst.SmrPtr) continue;
-                if (r.forceRenderingOff) continue;
+                if (r.forceRenderingOff || r.name.StartsWith("fac_skin", StringComparison.Ordinal)) continue;
                 if (KeepEffect(r, inst.Root))
                 {
                     continue;
@@ -1198,6 +1213,7 @@ namespace DoW4Factions
                 inst.Hidden.Add(r);
             }
 
+            BuildPerf.Donor(inst);
             if (inst.Spec.Stages is { Any: true } && IsBuilding(inst.Id)) Stages.HideLights(inst);
             if (inst.Collapse != null) return;
             // vehicle VFX graphs (exhaust, tyre skid marks: their decal output ignores forceRenderingOff and drew white quads)

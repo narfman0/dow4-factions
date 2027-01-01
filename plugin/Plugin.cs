@@ -60,6 +60,8 @@ namespace DoW4Factions
             Overlay.KeepLost = Config.Bind("Test", "KeepLost", true, "Test: a building that is lost or destroyed out of view keeps its pack model until its object is gone. and a building's crew (Gretchins) is hidden at once. false = as up to 0.6.0: the donor's showed for up to a second when it came back into view.").Value;
             Overlay.StillRoot = Config.Bind("Test", "StillRoot", true, "Test: false = as up to 0.7.0, pack models are drawn relative to their first joint: in films a building with a fan as its first joint jerks round.").Value;
             Levels.On = Config.Bind("Test", "ModelLevels", false, "Test: models with \"levels\" in mapping.json change to a denser mesh when they are large on the screen and to a thinner one when they are small (Levels.cs).").Value;
+            var look = Config.Bind("Test", "BuildingLook", "", "Test: buildings drawn in another way, to measure what each costs (words in BuildPerf.cs).").Value;
+            if (look.Trim().Length > 0) BuildPerf.Set(look);
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
             Own.Drift = Config.Bind("Test", "DonorDrift", false, "Test: the Lion, whom the packs' greatest heroes are copied from, is changed first, the way a balance mod does it.").Value;
             Fingerprint.Detail = Split(Config.Bind("Test", "DataDetail", "", "Test: every value of the entries whose id begins like this goes into debug/data_detail_N.txt.").Value);
@@ -514,6 +516,7 @@ namespace DoW4Factions
             Cover.Tick();
             Transports.Tick();
             Smoke.Tick();
+            BuildPerf.Tick();
             Muzzle.Tick();
             Shots.Tick();
             Giants.Tick();

@@ -79,6 +79,8 @@ namespace DoW4Factions
     ///   zoom 0-1 | home [seconds]            (0 = nearest; the game's camera, as the mouse wheel moves it, at once or over so many seconds; the log says what the value means in metres)
     ///   levels size | own | name             (models with "levels": by their size on the screen, always their own mesh, always the level of that name; Levels.cs)
     ///                                        "film duo-name ..." takes its pictures with the model's own mesh and with its "near" level by turns: films name-own and name-near
+    ///   buildings words                      (the packs' buildings drawn in another way from now on: BuildPerf.cs)
+    ///   perf name seconds                    (as "frames", with the processor's and graphics card's share and what was drawn: BuildPerf.cs)
     ///   screen n name seconds                (what the game's camera sees, without the HUD, at normal speed: debug/uf_n_name_ms.rgbz; tools/effect_film.py)
     ///   turns name seconds [pictures]        (log only: how each pack building shown stands in every frame, debug/turns_&lt;name&gt;.tsv, and the player's screen in so many frames; TurnWatch.cs)
     ///   stillroot on | off                   (pack models made from now on: drawn relative to a joint that never moves, or as up to 0.7.0 to their first one; Overlay.Skin)
@@ -655,6 +657,12 @@ namespace DoW4Factions
 
                 case "frames":
                     return () => Smoke.Frames(w[2], Num(w[3]));
+
+                case "perf":
+                    return () => BuildPerf.Measure(w[2], Num(w[3]));
+
+                case "buildings":
+                    return () => BuildPerf.Set(string.Join(" ", w, 2, w.Length - 2));
 
                 case "screen":
                     return () => UnitFilm.FromScreen((int)Num(w[2]), w[3], Num(w[4]));
