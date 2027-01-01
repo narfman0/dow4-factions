@@ -1,6 +1,6 @@
 # Genestealer Cults: the look
 
-Written 2027-01-01 for the owner's yes. Every figure, vehicle and building of the Cult is ours, made from the descriptions on this page; nothing is taken from print kits, other games or pictures of official miniatures.
+Written 2027-01-01; **the owner said yes the same day: this is the look for the whole Cult**, and the Neophyte's rifle stays as it is (close to a Kalashnikov, right for insurgents). Every figure, vehicle and building of the Cult is ours, made from the descriptions on this page; nothing is taken from print kits, other games or pictures of official miniatures.
 Built so far: Neophyte and Acolyte. The rest is words. Roster and rules: [genestealer-cults-plan.md](genestealer-cults-plan.md).
 
 ## For all

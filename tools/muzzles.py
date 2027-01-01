@@ -149,6 +149,9 @@ def models(only):
             if only and pack not in only and label not in only:
                 continue
             where, art = repo(pack)
+            if not os.path.exists(where + "/pack/mapping.json"):
+                print(f"{label}: no {where}", file=sys.stderr)
+                continue
             spec = dict(jsonc(where + "/pack/mapping.json")["models"][name.rstrip("*")])
             path = f"{art}/out/models/{spec.get('file', name + '.tyrm')}"
             if name.endswith("*"):
@@ -165,6 +168,8 @@ def missing(only):
     table = jsonc(TABLE)
     have = {(p, k.split("/")[1]) for k in table["models"] for p in k.split("/")[0].split(",")}
     for pack in sorted({p for p, _ in have}):
+        if not os.path.exists(repo(pack)[0] + "/pack/mapping.json"):
+            continue
         units = {k.lower(): v for k, v in jsonc(repo(pack)[0] + "/pack/mapping.json")["units"].items()}
         for d in table["donors"]:
             keys = [k for k in units if k == d or k.endswith("*") and d.startswith(k[:-1])]

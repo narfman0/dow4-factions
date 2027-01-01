@@ -172,8 +172,8 @@ Taken as settled by earlier decisions: public repo from the start, the agent sta
 
 ## 10. Stage 2, the two pilots of our own (#129)
 
-2027-01-01. What every unit, commander and building looks like: [genestealer-cults-look.md](genestealer-cults-look.md). Built from it: **Neophyte** and **Acolyte**. They wait for the owner's answer to one question: is this the look for
-the whole Cult? Until his yes the models stay on `ai`.
+2027-01-01. What every unit, commander and building looks like: [genestealer-cults-look.md](genestealer-cults-look.md). Built from it: **Neophyte** and **Acolyte**. **Approved by the owner
+on 2027-01-01 as the look for the whole Cult**; he wants the Neophyte's rifle as it is.
 
 | | Neophyte | Acolyte |
 |---|---|---|
@@ -188,7 +188,7 @@ Runs `gsc2-film1` (on `mars`, all of it, paint a little paler than now) and `gsc
 
 **Not proven:** the Neophyte's rifle blow was never seen in a match, he shot at every distance (it is in the Blender film); the paired moves were checked by numbers, not watched; saving, frame time, leaders and bought weapons (#130).
 
-**Known faults:** in the army's view from behind the Neophyte is mostly orange air pack; the rifle looks close to a real one (Kalashnikov); both figures' shares of the third army colour are tiny (0.2 %), so stripes hardly change with it.
+**Known faults:** in the army's view from behind the Neophyte is mostly orange air pack; both figures' shares of the third army colour are tiny (0.2 %), so stripes hardly change with it.
 
 **Cost:** 310 Tripo credits by the price list plus the textures of five models, which the list does not price; about 0.70 dollars for five pictures. Sums: `~/workspace/dow4-own-art/gsc/README.md`.
 
