@@ -564,7 +564,13 @@ namespace DoW4Factions
                     _felling = w[2];
                     if (_tick % 16 != (w.Length > 3 ? (int)Num(w[3]) : 0)) return null;
                     int e = who[0];
-                    if (Battle.CombatSystem.TryGetDamageModelId(e, out var dm)) Battle.CombatSystem.SetHealthRatio(dm, 0.002f);
+                    // who has no health left is not given any again: the game holds a death in a paired blow back for 5 s, and each new touch of health began them anew
+                    if (Battle.CombatSystem.TryGetDamageModelId(e, out var dm))
+                    {
+                        if (Battle.CombatSystem.IsDead(dm, KingArt.BattleLib.Combat.UnitAttachmentTargeting.Both)) return null;
+                        Battle.CombatSystem.SetHealthRatio(dm, 0.002f);
+                    }
+
                     Main.Enqueue((null, () => game.RequestKillEntity(KingArt.BattleLib.Entities.EntityType.Unit, e)));
                     return null;
                 }

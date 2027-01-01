@@ -83,7 +83,7 @@ def main(args):
                     faults.append(f'{k}: no gun {r[k]}')
             if id(r) not in used:
                 faults.append(f"never used: {r.get('note') or r['gun']}")
-        for kind in ('glow', 'damage', 'engine'):
+        for kind in ('aura', 'glow', 'damage', 'engine'):
             for r in table.get(kind, []):
                 for k in set(r) - EXTRA_KEYS:
                     faults.append(f'{kind}: key {k}')
@@ -114,7 +114,7 @@ def main(args):
                 faults.append(f'bursts: key {k}')
             if r['effect'] not in cat.get('effects', {r['effect']: 1}):
                 faults.append(f"bursts: no effect {r['effect']}")
-        for k in set(table) - {'shots', 'flying', 'blasts', 'bursts', 'glow', 'damage', 'engine'}:
+        for k in set(table) - {'shots', 'flying', 'blasts', 'bursts', 'aura', 'glow', 'damage', 'engine', 'fall'}:
             faults.append(f'key {k}')
         for f in dict.fromkeys(faults):
             print(f"{pack['id']}: {f}")

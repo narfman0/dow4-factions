@@ -28,6 +28,8 @@ namespace DoW4Factions
             public float H, S;
             /// <summary>Brighter or darker than the effect was; whites are coloured too from this share on (0 = never).</summary>
             public float V = 1f, Whites;
+            /// <summary>The same for greys: smoke and steam are drawn in grey and keep it without this, whatever colour they are given.</summary>
+            public float Greys;
         }
 
         sealed class Variant
@@ -84,7 +86,7 @@ namespace DoW4Factions
 
         internal static Tone Parse(string s)
         {
-            // "#rrggbb", "#rrggbb whites=0.6 light=1.3"
+            // "#rrggbb", "#rrggbb whites=0.6 light=1.3", smoke: "#rrggbb greys=1"
             var w = s.Split(' ');
             if (!ColorUtility.TryParseHtmlString(w[0], out var c)) throw new Exception("not a colour: " + s);
             var t = new Tone { Key = s };
@@ -94,6 +96,7 @@ namespace DoW4Factions
                 var p = w[i].Split('=');
                 float v = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
                 if (p[0] == "whites") t.Whites = v;
+                else if (p[0] == "greys") t.Greys = v;
                 else if (p[0] == "light") t.V = v;
                 else throw new Exception("not known in a colour: " + w[i]);
             }
@@ -170,8 +173,9 @@ namespace DoW4Factions
             float to;
             if (s < 0.15f)
             {
-                if (t.Whites <= 0f || top < 0.5f) return c;   // a core stays white, smoke stays grey
-                to = t.S * t.Whites;
+                float share = t.Greys > 0f ? t.Greys : top < 0.5f ? 0f : t.Whites;
+                if (share <= 0f) return c;   // a core stays white, smoke stays grey
+                to = t.S * share;
             }
             else to = Mathf.Clamp01(s * t.S / 0.9f);
 

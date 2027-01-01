@@ -13,6 +13,9 @@ namespace DoW4Factions
         /// <summary>Effects on the donor's own list of a model (a burst of an ability or status) in another size or colour, by asset id.</summary>
         internal readonly Dictionary<string, (EffectColour.Tone tone, EffectColour.Form form)> Instead = new Dictionary<string, (EffectColour.Tone, EffectColour.Form)>(StringComparer.Ordinal);
         internal readonly List<ExtraRule> Extras = new List<ExtraRule>();
+        /// <summary>The vapour over the ground a fallen giant has spoilt (Giants.cs): without it the game's grey steam.</summary>
+        internal EffectColour.Tone FallColour;
+        internal EffectColour.Form FallForm;
 
         internal static Effects Load(string dir, string name = "effects.json")
         {
@@ -26,6 +29,7 @@ namespace DoW4Factions
                     case "shots": r.Shots = DoW4Factions.Shots.Load(p.Value); break;
                     case "flying": r.Flying = BlastRule.Load(p.Value, "flying"); break;
                     case "blasts": r.Blasts = BlastRule.Load(p.Value, "blasts"); break;
+                    case "aura": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Aura)); break;
                     case "glow": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Glow)); break;
                     case "damage": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Damage)); break;
                     case "engine": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Engine)); break;
@@ -47,6 +51,17 @@ namespace DoW4Factions
 
                             r.Instead[of ?? throw new Exception("bursts: a line without \"effect\"")] = (tone, form);
                         }
+
+                        break;
+                    case "fall":
+                        foreach (var q in p.Value.EnumerateObject())
+                            switch (q.Name)
+                            {
+                                case "colour": r.FallColour = EffectColour.Parse(q.Value.GetString()); break;
+                                case "form": r.FallForm = EffectColour.Form.Parse(q.Value.GetString()); break;
+                                case "note": break;
+                                default: throw new Exception("fall: not known: " + q.Name);
+                            }
 
                         break;
                     case "note": break;

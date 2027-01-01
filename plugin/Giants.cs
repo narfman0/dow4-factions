@@ -76,7 +76,8 @@ namespace DoW4Factions
 
         sealed class One
         {
-            public int Slot, Next;
+            public int Slot, Next, At, Body = -1;
+            public Vector2D Where;
             public Giant Rule;
             public string Unit;
             public bool Fallen, Strikes;
@@ -84,9 +85,8 @@ namespace DoW4Factions
 
         static readonly Dictionary<string, Giant> Rules = new Dictionary<string, Giant>(StringComparer.Ordinal);
         static readonly SortedDictionary<int, One> Alive = new SortedDictionary<int, One>();
-        static readonly ConcurrentQueue<(string log, int model, Vector2D at, float radius, float seconds)> Views = new ConcurrentQueue<(string, int, Vector2D, float, float)>();
+        static readonly ConcurrentQueue<(string log, int model, int slot, Vector2D at, float radius, float seconds)> Views = new ConcurrentQueue<(string, int, int, Vector2D, float, float)>();
         static Il2CppSystem.Collections.Generic.List<WeaponModelId> _ids;
-        static bool _first;
         static int _errors;
 
         /// <summary>While the pack is prepared: the unit's areas are made and registered.</summary>
@@ -168,11 +168,10 @@ namespace DoW4Factions
         {
             Alive.Clear();
             Views.Clear();
-            _first = true;
             Clear();
         }
 
-        static void Note(string s) => Views.Enqueue(($"giant, tick {Battle.Instance.CurrentTick}: {s}", -1, default, 0f, 0f));
+        static void Note(string s) => Views.Enqueue(($"giant, tick {Battle.Instance.CurrentTick}: {s}", -1, 0, default, 0f, 0f));
 
         /// <summary>Simulation thread, once a tick, in front of the tick's actions.</summary>
         public static void EachTick()
@@ -185,11 +184,9 @@ namespace DoW4Factions
                     foreach (int e in SimRead.Units(slot))
                     {
                         if (Alive.ContainsKey(e) || !Rules.TryGetValue(SimRead.Id(e), out var rule)) continue;
-                        // in a loaded battle one that has just died has left his blight already: it is in the save
-                        Alive[e] = new One { Slot = slot, Rule = rule, Unit = SimRead.Id(e), Fallen = _first && Dead(e) };
+                        Alive[e] = new One { Slot = slot, Rule = rule, Unit = SimRead.Id(e) };
                     }
 
-                if (now % Every == 0) _first = false;
                 List<int> gone = null;
                 foreach (var kv in Alive)
                 {
@@ -198,20 +195,32 @@ namespace DoW4Factions
                     if (!SimRead.Alive(e))
                     {
                         (gone ??= new List<int>()).Add(e);
+                        if (!o.Fallen) continue;
+                        Note($"{o.Unit} #{e} of slot {o.Slot} falls at {o.Where.X:0.0},{o.Where.Y:0.0}, {now - o.At} ticks after his health was gone" + (o.Rule.FallId == null ? "" : $": {o.Rule.FallRadius:0.#} m of blight for {o.Rule.FallSeconds:0.#} s"));
+                        if (o.Rule.FallId == null) continue;
+                        Battle.CombatSystem.CreateAreaOfEffect(e, o.Rule.FallId, o.Where, new Vector2D(1f, 0f), (BattleSlotId)o.Slot);
+                        Views.Enqueue((null, o.Body, o.Slot, o.Where, o.Rule.FallRadius, o.Rule.FallSeconds));
                         continue;
                     }
 
-                    if (o.Fallen) continue;
                     if (!Battle.SpatialSystem.TryGetPosition(e, out var at)) continue;
+                    o.Where = at;
                     if (Dead(e))
                     {
+                        // He may strike on for some seconds: the game holds a death back until the paired blow is over (DirectedDeath.KillDyingMembers).
+                        // The blight comes where and when he falls, not where he lost his health.
+                        if (o.Fallen) continue;
                         o.Fallen = true;
-                        if (o.Rule.FallId == null) continue;
-                        Battle.CombatSystem.CreateAreaOfEffect(e, o.Rule.FallId, at, new Vector2D(1f, 0f), (BattleSlotId)o.Slot);
+                        o.At = now;
                         var m = SimRead.Members(e);
-                        Note($"{SimRead.Name(e)} of slot {o.Slot} has fallen at {at.X:0.0},{at.Y:0.0}: {o.Rule.FallRadius:0.#} m of blight for {o.Rule.FallSeconds:0.#} s");
-                        Views.Enqueue((null, m.Count > 0 ? m[0].id : e, at, o.Rule.FallRadius, o.Rule.FallSeconds));
+                        if (m.Count > 0) o.Body = m[0].id;
                         continue;
+                    }
+
+                    if (o.Fallen)
+                    {
+                        Note($"{SimRead.Name(e)} has health again, {now - o.At} ticks after he had none");
+                        o.Fallen = false;
                     }
 
                     if (o.Rule.SweepId == null || now < o.Next || !o.Strikes) continue;
@@ -225,7 +234,7 @@ namespace DoW4Factions
             }
             catch (Exception x)
             {
-                if (_errors++ < 10) Views.Enqueue(("giant FAILED: " + x, -1, default, 0f, 0f));
+                if (_errors++ < 10) Views.Enqueue(("giant FAILED: " + x, -1, 0, default, 0f, 0f));
             }
         }
 
@@ -242,7 +251,7 @@ namespace DoW4Factions
             }
             catch (Exception x)
             {
-                if (_errors++ < 10) Views.Enqueue(("giant FAILED: " + x, -1, default, 0f, 0f));
+                if (_errors++ < 10) Views.Enqueue(("giant FAILED: " + x, -1, 0, default, 0f, 0f));
             }
         }
 
@@ -273,20 +282,23 @@ namespace DoW4Factions
             while (Views.TryDequeue(out var v))
             {
                 if (v.log != null) Plugin.Note(v.log);
-                if (v.seconds > 0f) Show(v.model, v.at, v.radius, v.seconds);
+                if (v.seconds > 0f) Show(v.model, v.slot, v.at, v.radius, v.seconds);
             }
 
             for (int i = Shown.Count - 1; i >= 0; i--)
                 if (Time.time >= Shown[i].until) End(i);
         }
 
-        /// <summary>The blighted ground is seen as low vapour, as wide as it hurts. Placeholder until the avatar has art of his own.</summary>
-        static void Show(int model, Vector2D at, float radius, float seconds)
+        /// <summary>The blighted ground is seen as low vapour, as wide as it hurts, in the colour the pack gives it (effects.json "fall"): the steam itself is pale grey.</summary>
+        static void Show(int model, int slot, Vector2D at, float radius, float seconds)
         {
             try
             {
                 var all = KingArt.VisualEffects.VisualEffectSystem.ModelInstances;
                 float y = all.TryGetValue(model, out var mi) && mi != null ? mi.transform.position.y : 0f;
+                var look = Packs.ForSlot(slot)?.Effects;
+                var cloud = new AssetReferenceGameObject(Cloud);
+                if (look != null) cloud = EffectColour.Of(cloud, look.FallColour, look.FallForm);
                 var root = new GameObject("dow4f_blight");
                 root.transform.position = new Vector3(at.X, y, -at.Y);
                 var l = new List<KingArt.VFX.Pooling.AbstractPooledVFX>();
@@ -296,7 +308,7 @@ namespace DoW4Factions
                         var t = new GameObject("p").transform;
                         t.SetParent(root.transform, false);
                         t.localPosition = Quaternion.Euler(0f, 360f * k / n, 0f) * new Vector3(0f, 1.5f, share * radius);
-                        var e = ModelInstanceVfxController.EffectManager.SpawnVisualEffect(new AssetReferenceGameObject(Cloud), t);
+                        var e = ModelInstanceVfxController.EffectManager.SpawnVisualEffect(cloud, t);
                         if (e != null) l.Add(e);
                     }
 

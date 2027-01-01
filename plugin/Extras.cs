@@ -15,11 +15,11 @@ using UnityEngine.AddressableAssets;
 
 namespace DoW4Factions
 {
-    /// <summary>One line of effects.json "glow", "damage" or "engine".</summary>
+    /// <summary>One line of effects.json "aura", "glow", "damage" or "engine".</summary>
     internal sealed class ExtraRule
     {
         /// <summary>The order in which they are left out when it gets crowded: the last first.</summary>
-        internal enum Kinds { Glow, Damage, Engine }
+        internal enum Kinds { Aura = -1, Glow, Damage, Engine }
 
         public Kinds Kind;
         public AssetReferenceGameObject What;
@@ -67,10 +67,10 @@ namespace DoW4Factions
 
     /// <summary>
     /// What a pack's models show besides their shots (effects.json, docs/effects-plan.md): a glow at the feet while an ability runs, smoke and fire on
-    /// what is badly damaged, a glow under what hovers. Effects the game ships, from its own pool, hung on an empty object under the donor.
+    /// what is badly damaged, a glow under what hovers, and what somebody always has about him (the plague fog of the Death Guard's avatar). Effects the game ships, from its own pool, hung on an empty object under the donor.
     ///
     /// Four times a second a list is made of what could be shown and only the first few of it are (Most): near before far, nothing off the screen,
-    /// and glow before damage before engines. The simulation is only read: an ability's start and end are heard from its messages.
+    /// and aura before glow before damage before engines. The simulation is only read: an ability's start and end are heard from its messages.
     /// </summary>
     internal static class Extras
     {
@@ -198,7 +198,9 @@ namespace DoW4Factions
                     var rules = RulesFor(pack, inst);
                     if (rules.Length == 0 && !runs) continue;
                     var at = cam.WorldToViewportPoint(inst.Root.position);
-                    if (at.z <= 0f || at.z > Far || at.x < -0.08f || at.x > 1.08f || at.y < -0.12f || at.y > 1.08f) continue;
+                    // an aura is wide and takes seconds to gather: it is there before he comes into the picture
+                    float beside = Array.Exists(rules, r => r.Kind == ExtraRule.Kinds.Aura) ? 0.35f : 0.08f;
+                    if (at.z <= 0f || at.z > Far || at.x < -beside || at.x > 1f + beside || at.y < -Math.Max(beside, 0.12f) || at.y > 1f + beside) continue;
                     if (runs)
                     {
                         var rule = pack.Effects.Extras.Find(r => r.Kind == ExtraRule.Kinds.Glow && r.Fits(run.ability));
