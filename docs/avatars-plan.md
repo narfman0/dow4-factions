@@ -652,7 +652,7 @@ would have waited two seconds for it. The six clouds are now always there, last 
 
 | | The Unblinking | Ring of Obelisks |
 |---|---|---|
-| Triangles, joints, clips | 44,498, 49, 8 | 30,873, 46, 5 |
+| Triangles, joints, clips | 46,438, 45, 8 | 30,873, 46, 5 |
 | Size in the game | 12 m high, 11.4 to 13.1 m wide in all clips (stand, walk, three blows, ability, death) | 14 m high |
 | New against the Tripo model | staff, crystal and two rings of splinters cut free; they turn | two of the nine stones are copies; the lights under and between the stones |
 | Army colours | robe, wings, gold | blue stone, gold |
