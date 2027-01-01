@@ -786,6 +786,32 @@ spoiled ground was too bright.
 - His skirts dip up to 0.6 units (3.5 m) under the floor as he lies dead; nothing of it shows.
 - Two runs on `mars` were lost to the machine: a fault of the graphics driver while the map loaded (`Xid 69`), and a lobby that never started, together with another session's game at the same second.
 
+## Result: The Final Encore and the Mirrored Theatre (Emperor's Children)
+
+**For 0.8.0, on `main` of dow4-factions and dow4-emperors-children since 2027-01-01. The owner took both after the film ("Yes to all").** Rules and numbers are those of The Last Toll and the Rotting Belfry.
+
+| | The Final Encore | Mirrored Theatre |
+|---|---|---|
+| Triangles, bones | 49,320, 43 | 41,995, 37 |
+| Shows | stand (2), walk, three blows (swords, claws, a pirouette with a thrust), Deafening Finale, death | goes up in pieces, its six mirrors light up one by one, they flash while the bell tolls, falls in pieces |
+| Size | 12 m high; 10.7 m wide walking, at most 13.4 m in a blow, 14.7 m in death | 13 m high, 14 m footprint; its front turns to the player's camera |
+| Army colours | claws, cloth, gold | curtains, stage, gold |
+| Abilities | Cutting Reflections (always on), Deafening Finale | |
+
+![Tripo models beside finished models beside the match](img/avatar-final-encore.jpg)
+
+Made with our own tools, no Tripo credits. His fan leaned back in the model and was a thin line from the game's camera; he carries it 15 degrees further forward. The light in the mirrors and on the stage is new.
+
+**Seen in the game** (without a window, no plugin fault in any run):
+
+- `ec-whole2` (`WHAT=whole tools/avatar_film.sh`): the whole way from the building site to the collapse, walk, fight, Deafening Finale, fall, beside Fulgrim. Building and avatar in Black Legion and Thousand Sons colours.
+- `ec-both1` (`WHAT=both tools/altar_test.sh`): the pack as players get it. A theatre destroyed half built, one built and filled (order and right click), his panel, his way through the passages of 16 m and 15 m. A Very Hard
+  computer player built, filled and used its own theatre and fought with him.
+- `ec-blows1` (`WHAT=blows`): blows and fall; six more army colours apply (log: `paint: emc/avatar in Word Bearers: 4096 px`).
+
+**Open:** no passage of 14 m was walked (the widest blow has 0.6 m to spare there). Only Very Hard was tried, not Hard. The theatre's collapse disappears in the donor's dust after about a second. The sounds were measured
+(as loud as the pack's other voices), nobody has listened to them. The fan hides most of him from straight behind.
+
 ## Result of steps 5 and 6: the computer player and the numbers
 
 **A computer player builds the tower, gives it squads and fights with the avatar; and primarch, avatar and both have fought armies of their price.** The code is on
