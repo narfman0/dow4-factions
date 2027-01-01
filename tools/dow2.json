@@ -457,6 +457,8 @@
     },
     "sculpt": {
      "file": "norn.glb",
+     "unit": "unit_tyr_norn_emissary",
+     "stand_in": "norn",
      "painted": ["8a7769", "4d2e5b", "7c362b"],
      "sha256": "35ded9d73e401cca8e9c11923e7fbcca5692dd07c524388edc851f7e75ade5f1",
      "pieces": [

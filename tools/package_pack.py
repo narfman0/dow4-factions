@@ -10,6 +10,7 @@ unpacked over each other: the plugin in them is the same file and each pack has 
 
 Never packed: stand-ins made from other games by better_models.py (the "override" folders). The Tyranids are the exception: their art is the
 Retribution conversion in out/override and nothing else (tools/retribution.py art() checks it); an incomplete one or a withdrawn file stops the packing.
+A sculpt without "ship" in tools/dow2.json is left out, with everything that is said about it; its unit is then sold nowhere.
 --all also makes DoW4Factions-<version>-all.zip with every pack: one file to test them together, not for a release (GitHub
 takes less than 2 GiB a file).
 --tables leaves the art out: dist/tables/, to test what the plugin does without models.
@@ -57,6 +58,8 @@ def pack_files(repo, tables):
             files[inside + os.path.basename(p)] = p
     for p in glob.glob(os.path.join(repo, "pack", "icons", "*.png")):  # our own drawings, in the repository like the tables
         files[inside + "icons/" + os.path.basename(p)] = p
+    if pack["id"] in retribution.PACKS:
+        files.update({inside + n: b for n, b in retribution.texts(repo).items()})
     if tables:
         return name, files
     if pack["id"] in retribution.PACKS:  # never from out/models and the like: an old checkout still has the withdrawn art there

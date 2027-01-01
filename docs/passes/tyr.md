@@ -150,15 +150,37 @@ A new unit, `unit_tyr_norn_emissary`, model `norn_emissary`. The key `norn` stay
 - **Strength** (simulator, 300 fights per opponent and tier): +2.7 % with it, +2.5 % without, chance 1.0. Build orders won: hard 45 %, medium 52 %,
   insane 52 %, with an error of 1 (the page in docs/ai says 48, 54, 54 for the order without it). For the same money two Carnifexes beat it, two Barbed Stranglers do not.
 
-**Only with the owner's word into a download:** `package_pack.py` stops while the sculpt has no `"ship": true` in `tools/dow2.json`. The kit holds no licence file and
-its page could not be read; another kit of the same maker says "for Personal Use Only. No Destribution". A player who makes the art again from
-Retribution has no sculpt: the finished model of the download stays.
+The owner has seen the film and keeps unit and sculpt as they are (2026-12-31).
+
+**In no download yet.** The kit holds no licence file and its page could not be read; another kit of the same maker says "for Personal Use Only. No Destribution". Until
+Kaitech agrees, or the owner decides otherwise knowing that, nothing of the sculpt goes into a public zip, repository or viewer.
+`tools/package_pack.py` therefore builds the Tyranid zip without him as long as the sculpt has no `"ship": true` in `tools/dow2.json`:
+
+| | without `ship` (now) | with `"ship": true` |
+|---|---|---|
+| model, textures, card, cut-out, his voice set | left out | in |
+| button at the Hive Cyst, lists of the computer player | none | as in `pack/` |
+| README, CREDITS | no word of him | roster, ability, credit to Kaitech |
+| the unit's id, numbers, ability and name | stay known, sold nowhere; looks and sounds like the Tyrant Guard | the Norn Emissary |
+
+The id stays because a saved game with an id that the pack does not know cannot be loaded at all ([saved-games.md](../saved-games.md)). What README and CREDITS
+say about him stands there as `<!-- with norn_emissary: ... -->`, so the repository's pages do not show it; the packer shows it or takes it out.
+**On the day he ships:** set `"ship": true` (only with the owner's word), take the comment marks out of README.md and CREDITS.md, then the picture for the gallery.
+A player who makes the art again from Retribution has no sculpt: the finished model of the download stays.
 
 Seen in the game (2026-12-31, plugin `b71e50c9...`, runs under `out/runs/`):
 
 - Bought at the Hive Cyst, 750 and 90 taken; card, panel, tooltip; walked, fought, used the ability (+799 health), died and lay there: `norn08-3`, `norn08-film`.
 - A computer player on hard, given 700 and 90 every 30 s, bought one after 2 min 20 s and used the ability three times: `norn08-ai`, won, 0 plugin faults.
 - From a trial zip: the 0.6.0 save with the historical Norn loads, that one is the Tyrant Guard; a Norn Emissary put beside it is saved and loaded too: `norn08-load`.
-- The trial zip has none of the 218 withdrawn files, no STL and no GLB.
+- Both zips (`tools/package_pack.py`, 0.7.0 numbers, plugin `7eb1f476...`), checked file by file: none of the 218 withdrawn files, no STL, no GLB. Without him 890 files, none
+  of them his; `ai.json`, README and CREDITS equal those from before he existed. With him 930 files.
+- The zip without him, a match of computer players (`norn08-without`): won, no error line, none bought.
+- A save made with him (two on the field, a third being made at the Hive Cyst; zip with him, `norn08-save`), loaded into the zip without him (`norn08-without-load`): it loads and
+  plays on. All three are there with their name, 14,400 health and ability, and look like Tyrant Guards; the third is finished. The Hive Cyst's menu has no button
+  for him. Saved and loaded once more there. On the
+  commit after the rebase (plugin `0bea27c1...`, `norn08-without-load2`) a loaded one used Singular Purpose: done, 40 s of cooldown. 0 error lines in all of these.
+
+Seen on the way: in such a loaded battle the Hive Cyst of the save would still take an order for him (the test gave one, without the menu); a player has no button for it.
 
 Not proven: a computer player buying it without gifts, the other colour schemes, paired kills by eye. Like every walker of the Orks it ends with the donor's explosion.

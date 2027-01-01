@@ -1,6 +1,7 @@
 """Local Tyranids conversion. Build in an empty directory; never layer art onto an old pack."""
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -23,8 +24,45 @@ def sculpts():
 
 
 def held():
-    """sculpts the owner has not released: "ship" in the block is his word on the maker's terms, never set it without that"""
+    """sculpts the owner has not released: a download is made without them. "ship" in the block is his word on the maker's terms, never set it without that"""
     return sorted(n for n, s in sculpts().items() if s.get('ship') is not True)
+
+
+def texts(repo):
+    """-> {file of the pack folder: bytes} that differ in a download from the repository. README.md and CREDITS.md hold what is said about a sculpt
+    as <!-- with <name>: ... -->: shown when it is in the zip, else gone. The tables lose a sculpt that is held back (without())"""
+    repo, out = Path(repo), {}
+    for f in ('README.md', 'CREDITS.md'):
+        s = (repo/f).read_text(encoding='utf-8')
+        for mark in (r'^<!-- with (\w+): (.*?) -->\n', r'<!-- with (\w+): (.*?) -->'):  # a line of its own goes with its line end
+            end = '\n' if mark[0] == '^' else ''
+            s = re.sub(mark, lambda m: '' if m[1] in held() else m[2] + end, s, flags=re.S | re.M)
+        out[f] = s.encode()
+    if held():
+        pack = {f: read(repo/'pack'/f) for f in ('units.json', 'mapping.json', 'ai.json')}
+        for name in held():
+            without(name, sculpts()[name], pack)
+        out.update({f: (json.dumps(t, ensure_ascii=False, indent=1) + '\n').encode() for f, t in pack.items()})
+    return out
+
+
+def without(name, sculpt, pack):
+    """Takes a sculpt's unit off sale: no build button, no entry for the computer player, no model or picture of its own. The unit itself stays known
+    and looks like "stand_in": a saved game with an id that the pack does not know cannot be loaded at all (docs/saved-games.md)"""
+    unit, other = sculpt['unit'], sculpt['stand_in']
+    units, mapping = pack['units.json'], pack['mapping.json']
+    units['offers'] = [o for o in units['offers'] if o['unit'] != unit]
+    units['extra'][unit]['card'] = other
+    del mapping['models'][name]
+    mapping['units'] = {k: other if v == name else v for k, v in mapping['units'].items()}
+    mapping['cards'] = {k: v for k, v in mapping['cards'].items() if v != name}
+    lists = {k for k, v in pack['ai.json']['lists'].items() if unit in v['units']}
+    def drop(t):
+        for v in (t.values() if isinstance(t, dict) else t if isinstance(t, list) else ()):
+            drop(v)
+        for k in lists & set(t) if isinstance(t, dict) else ():
+            del t[k]
+    drop(pack['ai.json'])
 
 
 def files_of(name):
@@ -52,11 +90,21 @@ def art(repo):
     if not src.is_dir():
         raise ValueError('no out/override: run better_models.py --build-only first')
     validate(src)
-    if absent(src):
-        raise ValueError(f'models missing: {sorted(absent(src))}: convert on the machine that has the sculpts')
+    gone = absent(src) - set(held())
+    if gone:
+        raise ValueError(f'models missing: {sorted(gone)}: convert on the machine that has the sculpts')
+    files = {f'{k}/override/{p.relative_to(src/k).as_posix()}': str(p) for k in KINDS for p in sorted((src/k).rglob('*')) if p.is_file()}
     if held():
-        raise ValueError(f'not released for a download yet: {held()} ("ship" in tools/dow2.json)')
-    return {f'{k}/override/{p.relative_to(src/k).as_posix()}': str(p) for k in KINDS for p in sorted((src/k).rglob('*')) if p.is_file()}
+        voices, index, units = read(src/'audio/voices.json'), read(src/'audio/index.json'), read(HERE/'dow2_voices.json')['tyr']['ids']
+        for n in held():  # not one file of it; who loads it from a saved game hears the stand-in
+            own, other = '_' + n, sculpts()[n]['stand_in']
+            for f in files_of(n):
+                files.pop(f.replace('/', '/override/', 1), None)
+            voices['ids'][own] = [other]
+            for f in {f for e in index['speech'].pop(units[own], {}).values() for f in e}:
+                files.pop('audio/override/' + f)
+        files['audio/override/voices.json'], files['audio/override/index.json'] = json.dumps(voices).encode(), json.dumps(index).encode()
+    return files
 
 
 def validate(src):
@@ -77,7 +125,8 @@ def validate(src):
     index = read(audio/'index.json')['speech']
     voices = read(audio/'voices.json')
     table = read(HERE/'dow2_voices.json')['tyr']
-    if not index.get('announcer') or set(index) != set(table['units']) | set(table['sounds']) | {'announcer'}:
+    want = set(table['units']) | set(table['sounds']) | {'announcer'}
+    if not index.get('announcer') or set(index) | {table['ids']['_'+n] for n in absent(src)} != want:
         raise ValueError('incomplete speech index')
     if any(v not in index for ids in voices['ids'].values() for v in ids):
         raise ValueError('missing speech set')

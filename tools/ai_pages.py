@@ -77,9 +77,14 @@ def main():
         if g.get("buildingUpgrades"):
             order = []; [order.append(x) for l in g["buildingUpgrades"] if l for x in l if x not in order]; say("\nIt upgrades its " + ", then the ".join(BUILD.get(re.sub(r"^upg_[a-z]+_", "", x), x) for x in order) + ".")
         if g.get("forts"): say("\nTurrets it wants, phase by phase: " + "; ".join(("small ones " if "small" in b else "large ones ") + ", ".join(map(str, n)) for b, n in g["forts"].items()) + ".")
-        kinds = sorted({p.own(u) for l in g["lists"].values() for u in l["units"]}); own = ai_log.abilities(root, p.id); row = {"id": p.id, "title": p.title}
+        kinds = sorted({p.own(u) for l in g["lists"].values() for u in l["units"]}); new, off = set(p.units.get("extra", {})) if p.id == "tyr" else set(), p.units.get("dropUnits", [])
+        gets = {x: (p.units["abilities"].get(x) or {}).get("give", []) for x in ai_log.abilities(root, p.id)}
+        own = [x for x, l in gets.items() if not l or not all(any(d.startswith(u) for d in off) for u in l)]      # not what only unsold units have
+        row = {"id": p.id, "title": p.title}
         for k, head in (("before", "Before: with the donor's build order"), ("after", "In matches with its own build order")):
             S = use[k]; say(f"\n## {head}\n")
+            if k == "before": all_, kinds, own = (kinds, own), [u for u in kinds if u not in new], [x for x in own if not gets[x] or not set(gets[x]) <= new]      # units that are newer than these matches
+            else: kinds, own = all_
             if not S: say("Not measured."); continue
             c = collections.Counter(); inn = collections.Counter(); ab = collections.Counter()
             for r, s, e in S:

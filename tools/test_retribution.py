@@ -17,7 +17,7 @@ class Tyranids(unittest.TestCase):
         log = (folder/'factions/factions.log').read_text()
         self.assertIn('match decided: **yes**', report)
         self.check_ai(log)
-        for unit in ('unit_tyr_stormboy_choppa_default','unit_tyr_deffkopta_rokkit_default'):
+        for unit in ('unit_tyr_gargoyle','unit_tyr_deffkopta_rokkit_default'):
             self.assertIn('no longer offers '+unit, log)
         self.assertNotRegex((folder/'spawns.tsv').read_text(), r'unit_tyr_(stormboy|deffkopta|gargoyle)')
         self.assertRegex(log, r'voices tyr: lines played [1-9]')
@@ -84,6 +84,7 @@ class Tyranids(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             tmp = Path(temp)
             shutil.copytree(repo/'pack', tmp/'pack')
+            for f in ('README.md', 'CREDITS.md'): shutil.copy(repo/f, tmp/f)
             for kind, file in [('models','old.tyrm'),('audio','sfx/old.ogg'),('cards','old.png'),('hud','tyr/a.png')]:
                 old = tmp/'out'/kind/file
                 old.parent.mkdir(parents=True)
@@ -92,10 +93,7 @@ class Tyranids(unittest.TestCase):
             if not (repo/'out/override/hud').exists(): self.skipTest('convert locally first')
             (tmp/'out/override').symlink_to(repo/'out/override')
             import retribution as rt
-            held = rt.held
-            if held():
-                with self.assertRaisesRegex(SystemExit, 'not released'): package_pack.pack_files(temp, False)
-            self.addCleanup(setattr, rt, 'held', held)
+            self.addCleanup(setattr, rt, 'held', rt.held)
             rt.held = lambda: []
             _, files = package_pack.pack_files(temp, False)
             art = [p for p in files if any('/'+f+'/' in p for f in ['audio','models','cards','hud'])]
@@ -137,6 +135,39 @@ class Tyranids(unittest.TestCase):
                 self.assertEqual((root/f.replace('/', '/override/', 1)).read_bytes(), (repo/'out/override'/f).read_bytes())
             (src/'models/norn_emissary.paint').touch()   # a part of it is no conversion
             with self.assertRaises((ValueError, OSError)): rt.validate(src)
+
+    def test_held(self):
+        """without "ship" a download holds nothing of the sculpt: the tables are those from before it, but for the unit that saved games may have"""
+        import retribution as rt
+        self.addCleanup(setattr, rt, 'held', rt.held)
+        name, inside = 'norn_emissary', package_pack.TOP + 'packs/tyr/'
+        content = lambda f: (f if isinstance(f, bytes) else Path(f).read_bytes()).decode('utf-8')
+        art = (repo/'out/override/hud').exists()
+        rt.held = lambda: []
+        _, whole = package_pack.pack_files(str(repo), not art)
+        rt.held = lambda: [name]
+        _, less = package_pack.pack_files(str(repo), not art)
+        for f in ('README.md', 'CREDITS.md'):
+            self.assertIn('Kaitech', content(whole[inside+f]))
+            self.assertNotRegex(content(less[inside+f]), '(?i)emissary|kaitech|<!--')
+            self.assertNotIn('<!--', content(whole[inside+f]))
+        self.assertIn('machines take damage instead |\n\n', content(whole[inside+'README.md']))   # still a row of the table
+        t = {f: json.loads(content(less[inside+f+'.json'])) for f in ('units', 'mapping', 'ai')}
+        self.assertNotIn('emissary', json.dumps(t['ai']))
+        self.assertFalse([o for o in t['units']['offers'] if o['unit'] == 'unit_tyr_norn_emissary'])
+        self.assertEqual(t['units']['extra']['unit_tyr_norn_emissary']['card'], 'norn')   # known: else its saved games do not load
+        self.assertEqual(t['mapping']['units']['tyr_norn_emissary*'], 'norn')
+        self.assertNotIn(name, list(t['mapping']['models']) + list(t['mapping']['cards']) + list(t['mapping']['units'].values()))
+        for f in ('units', 'mapping', 'ai'):   # the repository's tables are untouched, the download with him has them as they are
+            self.assertEqual(json.loads(content(whole[inside+f+'.json'])), pack(f))
+        if not art: self.skipTest('convert locally first')
+        gone = {n[len(inside):] for n in whole if n not in less}
+        self.assertLessEqual({f.replace('/', '/override/', 1) for f in rt.files_of(name)}, gone)
+        self.assertFalse([n for n in less if 'emissary' in n])
+        self.assertFalse([n for n in gone if 'emissary' not in n])
+        voices, index = (json.loads(content(less[inside+'audio/override/'+f])) for f in ('voices.json', 'index.json'))
+        self.assertEqual(voices['ids']['_'+name], ['norn'])
+        self.assertNotIn('emissary', json.dumps(index))
 
     def test_upgrade(self):
         import retribution as rt

@@ -55,6 +55,7 @@ anything of its base faction.
 - **An id that a pack no longer has makes older saves unreadable** ("Save Corrupted", quit game): the game looks up every unit and ability it saved. Found on
   2026-12-31 with the Tyranids, who had dropped `unit_tyr_gargoyle` and `abi_tyr_shrill_cry`. Retire a unit with `"dropUnits"` and keep its entry under `units`, and its
   abilities on it: known, sold nowhere. Saves of 0.6.0 with and without Gargoyles then load and play on (runs `rel070f-loads-a`, `-b`; before: `rel070-load`).
+  The same for a unit that a download leaves out: the Norn Emissary, [passes/tyr.md](passes/tyr.md#the-norn-emissary-for-080-task-88).
 - A save whose pack is not installed, or whose commander a newer version of the pack no longer has: written, never run.
 - Recordings: a replay still needs `[Test] Slots` (`multiplayer.md`). Online battles are left as they were.
 - The resource's running sums are not saved: at most a second of income is lost, and the totals in the log start at 0.
