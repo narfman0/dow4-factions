@@ -626,9 +626,13 @@ The same is on film in `fog-film-whole`: the test killed him in the middle of a 
 | `fog-film-whole` | `c1b2533e` | the whole way out of the belfry: the fog starts in the moment he is there; walk, Death Knell, fight, fall, three army colours |
 | `fog-cost` | `acff2bbc` | frame times, below |
 | `fog-det6` | `c1b2533e` | replay, below |
+| `fog-pushed` | `d90e9ee2`, commit `bab864f` as on `main` | he stands, walks, fights and falls once more, after the merge with the effects of the other packs |
 
 **Frame times** (`fog-cost`, on `ai`, 1080p medium, the same saved battle of 12 squads, 16 Ork units and him, windows of 20 s with and without the fog): of six pairs two were disturbed by another program. The other four:
 with the fog -2.5, -2.6, +0.8 and +0.9 ms, on average **0.8 ms less**. So the fog costs less than the battle itself varies, and stays inside the limit of 1 ms.
+
+**The replay is the same** (`fog-det6`, `tools/determinism.sh` step H, all systems compared every tick): 2401 of 2401 ticks. Recorded with the fog, played again with `OwnEffects = false`; enemy fire kills him at
+tick 573 and the blight comes at 576 in both.
 
 **Between the two builds** an aura was also made to burn off the screen. In the first whole film (`fog-film-whole1`) the film camera saw him without fog while the player's camera looked elsewhere, and a player who jumps to him
 would have waited two seconds for it. The six clouds are now always there, last in line when there are too many effects.
