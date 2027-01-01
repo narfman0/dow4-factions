@@ -73,7 +73,9 @@ namespace DoW4Factions
     ///   film name seconds x,y|unit [distance height heading aim]     (a camera of its own, normal speed: debug/uf_NN_name_ms.rgbz; StageFilm.cs)
     ///   frames name seconds                  (log only: how long a frame takes from 3 s on, at normal speed; real seconds)
     ///   screen n name seconds                (what the game's camera sees, without the HUD, at normal speed: debug/uf_n_name_ms.rgbz; tools/effect_film.py)
-    ///   measured                             (until "frames" or "screen" is through)
+    ///   turns name seconds [pictures]        (log only: how each pack building shown stands in every frame, debug/turns_&lt;name&gt;.tsv, and the player's screen in so many frames; TurnWatch.cs)
+    ///   stillroot on | off                   (pack models made from now on: drawn relative to a joint that never moves, or as up to 0.7.0 to their first one; Overlay.Skin)
+    ///   measured                             (until "frames", "turns" or "screen" is through)
     ///   own off | shots | on                 (the pack's own effects, effects.json, for models made from now on: before "load")
     ///   own table x                          (effects_x.json of the pack in place of its effects.json)
     ///   guns a,b x y seconds | fx id,id x y seconds [size]   (the catalogue: EffectTest.cs)
@@ -601,6 +603,12 @@ namespace DoW4Factions
                     return () => StageFilm.Start(w[2], Num(w[3]), whom, member, fx, fy, O(5, 36f), O(6, 16f), O(7, 0f), O(8, 6f));
                 }
 
+                case "stillroot":
+                    return () => Overlay.StillRoot = w[2] == "on";
+
+                case "turns":
+                    return () => TurnWatch.Start(w[2], Num(w[3]), w.Length > 4 ? (int)Num(w[4]) : 0);
+
                 case "frames":
                     return () => Smoke.Frames(w[2], Num(w[3]));
 
@@ -609,7 +617,7 @@ namespace DoW4Factions
 
                 case "measured":
                     why = "still measuring or filming";
-                    if (Smoke.Measuring || UnitFilm.ScreenFilming) return null;
+                    if (Smoke.Measuring || UnitFilm.ScreenFilming || TurnWatch.Busy) return null;
                     why = null;
                     return () => { };
 

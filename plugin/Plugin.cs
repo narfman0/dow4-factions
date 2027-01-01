@@ -55,6 +55,7 @@ namespace DoW4Factions
             var lobbySlots = Config.Bind("Test", "LobbySlots", "", "Test: slot:pack pairs picked automatically in the lobby's faction list.").Value;
             Overlay.KeepParked = Config.Bind("Test", "KeepParked", true, "Test: a building or vehicle that leaves the view keeps its pack model. false = as before 0.4.5: taken away, and the donor shows for up to 3 s when it comes back (for comparison runs).").Value;
             Overlay.KeepLost = Config.Bind("Test", "KeepLost", true, "Test: a building that is lost or destroyed out of view keeps its pack model until its object is gone. and a building's crew (Gretchins) is hidden at once. false = as up to 0.6.0: the donor's showed for up to a second when it came back into view.").Value;
+            Overlay.StillRoot = Config.Bind("Test", "StillRoot", true, "Test: false = as up to 0.7.0, pack models are drawn relative to their first joint: in films a building with a fan as its first joint jerks round.").Value;
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
             Own.Drift = Config.Bind("Test", "DonorDrift", false, "Test: the Lion, whom the packs' greatest heroes are copied from, is changed first, the way a balance mod does it.").Value;
             Fingerprint.Detail = Split(Config.Bind("Test", "DataDetail", "", "Test: every value of the entries whose id begins like this goes into debug/data_detail_N.txt.").Value);
@@ -308,6 +309,7 @@ namespace DoW4Factions
             var upd = Type.GetType("KingArt.GameCore.Internal.ApplicationUpdater.ApplicationUpdateBehaviour, KingArt.GameCore.Internal", false);
             if (upd != null) Hook(h, upd, "Update", typeof(Hooks), postfix: nameof(Hooks.Update));
             else Note("no ApplicationUpdateBehaviour: no tick");
+            if (upd != null && PlayerOrders.Script.Contains(" turns ")) Hook(h, upd, "LateUpdate", typeof(TurnWatch), postfix: nameof(TurnWatch.Late));
             Hook(h, typeof(KingArt.Dow.Pool.ModelInstance), "OnRetrieveInstance", typeof(Overlay), postfix: nameof(Overlay.ModelReady));
             HookRefreshId(h);
             Hook(h, typeof(KingArt.Localization.Internal.Text.LocalizationTextManager), "LocalizeString", typeof(Names), prefix: nameof(Names.LocalizePre), postfix: nameof(Names.Localize));

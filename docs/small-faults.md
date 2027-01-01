@@ -1,7 +1,7 @@
-# Small faults: the donor's look, the hints, "The Playable is null", the flash in films
+# Small faults: the donor's look, the hints, "The Playable is null", the flash and the jerking buildings in films
 
 Seen while testing saved games ([saved-games.md](saved-games.md)), none caused by loading. The first three were the plugin's, repaired after 0.6.0 and in
-0.7.0. The fourth, after 0.7.0, was our film camera's.
+0.7.0. The fourth and the fifth, after 0.7.0, were our film camera's.
 
 ![before and after](img/small-faults.jpg)
 
@@ -93,7 +93,39 @@ Builds: before = `efbdc47` with the new log lines only (`799c7c9d`); now = `94fa
 in that film is not the one destroyed), for the banners (`flash-dae3-new`), for a second belfry film (`flash-dgu-new-final`) and for the replay: a match recorded with a player's orders and played again is the same over 3841 ticks (`flash-det`). Pushed with the same plugin code. Film strips:
 `~/.cache/dow4-build/flash/` on `ai`.
 
+## 5. A building jerks round in films (#77)
+
+![film before, player's screen, film now](img/building-jerk.jpg)
+
+The owner saw it in the film of the Votann hall: the whole building turns on the spot, mostly for one picture, and back. **That was the film camera's again. The player's own screen
+does not show it, in 0.7.0 either.**
+
+- **Nothing turns the building.** The game's object and our model on it had one angle and one place in every frame (order `turns`, every frame for 6 s and more, also while a squad was made).
+- **Cause:** the graphics card draws a skinned model relative to one of its joints, its root, and the plugin took the model's first joint for that. In the Votann hall that is a
+  fan on the roof. A camera that draws by itself in the middle of a frame, as ours does, gets the skin of one frame with the joint of another, so the whole building stood turned by what
+  the fan had turned in between: 2 degrees in an ordinary frame, 8 after a frame of 73 ms. Frames get long when a unit is made, hence the big jerks then. The game's own picture
+  comes at the end of the frame, when both fit.
+- **Repair** (`Overlay.Skin`): the root is a joint that never moves, for every model of every pack.
+
+Which buildings: those whose first joint turns or moves. Votann (hall, Hearthhold, forge, `bld_hall`, power node, teleporter, bunker), Daemons (`bld_eye`, `bld_gateway`, `bld_hq`,
+`bld_icon`, `bld_lesser_portal`), slightly Eldar (headquarters, generator, power node). The other packs' buildings have a still first joint. The base faction does not matter.
+
+One production building per base faction, while it makes a squad, every frame filmed (`tools/door_test.sh still`, read by `tools/still_check.py`):
+
+| Building | Film as in 0.7.0: jumps | Film now: jumps | Player's screen as in 0.7.0, 30 successive frames |
+|---|---|---|---|
+| Votann hall (Space Marine rules) | 47 of 384 pictures | 0 of 406 | still (at most 1 pixel) |
+| Votann headquarters, set up by the game itself | 8 of 329 | not filmed | still (3 pixels in the first frames, the camera was coming to rest) |
+| Daemon barracks (Ork rules) | 8 of 464 | 0 of 357 (one picture counted is a shot's flash) | in the fog, nothing to see |
+| Tau barracks (Adeptus Mechanicus rules), first joint still | 0 of 565 | 0 of 516 | still (0 pixels) |
+
+- In the usual camera's films everything, ground included, can move by 1 or 2 pixels at a walker's steps: the game shakes its camera.
+- The owner's film was made again: 0 jumps in all ten takes (runs `doors-show3`, `doors-showold3`).
+- Films of units made before this have the same fault in small: a unit's first joint moves too. Not measured.
+
+Builds: `042d5ae5` for the first run (`doors-still1`) and the owner's film, `7a3d5b66` (commit `c099763`) for the table (`doors-still-vot`, `-dae`, `-tau`), no plugin fault in any; pushed with the same plugin code. Pictures: `~/.cache/dow4-build/doors/still/` on `ai`.
+
 ## Test switches
 
-`[Test] KeepLost=false` and `OwnHints=false` bring the old behaviour back. Orders for `PlayerOrders`: `hints x` (what stands, what is shown),
+`[Test] KeepLost=false`, `OwnHints=false` and `StillRoot=false` bring the old behaviour back. Orders for `PlayerOrders`: `hints x` (what stands, what is shown),
 `hintclick rec_...`. With `DonorWatch=true` pictures come by themselves: `donor_*`, `back_*`, `collapse_*` (`_0_` = the frame of the swap); each new hint is `hint_*`.

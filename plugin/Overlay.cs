@@ -756,6 +756,9 @@ namespace DoW4Factions
             foreach (var k in Drop) Waiting.Remove(k);
         }
 
+        /// <summary>[Test] StillRoot: false = as up to 0.7.0, a model is drawn relative to its first joint, whatever that one does.</summary>
+        internal static bool StillRoot = true;
+
         /// <summary>The pack model's joints and mesh under a donor object; mats is asked after the model has its shader.</summary>
         static void Skin(Instance inst, GameObject go, Func<Material[]> mats)
         {
@@ -790,7 +793,9 @@ namespace DoW4Factions
             m.UseUnitShader(go);
             smr.sharedMaterials = mats() ?? m.Materials;
             smr.bones = inst.Joints;
-            smr.rootBone = inst.Joints[0];
+            // The graphics card gets the skin relative to its root joint, and a camera that draws by itself (films, pictures) can have that joint's place from
+            // another frame than the skin's. A joint that turns (a fan on a roof) then turned the whole building. So the root is one that never moves.
+            smr.rootBone = StillRoot ? skinGo.transform : inst.Joints[0];
             smr.updateWhenOffscreen = true;
             smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             smr.receiveShadows = true;
