@@ -766,8 +766,9 @@ other packs' altars too (seen with this one only). Damage stays. This also ends 
 | `csm-pass1` (`WHAT=passage`) | `14ee9892` | he walks through the passages of 16 m and 15 m on Labyrinth of Steel and arrives |
 | `csm-blows2` (`WHAT=blows`) | `3f35a57b` | his blows from close by, then he leaves the fight and falls; no single bright frame any more (`tools/film_frames.py`: largest jump 1.9, before 183) |
 | `csm-main1` (`altar_test.sh` `WHAT=both`) | `044939bf` | `main` with this work, a person's slot and a Very Hard computer player with an altar each in one match, below |
+| `csm-main2` (`WHAT=altar`) | `044939bf` | the altar again from the same places as in `csm-altar1`: the white steam is gone, all else looks the same ([before and now](img/altar-steam.jpg)); meter 750, 1150, 1412, 1500, bell, he comes; a second one destroyed |
 
-`3f35a57b` is `14ee9892` with four finished plugin commits of the sister branches (vapour that thins out when he falls, the light of the donor's wreck off, `"camera-round"`).
+`044939bf` was built from `09a7db2`; what went to `main` after it (`05c0d31`) changed texts only. `3f35a57b` is `14ee9892` with four finished plugin commits of the sister branches (vapour that thins out when he falls, the light of the donor's wreck off, `"camera-round"`).
 
 **The computer player uses it** (`csm-main1`; the upgraded Daemon Pit was set down for it, and it got requisition and power as gifts): it saved, ordered the altar at tick 644, gave five squads (262, 262, 550, 146 for a
 squad with losses, 320), the bell tolled at 6238 and The Fourfold came at 6720. The run ended soon after, so its Fourfold was not seen fighting. In the same match the person's slot lost a half built altar, built another,
