@@ -33,5 +33,9 @@ The 0.7.0 zips are the published ones (DLL `72be1f9e`). Every run starts without
 | A save made with the 0.7.0 zips (Death Guard, two squads in a Rhino), new zips over 0.7.0 | `sz-load070` | `saved game: slot 1 plays Death Guard, by its commander unit_dgu_lord`; the Rhino let both squads out, played on |
 | The old layout (our test scripts, the play version) | `sz-oldlayout` | `running from DoW4Factions`, Eldar on slot 3, match won (DLL `da13405a`, the commit itself with its number 0.7.0) |
 
-Not tested: Windows; a mod manager that puts the folders elsewhere; zips of 0.8.0 itself (its release task tests those); a hand on the mouse; online. `playtest.sh`'s
+**With the zips of 0.8.0 themselves** (DLL `d63d6dd7`, 2027-01-01): Death Guard alone (`rel080-alone`) and Tyranids alone (`rel080-norn`) on a BepInEx without any faction; six factions each in `rel080-m1`, `m2`, `m3`; all 16
+zips of 0.7.0 with one new zip over them (`rel080-mix`: 0.7.0 skipped, `packs: 15`, `dgu` found twice, the new one used) and with all 15 new ones (`rel080-up`: 15 times found twice, `packs: 15`), where a save of 0.6.0, one of
+0.7.0 and two of 0.8.0 were loaded and played on.
+
+Not tested: Windows; a mod manager that puts the folders elsewhere; a hand on the mouse; online. `playtest.sh`'s
 `install.sh` and `undo.sh`, `testrun.sh` and `host_restore.sh` were tried on made-up folders only, not on the owner's PC.

@@ -816,6 +816,12 @@ Made with our own tools, no Tripo credits. His fan leaned back in the model and 
 The film the owner saw is from `ec-whole2` and `ec-blows1`. **Changed after it:** the pack got effects of its own in the meantime (#82), and their fire on damaged buildings hung in the air over the open stage
 (`ec-main1`); the theatre has a line of its own in `effects.json` now, with the fire on its wall.
 
+**The same for the other four, for 0.8.0** (`rel080-fire3`, `rel080-alone`, all at 30 % of their health, from three sides and from the game's camera): on the Death Guard's Rotting Belfry and the Thousand Sons' Ring of Obelisks
+the fire hung in the air too; both have a line of their own now. The Altar of the Four and the Furnace Arena keep the packs' general places: there the flames touch the model. A flame rises about 2 m, so a place has to lie
+on the model over that height, not only at its foot.
+
+![Fire on the damaged Rotting Belfry and Ring of Obelisks, before and in 0.8.0](img/altar-fire.jpg)
+
 **Open:** no passage of 14 m was walked (the widest blow has 0.6 m to spare there). Only Very Hard was tried, not Hard. The theatre's collapse disappears in the donor's dust after about a second. The sounds were measured
 (as loud as the pack's other voices), nobody has listened to them. The fan hides most of him from straight behind. The round violet patches on the ground after his death are #107.
 

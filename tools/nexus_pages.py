@@ -114,6 +114,13 @@ PAGES = {
         "known": ["The Rogal Dorn's big cannon fires only as an ability; that is how the game made it.", "Computer players do not field the Castellan, the Commissar, the Chimera or the Basilisk.", "Two commanders only."]},
 }
 ORDER = list(PAGES)
+# the avatars of the five Chaos packs: name, what he looks like, his building
+AVATARS = {"world-eaters": ("The Unquenched", "a horned giant with a furnace for a chest", "Furnace Arena"),
+           "death-guard": ("The Last Toll", "a bloated giant with a cracked bell in his belly", "Rotting Belfry"),
+           "thousand-sons": ("The Unblinking", "a one-eyed bird sorcerer with blue wings", "Ring of Obelisks"),
+           "emperors-children": ("The Final Encore", "a masked dancer with claws, swords and a fan of broken mirrors", "Mirrored Theatre"),
+           "chaos": ("The Fourfold", "a crowned giant with one part of his body for each god", "Altar of the Four")}
+SHOTS = ("eldar", "dark-eldar", "tau", "tyranids", "daemons", "thousand-sons", "emperors-children", "death-guard", "votann", "custodes", "inquisition")      # shots in colours of their own (docs/effects-plan.md)
 
 AI = ("[b]AI disclosure[/b]\nThe plugin code, data tables, conversion tools, the remodelled buildings and this page's text were made mostly with an AI assistant (Claude), directed by me. "
       "{}The pictures are screenshots from the game.")
@@ -158,13 +165,15 @@ def faction(key):
     heroes = [f"[b]{h['name']}[/b]: {blurb(h)}" for h in pack["heroes"] if not h.get("primarch")]
     prim = [h for h in pack["heroes"] if h.get("primarch")]
     known_names = {h["name"] for h in pack["heroes"]} | set(d.get("skip", []))
-    units = d.get("units") or [u for u in uniq(table(readme, "Units")) if u not in known_names]
-    builds = d.get("buildings") or uniq(table(readme, "Buildings"))
+    new = lambda l: uniq(re.sub(r" \(new in [\d.]+\)", "", x) for x in l)
+    units = d.get("units") or [u for u in new(table(readme, "Units")) if u not in known_names and u != AVATARS.get(key, [""])[0]]
+    builds = d.get("buildings") or new(table(readme, "Buildings"))
     schemes = uniq(s["name"] for s in jsonc(os.path.join(repo, "pack", "schemes.json")))
     res = pack["resource"]
     has = [f"[b]{name} in the lobby's faction list[/b], for you and for computer players, beside any other faction pack in the same match.",
            "[b]Own models, animations, unit cards and voices[/b], and the interface in the faction's colours.",
-           "[b]Abilities that fit the faction[/b] for its units and commanders, with names, texts and icons of their own. They are built from abilities the game already has, so effects and sounds are the game's.",
+           "[b]Abilities that fit the faction[/b] for its units and commanders, with names, texts and icons of their own. They are built from abilities the game already has; the sounds are the game's.",
+           "[b]Effects:[/b] " + ("shots and hits in the faction's colours, " if key in SHOTS else "") + "a glow while a unit's ability runs" + ("" if key == "tyranids" else ", smoke and fire on damaged vehicles and buildings") + ". Everything else is the game's.",
            f"[b]{res['name']}[/b], a resource of its own: " + (d.get("resource") or res["blurb"][0].lower() + res["blurb"][1:])] + d.get("extra", []) + [
            f"[b]{len(schemes)} colour schemes:[/b] {', '.join(schemes)}. The game's Army Painter lists the faction too, so you can make your own.",
            f"Underneath it plays on the {rules} rules: the same shape of tech tree, research and weapons, with the faction's own numbers for squad size, health, speed, damage and cost."]
@@ -176,6 +185,11 @@ def faction(key):
         s, o = ("She", "her") if key == "eldar" else ("He", "him")
         t += [f"[b]{h['name']}[/b] ({blurb(h)}) is not on the lobby's list. You buy {o} at your headquarters during the match, for 1200 requisition and 150 power, once you own the upgraded third production building, and field {o} beside your commander. "
               f"{s} takes 20 population and 90 requisition a minute. Computer players from Medium up buy {o} too, when they get far enough.", ""]
+    if key in AVATARS:
+        he, looks, tower = AVATARS[key]
+        t += [f"[b]{he}[/b] is the faction's avatar: {looks}, 12 m high. No building sells him. Build the {tower} (800 requisition, 120 power; needs the upgraded Daemon Pit) and send infantry into it: the squads are gone for good, "
+              f"and when it has swallowed 1500 worth of them, he comes. Everybody is told when it is built; destroy it in time and everything given is lost. He takes 40 population, and 150 requisition and 6 power a minute. "
+              "Computer players do it too from Hard up, though they rarely have the money before a match is decided.", ""]
     t += ["[size=4][b]Units[/b][/size]", ", ".join(units) + ".", "", "[size=4][b]Buildings[/b][/size]", ", ".join(builds) + ".", "", "[size=4][b]Install[/b][/size]",
           f"[list=1]\n[*]Install the [url={BEPINEX}]DoW4 BepInEx Pack[/url] and start the game once.\n[*]Install [b]DoW4 Factions[/b].\n[*]Unpack this zip into the game folder, next to DawnOfWar4.exe. "
           f"It adds BepInEx/plugins/DoW4Factions/packs/{pid}/.\n[*]Pick {name} in the skirmish lobby.\n[/list]",
@@ -187,16 +201,16 @@ def faction(key):
     known += ["Muzzle flashes of infantry sit where the stock unit's gun would be; vehicles fire from their own barrels.",
               "Balance is a first pass. Running it beside factions made with the DoW4 ModKit has not been tested.",
               "Private multiplayer lobbies are experimental and nobody has played a match in one yet. Read the plugin's page first."]
-    t += [lst(x.strip() for x in known if x.strip()), "Reports are very welcome.", "", "[size=4][b]Credits[/b][/size]", lst(d["credits"])]
+    t += [lst(x.strip() for x in known if x.strip()), "Reports are very welcome.", "", "[size=4][b]Credits[/b][/size]", lst(d["credits"] + ([f"{AVATARS[key][0]} and the {AVATARS[key][2]}: generated with Tripo from this project's own descriptions, then taken apart, rigged and animated by it; the sounds are its own"] if key in AVATARS else []))]
     if d.get("sculpts"):
         t += ["[b]Units: fan sculpts made for 3D printing[/b], coloured, thinned, rigged and animated for this mod. \"Not found\" means that neither the file nor a page I could open names it. If one is yours, tell me and I will credit it properly or take it out.", lst(sculpts(repo))]
     t += ["Everything here stays its makers' property. If something of yours is in here and you want it credited differently or taken out, leave a comment and it will be done.",
-          f"Data tables and source: https://github.com/narfman0/dow4-{key}", "", AI.format(d["ai"] + " " if "ai" in d else ""), "", FAN]
+          f"Data tables and source: https://github.com/narfman0/dow4-{key}", "", AI.format(d["ai"] + " " if "ai" in d else f"The models of {AVATARS[key][0]} and the {AVATARS[key][2]} were generated with Tripo. " if key in AVATARS else ""), "", FAN]
     shots = [(c, p) for c, p in re.findall(r"!\[([^]]*)\]\((docs/[^)]+\.jpg)\)", readme) if "angron-optional" not in p and "better_models" not in p and "biomass" not in p]
     first = [(f"{name} in the game", "docs/base.jpg"), (f"{name} fighting in a test match", "docs/match.jpg")]
     if key == "tyranids":
         first = [(c, p) for c, p in shots if p in ("docs/swarm.jpg", "docs/battle.jpg")]
-    pics = first + [s for s in shots if "/units/" in s[1]][:10] + [s for s in shots if "/buildings/" in s[1]][:4]
+    pics = first + [s for s in shots if "last-toll" in s[1]] + [s for s in shots if "/units/" in s[1]][:10] + [s for s in shots if "/buildings/" in s[1]][:4]
     return name, "\n".join(t), d["summary"], [(c, os.path.join(repo, p)) for c, p in pics]
 
 
