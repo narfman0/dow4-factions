@@ -1361,6 +1361,7 @@ namespace DoW4Factions
             }
 
             q.name = q._identifier = c.Name("prj");
+            WeaponAlias[q._identifier] = p._identifier;
             var o = s._skirmishOverrides;
             var parts = new List<string>();
             if (c.DamageOn)

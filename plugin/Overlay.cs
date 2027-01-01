@@ -1315,6 +1315,7 @@ namespace DoW4Factions
             Combat.Clear();
             Muzzle.Clear();
             Shots.Clear();
+            Blasts.Clear();
             Extras.Clear();
             SyncMoves.Clear();
             Entities.Clear();

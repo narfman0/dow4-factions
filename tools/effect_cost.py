@@ -54,16 +54,16 @@ def read(runs):
         print(run)
         print('| Effects | Windows | Average ms | (lowest to highest) | Median | 95 of 100 | 99 of 100 | Particle systems at the end |')
         print('|---|---|---|---|---|---|---|---|')
-        for m in MODES:
+        for m in list(MODES) + sorted(set(got) - set(MODES)):
             l = got.get(m)
             if l:
                 c = list(zip(*l))
                 f = lambda i: statistics.mean(c[i])
                 exact = [w * 0 + a for w, a in zip(c[0], c[1])]
                 print(f'| {m} | {len(l)} | {f(1):.2f} | {min(exact):.1f} to {max(exact):.1f} | {f(3):.2f} | {f(4):.2f} | {f(5):.2f} | {f(6):.0f} |')
-        if got.get('off') and got.get('on'):
-            d = [[y - x for x, y in zip(a, b)] for a, b in zip(got['off'], got['on'])]
-            print('on against off, window by window, average ms: ' + ' '.join(f'{x[1]:+.1f}' for x in d) + f' = {statistics.mean(x[1] for x in d):+.2f}; 95 of 100: ' + ' '.join(f'{x[4]:+.1f}' for x in d) +
+        for m in [m for m in got if m != 'off' and got.get('off')]:
+            d = [[y - x for x, y in zip(a, b)] for a, b in zip(got['off'], got[m])]
+            print(m + ' against off, window by window, average ms: ' + ' '.join(f'{x[1]:+.1f}' for x in d) + f' = {statistics.mean(x[1] for x in d):+.2f}; 95 of 100: ' + ' '.join(f'{x[4]:+.1f}' for x in d) +
                   f' = {statistics.mean(x[4] for x in d):+.2f}')
 
 

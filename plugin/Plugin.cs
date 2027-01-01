@@ -312,6 +312,7 @@ namespace DoW4Factions
             Combat.Install(h);
             Muzzle.Install(h);
             Shots.Install(h);
+            Blasts.Install(h);
             Extras.Install(h);
             Wargear.Install(h);
             Transports.Install(h);
@@ -543,7 +544,7 @@ namespace DoW4Factions
                     Plugin.Note($"status: ticks {_ticks}, overlays {Overlay.Count} ({Overlay.ParkedCount} out of view), dying {Overlay.GhostCount}, vehicles laid {Overlay.WrecksLaid} (remains not drawn {Overlay.RemainsHidden}, parts {Overlay.PartsHidden}), {(_ticks > _lastTicks ? _ms / (_ticks - _lastTicks) : 0):0.00} ms/frame ({Overlay.ProfReport(_ticks - _lastTicks)}), " +
                                 $"factions listed {FactionList.Listed} asked {FactionList.Asked}, hive {Hive.Units_}u/{Hive.Structures}s spawns {Hive.SpawnsTranslated} args {Hive.ArgsTranslated}, " +
                                 $"ai {Units.AiMapped}/{Units.BbMapped} books {Units.Booked} phases {Ai.PhasesSwapped} plots {Ai.PlotsMapped} whitelist {Whitelists.Added} tags {Units.TagMapped}, model hooks {Overlay.Hooked}, scan finds {Overlay.ScanFound}, " +
-                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}, {SyncMoves.Status()}, {Shots.Status()}, {Extras.Status()}");
+                                $"local slot {Lobby.LocalSlot} pack {(Packs.Local?.Id ?? "-")}, names {Names.Replaced}, cards {Cards.Replaced}/{Cards.SyncLoads}/{Cards.AsyncLoads}/{Cards.DropLoads}, {Voices.Status()}, {Hud.Status()}, {DonorEffects.Status()}, {Resource.Status()}, {SyncMoves.Status()}, {Shots.Status()}, {Blasts.Status()}, {Extras.Status()}");
                     Plugin.Note(Overlay.SmoothReport(_ticks - _lastTicks));
                     _ms = 0;
                     _lastTicks = _ticks;

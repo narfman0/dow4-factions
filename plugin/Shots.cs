@@ -35,6 +35,8 @@ namespace DoW4Factions
         public float Speed;
         /// <summary>The hit so many times as large.</summary>
         public float HitSize = 1f;
+        /// <summary>The light its bolts, beams, flashes and hits throw, so many times the game's; 0 = none. Each light costs time, and a squad fires many bolts.</summary>
+        public float Light = 1f;
         /// <summary>A single shot shown as a beam: how long it stands, seconds.</summary>
         public float BeamMin, BeamMax;
         public int Used;
@@ -89,6 +91,7 @@ namespace DoW4Factions
                             break;
                         case "colour": s.Colour = EffectColour.Parse(p.Value.GetString()); break;
                         case "hitSize": s.HitSize = p.Value.GetSingle(); break;
+                        case "light": s.Light = p.Value.GetSingle(); break;
                         case "speed": s.Speed = p.Value.GetSingle(); break;
                         case "beam":
                             s.BeamMin = p.Value[0].GetSingle();
@@ -187,7 +190,7 @@ namespace DoW4Factions
             var look = w.VisualRangeWeapon;
             if (ws == null || look == null) return null;
             string id = DonorId(ws), name = look.name;
-            var rule = pack.Effects.Shots.Find(r => r.Guns.Any(g => g.IsMatch(id) || g.IsMatch(name)));
+            var rule = pack.Effects.Shots.Find(r => r.Guns.Any(g => g.IsMatch(id) || g.IsMatch(name) || g.IsMatch(ws._identifier ?? "")));
             if (rule == null)
             {
                 if (Told.Add(pack.Id + id)) Plugin.Note($"shots {pack.Id}: {id} ({name}) stays as it is");
@@ -263,7 +266,7 @@ namespace DoW4Factions
             var key = rule.Text + "|" + from.Pointer + "|" + was.Pointer;
             if (Looks.TryGetValue(key, out var had)) return had;
             var v = Wear(from, rule.Colour, rule.Flash, rule.FlashOf == null ? null : Weapon(rule.FlashOf)?.VisualWeapon,
-                rule.OwnHit ? was : rule.HitOf == null ? null : Weapon(rule.HitOf)?.VisualWeapon, rule.HitSize);
+                rule.OwnHit ? was : rule.HitOf == null ? null : Weapon(rule.HitOf)?.VisualWeapon, rule.HitSize, rule.Light);
             if (rule.Speed > 0f) v.ProjectileVelocity = (int)rule.Speed;
             // how hard it hits what it hits (loose objects, the jolt of the man) belongs to the gun, not to its look
             v.destructionForce = was.destructionForce;
@@ -277,15 +280,17 @@ namespace DoW4Factions
         }
 
         /// <summary>A copy of a look: other colour, without a flash, with another gun's flash or hit.</summary>
-        internal static VisualWeaponProjectile Wear(VisualWeaponProjectile from, EffectColour.Tone tone, bool flash, VisualWeaponProjectile flashOf, VisualWeaponProjectile hitOf, float hitSize = 1f)
+        internal static VisualWeaponProjectile Wear(VisualWeaponProjectile from, EffectColour.Tone tone, bool flash, VisualWeaponProjectile flashOf, VisualWeaponProjectile hitOf, float hitSize = 1f, float light = 1f)
         {
+            var shine = light == 1f ? null : EffectColour.Form.Parse(FormattableString.Invariant($"light={light}"));
+            var hit = light == 1f ? EffectColour.Form.Scale(hitSize) : EffectColour.Form.Parse(FormattableString.Invariant($"size={hitSize} speed={hitSize} light={light}"));
             var v = ((U)Graph.Runtime(U.Instantiate(from))).Cast<VisualWeaponProjectile>();
             v.hideFlags = HideFlags.HideAndDontSave;
             v.name = from.name;
             v._shurikenWeaponEffectConfigs = null;
             v._visualEffectWeaponEffects = null;
-            v.ShurikenWeaponEffectConfigs = Parts(from.ShurikenWeaponEffectConfigs, flashOf?.ShurikenWeaponEffectConfigs, flash, tone);
-            v.VFXGraphWeaponEffectConfigs = Parts(from.VFXGraphWeaponEffectConfigs, flashOf?.VFXGraphWeaponEffectConfigs, flash, tone);
+            v.ShurikenWeaponEffectConfigs = Parts(from.ShurikenWeaponEffectConfigs, flashOf?.ShurikenWeaponEffectConfigs, flash, tone, shine);
+            v.VFXGraphWeaponEffectConfigs = Parts(from.VFXGraphWeaponEffectConfigs, flashOf?.VFXGraphWeaponEffectConfigs, flash, tone, shine);
             if (hitOf != null)
             {
                 v.ShurikenImpactEffectsAssignments = hitOf.ShurikenImpactEffectsAssignments;
@@ -296,11 +301,11 @@ namespace DoW4Factions
                 v.ImpactSFXAssignment = hitOf.ImpactSFXAssignment;
             }
 
-            if (tone != null || hitSize != 1f)
+            if (tone != null || hit != null)
             {
-                v.ShurikenImpactEffectsAssignments = Hit(v.ShurikenImpactEffectsAssignments, tone, hitSize);
-                v.VisualEffectImpactAssignments = Hit(v.VisualEffectImpactAssignments, tone, hitSize);
-                v.AdditionalImpactAssignments = Hit(v.AdditionalImpactAssignments, tone, hitSize);
+                v.ShurikenImpactEffectsAssignments = Hit(v.ShurikenImpactEffectsAssignments, tone, hit);
+                v.VisualEffectImpactAssignments = Hit(v.VisualEffectImpactAssignments, tone, hit);
+                v.AdditionalImpactAssignments = Hit(v.AdditionalImpactAssignments, tone, hit);
             }
 
             Ready(v);
@@ -309,7 +314,7 @@ namespace DoW4Factions
 
         static bool IsFlash(WeaponEffectType t) => t == WeaponEffectType.MuzzleFlash || t == WeaponEffectType.ShellEjection || t == WeaponEffectType.ClipEjection;
 
-        static Il2CppReferenceArray<WeaponEffectConfig> Parts(Il2CppReferenceArray<WeaponEffectConfig> l, Il2CppReferenceArray<WeaponEffectConfig> flashes, bool flash, EffectColour.Tone tone)
+        static Il2CppReferenceArray<WeaponEffectConfig> Parts(Il2CppReferenceArray<WeaponEffectConfig> l, Il2CppReferenceArray<WeaponEffectConfig> flashes, bool flash, EffectColour.Tone tone, EffectColour.Form form)
         {
             var r = new List<WeaponEffectConfig>();
             void Take(Il2CppReferenceArray<WeaponEffectConfig> from, Func<WeaponEffectType, bool> wanted)
@@ -317,7 +322,7 @@ namespace DoW4Factions
                 if (from == null) return;
                 foreach (var e in from)
                     if (e != null && wanted(e.WeaponEffectType))
-                        r.Add(new WeaponEffectConfig { WeaponEffectType = e.WeaponEffectType, EffectReference = EffectColour.Of(e.EffectReference, tone) });
+                        r.Add(new WeaponEffectConfig { WeaponEffectType = e.WeaponEffectType, EffectReference = EffectColour.Of(e.EffectReference, tone, form) });
             }
 
             // the look of a flamer is its "muzzle flash": it is all there is of it, and stays
@@ -327,7 +332,7 @@ namespace DoW4Factions
             return new Il2CppReferenceArray<WeaponEffectConfig>(r.ToArray());
         }
 
-        static ImpactVFXAssignment Hit(ImpactVFXAssignment a, EffectColour.Tone tone, float size)
+        internal static ImpactVFXAssignment Hit(ImpactVFXAssignment a, EffectColour.Tone tone, EffectColour.Form size)
         {
             if (a == null) return null;
             var r = ((U)Graph.Runtime(U.Instantiate(a))).Cast<ImpactVFXAssignment>();

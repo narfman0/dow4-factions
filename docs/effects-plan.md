@@ -57,7 +57,8 @@ What the pictures settled:
 - **Recolouring works** (seen: plasma in violet and pink, a green Necron beam in pink, a flamer's sparks in blue). It does not reach a hue that is
   painted into a picture: the tracer of a bolt rifle stays orange, and so do the red cores of the plasma hit and the green flash of the big particle beamer. For those another effect
   has to be taken.
-- The flames of the flamers did not show in the test lanes, so whether they take a colour is **not known yet** (needed for Thousand Sons, Inquisition, Death Guard).
+- **Flames take a colour** (seen in blue, green, pink and white). Their hue is neither in the picture nor in the start colour but in a stream of numbers the particles hand to the
+  shader (`CustomDataModule`), which is recoloured too.
 - The bright red burst that can fill the screen is one of two: `Ability_TermCpt_FearMadeManifest_Base` (sits on the Terminator Captain's models only) or
   `Debuff_AnglesOfDeath_Large`. No Eldar unit showed either in these runs; the packs that do get the smaller one with their own tables.
 
@@ -206,7 +207,8 @@ factions keep the game's objects.
 
 - A gun that fires single shots can look like a beam: it stands for `beam` seconds at each shot.
 - A gun that fires without a break (flamers) can only look like another beam or flame.
-- Rockets, grenades and other things that fly as objects of their own (`ProjectileData`) are not changed by this. Nor are the shots of abilities that throw such an object.
+- Rockets, grenades, psychic bolts and other things that fly as objects of their own (`ProjectileData`) are not changed by this but by `plugin/Blasts.cs` (keys `flying` and `blasts`): the
+  drawing code is handed a copy of the game's object with another picture, the simulation keeps its own numbers and never sees the copy.
 
 **Colours** (`plugin/EffectColour.cs`). The game keeps one pool of effects per asset id. A colour gets an id of its own that Unity's asset system is told to answer with the
 same effect, so the coloured ones fill a pool of their own and are coloured once, when the pool makes them, not at every shot. Start colours, colours over the life of a particle,
@@ -221,7 +223,7 @@ turned off the shots; glow, damage and engines went on. Repaired since, and seen
 **Sizes.** An effect in another size is made the same way as one in another colour: a pool of its own, each one changed once when the pool makes it (size and speed of the
 particles, the place they come from). The scale of the object is no use, the game sets it at every start.
 
-**Forms** (`form`, for `glow`, `damage` and `engine`): `"size=0.42 speed=1.8 life=1.6 rate=0.6 grey=3 alpha=1 trail"`, each a factor on what the game's effect has: size and speed of
+**Forms** (`form`, for `glow`, `damage`, `engine`, `flying` and `blasts`): `"size=0.42 speed=1.8 life=1.6 rate=0.6 grey=3 alpha=1 light=0.5 trail"`, each a factor on what the game's effect has: size and speed of
 the particles, how long they live, how many come, how bright and how thick they are. `trail` = they stay in the air where they were made while the vehicle drives on; without it a
 cloud moves with the vehicle as if glued to it.
 
@@ -237,6 +239,9 @@ cloud moves with the vehicle as if glued to it.
 | `hit`, `sound` | another weapon's; `false` = the gun's own |
 | `hitSize` | the hit so many times as large: `0.5` = half |
 | `beam` | `[shortest, longest]` seconds a beam stands |
+| `flying` | rockets, shells, psychic bolts on their way: `what` (the game's projectile ids), then `like` (another projectile) or `effect` (asset id), `colour`, `size` or `form` |
+| `blasts` | what bursts where they land, and where a vehicle dies: the same keys, `what` = ids of explosions and areas (`*aoe_prjctl_...`, `expl_..._destruction`) |
+| `bursts` | an effect on the donor's own list of a model (a burst of an ability) in another `colour` or `size`, by its asset id `effect` |
 | `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow), `form`. The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
 
 ## 4. The budget
@@ -273,7 +278,7 @@ everything.
   cannot rule out a small one of about half a millisecond. It was one battle with one pack.
 - The limits: 40 extras at once on the whole screen (reached in this battle, 1050 wishes left out), nothing beyond 130 m or off the screen, engines dropped first, then damage, then
   glow. One glow for each man, one or two fires for each vehicle or building. The list costs 0.25 ms four times a second.
-- Not done yet: the thinner smoke for more than two units which he agreed to. The Eldar have no smoke; eight other packs do.
+- The thinner smoke launchers for more than two units, which he agreed to: done with the other packs, section 6.
 
 ## 5. The sample: Eldar
 
@@ -332,9 +337,49 @@ because the test script itself wrote the health at different ticks (2806 and 281
   started, no fault. A match between two packs with effects of their own was not: only the Eldar have a table.
 - Shots of abilities that throw an object of their own (the Autarch's charged shot, the Wave Serpent's salvo) stay stock.
 
-## 6. What is left
+## 6. The other packs (#82)
 
-1. A task of its own: tables for the ten other packs by the list in section 1, the thinner smoke for more than two units, the smaller red burst, one round of matches with films. Test first
-   whether flames take a colour. For trying out effects in one launch: the orders `own table <x>` (reads `effects_<x>.json`) and `fx <asset id>~x0.5` (another size), both in
-   `plugin/PlayerOrders.cs`.
+Tables: `pack/effects.json` in each pack's repository. All of it goes into **0.8.0**; 0.7.0 has only the Eldar with the repaired smoke.
+
+| Pack | Its own look | Unchanged |
+|---|---|---|
+| Dark Eldar | splinter weapons: thin green darts without muzzle fire; lances violet; what the vehicles throw: violet balls; green liquifier flames | - |
+| Tau | pulse weapons: blue bolts; Hammerhead: a blue beam with a small blue hit in place of the fireball; ion and fusion light blue | flamers, missiles |
+| Tyranids | green spit, bile in place of flames, acid balls in place of rockets, a green burst in place of scrap when a big one dies | - |
+| Chaos Daemons | Pink Horrors pink fire, Blue Horrors and towers blue, Blight Drones and Plaguebearers green | Soul Grinder |
+| Thousand Sons | inferno bolts blue, flames blue and white, Pink Horrors pink | tanks |
+| Emperor's Children | sonic weapons: a pink wave, the Dreadnought's Blastmaster too | bolters, tanks |
+| Death Guard | Plague Spewers and Blight Launchers green | bolters, tanks |
+| Leagues of Votann | blasters a blue stream; beamers, rail rifles and the tanks' big guns blue beams | bolters |
+| Custodes | tanks, towers and Sagittarum Guard: blue beams | bolters, melta of the Wardens |
+| Inquisition | incinerators: white flames | the rest |
+| Chaos Space Marines, World Eaters, Sisters of Battle, Imperial Guard | no shots changed | all shots |
+
+All 14, by the owner's list of extras: a glow while an ability runs, smoke and fire on damaged vehicles and buildings, light under what hovers. The rest of what changed:
+
+- **Psychic powers** (review point 2). The Librarian's Smite and lightning, which nine packs borrow for their own casters, are objects that fly, not guns: red in the game, now in the pack's colour from
+  the gathering to the hit. The Farseer's is blue. Seen on film for the Farseer, the Sorcerers and the Librarian of the Inquisition.
+- **Walkers and Dreadnoughts** (review point 1) have the small smoke behind the shoulders, as the War Walker has now.
+- **The bright burst of the heavy tanks** is half as large, and blue where the gun is. So is the red burst of the Terminator Captain.
+- **Smoke launchers:** with more than two units in smoke each gets fewer puffs, down to a third (`plugin/Smoke.cs`). Seen with six tanks: 21 to 30 clouds, each at 0.95 to 0.67.
+
+![Before and after for the ten packs with shots of their own, at the moment of the film where the pack's colour is strongest](img/effects-packs.jpg)
+
+The films (`tools/effect_fights.py`) load the same saved battle with the effects off and on; the two fights then go their own way. Counted over the films, the pack's colour is in no or next to no frame
+before, and after in: @@COUNTS@@.
+
+@@RESULTS@@
+
+### Not proven
+
+- Nobody has heard the borrowed shot sounds: the test machines have none (review point 4).
+- The psychic powers of the Tyranids, Dark Eldar and Daemons are in the tables but no film shows one: only slot 1 can be told to cast, and it takes Space Marine packs on this map.
+- When the effects are switched off and on inside one launch, as the films do, a caster's first gathering stays red. In a battle that starts with them on it is right (`fx2-probe`). A player cannot
+  switch them inside a battle.
+- The white flame of the Inquisition's Dreadknight is very bright for a quarter of a second.
+
+## 7. What is left
+
+1. The owner's look at the films of the other packs. For trying out effects in one launch: the orders `own table <x>` (reads `effects_<x>.json`) and `fx <asset id>~x0.5` (another size), both in
+   `plugin/PlayerOrders.cs`. `tools/effect_guns.py` says without the game what each gun of a pack becomes, and what is wrong with a table.
 2. Flamer squads, Krieg and Genestealer Cults use the same keys.

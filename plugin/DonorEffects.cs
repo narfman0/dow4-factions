@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using KingArt.BattleLib.Config;
 using KingArt.Dow.Pool;
+using KingArt.VFX;
 
 namespace DoW4Factions
 {
@@ -120,6 +121,13 @@ namespace DoW4Factions
                     if (why != null ? LoggedRemoved.Count < 5000 && LoggedRemoved.Add(key) : Logged.Count < 600 && Logged.Add(key))
                         Plugin.Note($"donor effects: {id} slot {slot} '{n}' type {e.EffectType} status {e.StatusEffectType} skinned-mesh {skinned} target '{e.TargetTransform}' -> {(why != null ? "removed (" + why + ")" : "kept")}");
                     if (why != null) (drop ??= new List<int>()).Add(i);
+                    else if (Shots.On && pack != null && e.VisualEffect?.m_AssetGUID is { Length: > 0 } guid && pack.Effects.Instead.TryGetValue(guid, out var other))
+                    {
+                        var copy = e.MemberwiseClone().Cast<VisualEffectConfiguration>();
+                        copy.VisualEffect = EffectColour.Of(e.VisualEffect, other.tone, other.form);
+                        l[i] = copy;
+                        if (Logged.Add("instead " + key)) Plugin.Note($"donor effects: {id} '{n}' in another {(other.tone == null ? "size" : "colour or size")}");
+                    }
                 }
 
                 if (drop == null) return;

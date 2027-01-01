@@ -38,11 +38,11 @@ namespace DoW4Factions
             public int Made;
         }
 
-        /// <summary>How the particles of an effect are made otherwise than the game does: so many times the size, the speed, the time they live, how many come, how bright and how thick they are.</summary>
+        /// <summary>How the particles of an effect are made otherwise than the game does: so many times the size, the speed, the time they live, how many come, how bright and how thick they are; light = the light they throw on the ground, 0 = none (its colour is the game's, whatever colour the effect takes).</summary>
         internal sealed class Form
         {
             public string Key;
-            public float Size = 1f, Speed = 1f, Life = 1f, Rate = 1f, Grey = 1f, Alpha = 1f;
+            public float Size = 1f, Speed = 1f, Life = 1f, Rate = 1f, Grey = 1f, Alpha = 1f, Light = 1f;
             /// <summary>They stay where they were made when the model moves on.</summary>
             public bool Trail;
 
@@ -66,6 +66,7 @@ namespace DoW4Factions
                         case "rate": f.Rate = v; break;
                         case "grey": f.Grey = v; break;
                         case "alpha": f.Alpha = v; break;
+                        case "light": f.Light = v; break;
                         default: throw new Exception("not known in a form: " + w);
                     }
                 }
@@ -235,11 +236,35 @@ namespace DoW4Factions
             return _readOver != null;
         }
 
-        static readonly string[] Props = { "_EmissiveColor", "_EmissionColor", "_BaseColor", "_Color", "_Tint", "_TintColor", "_MainColor", "_UnlitColor", "_EmissiveColorLDR", "_Emission_Color", "_Emissive_Color", "_Base_Color" };
+        delegate int CustomMode(ref IntPtr module, int stream);
+        delegate void ReadCustom(ref IntPtr module, int stream, out ParticleSystem.MinMaxGradientBlittable value);
+        delegate void WriteCustom(ref IntPtr module, int stream, ref ParticleSystem.MinMaxGradientBlittable value);
+        static CustomMode _customMode;
+        static ReadCustom _readCustom;
+        static WriteCustom _writeCustom;
+        static bool _customAsked;
+
+        static bool Custom()
+        {
+            if (!_customAsked)
+            {
+                _customAsked = true;
+                const string At = "UnityEngine.ParticleSystem/CustomDataModule::";
+                var mode = Engine<CustomMode>(At + "GetMode");
+                _readCustom = Engine<ReadCustom>(At + "GetColorInternal_Injected");
+                _writeCustom = Engine<WriteCustom>(At + "SetColorInternal_Injected");
+                if (_readCustom != null && _writeCustom != null) _customMode = mode;
+                Plugin.Note("effect colours: flames " + (_customMode != null ? "can be changed" : "cannot be reached, they stay"));
+            }
+
+            return _customMode != null;
+        }
+
+        static readonly string[] Props = { "_EmissiveColor", "_EmissionColor", "_BaseColor", "_Color", "_Tint", "_TintColor", "_MainColor", "_SecondColor", "_UnlitColor", "_EmissiveColorLDR", "_Emission_Color", "_Emissive_Color", "_Base_Color" };
 
         static string Paint(GameObject go, Tone t)
         {
-            int start = 0, over = 0, light = 0, mats = 0, graphs = 0;
+            int start = 0, over = 0, custom = 0, light = 0, mats = 0, graphs = 0;
             var keep = new List<Gradient>();
             foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true))
             {
@@ -252,6 +277,18 @@ namespace DoW4Factions
                     var self = ps.Pointer;
                     _readOver(ref self, out var o);
                     if (Turn(ref o, t, ref over, keep)) _writeOver(ref self, ref o);
+                }
+
+                if (Custom())
+                {
+                    // flames: the hue is not in the picture but in the numbers each particle hands its shader
+                    var self = ps.Pointer;
+                    for (int s = 0; s < 2; s++)
+                    {
+                        if (_customMode(ref self, s) != 2) continue;
+                        _readCustom(ref self, s, out var c);
+                        if (Turn(ref c, t, ref custom, keep)) _writeCustom(ref self, s, ref c);
+                    }
                 }
             }
 
@@ -289,7 +326,7 @@ namespace DoW4Factions
                 }
             }
 
-            return $"start colours {start}, over life {over}, lights {light}, materials {mats}, graph colours {graphs}";
+            return $"start colours {start}, over life {over}, flames {custom}, lights {light}, materials {mats}, graph colours {graphs}";
         }
 
         delegate void ReadCurve(ref IntPtr module, out ParticleSystem.MinMaxCurveBlittable value);
@@ -299,6 +336,12 @@ namespace DoW4Factions
         static readonly Dictionary<string, (ReadCurve get, WriteCurve set)> Curves = new Dictionary<string, (ReadCurve, WriteCurve)>();
         static ReadNumber _readRange;
         static WriteNumber _writeRange;
+        static ReadNumber _readBright;
+        static WriteNumber _writeBright;
+        delegate byte ReadFlag(ref IntPtr module);
+        delegate void WriteFlag(ref IntPtr module, byte value);
+        static ReadFlag _readShines;
+        static WriteFlag _writeShines;
         static bool _formsAsked;
 
         static T Engine<T>(string name) where T : Delegate => IL2CPP.il2cpp_resolve_icall(name) == IntPtr.Zero ? null : IL2CPP.ResolveICall<T>(name);
@@ -313,26 +356,22 @@ namespace DoW4Factions
             f.set(ref system, ref c);
         }
 
+        /// <summary>So many times the particles a second.</summary>
+        internal static void Rate(GameObject go, float by)
+        {
+            Ask();
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (ps == null) continue;
+                var self = ps.Pointer;
+                Times(ref self, "rateOverTimeBlittable", by);
+            }
+        }
+
         /// <summary>Particles, the way they fly, the place they come from and their light. Not by the scale of the object: the game sets that at every start.</summary>
         static string Reform(GameObject go, Form f)
         {
-            const string Main = "UnityEngine.ParticleSystem/MainModule::", Emission = "UnityEngine.ParticleSystem/EmissionModule::", Lights = "UnityEngine.ParticleSystem/LightsModule::";
-            if (!_formsAsked)
-            {
-                _formsAsked = true;
-                foreach (var p in new[] { Main + "startSizeXBlittable", Main + "startSizeYBlittable", Main + "startSizeZBlittable", Main + "startSpeedBlittable", Main + "startLifetimeBlittable", Emission + "rateOverTimeBlittable" })
-                {
-                    int at = p.LastIndexOf(':') + 1;
-                    var get = Engine<ReadCurve>(p.Substring(0, at) + "get_" + p.Substring(at) + "_Injected");
-                    var set = Engine<WriteCurve>(p.Substring(0, at) + "set_" + p.Substring(at) + "_Injected");
-                    if (get != null && set != null) Curves[p.Substring(at)] = (get, set);
-                }
-
-                _readRange = Engine<ReadNumber>(Lights + "get_rangeMultiplier_Injected");
-                _writeRange = Engine<WriteNumber>(Lights + "set_rangeMultiplier_Injected");
-                Plugin.Note($"effect forms: {Curves.Count} of 6 curves can be changed, light {(_writeRange != null ? "too" : "not")}");
-            }
-
+            Ask();
             int n = 0, lights = 0, graphs = 0;
             foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true))
             {
@@ -367,6 +406,17 @@ namespace DoW4Factions
                     if (_readRange != null && _writeRange != null) _writeRange(ref self, _readRange(ref self) * f.Size);
                 }
 
+                if (f.Light == 0f)
+                {
+                    // off, not dark: a light of no brightness still costs its time
+                    if (_readShines != null && _writeShines != null && _readShines(ref self) != 0) { _writeShines(ref self, 0); lights++; }
+                }
+                else if (f.Light != 1f && _readBright != null && _writeBright != null)
+                {
+                    _writeBright(ref self, _readBright(ref self) * f.Light);
+                    lights++;
+                }
+
                 n++;
             }
 
@@ -380,10 +430,41 @@ namespace DoW4Factions
                 if (f.Rate != 1f && v.HasFloat("Smoke_Count")) { v.SetFloat("Smoke_Count", v.GetFloat("Smoke_Count") * f.Rate); graphs++; }
             }
 
-            if (f.Size != 1f)
+            if (f.Size != 1f || f.Light != 1f)
                 foreach (var l in go.GetComponentsInChildren<Light>(true))
-                    if (l != null) { l.range *= f.Size; lights++; }
+                {
+                    if (l == null) continue;
+                    l.range *= f.Size;
+                    if (f.Light == 0f) l.enabled = false;
+                    else l.intensity *= f.Light;
+                    lights++;
+                }
+
             return $"{n} particle systems, {lights} lights" + (graphs > 0 ? $", {graphs} settings of a graph" : "");
+        }
+
+        static void Ask()
+        {
+            const string Main = "UnityEngine.ParticleSystem/MainModule::", Emission = "UnityEngine.ParticleSystem/EmissionModule::", Lights = "UnityEngine.ParticleSystem/LightsModule::";
+            if (!_formsAsked)
+            {
+                _formsAsked = true;
+                foreach (var p in new[] { Main + "startSizeXBlittable", Main + "startSizeYBlittable", Main + "startSizeZBlittable", Main + "startSpeedBlittable", Main + "startLifetimeBlittable", Emission + "rateOverTimeBlittable" })
+                {
+                    int at = p.LastIndexOf(':') + 1;
+                    var get = Engine<ReadCurve>(p.Substring(0, at) + "get_" + p.Substring(at) + "_Injected");
+                    var set = Engine<WriteCurve>(p.Substring(0, at) + "set_" + p.Substring(at) + "_Injected");
+                    if (get != null && set != null) Curves[p.Substring(at)] = (get, set);
+                }
+
+                _readRange = Engine<ReadNumber>(Lights + "get_rangeMultiplier");
+                _writeRange = Engine<WriteNumber>(Lights + "set_rangeMultiplier");
+                _readBright = Engine<ReadNumber>(Lights + "get_intensityMultiplier");
+                _writeBright = Engine<WriteNumber>(Lights + "set_intensityMultiplier");
+                _readShines = Engine<ReadFlag>(Lights + "get_enabled");
+                _writeShines = Engine<WriteFlag>(Lights + "set_enabled");
+                Plugin.Note($"effect forms: {Curves.Count} of 6 curves can be changed, light {(_writeRange != null ? "too" : "not")}, light off {(_writeShines != null ? "too" : "not")}");
+            }
         }
 
         static Color Shade(Color c, Form f) => new Color(c.r * f.Grey, c.g * f.Grey, c.b * f.Grey, Mathf.Clamp01(c.a * f.Alpha));

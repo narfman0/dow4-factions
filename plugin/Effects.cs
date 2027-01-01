@@ -9,6 +9,9 @@ namespace DoW4Factions
     public sealed class Effects
     {
         internal List<ShotRule> Shots = new List<ShotRule>();
+        internal List<BlastRule> Flying = new List<BlastRule>(), Blasts = new List<BlastRule>();
+        /// <summary>Effects on the donor's own list of a model (a burst of an ability or status) in another size or colour, by asset id.</summary>
+        internal readonly Dictionary<string, (EffectColour.Tone tone, EffectColour.Form form)> Instead = new Dictionary<string, (EffectColour.Tone, EffectColour.Form)>(StringComparer.Ordinal);
         internal readonly List<ExtraRule> Extras = new List<ExtraRule>();
 
         internal static Effects Load(string dir, string name = "effects.json")
@@ -21,9 +24,31 @@ namespace DoW4Factions
                 switch (p.Name)
                 {
                     case "shots": r.Shots = DoW4Factions.Shots.Load(p.Value); break;
+                    case "flying": r.Flying = BlastRule.Load(p.Value, "flying"); break;
+                    case "blasts": r.Blasts = BlastRule.Load(p.Value, "blasts"); break;
                     case "glow": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Glow)); break;
                     case "damage": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Damage)); break;
                     case "engine": r.Extras.AddRange(ExtraRule.Load(p.Value, ExtraRule.Kinds.Engine)); break;
+                    case "bursts":
+                        foreach (var x in p.Value.EnumerateArray())
+                        {
+                            EffectColour.Tone tone = null;
+                            EffectColour.Form form = null;
+                            string of = null;
+                            foreach (var q in x.EnumerateObject())
+                                switch (q.Name)
+                                {
+                                    case "effect": of = q.Value.GetString(); break;
+                                    case "colour": tone = EffectColour.Parse(q.Value.GetString()); break;
+                                    case "size": form = EffectColour.Form.Scale(q.Value.GetSingle()); break;
+                                    case "note": break;
+                                    default: throw new Exception("bursts: not known: " + q.Name);
+                                }
+
+                            r.Instead[of ?? throw new Exception("bursts: a line without \"effect\"")] = (tone, form);
+                        }
+
+                        break;
                     case "note": break;
                     default: throw new Exception("not known: " + p.Name);
                 }

@@ -84,7 +84,43 @@ namespace DoW4Factions
                 Ours[id] = ours = guid == Jet || guid == Cloud;
             }
 
-            if (ours) __0 = -1f;
+            if (!ours) return;
+            __0 = -1f;
+            try { Thin(__instance, id); } catch (Exception e) { if (_errors++ < 5) Plugin.Note("smoke: " + e); }
+        }
+
+        const int OneTank = 10;   // Give: so many effects round a vehicle; a squad on foot has about as many
+        static readonly Dictionary<int, (ShurikenPooledVFX fx, float rate)> Out = new Dictionary<int, (ShurikenPooledVFX, float)>();
+        static float _told;
+
+        /// <summary>More than two units in smoke at once: fewer puffs from each, the more units the fewer. An effect goes back to the game's pool and
+        /// may serve a stock building next: Whole (Tick) gives it its full number again.</summary>
+        static void Thin(ShurikenPooledVFX now, int id)
+        {
+            if (!Out.ContainsKey(id)) Out[id] = (now, 1f);
+            float want = Out.Count <= 2 * OneTank ? 1f : Math.Max(0.35f, 2f * OneTank / Out.Count);
+            foreach (var kv in new List<KeyValuePair<int, (ShurikenPooledVFX fx, float rate)>>(Out))
+            {
+                if (kv.Value.fx == null) { Out.Remove(kv.Key); continue; }
+                if (Math.Abs(kv.Value.rate - want) < 0.08f) continue;
+                EffectColour.Rate(kv.Value.fx.gameObject, want / kv.Value.rate);
+                Out[kv.Key] = (kv.Value.fx, want);
+            }
+
+            if (want == 1f || Math.Abs(_told - want) < 0.08f) return;
+            _told = want;
+            Plugin.Note(FormattableString.Invariant($"smoke: {Out.Count} clouds at once, each at {want:0.00} of its puffs"));
+        }
+
+        static void Whole()
+        {
+            if (Out.Count == 0) return;
+            foreach (var kv in new List<KeyValuePair<int, (ShurikenPooledVFX fx, float rate)>>(Out))
+            {
+                if (kv.Value.fx != null && kv.Value.fx.gameObject.activeInHierarchy) continue;
+                if (kv.Value.fx != null && kv.Value.rate != 1f) EffectColour.Rate(kv.Value.fx.gameObject, 1f / kv.Value.rate);
+                Out.Remove(kv.Key);
+            }
         }
 
         public static void Model(ModelInstanceVfxController __instance) => Built(__instance, false);
@@ -321,6 +357,7 @@ namespace DoW4Factions
 
         internal static void Tick()
         {
+            Whole();
             if (_framesName != null && Time.unscaledTime >= _framesFrom)
             {
                 _frames++;

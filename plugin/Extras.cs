@@ -381,6 +381,7 @@ namespace DoW4Factions
 
             ByModel.Clear();
             Shots.Clear();
+            Blasts.Clear();
         }
 
         internal static void Clear()
