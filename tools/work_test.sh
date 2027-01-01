@@ -53,11 +53,11 @@ builds)
   o look 60 -300; for h in production1_s2 production2_s2 production3_s2 researchcenter_s1 powergenerator_s1; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); done; o wait 60      # (what the others need)
   far() { case $1 in hq) D="66 38 250 7" ;; production*|redep*) D="54 31 250 4" ;; research*) D="52 30 250 6" ;; turretsmall) D="22 13 250 1" ;; *) D="32 18 250 3" ;; esac; }
   for h in ${HOUSE:-production2 production3 hq researchcenter redeployment turretlarge turretsmall}; do
-    far $h; s=${h}_s1; c=$s; case $h in turret*) s=${h}_base_s1; c=$s ;; esac
-    o look $L; o grant 9000 3000; o site con_vot_$c; o build con_vot_$c $X $Y $DIR; o wait 2; near "built-$h" ${BUILT:-26} $D; o wait 560
+    far $h; FAR=$D; s=${h}_s1; c=$s; case $h in turret*) s=${h}_base_s1; c=$s ;; esac
+    o look $L; o grant 9000 3000; o site con_vot_$c; o build con_vot_$c $X $Y $DIR; o wait 2; near "built-$h" ${BUILT:-26}; o wait 560
     o grant 9000 3000; o list; case $h in
-      production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8 $D; o wait 260 ;;
-    esac; o raze "bdg_vot_${h}*"; o wait 260
+      production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8; o wait 260; s=${h}_s2 ;;
+    esac; o raze bdg_vot_$s; o wait 260
   done ;;
 lift)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
