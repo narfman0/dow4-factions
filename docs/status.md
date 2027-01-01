@@ -157,7 +157,8 @@ Waiting for that machine:
 - **0.8.0: the avatars of the five Chaos packs and the Tyranids' Norn** (owner, 2026-12-31, 16:25; tasks #90 to #94, #88). The revert `f2c8231` in dow4-death-guard has to be reverted for them. The Norn Emissary is on `main`, approved as filmed; downloads are built without him until the sculpt's maker agrees or the owner decides otherwise: [passes/tyr.md](passes/tyr.md#the-norn-emissary-for-080-task-88).
 - **Genestealer Cults and Death Korps of Krieg** (#45, #57) are tied to no release: each comes out with the version that is current when it is finished.
 - **0.9.0: the rest, as far as it is ready:** effects of the other packs (#82), computer players that use transports (#50), two Tyranid squads (#85), doors that open (#77; the Votann hall's gate is on `main`, the other buildings wait for the owner's word), performance of buildings and
-  swarms (#79, #81), leftovers of the paired moves (#80).
+  swarms (#79, #81), leftovers of the paired moves (#80),
+  faction zips that each stand alone in a folder of their own, where the newest copy of the plugin runs (#106).
 - In 0.6.0: the faction passes with their abilities, icons and new models, the repairs of 2026-12-30, and the primarchs' new price, condition and
   purchase by computer players; also saved games that keep their factions (done, `saved-games.md`), the larger Guard tanks, visible smoke,
   the lobby's faction list on slots 7 and 8, and Votann's bought weapons.
