@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""film_frames.py <run dir> <out dir>      a film's raw pictures, one by one, for faults that last a single frame (docs/small-faults.md, 4)
+"""film_frames.py <run dir> <out dir> [n]      a film's raw pictures, one by one, for faults that last a single frame (docs/small-faults.md, 4)
 
 Run with [Test] FilmRate=0 (every frame of the game is filmed) and DonorWatch=true, and use it before the .rgbz pictures are deleted.
-- <out dir>/swap-<run>-<picture>.jpg: the pictures around each frame in which a collapse takes a standing building's place (factions.log names them).
+- <out dir>/swap-<run>-<picture>.jpg: the pictures around each frame in which a collapse takes a standing building's place (factions.log names them), n after it (12).
 - On the screen, for each film: the pictures that differ most from the one before AND from one 1 to 4 later, while those two are alike. A stock barracks for one
   frame gives 16 to 20, a quiet film under 1; an explosion's flash can give more, so look at the picture."""
 import glob, os, re, sys, zlib
@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 run, out = sys.argv[1].rstrip("/"), sys.argv[2]
 os.makedirs(out, exist_ok=True)
-W, H, COLS, BEFORE, AFTER = 640, 360, 4, 3, 12
+W, H, COLS, BEFORE, AFTER = 640, 360, 4, 3, int(sys.argv[3]) if len(sys.argv) > 3 else 12
 FONT = ImageFont.truetype("/usr/share/fonts/open-sans/OpenSans-Bold.ttf", 20)
 raw = lambda p: np.frombuffer(zlib.decompress(open(p, "rb").read()), np.uint8).reshape(720, 1280, 3)
 films = {}

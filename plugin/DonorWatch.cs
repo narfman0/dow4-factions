@@ -27,6 +27,10 @@ namespace DoW4Factions
             public string Id = "", What = "";
             public int Collapse;
             public float CollapseAt;
+            public float FallUntil = -1f;
+            public int FallFrame;
+            public string FallBefore;
+            public readonly System.Text.StringBuilder Ours = new System.Text.StringBuilder(), Donors = new System.Text.StringBuilder(), Fog = new System.Text.StringBuilder();
         }
 
         static readonly Dictionary<IntPtr, Item> Items = new Dictionary<IntPtr, Item>();
@@ -85,6 +89,7 @@ namespace DoW4Factions
         internal static void Clear()
         {
             Items.Clear();
+            LastDrawn.Clear();
         }
 
         static void Look()
@@ -124,6 +129,8 @@ namespace DoW4Factions
                         it.Falls = active;
                         if (active) Swapped(it);
                     }
+
+                    if (it.Building && it.Mapped) Falling(it, active, now);
 
                     if (!it.Mapped) continue;
                     bool back = active && !it.Active;
@@ -173,12 +180,41 @@ namespace DoW4Factions
             foreach (var k in Gone) Items.Remove(k);
         }
 
+        /// <summary>By entity: the game's frame in which our model of a building was last drawn, on whichever object.</summary>
+        static readonly Dictionary<int, int> LastDrawn = new Dictionary<int, int>();
+
+        /// <summary>The first half second of a collapse, frame by frame: is our model drawn, are the donor's meshes switched on, is it in fog? One line at the end.</summary>
+        static void Falling(Item it, bool active, float now)
+        {
+            var inst = active ? Overlay.Of(it.Go.Pointer) : null;
+            bool ours = inst != null && inst.Smr != null && inst.Smr.enabled && !inst.Smr.forceRenderingOff && inst.Smr.gameObject.activeInHierarchy;
+            if (it.FallUntil >= 0f)
+            {
+                it.Ours.Append(!active ? '-' : ours ? '1' : '0');
+                it.Donors.Append(inst == null ? '-' : Overlay.MeshesOn(inst) ? '1' : '0');
+                it.Fog.Append(Overlay.InFog(it.Entity));
+                if (now >= it.FallUntil || !active)
+                {
+                    it.FallUntil = -1f;
+                    Plugin.Note($"donor watch: {it.Id} e{it.Entity} falls: from game frame {it.FallFrame} on, {it.Ours.Length} frames: our model drawn {it.Ours}, donor's meshes on {it.Donors}, fog {it.Fog}; the standing one: {it.FallBefore}");
+                }
+            }
+
+            if (ours) LastDrawn[it.Entity] = Time.frameCount;
+        }
+
         static int _swaps;
 
         /// <summary>A collapse has just taken the place of a standing building: what is drawn of the donor in this very frame, and the film picture taken in it.</summary>
         static void Swapped(Item it)
         {
             if (_swaps++ >= 100) return;
+            it.FallUntil = Time.unscaledTime + 0.5f;
+            it.FallFrame = Time.frameCount;
+            it.FallBefore = $"overlay {Overlay.Of(it.Go.Pointer)?.Stood ?? "?"}, last drawn in game frame {(LastDrawn.TryGetValue(it.Entity, out int f) ? f.ToString() : "none")}";
+            it.Ours.Clear();
+            it.Donors.Clear();
+            it.Fog.Clear();
             Parts.Clear();
             bool drawn = Drawn(it.Go);
             int meshes = 0, off = 0, hidden = 0;

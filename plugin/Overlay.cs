@@ -38,6 +38,8 @@ namespace DoW4Factions
         /// <summary>The donor object is the collapse of a destroyed building (bdg_..._destruction): the model sinks into the ground with it.</summary>
         public Assets.Code.Gameplay.Structures.StructureVisualWreck Collapse;
         public float CollapseLeft;
+        /// <summary>Of a collapse: what the standing building's overlay was, shown, not shown or none (for DonorWatch).</summary>
+        public string Stood;
         public Transform[] Joints;
         public SkinnedMeshRenderer Smr;
         public IntPtr SmrPtr;
@@ -318,6 +320,25 @@ namespace DoW4Factions
             return inst.Hidden.Count > 0 && on == 0;
         }
 
+        /// <summary>Test (DonorWatch): are any of the donor's meshes switched on by the game, and is the entity in fog (1, 0, ? = the game does not know it)?</summary>
+        internal static bool MeshesOn(Instance inst)
+        {
+            foreach (var r in inst.Hidden) if (r != null && r.enabled && r.gameObject.activeInHierarchy) return true;
+            return false;
+        }
+
+        internal static char InFog(int entity)
+        {
+            try
+            {
+                return !KingArt.Entities.PuppetFactory.Instance.EntityService.IsVisibleInFogOfWar(entity, out bool fog) ? '?' : fog ? '1' : '0';
+            }
+            catch
+            {
+                return '?';
+            }
+        }
+
         /// <summary>Called for a puppet controller the game just started playing (VisualPuppetController.Play hook).</summary>
         public static void Consider(VisualPuppetController vpc)
         {
@@ -372,9 +393,33 @@ namespace DoW4Factions
             var inst = Create(go, info, vpc, spec, id, slot, entity, collapse);
             if (inst != null)
             {
+                if (collapse != null) TakeOver(inst);
                 Instances[ptr] = inst;
                 inst.Key = PhotoKey(inst);
                 EverDrawn.Add(inst.Key);
+            }
+        }
+
+        /// <summary>[Test] KeepFalling: false = as up to 0.7.0, a collapse on Ork rules is not drawn for its first 0.2 s.</summary>
+        internal static bool KeepFalling = true;
+
+        /// <summary>
+        /// A collapse goes on with what the player saw of the standing building, whose overlay is still there in the frame of the swap.
+        /// The game switches the meshes of an Ork collapse on only later in that frame: looked at now, a building in plain view
+        /// passes for hidden (Hidden) and stays away until the next look. One that was not shown (fog, out of view) gets the usual look at once.
+        /// </summary>
+        static void TakeOver(Instance fall)
+        {
+            fall.Stood = "none";
+            foreach (var i in Instances.Values)
+            {
+                if (i.Entity != fall.Entity || i.Collapse != null || i.Ptr == fall.Ptr) continue;
+                bool shown = i.Shown && !i.Parked;
+                fall.Stood = shown ? "shown" : "not shown";
+                if (DonorWatch.On) fall.Stood += $" (looked at now: {(Hidden(fall) ? "hidden" : "visible")}, donor's meshes {(MeshesOn(fall) ? "on" : "off")}, fog {InFog(fall.Entity)})";
+                if (!shown) continue;
+                if (KeepFalling) fall.NextVis = _now + 0.2f;
+                return;
             }
         }
 
