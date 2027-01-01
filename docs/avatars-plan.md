@@ -1,4 +1,4 @@
-# Commander, primarch, avatar: plan (steps 1 to 7 done: the Death Guard have their avatar; the other four packs follow)
+# Commander, primarch, avatar: plan (steps 1 to 7 done; the Death Guard and the Thousand Sons have their avatar, the other three packs follow)
 
 **Steps 4 to 8 are for 0.8.0; avatars were taken out of 0.7.0 (the owner, 2026-12-31, 16:15).** The Death Guard's avatar is back on `main` of dow4-death-guard since the
 evening of that day, with the body from the Tripo model and his fog. The primarchs' price, condition and purchase by computer players are for 0.6.0
@@ -646,7 +646,7 @@ would have waited two seconds for it. The six clouds are now always there, last 
 
 ## Result: The Unblinking and the Ring of Obelisks (Thousand Sons), from the Tripo models
 
-**For 0.8.0, on the branches `avatar-ts` of dow4-factions and dow4-thousand-sons. They wait for the owner's yes to the film.** Nothing is on `main`. Made with our own tools, no Tripo credits.
+**For 0.8.0, on `main` of dow4-factions and dow4-thousand-sons since 2027-01-01. The owner took both after the film ("Yes!"), the red flash of the Gaze included.** Made with our own tools, no Tripo credits.
 
 ![Tripo model, finished model, match](img/avatar-unblinking.jpg)
 
@@ -668,17 +668,24 @@ would have waited two seconds for it. The six clouds are now always there, last 
 | `avts-pass1` | `00ec087e` | he walks through the passages of 16 m and 15 m on Labyrinth of Steel |
 | `avts-whole2` | `00ec087e` | the whole way; his fall in full |
 | `avts-whole3` | `ee1d6997`, commit `149f204` | the whole way again with the ring facing the camera; meter 750, 1230, 1492, 1500, bell, he comes; log lines of the army colours: ring in two, he in three other schemes |
+| `avts-main1` | `300ac73f`, commit `1f4fbd5` | `main` with this work, a person's slot and a Very Hard computer player with a ring each in one match, below |
+| `avts-main2` | `28b46407`, commit `9b832ca` | the plugin as it went to `main`: he stands, walks, fights, uses the Gaze, falls, with his mist; World Eaters and Black Legion in the log, Thousand Sons beside them |
 
 No run had a plugin fault.
+
+**The computer player uses him** (`avts-main1`; the upgraded Daemon Pit was set down for it and it got 1200 requisition and 200 power seven times): it saved, ordered the ring at tick 644, gave five squads (262, 480, 262, 480, 480),
+the bell tolled at 3758, he came at 4240 and struck for the first time at 5907. In the same match the person's slot lost a half built ring, built another, filled it with an order and a right click, and
+walked its own avatar from the ring to the passage of 16 m and through it, a second one through that of 15 m. All of it by script.
+
 
 **Open:**
 
 - The Gaze flashes red on him and on the enemies it hits. That is the game's own picture of this kind of ability, as with the Death Guard's avatar.
 - No passage of 14 m was walked; the widest clip has 0.9 m to spare there.
-- The computer player with this avatar, a person's mouse and an online match were not tried. The rules are the shared ones, shown with the Death Guard.
+- A computer player that earns the ring without gifts was not seen with this pack, nor whether it rings the Gaze itself. A person's mouse and an online match were not tried.
 - Killed in the middle of a paired kill he first ends it, then falls.
 - `avts-whole1` never got past loading the map on `mars`, nor did the World Eaters' run of the same second; the same run again was fine.
-- After the last run one line of `effects.json` was taken out. It coloured the Scarab Occult Lord's burst, not this avatar.
+- The film the owner saw is from `avts-whole3` and `avts-whole2`. After it one line of `effects.json` was taken out; it coloured the Scarab Occult Lord's burst, not this avatar.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 
