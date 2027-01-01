@@ -34,6 +34,7 @@ from pack_paint import write as write_paint  # noqa: E402
 import dow2_files as d2  # noqa: E402
 from muzzles import local_guns
 import dow2_glb as dg2  # noqa: E402
+import dow2_level  # noqa: E402
 import dow2_sculpt  # noqa: E402
 
 KINDS = ("idle", "move", "melee", "fire", "die")
@@ -158,6 +159,17 @@ def main():
         with open(js, "w", encoding="utf-8") as f:
             json.dump(spec, f, indent=1)
         print("ok   " + r.stdout.strip().splitlines()[0] + f" + {name}.paint {share.width}x{share.height}", flush=True)
+        for level, entry in t.get("levels", {}).items():  # meshes of our own on the same skeleton
+            folder = dow2_level.folder_of(name, level)
+            if folder is None:
+                print(f"skip {name}~{level}: its mesh is not here, the finished one stays")
+                continue
+            if dow2_level.checksum(folder) != entry["sha256"]:
+                print(f"FAIL {name}~{level}: {folder} holds other files than tools/dow2.json names")
+                bad.append(f"{name}~{level}")
+                continue
+            print("ok   " + dow2_level.make(game, t, name, level, folder, os.path.dirname(js), {k: v for k, v in entry.items() if k != "sha256"}, limit,
+                                             None if a.drop_glb else f"{glb[:-4]}~{level}.glb", clips), flush=True)
     if bad:
         sys.exit(f"{len(bad)} of {len(want)} failed: {', '.join(bad)}")
 

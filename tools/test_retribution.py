@@ -191,7 +191,7 @@ class Tyranids(unittest.TestCase):
             import hud_names
             self.assertLessEqual(hud_names.NEEDED, {p.stem for p in (root/'hud/override').glob('*.png')})  # without them the meter says WAAAGH!
             self.assertEqual([p.name for p in (root/'hud').iterdir()], ['override'])  # Pack.cs refuses anything beside it
-            self.assertEqual(len(list((root/'models/override').glob('*.paint'))),34)
+            self.assertEqual(len(list((root/'models/override').glob('*.paint'))), 34 + len(rt.levels()))
             self.assertEqual(len(list((root/'cards/override').rglob('*.png'))),73)
             self.assertTrue((root/'audio/override/index.json').exists())
             self.assertTrue((root/'icons.json').exists())

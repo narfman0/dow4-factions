@@ -2,7 +2,7 @@
 # A model with another level (plugin/Levels.cs, tools/dow2_level.py) in one unattended run through box_away.sh: 90 Hormagaunts, filmed with today's mesh and with
 # the dense one by turns (standing beside a Choppa Boy, running, fighting, dying, in two more colour schemes), from the game's own camera while it zooms in and out,
 # and the time of a frame with the switch on and off, zoomed in and at the normal camera.
-#   tools/levels_test.sh <pack repo> <out dir> [key=value ...]      DRY=1 prints the call, TIMES=0 leaves the frame times out. Films: tools/levels_film.py <out>; times: the log's "frames" lines
+#   tools/levels_test.sh <pack repo> <out dir> [key=value ...]      DRY=1 prints the call, TIMES=0 leaves the frame times out, General.CloseUpModels=false = the switch off. Films: tools/levels_film.py <out>; times: the log's "frames" lines
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ $# -ge 2 ] || { sed -n '2,6p' "$0"; exit 2; }
@@ -28,4 +28,4 @@ o 150 colours behemoth; o 151 spawn $G -70 -198; o 152 wait 50; o 153 film duo-b
 o 155 colours kraken; o 156 spawn $G -70 -213; o 157 wait 50; o 158 film duo-kraken 3 -70,-213 7 3 20 0.8; o 159 wait 60; o 160 slots x
 [ "${DRY:-0}" = 0 ] || set -x
 PICTURE="${PICTURE:-1920x1080 medium}" FOLLOW=0 MAXREAL=${MAXREAL:-800} SHOT=60 SLOT=1 ALLIES=0 ENEMIES=0 EXTRA='{"untilFinished": false}' OVERRIDE=1 \
-  exec tools/box_away.sh tyr "$OUT" HumanPlayer=true ModelLevels=true OrderLog=true "PlayerOrders=$O" "$@"
+  exec tools/box_away.sh tyr "$OUT" HumanPlayer=true OrderLog=true "PlayerOrders=$O" "$@"

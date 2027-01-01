@@ -29,7 +29,7 @@ namespace DoW4Factions
     }
 
     /// <summary>
-    /// [Test] ModelLevels (off): other meshes for a pack model that is large or small on the screen. mapping.json, or the .json beside a local stand-in:
+    /// [General] CloseUpModels (on): other meshes for a pack model that is large or small on the screen. mapping.json, or the .json beside a local stand-in:
     ///
     ///     "levels": {"near": {"above": 0.08}, "far": {"below": 0.015}}
     ///
@@ -241,7 +241,7 @@ namespace DoW4Factions
         {
             Plugin.Note(Report());
             _force = how == "size" ? "" : how;
-            Plugin.Note($"levels: {(On ? how : "the switch [Test] ModelLevels is off")}");
+            Plugin.Note($"levels: {(On ? how : "the switch [General] CloseUpModels is off")}");
         }
 
         /// <summary>For the status line; empties the counters.</summary>

@@ -69,6 +69,20 @@ def files_of(name):
     return [f'models/{name}{ext}' for ext in ('.tyrm', '.paint', '.json')] + [f'cards/{name}.png', f'cards/cut/{name}.png']
 
 
+def levels():
+    """further meshes of our own for a model of this pack (tools/dow2_level.py): {(model, level): when it is shown}. Like a sculpt, a player cannot make them"""
+    return {(n, l): {k: v for k, v in x.items() if k != 'sha256'} for n, t in read(HERE/'dow2.json')['tyr']['models'].items() for l, x in t.get('levels', {}).items()}
+
+
+def level_files(model, level):
+    return [f'models/{model}~{level}{ext}' for ext in ('.tyrm', '.paint')]
+
+
+def without_levels(src):
+    """levels of which src has no file at all: converted where their mesh is not"""
+    return {x for x in levels() if not any((src/f).exists() for f in level_files(*x))}
+
+
 def absent(src):
     """sculpts of which src has no file at all: converted without the sculpt"""
     return {n for n in sculpts() if not any((src/f).exists() for f in files_of(n))}
@@ -93,6 +107,9 @@ def art(repo):
     gone = absent(src) - set(held())
     if gone:
         raise ValueError(f'models missing: {sorted(gone)}: convert on the machine that has the sculpts')
+    gone = without_levels(src)
+    if gone:
+        raise ValueError(f'levels missing: {sorted("~".join(x) for x in gone)}: convert on the machine that has their meshes')
     files = {f'{k}/override/{p.relative_to(src/k).as_posix()}': str(p) for k in KINDS for p in sorted((src/k).rglob('*')) if p.is_file()}
     if held():
         voices, index, units = read(src/'audio/voices.json'), read(src/'audio/index.json'), read(HERE/'dow2_voices.json')['tyr']['ids']
@@ -114,6 +131,8 @@ def validate(src):
     names = set(read(HERE/'dow2.json')['tyr']['models']) - absent(src)
     models = src/'models'
     expect = {name+ext for name in names for ext in ('.tyrm','.paint','.json')}
+    made = {x: w for x, w in levels().items() if x not in without_levels(src)}
+    expect |= {f.split('/')[1] for x in made for f in level_files(*x)}
     cards = {prefix+name+'.png' for name in names for prefix in ('','cut/')}
     cards.update('lobby/'+name+'.png' for name in ('broodlord','swarmlord','hive_tyrant','zoanthrope'))
     cards.add('faction.png')
@@ -121,8 +140,8 @@ def validate(src):
         spec = read(models/(name+'.json'))
         if len(spec.get('paintedIn', [])) != 9 or (name in {'biovore','carnifex','trygon','swarmlord'} and not spec.get('muzzle')):
             raise ValueError(f'{name}: missing colour or muzzle data')
-        if 'levels' in spec:  # their files (model~level.tyrm) are stopped below as unexpected
-            raise ValueError(f'{name}: has another level (tools/dow2_level.py), a trial that no download may hold')
+        if spec.get('levels', {}) != {l: w for (n, l), w in made.items() if n == name}:  # a file of a trial is stopped below as unexpected
+            raise ValueError(f'{name}: its levels are not those of tools/dow2.json that are here; a trial (tools/dow2_level.py) may be in no download')
     audio = src/'audio'
     index = read(audio/'index.json')['speech']
     voices = read(audio/'voices.json')
@@ -174,6 +193,15 @@ def install(root, src, replace):
                 kind, _, rest = f.partition('/')
                 if (root/kind/'override'/rest).is_file():
                     shutil.copy2(root/kind/'override'/rest, stage/kind/'override'/rest)
+            for model, level in sorted(without_levels(src)):
+                old_ones = [root/f.replace('/', '/override/', 1) for f in level_files(model, level)]
+                if all(p.is_file() for p in old_ones):
+                    for p in old_ones:
+                        shutil.copy2(p, stage/'models/override')
+                    js = stage/'models/override'/(model + '.json')
+                    spec = read(js)
+                    spec.setdefault('levels', {})[level] = levels()[model, level]
+                    js.write_text(json.dumps(spec, indent=1), encoding='utf-8')
         try:
             for k in old:
                 (root/k).rename(backup/k)

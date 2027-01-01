@@ -1,5 +1,5 @@
 {
- "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. lighten = a part made lighter (tools/lighten_glb.py). moveSpeed is measured on the planted foot unless it is given. cast = clips for abilities, as in mapping.json. sculpt = a shape that is not from that game, on that game's skeleton and clips (tools/dow2_sculpt.py): the meshes only lend their joints.",
+ "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. lighten = a part made lighter (tools/lighten_glb.py). moveSpeed is measured on the planted foot unless it is given. cast = clips for abilities, as in mapping.json. sculpt = a shape that is not from that game, on that game's skeleton and clips (tools/dow2_sculpt.py): the meshes only lend their joints. levels = further meshes of our own, for when the model is large (above) or small (below) on the screen (tools/dow2_level.py): a share of the screen's height.",
  "tyr": {
   "_ids": "Stable save keys: trygon = Ravener Alpha, biovore = Barbed Strangler Carnifex, norn = Tyrant Guard (the Norn Emissary is norn_emissary); a squad of three since 0.9.0, before that one large one in the Carnifex' place. carnifex_claws = the Carnifex after his melee upgrade, warrior_talons = the Warriors without a gun. Broodlord is a Genestealer with scything claws.",
   "tint": {
@@ -60,7 +60,10 @@
      "melee_blade/die_normal_b",
      "melee_blade/die_normal_f",
      "melee_blade/die_normal_l"
-    ]
+    ],
+    "levels": {
+     "near": {"above": 0.08, "sha256": "4a5b5264469ae9cc580ef59a40e9c0feb9768e181fceb332f5ab0e2ae7174076"}
+    }
    },
    "genestealer": {
     "skeleton": "race_tyranid/troops/genestealer",

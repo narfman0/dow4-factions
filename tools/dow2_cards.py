@@ -173,7 +173,8 @@ def build(repo):
              for name in names}
     for name, spec in specs.items():
         idle = spec["idle"]
-        model = list(parts(Glb(out / f"dow2/{name}.glb"), idle))
+        near = out / f"dow2/{name}~near.glb"  # the denser mesh the player sees up close (tools/dow2_level.py)
+        model = list(parts(Glb(near if "near" in spec.get("levels", {}) and near.exists() else out / f"dow2/{name}.glb"), idle))
         yaw = spec.get("yaw", 0) + ANGLES.get(name, 33)
         image = render(model, yaw, ELEVATION.get(name, 27 if name.startswith("bld_") else 14))
         pictures[f"cut/{name}.png"] = image.resize((384, 384), Image.Resampling.LANCZOS)
