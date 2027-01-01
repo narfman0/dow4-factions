@@ -2,13 +2,14 @@
 # Jump troops, clicks on transports, places over the bar, vehicle sizes, heavy bolters (docs/small-faults.md, feedback of 2027-01-01). One unattended run, slot 1 by orders.
 #   tools/jump_click_test.sh <pack repo with built out/> <out dir> [key=value...]
 #   WHAT=jump   any pack with jump troops: three jumps filmed, near, far and from the side (JUMPER=<unit id> when it is neither Space Marine nor Ork rules)
+#               UPGRADE="unit_ID_asintercessor_chainswd_default upg_ID_asintjumppack_chainswd"  the squad on foot buys its jump packs first (Space Marine rules)
 #   WHAT=all    Sisters of Battle (default): that, and a right click with the mouse itself on a Rhino (squad alone; squad and Rhino selected; Rhino full), the
 #               vehicles in a row beside infantry, each one selected, and the Retributors firing
 # Before the change: OldClick=true JumpHeight=false General.TransportSeats=false, with a pack checkout from before it.
 # Read: grep -aE "jump |transport|sign |shots" <out>/factions/factions.log     Film: tools/stage_film.py <out> film.mp4; then delete <out>/factions/*.rgbz
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,10p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,11p' "$0"; exit 2; }
 REPO=$(realpath "$1") OUT=$2; shift 2; export PACKS=$REPO
 read -r ID DONOR < <(/usr/bin/python3 -c "
 import json,re,sys
@@ -28,7 +29,13 @@ if [ "${WHAT:-all}" = all ]; then
   o ability $R $U; o wait 80; o reserve 1; o shot seats_out
   o move $B -60 150; o move $C -60 160; o move $B#2 -60 170; o move $R -60 190; o wait 160
 fi
-o spawn $J -20 192; o wait 90; o look -5 186
+if [ -n "${UPGRADE:-}" ]; then
+  # as a player gets them: the squad on foot buys its jump packs (15 s)
+  read -r FOOT UPG <<< "${UPGRADE//ID/$ID}"
+  o spawn $FOOT -20 192; o wait 90; o look -12 190; o film upgrade 20 $FOOT 14 4 30 3; o shot foot; o upgrade $FOOT $UPG; o wait 330; o shot packs; o look -5 186
+else
+  o spawn $J -20 192; o wait 90; o look -5 186
+fi
 o film jump1 7 $J 22 8 90 6; o wait 60; o ability $J $A 10 184; o wait 130
 o wait 450; o film jump2 7 $J 13 4 20 3; o wait 60; o ability $J $A -24 190; o wait 130
 o wait 450; o foes $FOE 12 184 2; o film jump3 8 $J 30 12 60 8; o wait 60; o ability $J $A 10 184; o wait 150
