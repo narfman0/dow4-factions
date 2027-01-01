@@ -87,7 +87,8 @@ upgrades, research, stratagems, builders who wait or die. Votann, Tau and Death 
 - On "insane" some computer players end up with hardly any income on Scarred Land while they hold the most points: one Chaos slot and one stock Mechanicus slot
   in two matches. It happens to a stock faction too, so it is not the build order. The cause is not known.
 - A computer player that has lost its headquarters and its builders asks for an upgrade of a requisition point it cannot have, round after round. Harmless, it is beaten by then.
-- Loading squads into transports is a task of its own.
+- Transports: computer players load squads and let them out since 2027-01-01, for packs without an `ai.json` too
+  ([result](../transports-plan.md#result-of-step-5-the-computer-player)). The simulator does not know what carrying is worth.
 
 
 ## What the game gives us

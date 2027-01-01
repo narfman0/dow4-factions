@@ -1,4 +1,4 @@
-# Transports: plan, steps 1 to 4 done, hulls hold still (step 6)
+# Transports: plan, steps 1 to 6 done
 
 **For 0.7.0 (the owner, 2026-12-31), all transports together.** 0.6.0 has none. The Chimera's entry was out of the Guard pack for that release
 (dow4-guard `8e67fb9`) and is back on its `main` since 2026-12-31, so `tools/transport_test.sh` runs with the pack as it is.
@@ -6,7 +6,7 @@
 Written 2026-12-29 from the game's code (Game Patch 2), DoW4 ModKit 0.5.0 (decompiled, read only) and the pack tables.
 **The Imperial Guard Chimera carries a squad since 2026-12-30: [result of step 1](#result-of-step-1-the-guard-chimera). Slots with a real reserve and saved games
 since 2026-12-31: [step 2](#result-of-step-2-the-reserve-filter). Every hull that is built carries since 2026-12-31, the game's own Space Marines and Orks included:
-[step 3](#result-of-step-3-every-built-hull).** The Rhinos and the Devilfish are in since 2026-12-31: [step 4](#result-of-step-4-rhino-and-devilfish). Still a plan: the computer player. Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own
+[step 3](#result-of-step-3-every-built-hull).** The Rhinos and the Devilfish are in since 2026-12-31: [step 4](#result-of-step-4-rhino-and-devilfish). Computer players use them since 2027-01-01: [step 5](#result-of-step-5-the-computer-player). Marks: **[code]** read in the dump, **[inferred]** concluded from it, **[page]** another mod's own
 description, **[game]** seen in a run.
 
 **The owner's decision (2026-12-29):** go. The stock Space Marines and Orks get transports too, with a switch to turn that off,
@@ -60,7 +60,8 @@ Approved 2026-12-30, with the numbers in "Who gets what".
 - A destroyed transport throws its squads out with 40 % less health, whatever the vehicle. (The game kills the occupants of a destroyed relay.)
 - Orders go through the game's command stream, so they stay usable for multiplayer. (Not `EnterStructureCommand`, which takes
   buildings only: `MoveCommand` with the transport as its target, and `UseAbilityCommand` for the button.)
-- The computer player keeps using these units as tanks; it does not load them for now. The later task on the computer player as a whole (build orders, all units, abilities) covers it.
+- Computer players, from Medium up (decided 2026-12-30): load a fresh squad at the base, drive to the front, let it out about 40 m before the enemy, then fight on as a tank. Below
+  40 % health the squad gets out at once. Never commanders, never squads that are already fighting.
 
 ## Who gets what
 
@@ -97,7 +98,7 @@ strong when the owner plays. The Rhino is cheap, fast, lightly armed and availab
 - [x] **Save and load** with passengers aboard (2026-12-31: Guard and Inquisition in step 2, both stock factions in step 3).
 - [x] **Balance.** Prices stay (decided 2026-12-30); simulator run 2026-12-31: no pack's strength changed.
 - [x] **New art:** Devilfish and Rhinos: model, card, build option. Built, tested, seen by the owner and merged 2026-12-31.
-- [ ] **Computer player** loads and unloads squads: a proposal first, after all hulls carry.
+- [x] **Computer player** loads and unloads squads (2027-01-01, for 0.9.0, [result](#result-of-step-5-the-computer-player)).
 - [x] **READMEs.** Each pack's unit table and a section "Transports", the same in this repository's README (2026-12-31).
 - [x] **A hull holds still while a squad is on its way to it** (2027-01-01, for 0.9.0, [result](#result-of-step-6-a-hull-holds-still)).
 - [x] **Show who is inside** (2026-12-31): the squad's card stays in the unit bar, grey.
@@ -294,7 +295,7 @@ when it is destroyed both lose 40 % of their health. Films of the drive and a fi
 chance alone is 1. The simulator does not know what carrying is worth. At 260 / 20 the Devilfish pulled Tau down to -1, so it costs 200 / 15.
 
 **Not proven:** a click by hand (the tests give the button's command in code); a long match; an online match; the recorded-battle replay with these hulls.
-The computer player does not buy them: they stand in no list of the packs' `pack/ai.json`. For that each needs a list of its own under `lists` with the pack's own id
+(Until 2027-01-01) the computer player does not buy them: they stand in no list of the packs' `pack/ai.json`. For that each needs a list of its own under `lists` with the pack's own id
 (`unit_csm_rhino`, `unit_wea_rhino`, `unit_dgu_rhino`, `unit_tso_rhino`, `unit_emc_rhino`, `unit_sob_rhino`, `unit_tau_devilfish`) and a weight in `phases`; there is no use in it before computer
 players load squads. On the Chaos Rhino the tracks do not turn: the model has no clip for driving, like the packs' other Chaos tanks.
 
@@ -307,6 +308,49 @@ repaired `pack_paint.py`; the World Eaters' Rhino seen in Iron Warriors (grey, n
 **Runs** (`out/runs/`): `rhino3-csm`, `-wea`, `-dgu`, `-tso`, `-emc`, `-sob`, `devilfish3-tau`, all on plugin `0c887f97`; the films of the Rhinos are from `rhino2-csm` and `rhino2-sob` (`60526a80`),
 where the panel still lacked the weapon entry. After the runs only the first line of the hulls' description was shortened ("Carries two squads").
 Merged build: `hull5-sob`, `hull5-tau`, `hull5-wea-colours`, plugin `a236be6f`, no plugin faults.
+
+## Result of step 5: the computer player
+
+2027-01-01, for 0.9.0. Code: `plugin/TransportsAi.cs`. Works for every slot whose units can carry, with or without an `ai.json`, and for the game's own Space Marines and Orks while
+`StockTransports` is on.
+
+**What it does.** A carrier at the base takes the nearest squads that may ride, up to its room, waits at most 12 s for one more that is being made, and drives to the enemy nearest to the
+slot's own squads in the field. Everybody gets out as soon as an enemy (unit or building) is within 40 m, the carrier is below 40 % health, it has not got on for 6 s, or the drive has
+lasted 150 s. After that carrier and squads are ordinary units again, and that carrier rests for 30 s.
+
+**How** [code]. Units on a trip are taken out of the list the game's plan is made from (`SkirmishAIPlanner.FindAvailableUnits`). Squads board through the same code as a person's. The Unload
+button stays grey for a computer player, so that the game's own use of abilities does not throw squads out anywhere.
+
+**My readings of the rules, easy to change:**
+
+- "Fresh" = at least 90 % health, in no fight, within 70 m of a carrier that stands at the base. So a squad that came back and was made up again may ride too, not only a new one.
+- A new carrier waits up to 45 s (60 s when a squad is being made). Medium buys about one squad a minute and sends it off at once: without the wait, two Devilfish bought in a 12-minute
+  match made no trip at all (`tr5-drive7`), with it three carriers made five (`tr5-drive9`).
+- Squads that build, or take a point, are left alone, and so are Gretchin and Datasmiths. No trip when the enemy is nearer than 100 m.
+
+**The new hulls are bought**: a list and a weight for the six Rhinos (from the late mid game on) and the Devilfish (from the early mid game on) in `pack/ai.json`. Share of fights won in the
+simulator (`plan_fights.py --n 100 --plans own`, error 1), before -> after. It does not know what carrying is worth:
+
+| | CSM | WEA | DGU | TSO | EMC | SOB | TAU |
+|---|---|---|---|---|---|---|---|
+| medium | 49 -> 49 | 57 -> 56 | 57 -> 57 | 57 -> 57 | 54 -> 53 | 58 -> 58 | 48 -> 48 |
+| hard | 47 -> 47 | 48 -> 48 | 53 -> 53 | 44 -> 44 | 51 -> 50 | 48 -> 47 | 40 -> 41 |
+| insane | 54 -> 52 | 58 -> 56 | 58 -> 58 | 56 -> 54 | 58 -> 59 | 56 -> 55 | 43 -> 42 |
+
+**Seen in matches** [game], `tools/transport_orders.py trips <run>`; no plugin faults in any of them. "Staged" = the test put a hull and two squads into each base three times; the
+computer player did the rest by itself.
+
+@@TABLE@@
+
+**A squad whose path ends short of its transport** (from the altars' fault, #3). Tested first with the old code: 16 squads of four sizes, set down on all sides, one order each
+(`WHAT=near`): all 16 got in, so the fault was **not reproduced** for transports. The altars' cure is in all the same (a squad that has arrived gets in from up to 12 m, before 5 m),
+because computer players board through that path; no run has needed it. 16 of 16 with the new code too, and `WHAT=hold` of step 6 gives the same as before.
+`[Test] OldBoarding=true` = the old rule.
+
+**Not proven:** whether a computer player wins more, or less, with it (the simulator cannot say, and no series of matches was played); an online match; how it looks on the screen
+(read from the logs only).
+
+Test: `WHAT=drive [STAGE=1] [LEVELS="4 4 1 2 4 4"] [LOADAT=tick] OTHERS="<repo> ..." tools/transport_test.sh <pack> <out dir> [AiTransports=false] [General.StockTransports=false]`.
 
 ## Result of step 6: a hull holds still
 

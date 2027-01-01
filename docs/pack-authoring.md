@@ -701,7 +701,8 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
 *Since 0.7.0.* Select infantry and right-click on one of your transports: they walk over and board. The transport's button "Unload" lets everybody out.
 Squads and commanders on foot only. A squad inside keeps its card in the unit bar, grey; nobody shoots from inside, and when the transport is
 destroyed its passengers are thrown out with 40 % less health. Small figures under the bar over your own transports show how full they are: filled = a squad
-inside, outline = a free place (since 0.9.0; `TransportSeats = false` under `[General]` takes them away). The computer player does not load its transports.
+inside, outline = a free place (since 0.9.0; `TransportSeats = false` under `[General]` takes them away). Since 0.9.0 computer players from Medium up
+use theirs: they load squads at the base, drive to the front, let them out about 40 m before the enemy and fight on as a tank.
 
 | Faction | Carries one squad | Carries two squads |
 |---|---|---|
@@ -718,7 +719,7 @@ inside, outline = a free place (since 0.9.0; `TransportSeats = false` under `[Ge
 | Tau Empire | | Devilfish |
 
 The Rhinos and the Devilfish are bought for carrying: cheap, fast, lightly armed, from the first vehicle building (Rhino, 280 requisition and 20 power) and from
-the Fire Caste Barracks (Devilfish, 200 and 15). Computer players do not buy them.
+the Fire Caste Barracks (Devilfish, 200 and 15). Computer players buy them since 0.9.0.
 
 **The game's own Space Marines and Orks** have them in skirmish, as soon as one faction pack is installed. `StockTransports = false` under `[General]` in
 `BepInEx/config/narfman0.dow4.factions.cfg` leaves both as the game made them. Campaign, crusade and Last Stand are never changed; online it counts only

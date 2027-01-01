@@ -10,8 +10,8 @@ Mechanicus rules. The table it plays by is [`pack/ai.json`](https://github.com/n
 |---|---|---|
 | opening | 6 to 8 | 1 Pathfinders, 1 Fire Warrior Strike Team; 2 Pathfinders; 2 Fire Warrior Strike Team |
 | early | 7 to 9 | 1 Pathfinders, 1 Fire Warrior Strike Team; 1 Kroot Carnivores, 2 Fire Warrior Strike Team; 2 Pathfinders; 2 Fire Warrior Strike Team |
-| early mid game | 8 to 10 | 2 Fire Warrior Strike Team; 1 Krootox Riders, 1 Kroot Carnivores; 2 Broadside Battlesuits; 1 Pathfinders, 1 Fire Warrior Strike Team; 1 Kroot Carnivores, 2 Fire Warrior Strike Team; 2 Pathfinders |
-| mid game | 9 to 11 | 1 Pathfinders, 1 Fire Warrior Strike Team; 1 Piranha; 1 Vespid Stingwings; 1 Krootox Riders, 1 Kroot Carnivores; 2 Broadside Battlesuits; 1 Kroot Carnivores, 2 Fire Warrior Strike Team; 2 Fire Warrior Strike Team; 1 Crisis Battlesuits |
+| early mid game | 8 to 10 | 2 Fire Warrior Strike Team; 1 Krootox Riders, 1 Kroot Carnivores; 2 Broadside Battlesuits; 1 Pathfinders, 1 Fire Warrior Strike Team; 1 Kroot Carnivores, 2 Fire Warrior Strike Team; 2 Pathfinders; 1 Devilfish, 2 Fire Warrior Strike Team |
+| mid game | 9 to 11 | 1 Pathfinders, 1 Fire Warrior Strike Team; 1 Piranha; 1 Vespid Stingwings; 1 Krootox Riders, 1 Kroot Carnivores; 2 Broadside Battlesuits; 1 Kroot Carnivores, 2 Fire Warrior Strike Team; 2 Fire Warrior Strike Team; 1 Crisis Battlesuits; 1 Devilfish, 2 Fire Warrior Strike Team |
 | from the late mid game | 10 to 12 | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
