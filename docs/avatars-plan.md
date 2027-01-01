@@ -609,7 +609,7 @@ not shown at the lowest effects quality, like every effect of the packs.
 - **Why the old blight was pale:** smoke and steam are drawn in grey, and our colouring left greys alone on purpose (black smoke shall stay black). `greys=1` colours them too. The blight where he falls is now green as
   well (key `fall`).
 - **When he falls** the fog thins out in about four seconds. At first it was gone in one picture: the game's own stop takes an effect off at once, so an aura only stops making new particles.
-- The orange flash of the donor Dreadnought's explosion, 6 s after his death, lit the whole screen: its lights are off now. A few black scraps of that wreck still fly for half a second.
+- The orange flash of the donor Dreadnought's explosion, 6 s after his death, lit the whole screen: its lights are off now. A few black scraps of that wreck still flew for half a second: [repaired with #107](#the-leftovers-of-all-five-107).
 
 **Killed in the middle of a paired blow** (he stayed on his feet in `tripo-whole2`): it cannot last in a normal match. The game holds a death back until the paired blow is over; he strikes on with no health left and
 then falls. In `fog3` and `fog4` he was brought to 2 to 6 % of his health in the middle of fights with Bladeguard, Assault Intercessors, Terminators and a Dreadnought,
@@ -640,8 +640,7 @@ would have waited two seconds for it. The six clouds are now always there, last 
 **Open:**
 
 - ~~The old belfry stands in until the new one is made.~~ [The new one](#result-the-rotting-belfry-from-a-tripo-model).
-- Close up, a few black scraps and a glowing stick of the donor's wreck fly from his body for half a second, 6 s after his death.
-- His Death Knell marks its victims with the game's red flames, not green; that was so in the films the owner has seen.
+- ~~Close up, a few black scraps and a glowing stick of the donor's wreck fly from his body, 6 s after his death. His Death Knell marks its victims with the game's red flames.~~ Both [repaired with #107](#the-leftovers-of-all-five-107).
 - Three runs on `mars` hung while the battle loaded (`Could not open file ns:` in the `Player.log` of the one that was kept, never in the good runs). Cause not known; the same runs went through afterwards, two of them on `ai`.
 
 ## Result: the Rotting Belfry from a Tripo model
@@ -726,7 +725,7 @@ walked its own avatar from the ring to the passage of 16 m and through it, a sec
 
 **Open:**
 
-- The Gaze flashes red on him and on the enemies it hits. That is the game's own picture of this kind of ability, as with the Death Guard's avatar.
+- ~~The Gaze flashes red on him and on the enemies it hits.~~ Blue now, [repaired with #107](#the-leftovers-of-all-five-107).
 - No passage of 14 m was walked; the widest clip has 0.9 m to spare there.
 - A computer player that earns the ring without gifts was not seen with this pack, nor whether it rings the Gaze itself. A person's mouse and an online match were not tried.
 - Killed in the middle of a paired kill he first ends it, then falls.
@@ -823,7 +822,7 @@ on the model over that height, not only at its foot.
 ![Fire on the damaged Rotting Belfry and Ring of Obelisks, before and in 0.8.0](img/altar-fire.jpg)
 
 **Open:** no passage of 14 m was walked (the widest blow has 0.6 m to spare there). Only Very Hard was tried, not Hard. The theatre's collapse disappears in the donor's dust after about a second. The sounds were measured
-(as loud as the pack's other voices), nobody has listened to them. The fan hides most of him from straight behind. The round violet patches on the ground after his death are #107.
+(as loud as the pack's other voices), nobody has listened to them. The fan hides most of him from straight behind. The round violet patches on the ground after his death are mist now, [repaired with #107](#the-leftovers-of-all-five-107).
 
 ## Result: The Unquenched and the Furnace Arena (World Eaters), from Tripo models
 
@@ -875,12 +874,57 @@ tested: the plugin asks for an altar's meter only once it is drawn for the first
 
 **Open:**
 
-- A part-filled altar is empty for about 0.4 s when the player sees it for the first time, for example an enemy's or one in a loaded game. Seen with the arena; by the code it is so for the altars of all five packs, once
-  per altar. Not repaired here: it is on the list of #107.
+- ~~A part-filled altar is empty for about 0.4 s when the player sees it for the first time.~~ [repaired with #107](#the-leftovers-of-all-five-107).
 - No passage of 14 m was walked. Over a whole swing two of the blows sweep 14.8 and 14.9 m.
 - At the game's lowest effects setting the flames are missing, as all effects of ours are; the lava in the maw and the ring still rises.
 - Hard was not run, only Very Hard. His numbers were not fought again with this body.
 - The sounds are computed and were checked as pictures of their spectrum, not by ear.
+
+## The leftovers of all five (#107)
+
+**On `main` of dow4-factions and the five packs since 2027-01-01, for 0.9.0.** Looks only; all five avatars.
+
+![Before and after](img/avatar-leftovers.jpg)
+
+| What was wrong | Cause | Now |
+|---|---|---|
+| His ability (Death Knell, Unblinking Gaze, Curse of the Four, Deafening Finale, Furnace Roar) hung **red** flames on him and his victims, his lasting one thin red arrows | the abilities are made from two of the game's, and the sign is an entry in the effect list of the *victim's* model, the same for everybody's abilities | the pack's colour: `"marks"` in `pack/effects.json`, `plugin/Marks.cs` |
+| The ground he spoils was **round puffs** beside his soft fog | the game's steam, a small thick cloud at each of 19 places | the smoke of his fog at 15 places; it gathers and thins out instead of being there and gone in one picture |
+| **Black scraps** of the stock Dreadnought flew off 6 s after his death | splinters and dust were left alone, for the sake of falling buildings | nothing of the stock wreck is drawn for a creature (`Stages.Late`) |
+| At his death the falling pose stood there **for one picture**, then he stood again and fell | the film camera's, not the game's: a camera that draws by itself can get the skin of the frame before. On the player's own screen it never was, frame by frame | the films get one skin per model (`Overlay.OneSkin`, only while a film runs) |
+| A part-filled altar stood **empty for 0.4 s** when it first came into view | its meter was asked for only once it was drawn; and a new model was drawn once as it was built, before its first pose | asked for from the moment it stands, also in a loaded battle (`Stages.Seek`), and posed before the first picture |
+| White steam of the stock building beside an altar | two entries in the stock building's effect list | gone since `f3d8ff7`; the picture in the Death Guard README is new |
+
+**Whose sign it is:** the message that hangs the sign names the victim, not who did it. So the plugin remembers where such an ability was used and counts the signs near it for its time (45 m and 11 s; for the lasting one
+30 m and 7 s) as his. Two of these abilities beside each other: the nearer one counts. In a fight with a stock Terminator Captain who uses the game's own version within those 45 m, his victims get the avatar's colour too
+for those seconds; not tried. He himself wears the sign by his model, whoever caused it.
+
+**His bright flash** half a second after the ability is the game's second beat of the same sign. It was there in red (film of the first body, 80 s) and is there in the pack's colour, at about a third of that strength (`light=0.35`).
+
+**What the fog costs.** The first version, as thick as his own, took 5 ms of the graphics card on `mars` and 17 ms on `ai`: every layer of smoke is drawn over the last. It now has about a tenth of the layers.
+Measured over quiet ground with all of it on the screen, 1080p medium, windows of 5 to 9 s with and without it in turn: on average **1.1 ms on `ai`** (0.6 to 1.8, `left-cost5`), the old puffs 0.3 ms; a little thicker,
+on `mars`, 0.6 ms (`left-cost3`). It lies there for 30 s after an avatar's death, so the limit for the busiest seconds counts, 2 ms.
+
+**Seen in the game:**
+
+| Run | Plugin | What it shows |
+|---|---|---|
+| `left-csm8` | `51e900b5`, commit `3eec9e1` | The Fourfold, every point on the code as pushed: signs, death on the player's screen and in the film, fog, 6 s after it, the altar's first pictures out of view and after two loaded games |
+| `left-csm7` | `91e7a40b` | found: a man 24 m away kept a red arrow (the radius was 20 m) |
+| `left-dgu5` | `6ab3c95f` | The Last Toll: the same points, and no steam beside the Rotting Belfry |
+| `left-tso5`, `left-wea5` | `6ab3c95f` | Gaze and Roar on him and his victims, fog a quarter thicker than now |
+| `left-emc6`, `left-csm6`, `left-cost5` | `d0ca0d99` | fog as it is now; its price |
+| `left-dgu1`, `left-cost2`, `left-cost3` | trials | the other kinds of fog that were tried |
+
+No plugin fault in any of them. Films: `~/.cache/dow4-build/leftovers/films/` on `ai`. `left-csm5` on `mars` never got past loading the map, as some runs there before; the same order again was fine.
+
+**The replay is the same** (`left-det2`, step H of `tools/determinism.sh`, plugin `9a66876d`): 2401 of 2401 ticks, every system compared. Recorded with the effects, played again with `OwnEffects = false`; he uses the Death Knell at tick 520 and
+falls at tick 576 in both. The build pushed
+was not recorded again: after that run only drawing code changed (whose sign it is), the packs' colours, and what came in from `main`.
+
+The film script: `WHAT=signs tools/avatar_film.sh`.
+
+**Open:** the signs of the primarchs' and leaders' abilities made from the same two (Corroding Fog, Wall of Noise, Shattering Chord, the Invictor's Fragstorm) are still red: a line each in `marks` would do it. Not tried online.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 

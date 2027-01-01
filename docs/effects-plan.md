@@ -225,9 +225,9 @@ turned off the shots; glow, damage and engines went on. Repaired since, and seen
 **Sizes.** An effect in another size is made the same way as one in another colour: a pool of its own, each one changed once when the pool makes it (size and speed of the
 particles, the place they come from). The scale of the object is no use, the game sets it at every start.
 
-**Forms** (`form`, for `glow`, `damage`, `engine`, `flying` and `blasts`): `"size=0.42 speed=1.8 life=1.6 rate=0.6 grey=3 alpha=1 light=0.5 trail"`, each a factor on what the game's effect has: size and speed of
+**Forms** (`form`, for `glow`, `damage`, `engine`, `flying` and `blasts`): `"size=0.42 speed=1.8 life=1.6 rate=0.6 grey=3 alpha=1 light=0.5 trail gather"`, each a factor on what the game's effect has: size and speed of
 the particles, how long they live, how many come, how bright and how thick they are. `trail` = they stay in the air where they were made while the vehicle drives on; without it a
-cloud moves with the vehicle as if glued to it.
+cloud moves with the vehicle as if glued to it. `gather` = it comes up from nothing; some of the game's smokes start as if they had been there all along.
 
 ### `pack/effects.json`
 
@@ -247,7 +247,8 @@ cloud moves with the vehicle as if glued to it.
 | `blasts` | what bursts where they land, and where a vehicle dies: the same keys, `what` = ids of explosions and areas (`*aoe_prjctl_...`, `expl_..._destruction`) |
 | `bursts` | an effect on the donor's own list of a model (a burst of an ability) in another `colour` or `size`, by its asset id `effect` |
 | `aura` | what a unit always has about him, from its first moment to its death: the keys of the next row without `below` and `seconds`. First in line when `MostEffects` is reached. `filled` (0 to 1, for an altar, `bdg_` id): only once it stands and its meter is so full, so that its fire can grow. `joint`: a joint of our model carries it, `at` then counts in metres from there |
-| `fall` | `colour` and `form` of the vapour over the ground a fallen avatar spoils (`"fall"` in `units.json`) |
+| `fall` | `colour` and `form` of the vapour over the ground a fallen avatar spoils (`"fall"` in `units.json`); `effect` = another effect (asset id) for it, `rings` = from how many places it comes, from the middle outwards: `[1, 5, 9]`. **Large soft smoke is dear**: its price is the number of layers over each other, so few thick ones (`rate=0.036 alpha=2.9`), not many thin ones |
+| `marks` | the sign the game hangs on those an ability hits, and on him who uses it: `for` (ability ids), `status` (the game's name of the sign: `Debuff` = red flames, `IngrainedSuperiority` = thin red arrows over the head), `colour`, `form`, `by` (model name of `mapping.json` that wears the sign himself), `radius` (45 m) and `seconds` (11) in which a sign counts as his |
 | `glow`, `damage`, `engine` | lists of lines with `for` (ability ids, else model names of `mapping.json` or `bdg_` ids), `effect` (asset id), `colour`, `size`, `at` (`[[right, share of the height, forward], ...]`), `below` (damage: share of health), `seconds` (glow), `form`. The height counts from the model's ground, for `damage` from its lowest point: the hull of a skimmer hangs 2 m in the air |
 
 ## 4. The budget
