@@ -11,22 +11,22 @@ Ork rules. The table it plays by is [`pack/ai.json`](https://github.com/narfman0
 | opening | as the Ork computer player | 2 Hormagaunts, 1 Termagants; 3 Hormagaunts |
 | early | as the Ork computer player | 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 2 Termagants |
 | early mid game | as the Ork computer player | 3 Genestealers; 2 Hormagaunts, 1 Termagants; 2 Termagants; 2 Tyranid Warrior Brood, 1 Termagants |
-| mid game | as the Ork computer player | 3 Genestealers; 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 2 Raveners; 2 Hormagaunts, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Termagants; 2 Spore Mines |
+| mid game | as the Ork computer player | 3 Genestealers; 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors (Talons), 1 Hormagaunts; 1 Tyranid Warriors, 1 Hormagaunts; 2 Raveners; 2 Hormagaunts, 1 Termagants; 1 Zoanthropes, 1 Termagants; 2 Termagants; 2 Spore Mines |
 | from the late mid game | as the Ork computer player | one of the late armies below, every other list now and then |
 
 Late army, one of these by chance at the start of the match:
 
-- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Norn Emissary, 1 Hormagaunts; 1 Tyranid Warriors, 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants
-  - squad upgrades first: Bio-plasma, Call a Tyrant Guard, Strangler Cannon, Flamespurt
-  - research first: Sharpened Talons, Layered Carapace, Hardened Chitin, Frugal Warriors
+- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Norn Emissary, 1 Hormagaunts; 1 Tyrant Guard, 1 Termagants; 1 Tyranid Warriors (Talons), 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts
+  - squad upgrades first: Larger Brood, Teeming Brood, Bio-plasma, Crushing Claws
+  - research first: Sharpened Talons, Frugal Warriors, Hardened Chitin, Layered Carapace
   - stratagems, the first ones first: Unleash the Hive Mind, Mycetic Spore Drop, Spore Mine Drift
-- **swarm**: 3 Genestealers; 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 1 Carnifex, 1 Hormagaunts
+- **swarm**: 3 Genestealers; 2 Hormagaunts, 1 Termagants; 3 Hormagaunts; 1 Tyranid Warriors (Talons), 1 Hormagaunts; 1 Carnifex, 1 Hormagaunts
   - squad upgrades first: Larger Brood, Teeming Brood, Acid Maw, Brood Leader
   - research first: Sharpened Talons, Frugal Broods, Hardened Chitin, Piercing Claws
   - stratagems, the first ones first: Unleash the Hive Mind, Mycetic Spore Drop, Spore Mine Drift
-- **synapse**: 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants; 1 Zoanthropes, 1 Termagants
+- **synapse**: 2 Tyranid Warrior Brood, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants; 1 Tyrant Guard, 1 Termagants; 1 Zoanthropes, 1 Termagants
   - squad upgrades first: Larger Brood, Teeming Brood, Spore Launcher, Impaler Cannon
-  - research first: Potent Bio-acid, Frugal Warriors, Sharpened Talons, Hardened Chitin
+  - research first: Frugal Warriors, Sharpened Talons, Potent Bio-acid, Hardened Chitin
   - stratagems, the first ones first: Spore Mine Drift, Mycetic Spore Drop, Unleash the Hive Mind
 
 ## Before: with the donor's build order
@@ -40,6 +40,8 @@ Never: none, it made every unit of its lists.
 Abilities of its own it used: Battering Charge 25, Birth Spore Mines 9, Leaping Assault 47, Restless Brood 185, Synaptic Web 18, Tearing Frenzy 42. That is all of them.
 
 ## In matches with its own build order
+
+Played before the Tyrant Guard and the Warriors with talons were added; for these see [passes/tyr.md](../passes/tyr.md#tyrant-guard-and-warriors-with-talons-carnifex-with-claws-for-090-task-85).
 
 3 computer players, 45 minutes of play.
 

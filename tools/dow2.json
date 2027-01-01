@@ -1,7 +1,7 @@
 {
- "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. lighten = a part made lighter (tools/lighten_glb.py). moveSpeed is measured on the planted foot unless it is given. sculpt = a shape that is not from that game, on that game's skeleton and clips (tools/dow2_sculpt.py): the meshes only lend their joints.",
+ "_comment": "Which Dawn of War II: Retribution unit stands in for which model of a pack (tools/pack_dow2.py). Names only, nothing of that game. First key: pack id (pack/pack.json). skeleton, meshes = folders below art/. scale = size against that game's own metres. tint = colour of the zones that game paints in the player's colours (Tyranids: b flesh, g and r shell, a claws and edges); a model's own tint adds to the pack's. lighten = a part made lighter (tools/lighten_glb.py). moveSpeed is measured on the planted foot unless it is given. cast = clips for abilities, as in mapping.json. sculpt = a shape that is not from that game, on that game's skeleton and clips (tools/dow2_sculpt.py): the meshes only lend their joints.",
  "tyr": {
-  "_ids": "Stable save keys: trygon = Ravener Alpha, biovore = Barbed Strangler Carnifex, norn = Tyrant Guard (the Norn Emissary is norn_emissary). Broodlord is a Genestealer with scything claws.",
+  "_ids": "Stable save keys: trygon = Ravener Alpha, biovore = Barbed Strangler Carnifex, norn = Tyrant Guard (the Norn Emissary is norn_emissary); a squad of three since 0.9.0, before that one large one in the Carnifex' place. carnifex_claws = the Carnifex after his melee upgrade, warrior_talons = the Warriors without a gun. Broodlord is a Genestealer with scything claws.",
   "tint": {
    "b": "cdbb98",
    "g": "5e3070",
@@ -147,6 +147,38 @@
     "die": [
      "melee_talons_ranged_burst/fb_die_b",
      "melee_talons_ranged_burst/fb_die_f"
+    ]
+   },
+   "warrior_talons": {
+    "skeleton": "race_tyranid/troops/warrior_brood",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/warrior_brood_armour_rare",
+     "race_tyranid/troops_wargear/weapons_melee/warrior_claws_rare",
+     "race_tyranid/troops_wargear/weapons_melee/warrior_lower_scything_talons_rare"
+    ],
+    "scale": 0.7,
+    "lighten": "head:1.5:12",
+    "tint": {
+     "a": "a83c2c"
+    },
+    "idle": [
+     "talons_rending/fb_idle_stand_01",
+     "talons_rending/fb_idle_stand_02",
+     "talons_rending/fb_idle_stand_03"
+    ],
+    "move": [
+     "talons_rending/fb_sprint"
+    ],
+    "melee": [
+     "talons_rending/fb_melee_attack01",
+     "talons_rending/fb_melee_attack02",
+     "talons_rending/fb_melee_attack03",
+     "talons_rending/fb_melee_attack04"
+    ],
+    "fire": [],
+    "die": [
+     "talons_rending/fb_die_b",
+     "talons_rending/fb_die_f"
     ]
    },
    "zoanthrope": {
@@ -324,6 +356,31 @@
      "talons_venomcannon/fb_die_01"
     ]
    },
+   "carnifex_claws": {
+    "skeleton": "race_tyranid/troops/carnifex",
+    "meshes": [
+     "race_tyranid/troops_wargear/armour/carnifex_armour_common",
+     "race_tyranid/troops_wargear/weapons_melee/carnifex_crushing_claws_common"
+    ],
+    "scale": 0.68,
+    "idle": [
+     "talons_crushing/fb_idle_stand_01",
+     "talons_crushing/fb_idle_stand_02",
+     "talons_crushing/fb_idle_stand_03"
+    ],
+    "move": [
+     "talons_crushing/fb_run"
+    ],
+    "melee": [
+     "talons_crushing/fb_melee_attack_01",
+     "talons_crushing/fb_melee_attack_02",
+     "talons_crushing/fb_melee_attack_03"
+    ],
+    "fire": [],
+    "die": [
+     "talons_crushing/fb_die_01"
+    ]
+   },
    "old_one_eye": {
     "skeleton": "race_tyranid/troops/carnifex",
     "meshes": [
@@ -485,7 +542,10 @@
     "meshes": [
      "race_tyranid/troops_wargear/armour/tyrant_guard_armour_common"
     ],
-    "scale": 1.2,
+    "scale": 0.8,
+    "cast": {
+     "abi_tyr_guardian_organism": "melee_blade/fb_ability_01"
+    },
     "idle": [
      "melee_blade/fb_idle_stand_01",
      "melee_blade/fb_idle_stand_02",

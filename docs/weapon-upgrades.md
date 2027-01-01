@@ -136,10 +136,10 @@ arrow the unit looks the same and the bought weapon does not show. "game's ..." 
 | AdeptusMechanicus | vehicle | `upg_*_tchnoarchuniq_weapon_mechadendrites` | gua psyker, tau ethereal |
 | AdeptusMechanicus | vehicle | `upg_*_tchnoarchuniq_weapon_phosphorblaster` | gua psyker, tau ethereal |
 | AdeptusMechanicus | vehicle | `upg_*_tchnoarchuniq_weapon_plasmacaliver` | gua psyker, tau ethereal |
-| Ork | unit | `upg_*_deffdread_megablasta` | dae soul_grinder, dke talos, tyr carnifex/norn |
-| Ork | unit | `upg_*_deffdread_melee` | dae soul_grinder, dke talos, tyr carnifex -> norn |
-| Ork | unit | `upg_*_deffdread_rokkit` | dae soul_grinder, dke talos, tyr carnifex/norn |
-| Ork | unit | `upg_*_deffdread_skorcha` | dae soul_grinder, dke talos, tyr carnifex/norn |
+| Ork | unit | `upg_*_deffdread_megablasta` | dae soul_grinder, dke talos, tyr carnifex |
+| Ork | unit | `upg_*_deffdread_melee` | dae soul_grinder, dke talos, tyr carnifex -> carnifex_claws |
+| Ork | unit | `upg_*_deffdread_rokkit` | dae soul_grinder, dke talos, tyr carnifex |
+| Ork | unit | `upg_*_deffdread_skorcha` | dae soul_grinder, dke talos, tyr carnifex |
 | Ork | unit | `upg_*_gunwagon_killkannon` | dae slaughterer, dke raider, tyr biovore |
 | Ork | unit | `upg_*_gunwagon_zzapgun` | dae slaughterer, dke raider, tyr biovore |
 | Ork | vehicle | `upg_*_bbosssquiguniq_weapon_axelarge` | dae juggernaut, dke beastmaster, tyr swarmlord |

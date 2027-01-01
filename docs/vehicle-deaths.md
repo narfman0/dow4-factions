@@ -48,7 +48,7 @@ model about as high as it stood: right for a tank, a slump for the Chaos dreadno
 | SpaceMarine | `repulsorexec_lasdestroyer` | csm land_raider, wea land_raider, dgu land_raider, emc land_raider, tso land_raider, cus coronus (stays upright), vot hekaton (stays upright), eld wave_serpent_lance, inq land_raider, sob incarcerator (stays upright) |
 | SpaceMarine | `outrider_standard` | csm biker (stays upright), wea juggernaut (lifted to the floor), dgu drone (lifted to the floor), emc fiend, tso disc_herald (lifted to the floor), cus praetor, vot pioneer, eld jetbike, inq land_speeder (no clip, tips over), sob arcoflagellant |
 | Ork | `deffdread_bigshoota`, `deffdread_megablasta`, `deffdread_skorcha`, `deffdread_rokkit` | dae soul_grinder (stays upright), dke talos, tyr carnifex |
-| Ork | `deffdread_melee` | dae soul_grinder (stays upright), dke talos, tyr norn |
+| Ork | `deffdread_melee` | dae soul_grinder (stays upright), dke talos, tyr carnifex_claws |
 | Ork | `gorkanaut_megashoota` | dae brass_scorpion, dke dais, tyr trygon |
 | Ork | `gunwagon_kannon`, `gunwagon_killkannon`, `gunwagon_zzapgun` | dae slaughterer, dke raider, tyr biovore |
 | Ork | `deffkopta_rokkit` | dae blight_drone (lifted to the floor), dke hellion, tyr gargoyle_tm05 (lifted to the floor) |

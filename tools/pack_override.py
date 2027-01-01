@@ -59,6 +59,7 @@ def main():
         for c in spec.get(k, stock.get(k, [])):
             if c not in clips:
                 clips.append(c)
+    clips += [c for k in ("stages", "cast") for c in stock.get(k, {}).values() if c not in clips]  # plugin/Stages.cs, always the pack's
 
     os.makedirs(out, exist_ok=True)
     dst = os.path.join(out, a.model + ".tyrm")

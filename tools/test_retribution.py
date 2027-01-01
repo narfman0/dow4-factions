@@ -54,7 +54,9 @@ class Tyranids(unittest.TestCase):
         self.assertNotIn('gargoyle',json.dumps(load(HERE/'dow2_voices.json')))
         self.assertNotRegex(json.dumps(pack('names')), 'Gargoyle|Harpy|Harpies|Norn(?! Emissary)|Trygon|Biovore')
         self.assertEqual(mapping['units']['tyr_norn_emissary*'], 'norn_emissary')   # `norn` stays the Tyrant Guard: older saves have it
-        self.assertEqual(mapping['units']['tyr_deffdread_melee*'], 'norn')
+        self.assertEqual(mapping['units']['tyr_deffdread_melee*'], 'carnifex_claws')   # the Carnifex' melee upgrade; up to 0.8.0 it made him a Tyrant Guard
+        self.assertEqual(mapping['units']['tyr_tyrant_guard*'], 'norn')
+        self.assertEqual(mapping['units']['tyr_warrior_talons*'], 'warrior_talons')
         self.assertTrue('Ids("dropUnits", n.DropUnits)' in (HERE.parent/'plugin/Native.cs').read_text())
 
     def test_meter(self):
@@ -189,8 +191,8 @@ class Tyranids(unittest.TestCase):
             import hud_names
             self.assertLessEqual(hud_names.NEEDED, {p.stem for p in (root/'hud/override').glob('*.png')})  # without them the meter says WAAAGH!
             self.assertEqual([p.name for p in (root/'hud').iterdir()], ['override'])  # Pack.cs refuses anything beside it
-            self.assertEqual(len(list((root/'models/override').glob('*.paint'))),32)
-            self.assertEqual(len(list((root/'cards/override').rglob('*.png'))),69)
+            self.assertEqual(len(list((root/'models/override').glob('*.paint'))),34)
+            self.assertEqual(len(list((root/'cards/override').rglob('*.png'))),73)
             self.assertTrue((root/'audio/override/index.json').exists())
             self.assertTrue((root/'icons.json').exists())
             rt.install(root,None,True)

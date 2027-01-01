@@ -108,7 +108,7 @@ def main():
             print(f"skip {name}: no {sculpt['file']} here, its finished model stays")
             continue
         unit = dow2_sculpt.Unit(game, t["skeleton"], t["meshes"], sculpt) if sculpt else dg2.Unit(game, t["skeleton"], t["meshes"])
-        clips = list(dict.fromkeys(c for k in KINDS for c in t.get(k, [])))
+        clips = list(dict.fromkeys([c for k in KINDS for c in t.get(k, [])] + list(t.get("cast", {}).values())))
         missing = [c for c in clips if c not in unit.clips]
         if missing:
             print(f"FAIL {name}: no clip {', '.join(missing)}; there are: {', '.join(unit.clips)}")

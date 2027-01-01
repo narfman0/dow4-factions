@@ -182,6 +182,45 @@ Seen on the way: in such a loaded battle the Hive Cyst of the save would still t
 
 Not proven: a computer player buying it without gifts, the other colour schemes, paired kills by eye. Like every walker of the Orks it ends with the donor's explosion.
 
+## Tyrant Guard and Warriors with talons, Carnifex with claws (for 0.9.0, task #85)
+
+**State on 2027-01-01:** built, tested and on `main` for 0.9.0, no release. Agreed on 2026-12-31; names, red talons, the Guard's size, the claws (old saves included) and both abilities approved by the owner on 2027-01-01 ("Yes to all"). All three are other builds of Retribution
+creatures the pack has already; models come from the local conversion (`tools/dow2.json`) and are in the zip.
+
+| | What it is | Where, price | Numbers against its donor | Ability |
+|---|---|---|---|---|
+| **Tyrant Guard**, 3 (up to 6) | slow melee wall, 3.0 m each | Hive Cyst, 400 + 40, 25 s | Meganobz: health x1.5, armour +1, speed x0.8, damage x0.55, armour piercing -2, no gun | **Guardian Organism:** Tyranids within 20 m take 25 % less damage for 10 s, every 45 s |
+| **Tyranid Warriors (Talons)**, 4 (up to 7) | fast melee, four scythes, no gun; `rare` armour, blood-red talons | Spawning Pool, 360 + 40, 20 s | Meganobz: one more man, health x0.5, armour -2, speed x1.25, damage x0.6, armour piercing -1, no gun | **Adrenal Surge:** 40 % faster, 20 % more damage for 8 s, every 40 s; and the Synaptic Web of the other Warriors |
+| **Carnifex, Crushing Claws** | the Carnifex himself, gun gone; upgrade "Crushing Claws" in place of "Call a Tyrant Guard" | his upgrade, 90 (was 180), normal time (was x1.5) | melee Deff Dread: health x1.3 (was 1.6), damage x1.4 (was 1.3), speed x1.05 | Battering Charge, as before |
+
+- **The double price is gone** because it paid for another creature with a quarter more health. Now he has the health of every Carnifex (x1.3).
+- **Ids:** `unit_tyr_tyrant_guard`, `unit_tyr_warrior_talons` are new. The clawed Carnifex keeps `unit_tyr_deffdread_melee`, so a Tyrant Guard in a save of 0.8.0 is a Carnifex with claws after loading.
+  Model key `norn` stays the Tyrant Guard (scale 1.2 -> 0.8); new keys `warrior_talons` and `carnifex_claws`.
+- `"cast"` in `tools/dow2.json`: a clip for an ability (here the Guard ducks behind its shell) is converted too.
+
+**Balance** (`dow4-balance`, `battle.py pack tyr`, chance about +-1): whole faction +4 before, +4 after (late armies +8 -> +6). Armies of nothing but one squad, late, against the four stock factions, % stronger for the same money:
+
+| Squad | % |
+|---|---|
+| Carnifex / with claws and the price of them | +66 / +57 (the Tyrant Guard he became before: +51) |
+| Tyranid Warriors with guns (Spawning Pool) | +31 |
+| **Tyrant Guard** | +18 |
+| Genestealers | +5 |
+| **Warriors with talons** | -3 |
+
+So neither replaces the Carnifex or the Genestealers. The abilities are not in these figures.
+
+**Seen in matches** (script `tools/tyr_squads_test.sh`; last run `tyrnew-3`, plugin `c34bf99e...` built from `c5838d5`; nothing in `plugin/` was changed):
+
+- Player (`tyrnew-1`, `tyrnew-2`, `tyrnew-3`): both squads in their building's menu with card and tooltip, bought by order at the price above, came out, grew to 6 and 7 at veteran level 3 and 6, used their ability (damage taken by Guard
+  and Warriors x0.90 -> x0.65, of which the Synaptic Web is 0.10; speed 5.6 -> 7.9), struck and killed Orks. A Carnifex bought his claws for 90 and broke a Deff Dread. All three fall with their own death.
+- Computer player: `tyrnew-ai`, with the lists of `pack/ai.json` as they are, bought the Warriors twice, three Carnifexes and the claws, and used Adrenal Surge. It did not buy the Guard. `tyrnew-ai2`, the same match with the Guard's
+  weight raised from 1 to 8 for the test, bought it twice and used its ability. In both, slot 1 was given extra money; the other Tyranid player without it bought none of the new units in 12 minutes.
+- Save of the released 0.8.0 zip (`tyrnew-oldsave`, loaded in `tyrnew-load`): one finished Tyrant Guard, one Carnifex whose upgrade was being grown, one without. All three load; the Guard is a clawed Carnifex with the right card and panel and fights, the half-grown one
+  is finished, the third can buy the claws, and a new Tyrant Guard squad is sold in that same game. The 0.8.0 save with the Norn Emissary loads too.
+- **Found, older than this task:** a Carnifex, with either weapon, still dies in the walker's orange fireball. The pack's rule for a green burst (`blasts`, `expl_ork_*_destruction`) never takes hold: the log says `aoe_expl_ork_deffdread_destruction stays as it is (no effect)`, in earlier runs and for other packs too. The fireball comes from somewhere else. Not touched here.
+- Not seen: a computer player buying the Guard without help, an online match, the other colour schemes.
+
 ## Up close: no picture smaller than its source (for 0.9.0, task #122)
 
 Every model already has Retribution's most detailed mesh; what was lost up close was lost in our conversion. Repaired in `tools/retribution.py`, `tools/pack_dow2.py` and `tools/dow2_glb.py`:
