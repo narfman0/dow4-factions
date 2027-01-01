@@ -6,7 +6,7 @@
 #   WHAT=avatar         he alone, set down: stands, walks, fights, Death Knell, falls; then one each in the army colours of SCHEMES
 #   WHAT=whole          the way out of the belfry, then he walks, fights, Death Knell, falls; a second belfry is destroyed; he beside his primarch; one each in the army colours of SCHEMES; RING="<scheme> ...": the building in those too
 #   WHAT=altar          the building alone, from the side BHEAD names, BPITCH degrees from above: built, filled, the bell, he comes; also from the game's own camera; a second one is destroyed, one each in the army colours of RING
-#   WHAT=blows          he alone, set down: fights towards the camera, goes a few steps back out of it, falls
+#   WHAT=blows          he alone, set down: fights towards the camera, goes a few steps back out of it, falls; then one each in the army colours of SCHEMES, if given
 #   WHAT=passage        he walks through the two narrowest passages of Labyrinth of Steel (16 m and 15 m): films from close by and pictures of the game's camera
 #   WHAT=fog            his plague fog (effects.json "aura"): stands, walks, fights, each from the game's own camera and from close by, then he falls
 #   WHAT=look           both only stand there, from several sides: a short run to judge size, light and colours
@@ -45,7 +45,8 @@ passage)
 blows)
   o look 30 190; o spawn $A 40 204; o wait 60; for p in "22 182" "16 180" "26 176" "12 184"; do o foes $FOE $p; done; o wait 6; o film fight 26 $A 32 14 0 5; o wait 20; o attackmove $A 20 180; o wait 110; o foes $FOE 18 172; o foes $FOE 8 176; o wait 20; o attackmove $A 14 174; o wait 110; o foes $FOE 10 164; o attackmove $A 10 168; o wait 180
   # killed in the middle of a paired kill he stays on his feet (seen in tripo-whole2), so he leaves the fight first
-  o move $A 30 196; o wait 120; o film falls 14 $A 34 20 ${FALLS:-50} 4; o wait 40; o fell $A; o wait 240 ;;
+  o move $A 30 196; o wait 120; o film falls 14 $A 34 20 ${FALLS:-50} 4; o wait 40; o fell $A; o wait 240
+  [ -z "${SCHEMES:-}" ] || { o look 45 205; colours; } ;;
 fog)
   o look 30 190; o spawn $A 44 206; o wait 90; o lookat $A; o wait 10; o screen 1 stands 5; o film stands-close 7 $A 32 12 20 5; o wait 130
   o look 34 194; o wait 10; o screen 2 walks 8; o film walks-close 9 $A 36 15 60 5; o wait 30; o move $A 20 180; o arrive $A 20 180 5; o wait 40
