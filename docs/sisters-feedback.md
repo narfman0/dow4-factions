@@ -26,7 +26,8 @@ and adds its height. Glows and damage effects of `effects.json` that hang on the
 | Pack | Models | Clips |
 |---|---|---|
 | Sisters | `seraphim`, `seraphim_superior`, `seraphim_superior_chainsword` | `fly_launch/ascend/descend/land` |
-| Chaos, World Eaters, Death Guard, Emperor's Children | `raptor`, `raptor_champion` | `fly_launch/climb/descend/land`; the champion borrows the assault marine's |
+| Chaos Space Marines | `raptor`, `raptor_champion`, `berzerker_jump` | `fly_launch/climb/descend/land`; the champion borrows the assault marine's |
+| World Eaters, Death Guard, Emperor's Children | `berzerker_jump`, `plague_cleaver_jump`, `flawless_blade_jump` and their leaders: since #123 these squads keep their own figures with a pack on the back and are no Raptors ([jump-packs.md](jump-packs.md)) | the same |
 | Eldar | `swooping_hawk`, `hawk_exarch` | `jump_setup/goup/godown/breakdown` |
 | Dark Eldar | `scourge` | `jump_start/climb/descend/land` |
 | Daemons | `fury` | `fly` |

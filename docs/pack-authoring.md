@@ -156,6 +156,7 @@ included. `tools/pack_check.py <pack repo>` reports values the plugin would refu
 | `transport` | `{"squads": N}` | the unit carries N squads of its player: right click on it with infantry selected = they board, a button "Unload" lets them out ([docs/transports-plan.md](transports-plan.md)). Passengers take no place in the donor's reserve and do not show in its bar. The room is that of the unit as it is: an upgrade that makes another unit of it without `transport` lets everybody out |
 | `boards` | `false` | this unit is never carried: for cavalry, bikes, beasts and commanders who are no man on foot. The game tags most of these as infantry (`HeavyInfantry`), so each needs the entry; vehicles and walkers are refused anyway |
 | `own` | object | the pack's own numbers in place of the donor's, see "Numbers of the pack's own" below |
+| `icon` | sign, or `{"the donor's": "ours"}` | the sign over the squad (since 0.9.0): `LightMelee`, `HeavyMelee`, `LightRanged`, `HeavyRanged`, `Sniper`, `Psychic`, `ArmorPen`, `EnergyBlast`, `Flame`, `Rocket`, `Shell`, `Throwable`, `Jump` or `Mobility`. The object is for a rule that covers several loadouts; `"*"` in it = every sign it does not name. Looks only |
 
 ### Numbers of the pack's own (`own`)
 
@@ -540,6 +541,12 @@ blowing up under a creature's body (`plugin/Stages.cs`).
 `"door": clip` opens a building for what it has made and shuts it again. `"work": clip` = a loop while it makes a unit, `"make": clip` = shown by how far that unit is,
 `"study": clip` = a loop while it is upgraded or researches, `"pace": [4, 0.4]` = the speed of its idle clip meanwhile (making, studying). Sparks, steam and light
 for the same moments: `"work"` in `effects.json`. All of it: [docs/building-doors.md](building-doors.md).
+
+`"jump"` in the mapping of a model over jump troops names its clips for a jump (since 0.9.0): four (off the ground, up, down, landing), for example `["fly_launch", "fly_climb", "fly_descend", "fly_land"]`,
+or one for all of it. The model rises with the donor's jump in any case; without the key it keeps its pose up there. It can also stand in the `mapping` block of `sources.json` (`plugin/Jumps.cs`).
+
+`"burst": [shots, seconds between them]` on a line of `"shots"` in `effects.json` draws so many shots for each one the game's gun fires (since 0.9.0), for a model whose gun fires faster than the donor's. What hits, and when,
+stays the game's (`plugin/Shots.cs`; example: the Retributors in dow4-sisters).
 
 `"muzzle"` in a model's mapping says where its barrels end: `{"<bone of the game's vehicle>": ["<joint>", x, y, z]}`. Muzzle flash, shell and beam of that gun
 start there instead of at the hidden vehicle's gun. `tools/muzzles.py --write` fills it in from `tools/muzzles.json` ([docs/muzzles.md](muzzles.md)).

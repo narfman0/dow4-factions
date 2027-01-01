@@ -20,7 +20,7 @@ namespace DoW4Factions
     public sealed class Plugin : BasePlugin
     {
         public const string Id = "narfman0.dow4.factions";
-        public const string Version = "0.8.0";
+        public const string Version = "0.9.0";
         internal static ManualLogSource Log;
         /// <summary>Dir: BepInEx/plugins/DoW4Factions, for what the plugin writes and test files, whichever faction's copy of the plugin runs.</summary>
         internal static string Dir, DebugDir;

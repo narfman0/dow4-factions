@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>DoW4Factions</AssemblyName>
     <RootNamespace>DoW4Factions</RootNamespace>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
     <PathMap>$(MSBuildProjectDirectory)=/plugin</PathMap>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
