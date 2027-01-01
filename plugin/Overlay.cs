@@ -33,6 +33,8 @@ namespace DoW4Factions
         public GameObject Holder;
         /// <summary>Building under construction: grows out of the ground from this time (-1 = finished).</summary>
         public float BuildStart = -1f, BuildFloor;
+        /// <summary>How far its door stands open in the pose shown last, 0 to 1 (Doors.cs).</summary>
+        public float Door;
         /// <summary>The donor object is the collapse of a destroyed building (bdg_..._destruction): the model sinks into the ground with it.</summary>
         public Assets.Code.Gameplay.Structures.StructureVisualWreck Collapse;
         public float CollapseLeft;
@@ -1141,7 +1143,7 @@ namespace DoW4Factions
                 inst.Hidden.Add(r);
             }
 
-            if (inst.Spec.Stages != null && IsBuilding(inst.Id)) Stages.HideLights(inst);
+            if (inst.Spec.Stages is { Any: true } && IsBuilding(inst.Id)) Stages.HideLights(inst);
             if (inst.Collapse != null) return;
             // vehicle VFX graphs (exhaust, tyre skid marks: their decal output ignores forceRenderingOff and drew white quads)
             foreach (var ve in inst.Root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))
@@ -2221,6 +2223,13 @@ namespace DoW4Factions
                     Apply(inst, dt);
                 }
 
+                // a static building: posed only while its door moves
+                if (inst.Spec.Stages?.Door != null)
+                {
+                    Array.Copy(inst.M.Rest, inst.Pose, inst.Pose.Length);
+                    if (Doors.Pose(inst)) Apply(inst, dt);
+                }
+
                 // a turret without any clip still turns its guns
                 if (inst.Aim != null && inst.BuildStart < 0f) inst.Aim.Apply(inst, _now, dt, true);
                 return;
@@ -2304,6 +2313,7 @@ namespace DoW4Factions
             Sample(inst, clip, a == Anim.Die ? Math.Min(inst.T, clip.Length) : inst.T);
             if (inst.Downed) inst.M.RestOnFloor(inst.Pose, clip, Math.Min(inst.T, clip.Length));
             Stages.Fill(inst, step);
+            Doors.Pose(inst);
             long s1 = Stopwatch.GetTimestamp();
             Apply(inst, step);
             if (inst.Aim != null && inst.BuildStart < 0f && sync == null) inst.Aim.Apply(inst, _now, step, inst.Spec.Fire.Length == 0);

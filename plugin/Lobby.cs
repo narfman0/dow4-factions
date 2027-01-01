@@ -146,6 +146,7 @@ namespace DoW4Factions
             OrderLog.Reset(online);
             Abilities.Reset();
             Stages.Reset();
+            Doors.Reset();
             StageFilm.Reset();
             Transports.Reset();
             StockTransports.Undo();

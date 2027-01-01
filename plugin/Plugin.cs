@@ -326,6 +326,7 @@ namespace DoW4Factions
             Giants.Install(h);
             Saves.Install(h);
             Stages.Install(h);
+            Doors.Install(h);
             UnitFilm.Install(h);
             DeathTest.Install(h);
             TwoHeroes.Install(h);
@@ -515,6 +516,8 @@ namespace DoW4Factions
                 // no pack in this battle: only the test spawner and the film of the screen may still want to run
                 UnitFilm.ScreenTick();
                 if (SpawnTest.Units.Length + SpawnTest.Structures.Length > 0 || SpawnTest.ShowcaseOn) SpawnTest.Tick(UnityEngine.Time.deltaTime);
+                Doors.Tick();                                        // and a script of orders may film the game's own units
+                StageFilm.Tick(UnityEngine.Time.deltaTime);
                 return;
             }
 
@@ -522,6 +525,7 @@ namespace DoW4Factions
             {
                 var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Stages.Tick(Overlay.Now);
+                Doors.Tick();
                 Overlay.Tick(UnityEngine.Time.deltaTime);
                 // The films' cameras draw at once, so they come after the overlay, as the player's picture does: before it, an object that the game has
                 // handed out in this frame (a collapsing building) still has the donor's look.

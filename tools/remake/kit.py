@@ -203,6 +203,15 @@ class Kit:
         self.movers[name] = dict(pivot=Vector(pivot), axis=Vector(axis).normalized(), turns=turns, bob=bob, sway=sway, seconds=seconds)
         return name
 
+    def door(self, name, pivot=(0, 0, 0), move=(0, 0, 0), turn=0.0, axis=(0, 0, 1), at=(0.0, 1.0), seconds=.9):
+        """A leaf, hatch or ramp of a building that lets its units out: `with K.on(name):` builds it SHUT. The clip "door" takes all of them
+        from shut to open (shifted by `move`, turned by `turn` degrees about `axis` through `pivot`), each in its share `at` of the clip; the plugin
+        plays it forwards and backwards (plugin/Doors.cs, mapping.json "stages": {"door": "door"}). Everything in the current frame."""
+        R = self._m.to_3x3()
+        self.movers[name] = dict(pivot=self._m @ Vector(pivot), axis=(R @ Vector(axis)).normalized(), turns=0, bob=0.0, sway=0.0, seconds=seconds,
+                                 door=dict(move=R @ Vector(move), turn=turn, at=at))
+        return name
+
     # ---- raw faces ----------------------------------------------------------------------------------------------------
     def emit(self, verts, faces, mat, smooth=True):
         """verts in local space; mat = one name or one per face."""
@@ -744,10 +753,17 @@ class Kit:
         print("RIG", len(arm.data.bones), "bones, clips", [a.name for a in bpy.data.actions])
 
     def _own_clip(self, arm):
-        fps, sec = 30, max(v["seconds"] for v in self.movers.values())
+        fps = 30
         self.S.render.fps = fps
-        N = int(sec * fps)
         arm.animation_data_create()
+        doors = {k: v for k, v in self.movers.items() if v.get("door")}
+        self.clips = []
+        if doors:
+            self._door_clip(arm, doors, fps)
+            if len(doors) == len(self.movers):
+                return
+        sec = max(v["seconds"] for v in self.movers.values() if not v.get("door"))
+        N = int(sec * fps)
         act = bpy.data.actions.new(self.idle or "idle_1")
         arm.animation_data.action = act
         for k, v in self.movers.items():
@@ -768,7 +784,25 @@ class Kit:
                 pb.location = R.inverted() @ Vector((0, 0, v["bob"] * .5 * sin(2 * pi * t)))
                 pb.keyframe_insert("rotation_quaternion", frame=f)
                 pb.keyframe_insert("location", frame=f)
-        self.clips = [act.name]
+        self.clips.append(act.name)
+
+    def _door_clip(self, arm, doors, fps):
+        act = bpy.data.actions.new("door")
+        arm.animation_data.action = act
+        N = max(2, round(max(v["seconds"] for v in doors.values()) * fps))
+        for k, v in doors.items():
+            d, pb = v["door"], arm.pose.bones[k]
+            pb.rotation_mode = "QUATERNION"
+            R = pb.bone.matrix_local.to_3x3().inverted()
+            for f in range(N + 1):
+                t = min(1.0, max(0.0, (f / N - d["at"][0]) / (d["at"][1] - d["at"][0])))
+                t = t * t * (3 - 2 * t)
+                pb.rotation_quaternion = Matrix.Rotation(radians(d["turn"]) * t, 3, R @ v["axis"]).to_quaternion()
+                pb.location = R @ (d["move"] * t)
+                pb.keyframe_insert("rotation_quaternion", frame=f)
+                pb.keyframe_insert("location", frame=f)
+            pb.rotation_quaternion, pb.location = (1, 0, 0, 0), (0, 0, 0)
+        self.clips.append("door")
 
     def _bake(self, ob):
         me, S = ob.data, self.S

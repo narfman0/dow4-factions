@@ -62,6 +62,18 @@ namespace DoW4Factions
                         best = d;
                         k.At.y = p.y;
                     }
+
+                    // nothing of ours there (the game's own factions): any unit or building of the game
+                    if (best > 40f * 40f)
+                        foreach (var i in UnityEngine.Object.FindObjectsOfType<KingArt.Entities.Components.EntityInfoComponent>())
+                        {
+                            if (i == null || i.EntityId < 0) continue;
+                            var p = i.transform.position;
+                            float d = (p.x - k.At.x) * (p.x - k.At.x) + (p.z - k.At.z) * (p.z - k.At.z);
+                            if (d >= best) continue;
+                            best = d;
+                            k.At.y = p.y;
+                        }
                 }
 
                 k.Placed = true;

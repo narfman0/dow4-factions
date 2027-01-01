@@ -12,10 +12,10 @@ namespace DoW4Factions
     /// <summary>
     /// A building that shows what it is doing, and a unit that shows its ability. mapping.json, both optional:
     ///
-    ///   "stages": { "build": clip, "fill": clip, "full": clip, "fall": clip }
+    ///   "stages": { "build": clip, "fill": clip, "full": clip, "fall": clip, "door": clip }
     ///        build = shown by how far the construction is, in place of growing out of the ground; fill = only the joints this clip moves, by how
     ///        full an altar's meter is (Altars.cs), over whatever else plays; full = the idle clip while its bell tolls; fall = played where it is
-    ///        destroyed, then the rubble sinks
+    ///        destroyed, then the rubble sinks; door = Doors.cs
     ///   "cast": { ability id: clip }
     ///   "quiet": true        a creature on a vehicle donor: the donor's wreck does not blow up in a ball of fire where its body lies
     ///
@@ -23,9 +23,11 @@ namespace DoW4Factions
     /// </summary>
     internal sealed class StageSpec
     {
-        public string Build, Fill, Full, Fall;
+        public string Build, Fill, Full, Fall, Door;
         public Dictionary<string, string> Cast;
         public bool Quiet;
+        /// <summary>It is built, filled or falls by clips of its own; a door alone (Doors.cs) leaves the building as it was.</summary>
+        internal bool Any => (Build ?? Fill ?? Full ?? Fall ?? (Cast != null || Quiet ? "" : null)) != null;
 
         internal static StageSpec Read(JsonElement v)
         {
@@ -33,7 +35,7 @@ namespace DoW4Factions
             bool quiet = v.TryGetProperty("quiet", out var q) && q.ValueKind == JsonValueKind.True;
             if (!st && !ca && !quiet) return null;
             string S(string k) => st && s.TryGetProperty(k, out var x) ? x.GetString() : null;
-            var r = new StageSpec { Build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall"), Quiet = quiet };
+            var r = new StageSpec { Build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall"), Door = S("door"), Quiet = quiet };
             if (!ca) return r;
             r.Cast = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var e in c.EnumerateObject()) r.Cast[e.Name] = e.Value.GetString();

@@ -530,6 +530,7 @@ with the angle between gun and target.
 `"stages"` in a building's mapping makes its model show what it does: `{"build": clip, "fill": clip, "full": clip, "fall": clip}` = shown by how far construction is, by how full an
 altar's meter is, while its bell tolls, and where it is destroyed. `"cast": {ability id: clip}` gives a unit a clip for an ability, `"quiet": true` keeps the donor's wreck from
 blowing up under a creature's body (`plugin/Stages.cs`).
+`"door": clip` opens a building for what it has made and shuts it again ([docs/building-doors.md](building-doors.md)).
 
 `"muzzle"` in a model's mapping says where its barrels end: `{"<bone of the game's vehicle>": ["<joint>", x, y, z]}`. Muzzle flash, shell and beam of that gun
 start there instead of at the hidden vehicle's gun. `tools/muzzles.py --write` fills it in from `tools/muzzles.json` ([docs/muzzles.md](muzzles.md)).

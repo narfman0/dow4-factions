@@ -27,6 +27,8 @@ namespace DoW4Factions
     ///
     /// Verbs (x y = map position; units by id, "id#2" the second one by entity number, "id*" all of them):
     ///   build construction-id x y degrees    produce unit-id [n]      research research-id     (n = orders in the same tick)
+    ///                                        "3:unit-id" = in slot 3's newest building that offers it, with "*" for n in every one of them (stages a test: give that
+    ///                                        slot money first)
     ///   move units x y                       attackmove units x y     capture units x y (the point nearest to it)
     ///   board units carrier                  (the order of a right click on a transport)
     ///   ability units ability-id x y | self | enemy (the nearest unit of slots 4-6) | unit-id (an own unit)
@@ -48,6 +50,8 @@ namespace DoW4Factions
     ///   track units seconds                  (log only, once a second from now on; buildings too: its health, where it is, how wide its circle, how far each member stands from its vehicle, and the nearest of the squad joined with it)
     ///   heroes                               (log only: each of the pack's heroes: on the slot's list, on the field, health, build option)
     ///   wait ticks                           (from the order before it)
+    ///   due unit-id seconds                  (until this unit, of any slot, is that near to leaving its building)
+    ///   exits seconds                        (log only, every 4th tick from now on: each model on its way out of a building, metres in front of the building's middle and beside its axis; Doors.cs)
     ///   swapped unit-id                      (until the last upgrade has put a new model or vehicle into it, or made it out of another unit)
     ///   arrive unit x y metres               (until the unit is that near)
     ///   phase r m                            (until the battle tick divided by m leaves r: some faults show only on such ticks)
@@ -59,7 +63,7 @@ namespace DoW4Factions
     ///   hints x                              (log only: the game's hints for this player, which are on the screen; each new one is logged and photographed by itself: debug/hint_&lt;id&gt;.png)
     ///   hintclick rec_...                    a click on that hint (selects a building, lights up a button)
     ///   slots                                (log only: money, units and buildings of every slot)
-    ///   gift slot requisition power          (the same for any slot, for tests of its computer player; works without HumanPlayer)
+    ///   gift slot requisition power [own]    (the same for any slot, for tests of its computer player; works without HumanPlayer)
     ///   enter units building-id              (a player's order: into an own building that takes squads)
     ///   deploy unit x y                      (a player's order: sent for from the reserve; waits until it is ready)
     ///   stow slot [real]                     (that slot's nearest squad straight into its first transport with room, whoever plays the slot; Transports.cs; real = into its reserve)
@@ -237,6 +241,7 @@ namespace DoW4Factions
             if (__0 < _last) _last = __0;   // a loaded battle can be earlier than the one before it
             if (_paid.id != null) Paid();
             if (_track.id != null && __0 % 16 == 0) Track();
+            Doors.WatchTick(__0);
             if (__0 % 16 == 0 && Hints.New() is { } hint)
             {
                 Notes.Enqueue($"hint shown at tick {__0}: {hint}");
@@ -423,6 +428,27 @@ namespace DoW4Factions
                     why = null;
                     return () => { };
 
+                case "due":
+                {
+                    why = "not in production";
+                    var ids = Battle.ProductionSystem._productionProgress._activeList;
+                    for (int i = 0; i < ids.Count; i++)
+                    {
+                        if (!Battle.ProductionSystem.TryGetActiveProductionProgressModel(ids[i], out var m) || m == null || m.UnitIdentifier != w[2]) continue;
+                        float left = (m.ProductionTime - m._ProductionProgress_k__BackingField) / 16f;
+                        why = "in production";
+                        if (left > Num(w[3])) return null;
+                        why = string.Create(CultureInfo.InvariantCulture, $"{left:0.0} s left of {m.ProductionTime / 16f:0.0}, in {SimRead.Name(m.ProducerEntityId)}");
+                        return () => { };
+                    }
+
+                    return null;
+                }
+
+                case "exits":
+                    Doors.Watch(_tick + 16 * (int)Num(w[2]));
+                    return () => { };
+
                 case "swapped":
                 {
                     var who = Owned(w[2]);
@@ -465,6 +491,8 @@ namespace DoW4Factions
                 case "gift":
                     foreach (var (kind, much) in new[] { (KingArt.BattleLib.Resources.ResourceType.Requisition, Num(w[3])), (KingArt.BattleLib.Resources.ResourceType.Power, Num(w[4])) })
                         Battle.ResourceSystem.GrantResource((BattleSlotId)(int)Num(w[2]), kind, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, much, false, -1, default);
+                    if (w.Length > 5)
+                        Battle.ResourceSystem.GrantResource((BattleSlotId)(int)Num(w[2]), KingArt.BattleLib.Resources.ResourceType.Waaagh, KingArt.BattleLib.Messages.Public.ResourceChangeReason.Cheat, Num(w[5]), false, -1, default);
                     return () => { };
 
                 case "stratagem":
@@ -859,7 +887,14 @@ namespace DoW4Factions
                 {
                     var ps = Battle.ProductionSystem;
                     var opts = new Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Production.ProductionOptionId>();
-                    foreach (int s in SimRead.Structures(1))
+                    bool other = w[2].Length > 2 && w[2][1] == ':';
+                    int slot = other ? w[2][0] - '0' : 1;
+                    var unit = other ? w[2].Substring(2) : w[2];
+                    var halls = SimRead.Structures(slot);
+                    if (other) halls.Reverse();
+                    bool every = other && w.Length > 3 && w[3] == "*";
+                    var all = new List<(int hall, KingArt.BattleLib.Production.ProductionOptionId option)>();
+                    foreach (int s in halls)
                     {
                         if (!ps.IsProductionProvider(s, out var provider)) continue;
                         opts.Clear();
@@ -868,16 +903,31 @@ namespace DoW4Factions
                         {
                             var id = opts[i];
                             var m = ps.GetProductionOption(id);
-                            if (m == null || m.Identifier != w[2]) continue;
-                            if (Short(m.BuildCosts, out why)) return null;
+                            if (m == null || m.Identifier != unit) continue;
+                            if (every)
+                            {
+                                all.Add((s, id));
+                                continue;
+                            }
+
+                            if (!other && Short(m.BuildCosts, out why)) return null;
                             why = $"{SimRead.Name(s)}, status {m.Status}, cost {Price(m.BuildCosts)}";
-                            _paid = (w[2], Have(KingArt.BattleLib.Resources.ResourceType.Requisition), Have(KingArt.BattleLib.Resources.ResourceType.Power), _tick + 80);
+                            if (!other) _paid = (unit, Have(KingArt.BattleLib.Resources.ResourceType.Requisition), Have(KingArt.BattleLib.Resources.ResourceType.Power), _tick + 80);
                             int times = w.Length > 3 ? (int)Num(w[3]) : 1;
                             return () =>
                             {
-                                for (int k = 0; k < times; k++) game.StartProduction(s, Me, id);
+                                for (int k = 0; k < times; k++) game.StartProduction(s, (BattleSlotId)slot, id);
                             };
                         }
+                    }
+
+                    if (all.Count > 0)
+                    {
+                        why = $"{all.Count} buildings";
+                        return () =>
+                        {
+                            foreach (var (hall, option) in all) game.StartProduction(hall, (BattleSlotId)slot, option);
+                        };
                     }
 
                     why = "no structure offers it";
