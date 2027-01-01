@@ -1,6 +1,6 @@
 # Faction pack credits
 
-- **Tyranids** (since 0.7.0): creatures, buildings, pictures and voices from Warhammer 40,000: Dawn of War II: Retribution by Relic Entertainment; since 0.8.0 the Norn Emissary's shape and textures are after a sculpt by Kaitech (KaiTech Design); since 0.9.0 the Hormagaunts' mesh for the close view is generated with Tripo (https://www.tripo3d.ai) from our own description, fitted to Retribution's skeleton by this project. See the pack’s [CREDITS.md](https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md).
+- **Tyranids** (since 0.7.0): creatures, buildings, pictures and voices from Warhammer 40,000: Dawn of War II: Retribution by Relic Entertainment; since 0.8.0 the Norn Emissary's shape and textures are after a sculpt by Kaitech (KaiTech Design). See the pack’s [CREDITS.md](https://github.com/narfman0/dow4-tyranids/blob/main/CREDITS.md).
 
 These attributions apply to the faction packs named below, not to the shared plugin. The pack assets retain their respective licences.
 

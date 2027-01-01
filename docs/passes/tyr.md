@@ -254,22 +254,28 @@ Seen in the game (2027-01-01, `tyrclose-1` and `tyrclose-2`, high settings, plug
 
 Not seen in the game: Swarmlord, Barbed Strangler Carnifex and Ravener Alpha (checked in the files only); a full match; the other colour schemes.
 
-## Up close: a denser mesh near the camera (task #124, for 0.9.0)
+## Up close: a denser mesh near the camera (task #124; kept aside by #127, not in 0.9.0)
 
-**State on 2027-01-01:** on. The owner saw film and sheet and said "Yes to all"; the Hormagaunt of our own is part of the pack and of its download, and shows when he zooms in. The normal view
-keeps Retribution's mesh. A player turns it off with `CloseUpModels = false` under `[General]`. The same look goes on to the Termagant, then Genestealer and Warrior, one at a time, as tasks of their own.
+**State on 2027-01-01:** the switch is in the plugin and on (`CloseUpModels` under `[General]`), but no pack has a model for it, so it loads and does nothing. The Hormagaunt of our own made for it is
+in **no pack and no download**. The owner liked it ("Yes to all"), and it was on `main` for about an hour; then he decided: "lets keep these new sculpts aside and build up to the whole faction before
+swapping". So 0.9.0 shows Retribution's meshes close up as well, and the own ones come in together, when every creature has one.
 
-**In the pack.** `tools/dow2.json` names the level (`"levels"` of the model: from which size on, and the checksum of its files). `pack_dow2.py` makes it with the model, from the mesh folder
-`hormagaunt~near` beside the sculpts (`~/.local/share/dow4-nids`, on `ryza`; the work behind it lies in `~/workspace/dow4-own-art/tyranids/hormagaunt`). The unit card and its cut-out are drawn from the
-dense mesh. A player who converts for himself has no such folder: the level that came with the download stays. The packer stops when a listed level is missing or any other is there,
-so a trial cannot get out: `tools/test_levels_pack.py`, nine cases. A whole new conversion gives the same 104 model files, byte for byte.
+**Where it is.** On `ryza`, `~/workspace/dow4-own-art/tyranids/hormagaunt/`: `NOTES.md` there has the steps and the patches that switch it on, for both repositories; the converter's copy of the mesh is
+`~/.local/share/dow4-nids/hormagaunt~near`.
 
-**Checked before it was switched on** (plugin `f8b720e6...`, 0 plugin faults in both):
+**How a pack gets one.** `tools/dow2.json` names the level (`"levels"` of the model: from which size on, and the checksum of its files). `pack_dow2.py` makes it with the model, from the mesh folder
+`<model>~near` beside the sculpts (`~/.local/share/dow4-nids`). The unit card and its cut-out are then drawn from the dense mesh. A player who converts for himself has no such folder: the level that
+came with the download stays. The packer stops when a listed level is missing or any other is there, and `tools/test_levels_pack.py` also fails when the table lists one that the owner has not released.
 
-- `hg-match`: a whole match of computer players, won, with the camera zoomed in from the start to the end: up to 48 dense ones at a time, about 2,100 changes of mesh, 0.05 ms a frame at most for choosing.
-- `hg-save` (`tools/save_test.sh tyr`): bought and placed Hormagaunts, zoomed in and out, saved, loaded, zoomed again, leader upgrade and leap, 200 s more of play. 15 of 15 dense before the save and 31 in view after it, in the
-  same colours; what slot 1 has and may do is the same before and after.
+**Seen while it was in the pack** (0 plugin faults in all three):
+
+- `hg-match` (plugin `f8b720e6...`): a whole match of computer players, won, with the camera zoomed in from the start to the end: up to 48 dense ones at a time, about 2,100 changes of mesh, 0.05 ms a frame at most for choosing.
+- `hg-save` (same plugin, `tools/save_test.sh tyr`): bought and placed Hormagaunts, zoomed in and out, saved, loaded, zoomed again, leader upgrade and leap, 200 s more of play. 15 of 15 dense before the save and 31 in view after
+  it, in the same colours; what slot 1 has and may do is the same before and after.
 - `hg-final`: the merged plugin (`fb7d9551...`) once more, two squads zoomed in, in a fight and back out.
+
+**Seen after it was taken out** (`nohorm-1`, plugin `f3c6cb19...`, 0 plugin faults): two squads at the normal camera, at 25 m and at 11 m: Retribution's Hormagaunts at every distance, the 0.8.0 picture in the panel. The log
+says "no model with levels" and counts no change of mesh. The packer stops with the approved Hormagaunt still in `out/override`, and goes through without it (965 files, none of a level).
 
 **The switch** (`plugin/Levels.cs`, rule in `plugin/LevelRules.cs`). A model may have further meshes, denser ones shown *above* a share of the screen's height and thinner ones shown
 *below* one, as many as wanted; #81 only has to add files and numbers. One renderer changes its mesh on the same bones, so the pose cannot jump. Back to the coarser mesh it goes
@@ -308,7 +314,7 @@ build before the last rebase. Run `hg-off`: same pack, switch off, no level load
 
 ## Up close: the Termagant (task #126, the first of three)
 
-**State on 2027-01-01:** made and seen in the game, **in no pack and no download: it waits for the owner's yes.** Genestealer and Warrior follow one at a time, each after his yes to the one before.
+**State on 2027-01-01:** made and seen in the game, **in no pack and no download.** Like the Hormagaunt it is kept aside until the whole faction can be swapped (the owner, 2027-01-01).
 Everything about it lies on `ryza` in `~/workspace/dow4-own-art/tyranids/termagant/` (README there: the commands in order; `show/`: film and sheets; `final/`: the mesh folder).
 
 **The model.** 16,398 triangles against 2,659, pictures 2048, from our own written description through Tripo: the creature with empty hands and its weapon as two models (HD 3.5, 60 credits by the
@@ -326,5 +332,5 @@ broad saw-tooth; the eyes do not shine.
 
 **Not tried:** the time of a frame with many of them (the Hormagaunt's 14,000 triangles cost nothing that could be measured), a whole match, a saved game, the card made from it.
 
-**After his yes:** the five files of `final/` named in `tools/dow2_level.py` (`FILES`) to `~/.local/share/dow4-nids/termagant~near`, `"levels"` for `termagant` in `tools/dow2.json`, then as for the Hormagaunt: conversion, card,
+**When the faction is swapped:** the five files of `final/` named in `tools/dow2_level.py` (`FILES`) to `~/.local/share/dow4-nids/termagant~near`, `"levels"` for `termagant` in `tools/dow2.json`, then as for the Hormagaunt: conversion, card,
 README and CREDITS of the pack, one match and one saved game on the merged plugin.
