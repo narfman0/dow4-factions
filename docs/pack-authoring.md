@@ -700,7 +700,8 @@ A voice set from another race's speech folder is written `race/set` in `voices.j
 
 *Since 0.7.0.* Select infantry and right-click on one of your transports: they walk over and board. The transport's button "Unload" lets everybody out.
 Squads and commanders on foot only. A squad inside keeps its card in the unit bar, grey; nobody shoots from inside, and when the transport is
-destroyed its passengers are thrown out with 40 % less health. The computer player does not load its transports.
+destroyed its passengers are thrown out with 40 % less health. Small figures under the bar over your own transports show how full they are: filled = a squad
+inside, outline = a free place (since 0.9.0; `TransportSeats = false` under `[General]` takes them away). The computer player does not load its transports.
 
 | Faction | Carries one squad | Carries two squads |
 |---|---|---|

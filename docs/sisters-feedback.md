@@ -2,15 +2,15 @@
 
 Player feedback (task #108), for 0.9.0. Each claim was checked in the game before anything was changed; the last column says what was done.
 
-**Waiting for the owner's yes:** the vehicle sizes (4, on branch `sobfb-sizes` of dow4-sisters) and the passenger figures (5, in the plugin, switched off).
+**The owner's yes (2027-01-01):** the jump as filmed, the passenger figures for all packs, the larger vehicles. The vehicle sizes (4) are merged with the size pass (#121), not here.
 
 | # | Said | Held? | Now |
 |---|---|---|---|
 | 1 | Seraphim slide instead of jumping | yes, every pack with jump troops | the model rises with the jump and plays its own clips |
 | 2 | wrong signs over squads | yes, the base faction's sign | `"icon"` in `units.json` |
 | 3 | heavy bolter Retributors do not fire right | they fired, as snipers | heavy bolter look, sound and four drawn shots for each real one |
-| 4 | vehicles too small | yes | 30 % larger, drawn only; waits for his yes |
-| 5 | show who is inside | possible | one figure for each place, under the bar; off until his yes |
+| 4 | vehicles too small | yes | 30 % larger, drawn only; merged with the size pass (#121) |
+| 5 | show who is inside | possible | one figure for each place, under the bar, on for all packs |
 | 6 | boarding needs a second click | yes, with a real mouse | the order is given when the button comes up |
 
 Test: `tools/jump_click_test.sh <pack repo> <out dir>` (`WHAT=jump` for any pack with jump troops). Code: `plugin/Jumps.cs`, `Seats.cs`, `Transports.cs`, `Shots.cs`, `Units.cs`.
@@ -96,7 +96,7 @@ The Retributors' donor rifle fires one shot every three seconds; four are drawn,
 ## 5. Passengers
 
 The game's bar has a number for the men of a squad (`UnitCountText`), but no bar over a unit draws it. It does draw small pictures for bought upgrades, and the places go into that row:
-a filled figure for a squad inside, an outline for a free place. Own carriers of all packs; an enemy's passengers are not shown. On: `[General] TransportSeats=true`.
+a filled figure for a squad inside, an outline for a free place. Own carriers of all packs; an enemy's passengers are not shown. On by default; `[General] TransportSeats=false` takes them away.
 
 ![one of two, both, and the message](img/sisters-seats.jpg)
 
