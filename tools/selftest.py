@@ -779,6 +779,8 @@ def test_check(tmp, repo, root):
     check("pack_check.stat_problems: six wrong own numbers", len(probs) == 6, probs)
     check("pack_check.ability_problems: refill and hit", pack_check.ability_problems({"abilities": {"abi_x_y": {"refill": 20, "hit": {"damage": 80}}}}, "tst") == []
           and len(pack_check.ability_problems({"abilities": {"abi_x_y": {"refill": -1, "hit": {"dmg": 80}}}}, "tst")) == 2)
+    check("pack_check: a unit's sign", pack_check.stat_problems("x", {"icon": "HeavyMelee"}) == [] and pack_check.stat_problems("x", {"icon": {"Sniper": "Rocket"}}) == []
+          and len(pack_check.stat_problems("x", {"icon": "Heavy"})) == 1 and len(pack_check.stat_problems("x", {"icon": {"Snipr": "Rocket"}})) == 1)
     check("pack_check.stat_problems: transport and boards",
           pack_check.stat_problems("x", {"transport": {"squads": 2}, "boards": False}) == []
           and len(pack_check.stat_problems("x", {"transport": 1, "boards": 0})) == 2 and len(pack_check.stat_problems("x", {"transport": {"squads": 0}})) == 1)

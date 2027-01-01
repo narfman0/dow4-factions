@@ -324,6 +324,7 @@ namespace DoW4Factions
         /// <summary>The sprite an image key shows, if it is ours.</summary>
         static Sprite For(string key)
         {
+            if (Seats.For(key) is { } seat) return seat;
             if (Packs.All.Count == 0) return null;
             foreach (var p in Packs.All)
             {

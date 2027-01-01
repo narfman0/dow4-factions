@@ -665,6 +665,7 @@ namespace DoW4Factions
                         ui.LocaKeyNameOverride = ui.LocaKeyDescriptionOverride = ui.LocaKeyRoleOverride = it.Twin;
                         ui._cachedLocaKeyName = ui._cachedLocaKeyDescription = ui._cachedLocaKeyRole = null;
                         ui.SubFactionOverrides?.Clear();
+                        Units.SetSign(spec, it.Twin, ui);
                     }
 
                     break;

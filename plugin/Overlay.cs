@@ -11,7 +11,7 @@ using Debug = UnityEngine.Debug;
 
 namespace DoW4Factions
 {
-    internal enum Anim { Idle, Move, Melee, Fire, Die, Sync }
+    internal enum Anim { Idle, Move, Melee, Fire, Die, Sync, Jump }
 
     /// <summary>A Tyranid model drawn over one unit model (the donor keeps running the game, hidden).</summary>
     internal sealed class Instance
@@ -124,6 +124,8 @@ namespace DoW4Factions
         public int StrikeBlow = -1;
         /// <summary>The fast move clips are in use (mapping.json "run").</summary>
         public bool Running;
+        /// <summary>Jump troops: the donor's hips, which carry the whole height of its jump (Jumps.cs); null for everybody else.</summary>
+        public Jump Jump;
     }
 
     /// <summary>
@@ -953,6 +955,7 @@ namespace DoW4Factions
             Entities.Add(entity);
             if (IsDowned(entity)) GoDown(inst);
             inst.Aim = Aim.For(spec, m);
+            inst.Jump = Jump.For(inst);
             if (vpc == null)
             {
                 inst.Watched = true;
@@ -1290,6 +1293,7 @@ namespace DoW4Factions
                         body.rotation = inst.BodyRot;
                         body.localScale = inst.BodyScale;
                     }
+                    else if (inst.Jump != null) body.position += Vector3.down * inst.Jump.Lift;
 
                     // hidden with the donor's own parts while it still hung under them
                     foreach (var r in inst.Holder.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
@@ -2132,6 +2136,7 @@ namespace DoW4Factions
             if (size.x > 0.01f)
             {
                 inst.BodyPos = body.position;
+                if (inst.Jump != null) inst.BodyPos.y -= inst.Jump.Lift;   // whoever dies in the air lies on the ground
                 inst.BodyRot = body.rotation;
                 inst.BodyScale = size;
             }
@@ -2167,6 +2172,7 @@ namespace DoW4Factions
             SyncPlay play = null;
             var sync = inst.Downed ? null : SyncMoves.For(inst, out play);
             if (sync != null) a = Anim.Sync;
+            if (inst.Jump != null && inst.Jump.Update(inst, dt, sync != null || inst.Downed)) a = Anim.Jump;
             if (!vis)
             {
                 inst.Sync = sync;
@@ -2194,7 +2200,8 @@ namespace DoW4Factions
 
             // an ability with a clip of its own is shown in the place of a shot
             var cast = Stages.Cast(inst, _now);
-            if (cast != null && sync == null) a = Anim.Fire;
+            if (cast != null && sync == null && a != Anim.Jump) a = Anim.Fire;
+            else if (a == Anim.Jump) cast = null;
             bool other = a == Anim.Idle && inst.State == Anim.Idle && inst.Clip != null && Stages.Idle(inst) is { } full && !ReferenceEquals(full, inst.Clip);
             if (a != inst.State || other)
             {
@@ -2208,7 +2215,7 @@ namespace DoW4Factions
                 if (inst.State < 0) inst.BlendT = Blend;
                 else NoteChange(inst);
                 inst.State = a;
-                if (sync == null) inst.Clip = cast ?? Pick(inst, a);
+                if (sync == null) inst.Clip = cast ?? (a == Anim.Jump ? inst.Jump.Clip ?? inst.Clip ?? Pick(inst, Anim.Move) : Pick(inst, a));
                 inst.T = inst.Downed ? inst.DownT : 0f;
             }
 
@@ -2216,6 +2223,14 @@ namespace DoW4Factions
             if (sync != null && inst.Sync != null && !ReferenceEquals(sync, inst.Sync) && (play.Own || sync.Mirrored != inst.Sync.Mirrored))
             {
                 Leave(inst);
+            }
+
+            // up, down and landing are clips of their own
+            if (a == Anim.Jump && inst.Jump.Clip != null && !ReferenceEquals(inst.Jump.Clip, inst.Clip))
+            {
+                Leave(inst);
+                inst.Clip = inst.Jump.Clip;
+                inst.T = 0f;
             }
 
             inst.Sync = sync;
@@ -2288,6 +2303,10 @@ namespace DoW4Factions
                 // 0.45: the longest run clips are made for 12 m/s and their units do 4.5
                 rate = inst.Speed > 0.3f ? Mathf.Clamp(inst.Speed / own, 0.45f, inst.Spec.MaxRate) : 1f;
             }
+            else if (a == Anim.Jump)
+            {
+                rate = inst.Jump.Rate(inst);
+            }
             else if (blow >= 0)
             {
                 rate = strike.Blows[blow].Rate;
@@ -2314,6 +2333,10 @@ namespace DoW4Factions
                         inst.Clip = clip = next;
                         inst.T = 0f;
                     }
+                }
+                else if (a == Anim.Jump && !inst.Jump.Loops)
+                {
+                    inst.T = clip.Length;
                 }
                 else if (a != Anim.Die)
                 {

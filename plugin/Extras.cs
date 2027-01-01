@@ -98,6 +98,8 @@ namespace DoW4Factions
             /// <summary>An aura goes beside its owner and does not hang on him: the game switches his model off the moment he dies, and the fog would be gone in one picture.</summary>
             public Transform Owner, Joint;
             public Vector3 Place;
+            /// <summary>Of Place's height, what a jump adds just now (metres), and the local length of a metre.</summary>
+            public float Lifted, Scale = 1f;
         }
 
         struct Wish
@@ -320,6 +322,20 @@ namespace DoW4Factions
             }
         }
 
+        /// <summary>A jump (Jumps.cs) has taken the model to this height: what hangs on it goes along.</summary>
+        internal static void Lift(Instance inst, float lift)
+        {
+            if (Lives.Count == 0) return;
+            foreach (var kv in Lives)
+            {
+                var l = kv.Value;
+                if (kv.Key.Item1 != inst.Ptr || l.Joint != null || l.Anchor == null) continue;
+                l.Place.y += (lift - l.Lifted) * l.Scale;
+                l.Lifted = lift;
+                if (l.Owner == null) l.Anchor.localPosition = l.Place;      // the others are put in their place every frame (Follow)
+            }
+        }
+
         static void Show(Wish w, float t)
         {
             var key = (w.Inst.Ptr, w.Rule, w.Place);
@@ -336,6 +352,9 @@ namespace DoW4Factions
                 var s = w.Inst.Root.lossyScale;
                 float k = s.x > 0.01f ? 1f / s.x : 1f;
                 l.Place = new Vector3(p.x, w.Inst.Spec.Lift + hull + p.y * w.Inst.Height, p.z) * k;
+                l.Scale = k;
+                l.Lifted = l.Joint == null ? w.Inst.Jump?.Lift ?? 0f : 0f;
+                l.Place.y += l.Lifted * k;
                 l.Anchor = a;
                 if (beside)
                 {

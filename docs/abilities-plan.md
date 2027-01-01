@@ -160,7 +160,8 @@ How it looks:
 
 - **Clear effect:** Shrill Cry and Mind Shriek (red), Hive Will, Scent Trail, Brood Fury and Rising Frenzy (yellow), Static Discharge
   (bright green flash), Mind Lance and Mind Storm (violet sparks), Spore Mines, Synaptic Web (yellow rings under the squads inside it).
-- **Weak:** Leaping Assault. The squad glides over the ground in its pose, with dust on landing: the models have no jump.
+- **Weak:** Leaping Assault. The squad glides over the ground in its pose, with dust on landing: the models have no jump
+  (the packs over jump troops rise since 0.9.0, [sisters-feedback.md](sisters-feedback.md); the Tyranids were not looked at again).
   The two charges show the run and dust.
 - **No effect of its own:** Tearing Frenzy, Restless Brood, Burrow and Unseen Approach. The last two are simply gone and there again,
   with no digging.

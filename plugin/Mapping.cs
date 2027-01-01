@@ -30,6 +30,7 @@ namespace DoW4Factions
         public string[] Melee = Array.Empty<string>();
         public string[] Fire = Array.Empty<string>();
         public string[] Die = Array.Empty<string>();
+        public string[] Jump = Array.Empty<string>();  // jump troops: off the ground, up, down, landing; or one clip for all of it (Jumps.cs)
         public AimPart[] Aim = Array.Empty<AimPart>(); // guns that follow the target ("aim")
         public MuzzleSpot[] Muzzle = Array.Empty<MuzzleSpot>(); // the ends of its barrels, by the donor's effect bone ("muzzle")
         /// <summary>The nine colour numbers the model was converted in ("paintedIn"), 0..1, when they are not those of the pack's first scheme; else null.</summary>
@@ -146,6 +147,7 @@ namespace DoW4Factions
             Arr(v, "melee", ref s.Melee);
             Arr(v, "fire", ref s.Fire);
             Arr(v, "die", ref s.Die);
+            Arr(v, "jump", ref s.Jump);
             // "aim": [{"yaw": joint, "arc": degrees to each side, "pitch": [joints], "front": 180 for a gun modelled backwards}, ...]
             if (v.TryGetProperty("aim", out var aim))
             {
@@ -210,6 +212,7 @@ namespace DoW4Factions
                 o.LeftHanded = o.RightHanded = false; // another model may hold its weapon in the other hand: its own .json says so
                 o.Muzzle = Array.Empty<MuzzleSpot>(); // another model, other barrels: its own .json names them, or the donor's bones stay
                 o.PaintedIn = null;                   // and other colours
+                o.Jump = Array.Empty<string>();       // and other clips
                 var json = Path.ChangeExtension(path, ".json");
                 try
                 {

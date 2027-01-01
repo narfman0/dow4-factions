@@ -655,7 +655,7 @@ namespace DoW4Factions
         static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
 
         /// <summary>Unity counts from the lower left corner, Windows from the upper left one.</summary>
-        static void MouseTo(Vector2 at)
+        internal static void MouseTo(Vector2 at)
         {
             var p = new Point { X = (int)at.x, Y = Screen.height - (int)at.y };
             ClientToScreen(GetForegroundWindow(), ref p);
@@ -663,6 +663,6 @@ namespace DoW4Factions
             mouse_event(0x01, 1, 0, 0, UIntPtr.Zero);
         }
 
-        static void Mouse(uint flags) => mouse_event(flags, 0, 0, 0, UIntPtr.Zero);
+        internal static void Mouse(uint flags) => mouse_event(flags, 0, 0, 0, UIntPtr.Zero);
     }
 }

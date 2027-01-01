@@ -139,6 +139,9 @@ namespace DoW4Factions
             Unstows.Clear();
             _planned = _reserve = null;
             _bar = null;
+            _hud = null;
+            Full.Clear();
+            Seats.Reset();
             _now = new State();
             TestHover = -1;
             _movement = null;
@@ -295,6 +298,7 @@ namespace DoW4Factions
                         next.Carriers.Add(e);
                         int used = Aboard.TryGetValue(e, out var load) ? load.Squads.Count : 0;
                         if (used < k.Room) next.Open.Add(e);
+                        next.Seats[e] = (slot, used, k.Room);
                         Button(slot, e, used > 0);
                     }
                     else if (k.Room > 0)
@@ -411,6 +415,7 @@ namespace DoW4Factions
             if (l.Squads.Count >= KindOf(slot, to).Room)
             {
                 Note($"{SimRead.Name(e)} finds no room in {SimRead.Name(to)}");
+                Full.Enqueue(slot);
                 Battle.BehaviourSystem.OrderHalt(e);
                 return;
             }
@@ -551,6 +556,8 @@ namespace DoW4Factions
         class State
         {
             public readonly HashSet<int> Carriers = new HashSet<int>(), Open = new HashSet<int>(), Boarders = new HashSet<int>(), Riders = new HashSet<int>();
+            /// <summary>Carrier -> its slot, the squads in it and its room, for the bar over it (Seats.cs).</summary>
+            public readonly Dictionary<int, (int slot, int used, int room)> Seats = new Dictionary<int, (int, int, int)>();
         }
 
         static volatile State _now = new State();
@@ -570,39 +577,82 @@ namespace DoW4Factions
         internal static void Tick()
         {
             while (Notes.TryDequeue(out var n)) Plugin.Note(n);
+            bool full = false;
+            while (Full.TryDequeue(out int slot)) full |= slot == Lobby.LocalSlot;
+            if (full) Say(NoRoom);
+            Seats.Tick(_now.Seats);
+            MouseSteps();
+        }
+
+        const string NoRoom = "No room in this transport";
+        /// <summary>Slots whose squad has just found its carrier full.</summary>
+        static readonly ConcurrentQueue<int> Full = new ConcurrentQueue<int>();
+        static KingArt.UI.ViewModels.InGameHudViewModel _hud;
+
+        /// <summary>The line in the middle of the screen in which the game says that the army has reached its limit.</summary>
+        static void Say(string text)
+        {
+            try
+            {
+                var line = _hud?.InfoTextDisplayViewModel;
+                line?.DisplayMessage(text, new UnityEngine.Color(1f, 0.72f, 0.2f, 1f), 3);
+                Plugin.Note($"transport: on the screen: \"{text}\"{(line == null ? " (no HUD to show it in)" : "")}");
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+            }
         }
 
         static KingArt.Selection.ISelectionManager Selection => KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>();
 
-        /// <summary>The own carrier with room under the mouse while infantry is selected, or -1.</summary>
-        static int Offered()
+        enum Answer { NoCarrier, Board, IsFull, NobodyBoards }
+
+        /// <summary>What a right click would mean now; the own carrier under the mouse, or -1. The carrier may be selected itself: Order leaves it out.</summary>
+        static Answer Offered(out int over)
         {
+            over = -1;
             var now = _now;
-            if (now.Open.Count == 0) return -1;
+            if (now.Carriers.Count == 0) return Answer.NoCarrier;
             var sel = Selection;
-            if (sel == null) return -1;
-            int over = TestHover;
-            if (over < 0 && !sel.IsHoveringOverAlly(out over, true)) return -1;
-            if (!now.Open.Contains(over)) return -1;
+            if (sel == null) return Answer.NoCarrier;
+            int at = TestHover;
+            if (at < 0 && !sel.IsHoveringOverAlly(out at, true)) return Answer.NoCarrier;
+            if (!now.Carriers.Contains(at)) return Answer.NoCarrier;
+            over = at;
             bool any = false;
             var l = sel.CurrentlySelectedEntities;
-            for (int i = 0; i < l.Count; i++)
-            {
-                if (l[i] == over) return -1;
-                any |= now.Boarders.Contains(l[i]);
-            }
-
-            return any ? over : -1;
+            for (int i = 0; i < l.Count && !any; i++) any = (l[i] != over || !OldClick) && now.Boarders.Contains(l[i]);
+            if (OldClick)
+                for (int i = 0; i < l.Count; i++) any &= l[i] != over;
+            return !any ? Answer.NobodyBoards : now.Open.Contains(over) ? Answer.Board : Answer.IsFull;
         }
+
+        /// <summary>
+        /// [Test] OldClick: the click as up to 0.8.0. The game asks its mouse mode twice, when the button goes down and when it comes up, and gives its own
+        /// order at the second. The order to board was given at the first, so the game's walk to the same spot followed it and took its place: the
+        /// squad stopped beside the hull, and only a click from close by, where it gets in at once, did it.
+        /// </summary>
+        internal static bool OldClick;
+
+        /// <summary>The moment in which the game gives its order: the button comes up, and nothing else has used the click.</summary>
+        internal static bool Clicked(bool down, bool used) => !used && down == OldClick;
 
         /// <summary>Right click with units selected. On a carrier it is the order to board; everything else stays the game's.</summary>
         public static bool RightClick(bool __0, bool __1, ref bool __result)
         {
-            if (!__0 || __1) return true;
+            if (!Clicked(__0, __1)) return true;
             try
             {
-                int carrier = Offered();
-                if (carrier < 0) return true;
+                var what = Offered(out int carrier);
+                if (what == Answer.NoCarrier) return true;
+                if (what != Answer.Board)
+                {
+                    Plugin.Note($"transport: right click on own carrier #{carrier} is no order to board: {(what == Answer.IsFull ? "it is full" : "nobody selected can board")}; selected: {Chosen()}");
+                    if (what == Answer.IsFull) Say(NoRoom);
+                    return true;
+                }
+
                 bool queue = KingArt.GameCore.ServiceLocator.GetService<KingArt.Battle.IBattleManager>()?.BattleInput?.QueueOrder ?? false;
                 Order(carrier, queue);
                 Plugin.Note($"transport: right click on #{carrier}: order to board{(queue ? ", queued" : "")}");
@@ -617,20 +667,106 @@ namespace DoW4Factions
         }
 
         /// <summary>The selected units go to a unit or building.</summary>
-        internal static void Order(int target, bool queue) => Lobby.CurrentGame.Move(new Vector2D(0f, 0f), new Vector2D(0f, 0f), target, queue);
+        internal static void Order(int target, bool queue)
+        {
+            var game = Lobby.CurrentGame;
+            var me = (BattleSlotId)Lobby.LocalSlot;
+            bool self = !OldClick && Selection?.CurrentlySelectedEntities?.Contains(target) == true;
+            // the order goes to everybody selected: the carrier would drive off to meet itself. Commands like any other, so the same on every client
+            if (self) game.Select(KingArt.BattleLib.Control.Commands.SelectMode.RemoveEntity, target, me);
+            game.Move(new Vector2D(0f, 0f), new Vector2D(0f, 0f), target, queue);
+            if (self)
+            {
+                game.Select(KingArt.BattleLib.Control.Commands.SelectMode.AddEntities, target, me);
+                Plugin.Note($"transport: #{target} is selected too and left out of its own order");
+            }
+        }
+
+        static string Chosen()
+        {
+            var r = new List<string>();
+            var l = Selection?.CurrentlySelectedEntities;
+            for (int i = 0; l != null && i < l.Count; i++) r.Add("#" + l[i]);
+            return string.Join(" ", r);
+        }
 
         public static void Cursor(KingArt.Input.InputModes.UnitMovementInputMode __instance, ref KingArt.Cursor.CursorState __result)
         {
             try
             {
                 _movement = __instance;
-                if (Offered() < 0) return;
+                if (Offered(out _) != Answer.Board) return;
                 __result = KingArt.Cursor.CursorState.Enter;
                 if (_cursors++ == 0) Plugin.Note("transport: the mouse shows \"Enter\" over a carrier");
             }
             catch (Exception e)
             {
                 Oops(e);
+            }
+        }
+
+        // ---------------------------------------------------------------- [Test] order verb "mouse": a right click with the mouse itself, as Windows reports one
+
+        static int _mouseOn = -1, _mouseStep;
+        static float _mouseNext;
+        static Vector2D _mouseAt;
+        internal static bool MouseBusy => _mouseOn >= 0;
+
+        internal static void TestMouse(int carrier, float x, float y)
+        {
+            _mouseOn = carrier;
+            _mouseAt = new Vector2D(x, y);
+            _mouseStep = 0;
+            _mouseNext = UnityEngine.Time.unscaledTime + 0.8f;      // the camera is on its way there
+        }
+
+        static void MouseSteps()
+        {
+            if (_mouseOn < 0 || UnityEngine.Time.unscaledTime < _mouseNext) return;
+            _mouseNext = UnityEngine.Time.unscaledTime + 0.35f;
+            switch (_mouseStep++)
+            {
+                case 0:
+                case 1:     // twice: the first time the camera may not have come to rest
+                {
+                    Instance hull = null;
+                    float far = 36f;
+                    foreach (var i in Overlay.All)
+                    {
+                        float x = i.Root.position.x - _mouseAt.X, z = -i.Root.position.z - _mouseAt.Y;
+                        if (i.Holder == null || i.Vpc != null || x * x + z * z >= far) continue;
+                        far = x * x + z * z;
+                        hull = i;
+                    }
+
+                    if (hull != null)
+                        {
+                            var at = UnityEngine.Camera.main.WorldToScreenPoint(hull.Root.position + UnityEngine.Vector3.up * 1.2f);
+                            StratagemTest.MouseTo(new UnityEngine.Vector2(at.x, at.y));
+                            if (_mouseStep == 2) Plugin.Note($"transport: mouse to #{_mouseOn} at {at.x:0},{at.y:0} of {UnityEngine.Screen.width}x{UnityEngine.Screen.height}");
+                            return;
+                        }
+
+                    Plugin.Note($"transport: mouse: #{_mouseOn} is not drawn");
+                    return;
+                }
+                case 2:
+                {
+                    int over = -1;
+                    bool any = Selection?.IsHoveringOverAlly(out over, true) == true;
+                    Plugin.Note($"transport: the game says the mouse is over {(any ? "#" + over : "nothing of his own")}; selected: {Chosen()}; right button down");
+                    StratagemTest.Mouse(0x08);
+                    _mouseNext = UnityEngine.Time.unscaledTime + 0.1f;
+                    return;
+                }
+                case 3:
+                    Plugin.Note("transport: right button up");
+                    StratagemTest.Mouse(0x10);
+                    return;
+                default:
+                    Plugin.Note($"transport: after the click selected: {Chosen()}");
+                    _mouseOn = -1;
+                    return;
             }
         }
 
@@ -641,7 +777,7 @@ namespace DoW4Factions
             try
             {
                 if (_movement == null) Plugin.Note("transport: the movement mouse mode was not asked for a cursor yet");
-                else Plugin.Note($"transport: test click, taken {_movement.RightMouseButton(true, false)}, cursor {_movement.UpdateCursorState()}");
+                else Plugin.Note($"transport: test click, down: taken {_movement.RightMouseButton(true, false)}, up: taken {_movement.RightMouseButton(false, false)}, cursor {_movement.UpdateCursorState()}");
             }
             finally
             {
@@ -702,6 +838,7 @@ namespace DoW4Factions
         public static void UnitBar(KingArt.UI.DataBindingItems.InGameHud.UnitCardModuleViewModel __instance)
         {
             if ((int)__instance._owningBattleSlot == 1) _bar = __instance;
+            if ((int)__instance._owningBattleSlot == Lobby.LocalSlot) _hud = __instance._inGameHudViewModel;
             if (Old || (Riders.IsEmpty && Grey.Count == 0)) return;
             try
             {

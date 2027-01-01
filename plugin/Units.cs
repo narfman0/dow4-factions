@@ -42,6 +42,8 @@ namespace DoW4Factions
             /// <summary>"transport": how many squads it carries (Transports.cs). "boards": false = it is never carried itself.</summary>
             public int Room;
             public bool? Boards;
+            /// <summary>"icon": the sign over the squad and on its card (HeavyMelee). Key = the donor's sign it stands for, "*" = whatever the donor has.</summary>
+            public Dictionary<string, string> Icon;
             /// <summary>Fighting.cs. Stealth: null = the donor's, empty = none, else the invisible and the concealed range.</summary>
             public float[] Stealth;
             public KingArt.BattleLib.Combat.CombatStyle? Style;
@@ -65,6 +67,22 @@ namespace DoW4Factions
 
         /// <summary>DamageModelTag names a pack may give as "tag" (None is the game's "not set" and is refused).</summary>
         internal static readonly string[] TagNames = { "LightInfantry", "Infantry", "HeavyInfantry", "LightVehicle", "Vehicle", "HeavyVehicle", "Monster", "Hero", "Structure" };
+
+        /// <summary>The game's signs for what a unit is good at (UIEntityData.MainIcon without "IngameHUDAtlas$$Generic_Icon_").</summary>
+        internal static readonly string[] SignNames = { "LightMelee", "HeavyMelee", "LightRanged", "HeavyRanged", "Sniper", "Psychic", "ArmorPen", "EnergyBlast", "Flame", "Rocket", "Shell", "Throwable", "Jump", "Mobility" };
+        const string Sign = "IngameHUDAtlas$$Generic_Icon_";
+
+        /// <summary>A fresh twin's sign by its "icon" key; every sign is in the log of a census run.</summary>
+        internal static void SetSign(Spec spec, string twin, KingArt.Data.UIEntityData ui)
+        {
+            var was = ui.MainIcon;
+            var k = was != null && was.StartsWith(Sign, StringComparison.Ordinal) ? was.Substring(Sign.Length) : was;
+            string to = null;
+            if (spec?.Icon != null && (k == null || !spec.Icon.TryGetValue(k, out to))) spec.Icon.TryGetValue("*", out to);
+            if (to != null && to != k) ui.MainIcon = Sign + to;
+            else to = null;
+            if (to != null || (Plugin.CensusOn && twin.StartsWith("unit_", StringComparison.Ordinal))) Plugin.Note($"sign {twin}: {k ?? "none"}{(to == null ? "" : " -> " + to)}");
+        }
 
         /// <summary>Test: no projectile / explosion / combi-weapon copies (bisect switch for the damage scaling).</summary>
         internal static bool NoProjectiles;
@@ -172,6 +190,16 @@ namespace DoW4Factions
             {
                 if (bo.ValueKind == JsonValueKind.True || bo.ValueKind == JsonValueKind.False) s.Boards = bo.GetBoolean();
                 else Bad("boards", "must be true or false");
+            }
+
+            if (e.TryGetProperty("icon", out var ic))
+            {
+                var d = new Dictionary<string, string>(StringComparer.Ordinal);
+                if (ic.ValueKind == JsonValueKind.String) d["*"] = ic.GetString();
+                else if (ic.ValueKind == JsonValueKind.Object)
+                    foreach (var x in ic.EnumerateObject()) d[x.Name] = x.Value.ValueKind == JsonValueKind.String ? x.Value.GetString() : null;
+                if (d.Count > 0 && d.All(x => (x.Key == "*" || SignNames.Contains(x.Key)) && SignNames.Contains(x.Value))) s.Icon = d;
+                else Bad("icon", "must be one of " + string.Join(", ", SignNames) + ", or { \"the donor's\": \"ours\" }");
             }
 
             Fighting.Read(e, s, Bad);

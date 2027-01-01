@@ -48,6 +48,9 @@ CONVERTER_VERSION = "2"
 argv = sys.argv[sys.argv.index('--') + 1:]
 mod_folder, whm_path, out_glb = map(pathlib.Path, argv[:3])
 opts = dict(zip(argv[3::2], argv[4::2]))
+_lent = [v for k, v in zip(argv[3::2], argv[4::2]) if k == '--xref']  # the survey's own and --borrow's: all of them count
+if _lent:
+    opts['--xref'] = ';'.join(filter(None, _lent))
 job = ua_select.load_job(opts['--job']) if opts.get('--job') else {}
 warned = []
 
@@ -203,11 +206,23 @@ except AssertionError as e:  # e.g. THB gargoyle: non-zero reserved field in a m
     scene = bpy.context.scene
 
 
+class RestPose(dict):
+    """The loader's rest transforms; a marker bone it made without one (sync_kill_4_marker) gets the armature's."""
+
+    def __init__(self, own, armature):
+        super().__init__(own)
+        self.armature = armature
+
+    def __missing__(self, name):
+        return self.armature.data.bones[name].matrix_local.copy()
+
+
 def load_xrefs(ld, spec):
     """Animations the model borrows from other models (.whe XREF; blender_dow leaves them out).
     spec = "src.whm=anim,anim;src2.whm=anim". The keys are absolute bone transforms, so feeding the
     source file's FOLDANIM chunks to this model's loader poses this model's own skeleton by bone name."""
     done = []
+    ld.bone_orig_transform = RestPose(ld.bone_orig_transform, ld.armature_obj)
     for part in filter(None, spec.split(';')):
         src, _, names = part.partition('=')
         want = {x.lower() for x in names.split(',') if x}

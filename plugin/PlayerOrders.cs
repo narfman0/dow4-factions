@@ -94,6 +94,7 @@ namespace DoW4Factions
     ///   hurt unit share                      (sets its health to this share, 0-1)
     ///   hit units damage [ap]                (one blow through the game's own damage rules, armour and bonuses included, only the save left out: the log has the health before and after)
     ///   rightclick units carrier             the click itself: these units selected, the mouse said to rest on the carrier
+    ///   mouse units carrier [both]           the same with the mouse itself: pointer, button down, button up (1.5 s); both = the carrier is selected too
     ///   tips name [path part]                every tooltip the screen offers now, one after the other (TipTour.cs); the next order waits for its end
     ///   foes unit-id x y [slot]              (a squad for slot 2, or for that slot)     photo name model (that pack model close up, alive or dying: debug/&lt;name&gt;.png)
     /// An order that is not possible yet (no money, no such unit) is tried again every tick for PatienceTicks
@@ -815,6 +816,24 @@ namespace DoW4Factions
                         KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>().SelectEntity(go[0], true);
                         Select(game, go.ToArray());
                         Transports.TestClick(to);
+                    };
+                }
+
+                case "mouse":
+                {
+                    List<int> go = Owned(w[2]), into = Owned(w[3]);
+                    if (go.Count == 0 || into.Count == 0) { why = "no such unit"; return null; }
+                    if (!SimRead.At(into[0], out float mx, out float my)) { why = "the carrier has no place"; return null; }
+                    int to = into[0];
+                    if (w.Length > 4 && w[4] == "both") go.Add(to);
+                    why = string.Join(", ", go.ConvertAll(SimRead.Name)) + " -> " + SimRead.Name(to);
+                    return () =>
+                    {
+                        var sel = KingArt.GameCore.ServiceLocator.GetService<KingArt.Selection.ISelectionManager>();
+                        for (int i = 0; i < go.Count; i++) sel.SelectEntity(go[i], i == 0);
+                        Select(game, go.ToArray());
+                        SpawnTest.Look(mx, my);
+                        Transports.TestMouse(to, mx, my);
                     };
                 }
 

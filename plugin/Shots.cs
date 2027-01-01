@@ -39,6 +39,9 @@ namespace DoW4Factions
         public float Light = 1f;
         /// <summary>A single shot shown as a beam: how long it stands, seconds.</summary>
         public float BeamMin, BeamMax;
+        /// <summary>A gun that fires one shot at a time: so many are drawn for each, so many seconds apart. Drawing only: what hits and when is the game's.</summary>
+        public int Burst;
+        public float BurstGap;
         public int Used;
     }
 
@@ -97,6 +100,10 @@ namespace DoW4Factions
                             s.BeamMin = p.Value[0].GetSingle();
                             s.BeamMax = p.Value[1].GetSingle();
                             break;
+                        case "burst":
+                            s.Burst = p.Value[0].GetInt32();
+                            s.BurstGap = p.Value[1].GetSingle();
+                            break;
                         case "note": break;
                         default: throw new Exception($"shots: not known: {p.Name}");
                     }
@@ -119,7 +126,7 @@ namespace DoW4Factions
             if (!Packs.All.Exists(p => p.Effects.Shots.Count > 0) && !EffectTest.Asked) return;
             try
             {
-                h.Patch(AccessTools.Method(typeof(VisualPuppetWeaponFactory), "CreateVisualWeapon"), prefix: new HarmonyMethod(typeof(Shots), nameof(Making)));
+                h.Patch(AccessTools.Method(typeof(VisualPuppetWeaponFactory), "CreateVisualWeapon"), prefix: new HarmonyMethod(typeof(Shots), nameof(Making)), postfix: new HarmonyMethod(typeof(Shots), nameof(Made)));
                 Plugin.Note("hooked VisualPuppetWeaponFactory.CreateVisualWeapon (shots)");
             }
             catch (Exception e)
@@ -170,6 +177,92 @@ namespace DoW4Factions
             if (Sounds.Count == 0 || !Sounds.TryGetValue((int)__0, out var ours)) return;
             __1 = ours;
             _heard++;
+        }
+
+        // ------------------------------------------------------------------------------------------ bursts
+
+        sealed class Gun
+        {
+            public Code.Gameplay.Weapons.RangedVisualPuppetWeapon Weapon;
+            public Code.Gameplay.Weapons.Modules.SimpleVisualWeaponFireControlModule Fire;
+            public ShotRule Rule;
+            public float Seen, Next;
+            public int Left;
+        }
+
+        /// <summary>Gun number -> a gun whose rule has a "burst".</summary>
+        static readonly Dictionary<int, Gun> Bursts = new Dictionary<int, Gun>();
+        static readonly Dictionary<IntPtr, ShotRule> BurstRules = new Dictionary<IntPtr, ShotRule>();
+        static readonly List<int> Gone = new List<int>();
+        static int _volleys, _extra;
+
+        /// <summary>VisualPuppetWeaponFactory.CreateVisualWeapon postfix.</summary>
+        public static void Made(WeaponData __0, VisualPuppetWeaponCreationOptions __1, VisualPuppetWeapon __result)
+        {
+            if (BurstRules.Count == 0 || __0 == null || __1 == null) return;
+            try
+            {
+                int gun = (int)__1.WeaponId;
+                Bursts.Remove(gun);
+                if (!BurstRules.TryGetValue(__0.Pointer, out var rule)) return;
+                var w = __result?.TryCast<Code.Gameplay.Weapons.RangedVisualPuppetWeapon>();
+                var f = w?.FireControlModule?.TryCast<Code.Gameplay.Weapons.Modules.SimpleVisualWeaponFireControlModule>();
+                if (f == null)
+                {
+                    if (Told.Add("burst " + rule.Text)) Plugin.Note($"shots: no burst for {__0.WeaponSharedData?._identifier}: its fire control is another kind ({w?.FireControlModule?.ToString() ?? "none"})");
+                    return;
+                }
+
+                Bursts[gun] = new Gun { Weapon = w, Fire = f, Rule = rule, Seen = f.LastShotTime };
+            }
+            catch (Exception e)
+            {
+                Fail("a gun for bursts", e);
+            }
+        }
+
+        /// <summary>Once a frame: whoever has fired since the last look fires the rest of his burst, in the picture.</summary>
+        internal static void Tick()
+        {
+            if (Bursts.Count == 0) return;
+            float now = Time.time;
+            foreach (var kv in Bursts)
+            {
+                var g = kv.Value;
+                try
+                {
+                    float last = g.Fire.LastShotTime;
+                    if (g.Left == 0)
+                    {
+                        if (last == g.Seen) continue;
+                        g.Seen = last;
+                        g.Left = g.Rule.Burst - 1;
+                        g.Next = now + g.Rule.BurstGap;
+                        _volleys++;
+                        continue;
+                    }
+
+                    if (now < g.Next) continue;
+                    if (now > g.Next + 1f) g.Left = 0;          // it was out of the picture meanwhile
+                    else
+                    {
+                        g.Weapon.ShootManually(0);
+                        _extra++;
+                        g.Left--;
+                        g.Next += g.Rule.BurstGap;
+                    }
+
+                    g.Seen = g.Fire.LastShotTime;
+                }
+                catch (Exception e)
+                {
+                    Gone.Add(kv.Key);
+                    Fail("a burst", e);
+                }
+            }
+
+            foreach (int k in Gone) Bursts.Remove(k);
+            Gone.Clear();
         }
 
         static void Fail(string where, Exception e)
@@ -243,6 +336,7 @@ namespace DoW4Factions
             c.WeaponSharedData = s;
             c.VisualRangeWeapon = v;
             rule.Used++;
+            if (rule.Burst > 1) BurstRules[c.Pointer] = rule;
             Plugin.Note($"shots {pack.Id}: {id} ({name}) now looks like {(rule.Like ?? "itself")} ({from.name}{(beam ? $", beam {s.FakePersistentAttackDurationMin:0.##}-{s.FakePersistentAttackDurationMax:0.##} s" : "")}{(rule.Flash ? "" : ", no flash")}{(rule.Colour != null ? ", " + rule.Colour.Key : "")}{(rule.HitSize != 1f ? $", hit {rule.HitSize:0.##} times the size" : "")}), {sound}");
             return c;
         }
@@ -384,8 +478,11 @@ namespace DoW4Factions
             if (_changed > 0) Plugin.Note("shots: " + Status());
             Sounds.Clear();
             Copies.Clear();
+            Bursts.Clear();
+            BurstRules.Clear();
+            _volleys = _extra = 0;
         }
 
-        internal static string Status() => _changed == 0 ? "shots -" : $"shots: {_changed} guns drawn as others, sound asked {_heard}, {EffectColour.Status()}, errors {_errors}";
+        internal static string Status() => _changed == 0 ? "shots -" : $"shots: {_changed} guns drawn as others, sound asked {_heard}, {(_volleys == 0 ? "" : $"bursts {_volleys} with {_extra} more shots drawn, ")}{EffectColour.Status()}, errors {_errors}";
     }
 }

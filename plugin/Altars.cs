@@ -934,7 +934,7 @@ namespace DoW4Factions
         /// <summary>Right click with units selected: on an altar it sends the infantry in, and nobody else.</summary>
         public static bool RightClick(bool __0, bool __1, ref bool __result)
         {
-            if (!_any || !__0 || __1) return true;
+            if (!_any || !Transports.Clicked(__0, __1)) return true;
             try
             {
                 int altar = Offered();

@@ -162,6 +162,8 @@ def side_show(units):
 
 # units.json keys the plugin reads (plugin/Units.cs ReadStats): multipliers, then combat keys with their ranges
 MULTIPLIERS = ("squad", "hp", "speed", "damage", "cost", "time", "spacing")
+# plugin/Units.cs SignNames: the sign over a squad and on its card
+SIGNS = ("LightMelee", "HeavyMelee", "LightRanged", "HeavyRanged", "Sniper", "Psychic", "ArmorPen", "EnergyBlast", "Flame", "Rocket", "Shell", "Throwable", "Jump", "Mobility")
 TAGS = ("LightInfantry", "Infantry", "HeavyInfantry", "LightVehicle", "Vehicle", "HeavyVehicle", "Monster", "Hero", "Structure")
 
 
@@ -251,6 +253,10 @@ def stat_problems(where, entry, extra=()):
             n = v.get("squads") if isinstance(v, dict) else None
             if not (isinstance(n, int) and is_num(n) and n >= 1):
                 out.append(f'{where}: transport {v!r} must be {{"squads": a whole number, 1 or more}}')
+        elif k == "icon":
+            pairs = v.items() if isinstance(v, dict) else [("*", v)]
+            if not v or not all((a == "*" or a in SIGNS) and b in SIGNS for a, b in pairs):
+                out.append(f"{where}: icon {v!r} must be one of {', '.join(SIGNS)}, or {{the donor's: ours}}")
         elif k == "boards":
             if not isinstance(v, bool):
                 out.append(f"{where}: boards {v!r} must be true or false")
