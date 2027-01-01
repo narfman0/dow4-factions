@@ -138,7 +138,7 @@ Not proven: with a release zip.
 
 A new unit, `unit_tyr_norn_emissary`, model `norn_emissary`. The key `norn` stays the Tyrant Guard, which the Carnifex' melee upgrade brings.
 
-- **Shape:** Kaitech's sculpt "Space Alien Big N", mesh and baked textures of `norn.glb` only (33,965 triangles, colour 1024). Its own skeleton, weights and
+- **Shape:** Kaitech's sculpt "Space Alien Big N", mesh and baked textures of `norn.glb` only (33,965 triangles; pictures 2048 since 0.9.0, 1024 in 0.8.0). Its own skeleton, weights and
   17 clips are never read. `tools/dow2_sculpt.py` works out new weights from the shape (14 closed pieces: limbs, hips and tail along a chain of bones, the rest on one bone each) and puts it on
   Retribution's Swarmlord skeleton with the bone swords' joints; the clips are the Swarmlord's (`melee_blade`), turned into no other pose, only moved with
   the joints. Tyrant Guard, Carnifex and Hive Tyrant lack joints for four arms and a tail. Its flesh and shell take the pack's colours, the claws stay red.
@@ -181,3 +181,36 @@ Seen in the game (2026-12-31, plugin `b71e50c9...`, runs under `out/runs/`):
 Seen on the way: in such a loaded battle the Hive Cyst of the save would still take an order for him (the test gave one, without the menu); a player has no button for it.
 
 Not proven: a computer player buying it without gifts, the other colour schemes, paired kills by eye. Like every walker of the Orks it ends with the donor's explosion.
+
+## Up close: no picture smaller than its source (for 0.9.0, task #122)
+
+Every model already has Retribution's most detailed mesh; what was lost up close was lost in our conversion. Repaired in `tools/retribution.py`, `tools/pack_dow2.py` and `tools/dow2_glb.py`:
+
+- Normal and mask maps stopped at 1024 while the colour went to 2048. They now have the same limit, `--maxtex`.
+- `pack_dow2.py` run by itself stopped at 1024 for everything (the Norn Emissary of 0.8.0 fits that). Its defaults are now the installer's, 2048.
+- Where a model's pictures are laid into one (`lay_out`), a wide picture could land in a place half its width. Now every picture gets at least its own size; only the border of 2 points on each side comes off.
+
+Measured in the finished files against the source, normal map of the largest part (decibel; +6 halves the error):
+
+| Model | size of its place, before -> now (source) | dB before -> now |
+|---|---|---|
+| Carnifex, Barbed Strangler Carnifex | 510 x 1022 -> 1020 x 2044 (1024 x 1024) | 29.9 -> 34.7 |
+| Hive Tyrant, Swarmlord | 510 x 1022 -> 1020 x 2044 (1024 x 1024) | 28.8 -> 33.7 |
+| Old One Eye, body / claws | 510 x 510 -> 1020 x 1020 (1024 x 1024) / 254 x 510 -> 1020 x 508 (1024 x 512) | 28.4 -> 33.1 / 27.6 -> 34.4 |
+| HQ | 510 x 1022 -> 2044 x 1020 (2048 x 1024) | 24.7 -> 32.0 |
+| Norn Emissary | 1024 -> 2048 (2048) | 20.9 -> 29.6 |
+| **Ravener, Ravener Alpha**, lower claws (colour and maps) | 252 x 508 -> 508 x 252 (512 x 256) | 26.8 -> 30.0 |
+
+- **Nine models changed, not the seven of the task.** The Raveners had the same fault on their lower claws, and the rule "no picture smaller than its source" repairs them too. They need no more memory.
+- The other 23 are the same byte for byte. In the nine, mesh, weights, clips, bounds and `.json` are the same; only pictures and their places on the sheet differ.
+- Graphics memory: +8 MB each for six models, +10 MB for the Norn Emissary with its paint picture +2: 60 MB with all seven on the field.
+- `tools/test_dow2_paint.py` fails when a picture gets less than its source; with `DOW2_GAME` and `DOW2_REPO` set it checks the real pictures of every model.
+
+Seen in the game (2027-01-01, `tyrclose-1` and `tyrclose-2`, high settings, plugin `0e7fbda4...`, 0 plugin faults): before and now one after the other on the same spot, in the same pose, from the same camera.
+
+- **Norn Emissary: clearly sharper.** The ridges and grooves of the carapace are there; before they were smooth.
+- HQ: somewhat crisper. The two stood on different donor buildings, so the light on them is not quite the same.
+- Carnifex and Old One Eye: fine scratches on the shell, only when looked for. Hive Tyrant and Ravener: no difference to be seen.
+- At the normal game camera: no difference on any of them. The coarse outlines stay, they come from the small meshes.
+
+Not seen in the game: Swarmlord, Barbed Strangler Carnifex and Ravener Alpha (checked in the files only); a full match; the other colour schemes.
