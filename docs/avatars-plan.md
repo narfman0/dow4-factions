@@ -558,40 +558,45 @@ In that match the Death Guard's Chaos Temple was drawn turned by 180 degrees: a 
 **Art that is not in git and must NOT be in the 0.7.0 zip** (was in `dow4-death-guard/out/`, now in the archive named at the top; made by `tools/avatar_art.py ../dow4-death-guard last_toll rotting_belfry`; the zip takes the whole folders):
 `models/avatar.tyrm`, `models/belfry.tyrm`, `cards/avatar.png`, `cards/belfry.png`, `cards/cut/avatar.png`, `cards/cut/belfry.png`, `audio/speech/last_toll/` (32 files) with their entries in `audio/index.json`. There are no `.paint` files: he and the belfry keep their own colours in every scheme.
 
-## Result: The Last Toll's second body, from a print kit
+## Result: The Last Toll's body, from a Tripo model
 
-**For 0.8.0, on the branches `guo-avatar` of dow4-factions and dow4-death-guard. The owner has not seen it in a match yet.** Only the model changes; name, tower, sounds, abilities and numbers stay.
+**For 0.8.0, on the branches `tripo-avatar` of dow4-factions and dow4-death-guard. It waits for the owner's yes to the film.** Only the model changes; name, tower, sounds, abilities and numbers stay.
+A body from a print kit was finished first and not taken (the owner, 2026-12-31: Tripo for all five); it is on the branches `guo-avatar`.
 
-| | First body | Second body |
+| | First body | This body |
 |---|---|---|
-| Triangles | 41,724 | 45,483 |
-| Bones | 34 | 44 |
-| Shows | stand (2), walk, two blows, Death Knell, death | the same and a third blow, with the bell |
-| Width standing | 13 m | 12.6 m; 14.6 m walking, up to 21.5 m in a blow with the flail |
-| Army colours | none, his own in every scheme | flesh, plate and iron follow the scheme (`avatar.paint`) |
+| Triangles | 41,724 | 46,906 (from 1,073,156) |
+| Bones | 34 | 39 |
+| Shows | stand (2), walk, two blows, Death Knell, death | the same and a third blow, with the left claw |
+| Width | 13 m standing | 11.2 m walking, 11.6 m standing, at most 13.2 m in a blow and in Death Knell |
+| Army colours | none, his own in every scheme | skin, pads and straps follow the scheme (`avatar.paint`) |
 
-![Kit beside finished model beside the match, army colours, unit panel](img/avatar-last-toll-2.jpg)
+![Tripo model beside finished model beside the match, passage, army colours, fall, unit panel](img/avatar-last-toll-tripo.jpg)
 
-**Seen in the game** (`out/runs/guo-film2`, plugin `a58608c7`, on `mars` without a window; `WHAT=avatar tools/avatar_film.sh`): stands, walks, strikes with flail and bell, Death Knell, falls; card and
-unit panel show him; World Eaters, Black Legion and Thousand Sons colours apply (log: `paint: dgu/avatar in World Eaters: 4096 px`); his old sounds are picked; no plugin fault.
-In the run before (`guo-film1`) the army colours failed, because the shares were smaller than the model's picture; `tools/avatar_art.py` now takes the picture's own size.
+Made with our own tools, no Tripo credits. The bell in the belly and the one on the chain were cut free and swing by themselves, with their clappers. Chain and bell crowns are new.
 
-**Not proven:**
+**Seen in the game** (plugin `9131b73b`, without a window, no plugin fault in any of the three runs):
 
-- He was set down by the test. The whole way out of the belfry has not been played with this body.
-- Nobody has walked him through a passage. For the path he is the same circle as before; the narrowest passages are 14 m, so walking he can brush a wall with skulls or bell.
-- Three of the pack's 10 colour schemes were looked at in the game, eight in Blender.
-- The licence of the kit: its file says only "cc". The page on Thingiverse could not be opened from here (bot check).
-- Close up a few loose crumbs of rust float beside the flail's chains; from the game's camera they cannot be seen.
+- `tripo-whole2` (`WHAT=whole tools/avatar_film.sh`): the whole way out of the belfry, from the building site to the collapse; he walks, fights, tolls the Death Knell. World Eaters, Black Legion and
+  Thousand Sons colours apply (log: `paint: dgu/avatar in World Eaters: 4096 px`).
+- `tripo-blows1` (`WHAT=blows`): all three blows, and the fall.
+- `tripo-pass3` (`WHAT=passage`): he walks through the passages of 16 m and 15 m on Labyrinth of Steel and arrives.
 
-**For the other four avatars** (tools: [`art/leaders/README.md`](../art/leaders/README.md), "An avatar from a print kit"):
+**Open:**
 
-- Look first whether a kit has the same body in several poses with the same triangles in each file. Then `poses.py` finds the skin weights by itself; with one pose only they have to be painted.
-- Look at a kit from all sides before planning clips: this one's left leg is torn in every pose. A mirrored half and one new closed surface cost less than patching.
-- Rest pose with the arms away from the body, or arm and flank grow together in the new surface.
-- Smooth print sculpts look like plastic from 105 m. What reads there is colour in large patches, rust against bronze and a few deep wounds with glow; fine sores do not.
-- Put the `ZONE` node in from the start; army colours are then one bake and no hand work.
-- What hangs on chains or strings is reckoned in `anim.py` and can be taken over with other anchors.
+- **A red stock building flashes for one to three frames of the film when the belfry collapses.** It is the donor's barracks, older than this body: the film of the first body has it too (at 45.1 s), so it also
+  concerns the belfry as it was approved. Cause not found yet; it lies in the plugin's hand-over of a collapsing building (`plugin/Overlay.cs`), not in the art.
+- In `tripo-whole2` the test killed him in the middle of a paired kill: he left his blight and stayed on his feet. Out of a fight he falls as he should. Whether it can happen without the test's order is not known.
+- No passage of 14 m was walked; the widest clip has 0.8 m to spare there.
+- Three of the pack's 10 colour schemes were seen in the game, eight in Blender.
+- One run (`tripo-pass2`) never left the lobby on `mars`; the same run again was fine.
+
+**For the other four avatars** (tools and traps: [`art/leaders/README.md`](../art/leaders/README.md), "An avatar from a Tripo model"):
+
+- `onepiece.py`, `weights.py`'s way through the flesh, `anim.py` (chains, bells, clappers, floor, widths) and `avatar_film.sh` are ready. New per model: where to cut, joints, clips, which places take the army's colours.
+- The model's own pictures are good enough to keep. They come out too dark and too even from 105 m: lighten skin, and push one strong colour (here the raw wound).
+- Look at what is grown together before planning clips. What shall swing has to be cut free; thin links are made new.
+- Army colours need large places. Skin alone takes too little of them: pads and straps got a coat.
 
 ## Result of steps 5 and 6: the computer player and the numbers
 
@@ -709,7 +714,7 @@ Not proven, or open:
 
 ## Art rules
 
-- **Changed by the owner, 2026-12-31:** the bodies of the five avatars come from print kits of his library, with the maker in `docs/pack-credits.md`. Only the finished, baked model goes out.
+- **Changed by the owner, 2026-12-31:** the bodies of the five avatars come from Tripo models made from our own written descriptions; `docs/pack-credits.md` says so. Only the finished, baked model goes out.
 - Names, buildings and sounds stay original designs. Path and rigs: `art/leaders/README.md`.
 - The models now in the commander and primarch tiers stay as they are, with their credits.
 

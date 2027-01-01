@@ -4,8 +4,8 @@ Three rigs with clips and a placeholder body (a capsule on every bone): `heavy` 
 `floater` (hangs in the air, wings, pole weapon). Copy a folder, rename it, and write its `recipe.py` as a Blender script.
 
 Leaders made here are original: their own name, silhouette, colours, emblem and gear. No existing character, print kit, miniature or
-other game's model goes in, not as geometry, texture, tracing or template. Exception by the owner, 2026-12-31: the five avatars are built from print kits of his
-library; the maker is named in [pack-credits.md](../../docs/pack-credits.md), and only the finished, baked model goes out, never the kit's files.
+other game's model goes in, not as geometry, texture, tracing or template. The five Chaos avatars (the owner,
+2026-12-31) start from Tripo models made from our own written descriptions; the credits say so.
 
 `art/leaders/build.sh <leader> sculpt|fast|anim|final|look`; needs Blender 5.3 and a checkout of
 [monster-forge](https://github.com/narfman0/monster-forge) beside this repository (or `MONSTER_FORGE=`).
@@ -25,15 +25,20 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
 - Shapes come from `art/avatars/parts.py`. `tools/avatar_art.py <pack repo> last_toll rotting_belfry` packs both with cards and sounds; `plugin/Stages.cs`
   shows the building's states and the avatar's ability clip (`"stages"` and `"cast"` in the pack's `mapping.json`); `tools/avatar_film.sh` films them in a match.
 
-## An avatar from a print kit
+## An avatar from a Tripo model
 
-- `plague_giant`: The Last Toll's second body, 44 bones, 45,483 triangles, from jimjimjimmyjim's kit (Thingiverse 4440306). The kit is one closed shell in six poses with the same
-  triangles in every file, and that is worth more than one good pose:
-  - `poses.py <kit dir> <out.npz>` finds from the poses what bends where: rigid motions and skin weights, no hand painting. Numpy only, 2 to 3 minutes.
-  - `body.py` (Blender) makes the body whole: arms away from the flanks, the torn left leg replaced by the right one mirrored, one new closed surface by distance fields. Weights go along.
-  - `weapons.py <file.3mf> <out.npz>` takes the weapons out of a `.3mf`.
-  - `recipe.py` adds what the smooth sculpt lacks: sores, slime, entrails, teeth, rust, bells, plate, chains.
-  - `anim.py` and `clips.py`: pose tables; flail, bells and belly hang on ropes and springs that follow the hand.
+- `bell_giant`: The Last Toll's body, 39 bones, 46,906 triangles, 8 clips. A Tripo model is one closed skin of a million triangles in one pose, with good pictures on it. So nothing is modelled
+  or painted again; it is taken apart, rigged and baked down. About 15 minutes of machine time from GLB to pack, no Tripo credits. In order (`SRC` = `~/.cache/dow4-build/leaders/bell_giant/src`):
+  1. `blender -b -P onepiece.py -- <model.glb> $SRC -90`: turned to face -Y, 2.0 units high, welded, pictures taken out. Same for every model.
+  2. `python bell_giant/cut.py $SRC` (scipy): what has to move by itself comes off along the least seam (`onepiece.cut`: folds and changes of colour are cheap to saw). It parted the bell from the belly
+     wall it was grown to. Thin links of a chain do not part cleanly: throw them away and hang own ones, as here.
+  3. `skeleton.py`: joints read off grid pictures and cross-sections. Put them in the pose the model has.
+  4. `blender -b -P weights.py -- --grid $SRC`, then `python weights.py $SRC`: skin weights by the way through the flesh. Blender's bone heat fails on such a skin. A fat trunk needs its bones spread
+     to the flanks (`WIDE`), else the arms pull the belly up.
+  5. `recipe.py`: the parts as objects with their own pictures, holes closed, army colours by place and colour (`z0`, `z1`), a coat of paint on pads and straps so that they take the army's colour.
+  6. `anim.py`, `clips.py`: as for the others; flail, both bells, clappers and belly are worked out. `anim.py` prints the width of every clip in metres, with and without the flail.
+- Traps: welding leaves folded and double faces, and one of them stalls Blender's thinning for ever (`piece()` drops them). Moss threads from arm to flank tear when an arm goes up: `weights.py` finds
+  them by thickness, `recipe.py` cuts them. A hand under the floor must not lift the whole body off it (`solve()`).
 - **Army colours:** a node named `ZONE` in a material says how much of the army's three colours a place takes; `bake.py` bakes it to `textures/zone.png`, `tools/avatar_art.py` turns
   that into `avatar.paint`. A material without the node keeps its own colours.
-- `WHAT=avatar tools/avatar_film.sh <pack repo> <run folder>` films him alone: stands, walks, fights, ability, falls, then the army colours in `SCHEMES`.
+- `tools/avatar_film.sh <pack repo> <run folder>`: `WHAT=whole` films him from the belfry to his fall and in the colours of `SCHEMES`, `WHAT=passage` in the narrowest passages.

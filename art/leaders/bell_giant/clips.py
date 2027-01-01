@@ -29,7 +29,7 @@ def walk(L=48, stride=.46):
     return (L, dict(fR=foot("R", 0), fL=foot("L", h), p=[(0, (0, -.02, -.085)), (q, (-.075, -.02, -.030)), (h, (0, -.02, -.085)), (h + q, (.075, -.02, -.030)), (L, (0, -.02, -.085))], pr=[(0, (3, 9, 0)), (q, (2, 0, -6)), (h, (3, -9, 0)), (h + q, (2, 0, 6)), (L, (3, 9, 0))],
         br=[(0, (2, -7, 0)), (q, (1, 0, 4)), (h, (2, 7, 0)), (h + q, (1, 0, -4)), (L, (2, -7, 0))], cr=[(0, (2, -7, 0)), (q, (0, 0, 3)), (h, (2, 7, 0)), (h + q, (0, 0, -3)), (L, (2, -7, 0))], nr=[(0, (-3, 4, 0)), (h, (-3, -4, 0)), (L, (-3, 4, 0))], hr=[(0, (-3, 2, 2)), (q, (0, 0, -3)), (h, (-3, -2, -2)), (h + q, (0, 0, 3)), (L, (-3, 2, 2))],
         op=[(0, (0,)), (q, (4,)), (h, (0,)), (h + q, (4,)), (L, (0,))], hR=two((-.78, .02, 1.04), (-.76, -.26, 1.06)), hL=two((.76, -.30, 1.06), (.78, .10, 1.00)), gL=two((24,), (8,))), True)
-WALK_L, WALK_S = 48, .50
+WALK_L, WALK_S = 52, .60
 CLIPS["run_1"] = walk(WALK_L, WALK_S); STEP = WALK_S / round(WALK_L * .60)       # way of the floor in a frame while he walks
 
 CLIPS["melee_1"] = (58, dict(                                # the flail from behind his right shoulder, slanting down across the front

@@ -26,12 +26,13 @@ def picture(nt, name, colour):
 
 def surface(name, bell=False):
     m, nt, b = K._new(name); N = Nodes(nt); P = N.rest(); at = N.attr; g = N.node("ShaderNodeGamma"); N.link(picture(nt, "base", True), g.inputs[0]); g.inputs[1].default_value = .80
-    c = N.mix(1.0, g.outputs[0], (1.16, 1.16, 1.14) if not bell else (1.25, 1.42, 1.30), "MULTIPLY"); sep = N.node("ShaderNodeSeparateColor"); N.link(picture(nt, "orm", False), sep.inputs[0]); rough = sep.outputs[1]
+    c = N.mix(1.0, g.outputs[0], (1.16, 1.16, 1.14) if not bell else (1.42, 1.72, 1.52), "MULTIPLY"); sep = N.node("ShaderNodeSeparateColor"); N.link(picture(nt, "orm", False), sep.inputs[0]); rough = sep.outputs[1]
     if bell:                                                                     # its back was grown to the wall and has the wall's colour
         f = N.noise(P, 14.0, 5.0, .65); c = N.mix(at("back"), c, N.mix(B._mask(N, f, .42, .62), (.085, .150, .115), (.140, .070, .028))); N.link(N.mix(at("back"), rough, (.6, .6, .6)), b.inputs["Roughness"]); K._set(b, metal=.45); zone(N, (0., 0., .20))
     else:
         chip = N.ramp(N.math("ADD", N.noise(P, 22.0, 6.0, .72), N.math("MULTIPLY", N.noise(P, 90.0, 3.0), .12)), [(.46, (0, 0, 0)), (.58, (1, 1, 1))]); k = N.math("MULTIPLY", at("pad"), N.math("SUBTRACT", .72, N.math("MULTIPLY", chip, .5)))
         lum = N.node("ShaderNodeRGBToBW"); N.link(c, lum.inputs[0]); c = N.mix(k, c, N.mix(1.0, COAT, N.ramp(lum.outputs[0], [(.0, (.12, .12, .12)), (.14, (1, 1, 1)), (.45, (1.7, 1.7, 1.7))]), "MULTIPLY"))
+        c = N.mix(N.math("MULTIPLY", at("wet"), .8), c, N.mix(1.0, c, (2.1, 1.05, 1.0), "MULTIPLY")); rough = N.math("SUBTRACT", rough, N.math("MULTIPLY", at("wet"), .30), True)      # raw flesh has to read from 105 m
         c = N.mix(at("patch"), c, N.mix(N.noise(P, 18.0, 4.0), (.050, .012, .010), (.120, .035, .025))); N.link(rough, b.inputs["Roughness"]); K._set(b, metal=0.0); zone(N, (at("z0"), at("z1"), 0.))
     n = N.node("ShaderNodeNormalMap"); n.uv_map = "UVMap"; N.link(picture(nt, "normal", False), n.inputs["Color"]); n.inputs["Strength"].default_value = 1.0; N.link(n.outputs[0], b.inputs["Normal"]); N.link(c, b.inputs["Base Color"]); return m
 
@@ -103,10 +104,16 @@ def build(fast):
     brown = sstep(1.06, 1.16, r / np.maximum(g, .01)) * sstep(.46, .36, mx) * sstep(.25, .33, sat); pad = np.clip(soft(np.clip(where * brown * (1 - green), 0, 1), 5) * 1.35, 0, 1)
     flesh = np.clip((1 - moss) * (1 - red) * (1 - pad) * sstep(.10, .22, mx), 0, 1); belly = sstep(-.1, -.25, y) * sstep(.45, .35, X) * sstep(.65, .8, zz) * sstep(1.45, 1.3, zz); up = sstep(1.62, 1.72, zz)
     flesh *= 1 - np.maximum(sstep(.2, .16, X) * sstep(-.1, -.2, y) * sstep(1.55, 1.45, zz) * sstep(.5, .6, zz), sstep(.12, .08, X) * sstep(1.5, 1.6, zz) * sstep(-.1, -.2, y)); z0 = soft(flesh, 4) * (.36 - .18 * belly) * (1 - .6 * up)
+    wet = soft(np.clip(red * sstep(.20, .15, X) * sstep(-.06, -.12, y) * sstep(1.52, 1.44, zz) * sstep(.55, .62, zz), 0, 1), 3)
     W = {str(b_): wz["w"][:, i] for i, b_ in enumerate(wz["names"])}; body, bell = surface("giant"), surface("bronze_t", True); of = lambda k: part == k
     arm_, trunk = sum(W[b_ + s] for b_ in ("uarm", "farm") for s in "RL"), W["chest"] + W["spine"] + W["pelvis"] + W["gutL"] + W["gutR"]; thread = (np.minimum(arm_, trunk) > .10) & (zz < 1.42) & (X > .34) & wz["thin"]      # moss that hangs from arm to flank tears when the arm goes up: cut through
-    print("PART threads cut", (thread[F].any(1) & of(0)).sum(), "faces"); part = np.where(thread[F].any(1) & (part == 0), -1, part); of = lambda k: part == k
-    piece("body", P, F[of(0)], uv[of(0)], body, W, dict(pad=pad, z0=z0, z1=pad * .85, patch=np.zeros(n)), R.arm)
+    print("PART threads cut", (thread[F].any(1) & of(0)).sum(), "faces"); part = np.where(thread[F].any(1) & (part == 0), -1, part); at_ = np.nonzero(part == 0)[0]; lab = np.arange(n); f_ = F[at_]
+    while 1:                                                                     # crumbs the cut left hanging in the air go
+        l2 = lab.copy(); np.minimum.at(l2, f_.ravel(), np.repeat(lab[f_].min(1), 3)); l2 = l2[l2]
+        if (l2 == lab).all(): break
+        lab = l2
+    s_ = lab[f_[:, 0]]; part[at_[np.bincount(s_, minlength=n)[s_] < 5000]] = -1; print("PART shells of the body", len(np.unique(s_))); of = lambda k: part == k
+    piece("body", P, F[of(0)], uv[of(0)], body, W, dict(pad=pad, z0=z0, z1=pad * .85, wet=wet, patch=np.zeros(n)), R.arm)
     back = np.clip(np.maximum(sstep(-.27, -.21, y), sstep(.01, .05, r - g) * sstep(-.33, -.29, y)) * (zz < 1.13), 0, 1); piece("bell_belly", P, F[of(1)], uv[of(1)], bell, {"bbell": 1.}, dict(back=back), R.arm)
     piece("bell_flail", P, F[of(3)], uv[of(3)], bell, {"fbell": 1.}, dict(back=np.zeros(n)), R.arm); piece("knob_belly", P, F[of(2)], uv[of(2)], bell, {"bclap": 1.}, dict(back=np.zeros(n)), R.arm); piece("knob_flail", P, F[of(4)], uv[of(4)], bell, {"fclap": 1.}, dict(back=np.zeros(n)), R.arm)
     # own iron: links, the crown of the flail's bell, rods of the clappers, the ring in the fist where a chain begins
