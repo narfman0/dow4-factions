@@ -44,12 +44,14 @@ requisition put the pack at +7 %, at 430 at +5 %, at 450 and 480 at +4 %; 430 is
 
 ## Tested
 
-All runs of 2027-01-01 on plugin build `fa53578d`, folders `out/runs/jpk-*`.
+Runs of 2027-01-01, folders `out/runs/jpk-*`, on plugin build `fa53578d`; `jpk-swap2-csm` and `jpk-fight3-*` on the build after the rebase on `639cb1c`.
 
 - `tools/swap_test.sh` in all four packs (`PANEL=1` shows the unit's panel): name, card, voice and figure stay, no body is left behind, both leader weapons can be bought before and after **[game]**.
 - Health read from the log in all four packs, the numbers above **[game]**.
 - Jump: Berzerkers and Flawless Blades 15 of 15 each, 1.9 s, landing at 0.00 m **[game]**. Cleavers and the World Eaters' Berzerkers use the same clips; their jump was not watched.
-- Raptors: bought for 430 + 10, walked, fought, jumped; the leader with power maul and plasma pistol is a Raptor with the Raptors' health **[game]**. The same with sword and hand flamer: **[data]** only.
+- Fault seen: ordered to jump while Choppa Boyz were already upon them, four of five Berzerkers broke off after 0.2 to 0.6 s and were on the ground at once, the Flawless Blades after 0.9 to 1.5 s (`jpk-fight3-*`).
+  The jump code is the one of the [Sisters feedback](sisters-feedback.md), not changed here; whether the game itself breaks such a jump off is not looked into.
+- Raptors: bought for 430 + 10, walked, fought, jumped; the leader with power maul and plasma pistol is a Raptor with the Raptors' health, with sword and hand flamer too **[game]**.
 - **Computer player:** in a test copy whose `ai.json` puts the upgrade first he bought it, and the squad jumped and fought **[game]**. With the real tables he practically never does, before this change as well as
   after: none of the 38 logged matches with these packs' unit upgrades has it. The stock lists hold it at the lowest priority (0, the leader's weapons 1) **[data]**. Not changed here. He does not buy Raptors either.
 - Space Marine 2 stand-in `berzerker_jump` converts for both packs; not seen in a match.
