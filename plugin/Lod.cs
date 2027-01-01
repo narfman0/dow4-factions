@@ -47,7 +47,10 @@ namespace DoW4Factions
         /// on the screen, so a closer zoom brings the full model back.</summary>
         internal static LODGroup Group(Instance inst, IReadOnlyList<(Mesh mesh, float from)> levels)
         {
+            // With updateWhenOffscreen on, the levels that are not shown are skinned all the same, every frame: that ate the whole gain.
             var box = Box(inst.M);
+            inst.Smr.updateWhenOffscreen = false;
+            inst.Smr.localBounds = box;
             float size = Math.Max(box.size.x, Math.Max(box.size.y, box.size.z));
             float world = size * inst.Holder.transform.lossyScale.y, tan = (float)Math.Tan((Camera.main?.fieldOfView ?? 30f) * Math.PI / 360.0);
             float At(float metres) => world / (2f * metres * tan) * QualitySettings.lodBias;
