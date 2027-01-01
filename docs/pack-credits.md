@@ -24,6 +24,8 @@ These attributions apply to the faction packs named below, not to the shared plu
   using them for anything else.
 - **The Last Toll** (the Death Guard's avatar, planned for 0.8.0): the body was generated with Tripo (https://www.tripo3d.ai) from our own description.
   Changed by this project: taken apart, chain and bell crown made new, army colours, reduced, rigged and animated.
+- **The Unblinking** and the **Ring of Obelisks** (the Thousand Sons' avatar and his building, planned for 0.8.0): generated with Tripo (https://www.tripo3d.ai) from our own description.
+  Changed by this project: taken apart, two of the nine obelisks added as copies, the lights under and between them made new, army colours, reduced, rigged and animated; the sounds are computed.
 - **Adeptus Custodes**: every unit is a fan sculpt made for 3D printing, by jimsbeanz, Landon Alumbaugh (leesedrenfort), Winterburn,
   Davey_With_Gravey, andrewmracette, moodyswing, FelixTheCrazy, MikeTitan, rsrutter1610 and makers we could not find. Titles, pages and
   licences: [CREDITS.md of dow4-custodes](https://github.com/narfman0/dow4-custodes/blob/main/CREDITS.md). Non-commercial use only.

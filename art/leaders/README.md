@@ -37,6 +37,11 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
      to the flanks (`WIDE`), else the arms pull the belly up.
   5. `recipe.py`: the parts as objects with their own pictures, holes closed, army colours by place and colour (`z0`, `z1`), a coat of paint on pads and straps so that they take the army's colour.
   6. `anim.py`, `clips.py`: as for the others; flail, both bells, clappers and belly are worked out. `anim.py` prints the width of every clip in metres, with and without the flail.
+- `unblinking`: the same way for a bird with wings and a staff, 49 bones, 44,498 triangles, 8 clips. New in it: a leg of three pieces (thigh, shin, scaled shank; `solve()`), cloth that hangs and is pushed by the
+  legs, a staff that points where the table says and is set down with every second step, wings that lift without getting wider. `shots.py` takes close pictures of any moment (`anim.py --keep` saves the clips).
+- **A building from a Tripo model: `obelisk_ring`**, 46 bones, 30,873 triangles, 5 clips. `cut.py` saws by planes (platform in eight wedges, obelisks off their sockets and through the middle) and moves the places on a cut
+  onto the plane, so an edge is straight. `recipe.py` puts lids where a cut is seen and plain rock behind the platform's shells, and copies an obelisk to make nine of seven. What lights up is a second, bright
+  surface on a bone of its own that waits inside the stone at 0.8 of its size; `"fill"` may move joints and make them larger (`plugin/Stages.cs`).
 - Traps: welding leaves folded and double faces, and one of them stalls Blender's thinning for ever (`piece()` drops them). Moss threads from arm to flank tear when an arm goes up: `weights.py` finds
   them by thickness, `recipe.py` cuts them. A hand under the floor must not lift the whole body off it (`solve()`).
 - **Army colours:** a node named `ZONE` in a material says how much of the army's three colours a place takes; `bake.py` bakes it to `textures/zone.png`, `tools/avatar_art.py` turns
