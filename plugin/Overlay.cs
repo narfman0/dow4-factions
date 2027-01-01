@@ -46,6 +46,19 @@ namespace DoW4Factions
         public int Level;
         public Material[][] LevelMats;
         public IntPtr SmrPtr;
+        /// <summary>Further renderers of the same model (Lod.cs): thinner levels, one for the shadow alone.</summary>
+        public readonly List<Renderer> Also = new List<Renderer>();
+        /// <summary>Is any part of it on the screen? One level of a LODGroup hides the others, the first one too.</summary>
+        public bool Seen
+        {
+            get
+            {
+                if (Smr.isVisible) return true;
+                foreach (var r in Also) if (r != null && r.isVisible) return true;
+                return false;
+            }
+        }
+
         public readonly List<Renderer> Hidden = new List<Renderer>();
         /// <summary>Set when Smoke.cs put its entries into the donor's effect list for this overlay: whose list, and what stood there.</summary>
         public KingArt.Dow.Pool.ModelInstanceVfxController Smoke;
@@ -2374,7 +2387,7 @@ namespace DoW4Factions
             inst.Skip++;
             inst.Acc += dt;
             int every = 1;
-            bool seen = inst.Smr.isVisible;
+            bool seen = inst.Seen;
             float far = (inst.Root.position - _camPos).sqrMagnitude;
             if (!seen) every = 4;
             else if (!Smooth)

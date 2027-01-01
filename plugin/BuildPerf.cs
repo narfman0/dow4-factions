@@ -113,24 +113,6 @@ namespace DoW4Factions
 
         static readonly Dictionary<IntPtr, Mesh> Baked = new Dictionary<IntPtr, Mesh>();
 
-        static SkinnedMeshRenderer Twin(Instance inst, string name, Mesh mesh, ShadowCastingMode shadows)
-        {
-            var of = inst.Smr;
-            var go = new GameObject(name) { layer = of.gameObject.layer };
-            go.transform.SetParent(of.transform.parent, false);
-            var r = go.AddComponent<SkinnedMeshRenderer>();
-            r.sharedMesh = mesh;
-            r.sharedMaterials = of.sharedMaterials;
-            r.bones = inst.Joints;
-            r.rootBone = of.rootBone;
-            r.updateWhenOffscreen = of.updateWhenOffscreen;
-            if (!_offscreen) r.localBounds = of.localBounds;
-            r.shadowCastingMode = shadows;
-            r.receiveShadows = true;
-            r.renderingLayerMask = of.renderingLayerMask;
-            return r;
-        }
-
         /// <summary>Called at the end of Overlay.Skin for every building.</summary>
         internal static void Dress(Instance inst)
         {
@@ -148,36 +130,17 @@ namespace DoW4Factions
                 if (!_offscreen)
                 {
                     smr.updateWhenOffscreen = false;
-                    smr.localBounds = Box(m);
+                    smr.localBounds = Lod.Box(m);
                 }
 
                 if (_shadow == "off") smr.shadowCastingMode = ShadowCastingMode.Off;
                 else if (_shadow.Length > 0 && VariantOf(inst.Spec.Model, _shadow) is { } thin)
                 {
                     smr.shadowCastingMode = ShadowCastingMode.Off;
-                    Twin(inst, "fac_skin_shadow", thin.Mesh, ShadowCastingMode.ShadowsOnly);
+                    Lod.Twin(inst, "fac_skin_shadow", thin.Mesh, ShadowCastingMode.ShadowsOnly);
                 }
 
-                if (_lod == "lodgroup")
-                {
-                    var g = inst.Holder.AddComponent<LODGroup>();
-                    var lods = new Il2CppReferenceArray<LOD>(Levels.Count + 1);
-                    float size = m.Height; // the group's size is that of its box: set below
-                    var box = Box(m);
-                    size = Math.Max(box.size.x, Math.Max(box.size.y, box.size.z));
-                    float world = size * inst.Holder.transform.lossyScale.y, tan = (float)Math.Tan((Camera.main?.fieldOfView ?? 30f) * Math.PI / 360.0);
-                    float At(float metres) => world / (2f * metres * tan) * QualitySettings.lodBias;
-                    for (int i = 0; i <= Levels.Count; i++)
-                    {
-                        var v = i == 0 ? null : VariantOf(inst.Spec.Model, Levels[i - 1].v);
-                        Renderer r = i == 0 ? smr : Twin(inst, "fac_skin_lod" + i, (v ?? m).Mesh, ShadowCastingMode.On);
-                        lods[i] = new LOD { screenRelativeTransitionHeight = i < Levels.Count ? At(Levels[i].from) : 0.0001f, renderers = new Il2CppReferenceArray<Renderer>(new[] { r }) };
-                    }
-
-                    g.SetLODs(lods);
-                    g.localReferencePoint = box.center;
-                    g.size = size;
-                }
+                if (_lod == "lodgroup") Lod.Group(inst, MeshesOf(inst));
 
                 if (_plain && (m.JointCount == 1 || _plainAll))
                 {
@@ -211,6 +174,7 @@ namespace DoW4Factions
                     r.shadowCastingMode = smr.shadowCastingMode;
                     r.receiveShadows = true;
                     r.renderingLayerMask = smr.renderingLayerMask;
+                    inst.Also.Add(r);
                     smr.enabled = false;
                 }
 
@@ -221,14 +185,6 @@ namespace DoW4Factions
             {
                 Plugin.Note($"buildings: {inst.Spec.Name}: {e}");
             }
-        }
-
-        /// <summary>The model's box in its rest pose, with room for doors, guns and turning parts.</summary>
-        static Bounds Box(TyrModel m)
-        {
-            var b = new Bounds((m.BMin + m.BMax) * 0.5f, m.BMax - m.BMin);
-            b.Expand(0.3f * Math.Max(b.size.x, Math.Max(b.size.y, b.size.z)));
-            return b;
         }
 
         /// <summary>After HideDonor: what of the hidden donor is switched off besides its picture.</summary>
@@ -259,6 +215,13 @@ namespace DoW4Factions
 
         // ---------- every frame ----------
 
+        static (Mesh, float)[] MeshesOf(Instance inst)
+        {
+            var l = new (Mesh, float)[Levels.Count];
+            for (int i = 0; i < l.Length; i++) l[i] = ((VariantOf(inst.Spec.Model, Levels[i].v) ?? inst.M).Mesh, Levels[i].from);
+            return l;
+        }
+
         static readonly Dictionary<IntPtr, int> LevelOf = new Dictionary<IntPtr, int>();
 
         internal static void Tick()
@@ -272,12 +235,7 @@ namespace DoW4Factions
                     foreach (var i in Overlay.All)
                     {
                         if (i.Smr == null || !IsBuilding(i.Id)) continue;
-                        float d = Vector3.Distance(at, i.Root.position);
-                        int l = 0;
-                        while (l < Levels.Count && d >= Levels[l].from) l++;
-                        if (LevelOf.TryGetValue(i.SmrPtr, out int was) && was == l) continue;
-                        LevelOf[i.SmrPtr] = l;
-                        i.Smr.sharedMesh = l == 0 ? i.M.Mesh : (VariantOf(i.Spec.Model, Levels[l - 1].v) ?? i.M).Mesh;
+                        LevelOf[i.SmrPtr] = Lod.Swap(i, MeshesOf(i), Vector3.Distance(at, i.Root.position), LevelOf.TryGetValue(i.SmrPtr, out int was) ? was : -1);
                     }
                 }
             }
@@ -388,7 +346,7 @@ namespace DoW4Factions
                     if (!IsBuilding(i.Id)) continue;
                     if (i.Parked) { parked++; continue; }
                     drawn++;
-                    if (i.Smr != null && i.Smr.isVisible) seen++;
+                    if (i.Smr != null && i.Seen) seen++;
                 }
 
                 var b = new StringBuilder();
