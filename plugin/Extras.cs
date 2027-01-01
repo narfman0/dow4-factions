@@ -388,14 +388,6 @@ namespace DoW4Factions
 
         /// <summary>Seconds an aura has for its last particles before the game gets it back.</summary>
         const float Fades = 6f;
-        /// <summary>It hangs under a place this class made.</summary>
-        internal static bool Owns(Transform t, Transform root)
-        {
-            for (; t != null && t != root; t = t.parent)
-                if (t.name.StartsWith(Name, StringComparison.Ordinal)) return true;
-            return false;
-        }
-
         static readonly List<(float until, Transform anchor, Live thin)> Ending = new List<(float, Transform, Live)>();
 
         internal static void Sweep()

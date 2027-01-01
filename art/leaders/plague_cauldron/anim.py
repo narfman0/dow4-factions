@@ -41,7 +41,7 @@ def build(fr, L):
     for b in ("bell", "clap"): grow(b, .79, .08)
     M["bell"][0] = rot(a, "X"); M["clap"][:2] = [rot(a * 1.5, "X"), J["bell"] + rot(a, "X") @ (J["clap"] - J["bell"]) * max(M["clap"][2], NONE)]
     for i, s in enumerate("RL"): grow("sb" + s, .85 + .03 * i, .06); M["sb" + s][0] = rot(a * 1.4, "Y")
-    fires(M, 0, ease((x - .95) / .05)); level(M, .03 + (LOW - .03) * ease((x - .88) / .12)); [M["bub%d" % i].__setitem__(2, NONE) for i in BUB]; M["slime"][2] = NONE if x < .86 else 1.0; x >= .86 or level(M, -.3)
+    fires(M, 0, ease((x - .95) / .05)); level(M, .03 + (LOW - .03) * ease((x - .88) / .12)); [M["bub%d" % i].__setitem__(2, NONE) for i in BUB]; x >= .86 or (level(M, -.3), M["slime"].__setitem__(2, NONE))
     if x >= 1: bubbles(M, 0, 1., (120, 80, 60))
     return M
 
@@ -88,7 +88,7 @@ def fall(L):
             s = "sec%d" % k; M[b][:2] = [M[s][0] @ M[b][0], M[s][1] + M[s][0] @ (J[b] - J[s])]
         for s, sg in (("R", 1), ("L", -1)): b = "ch" + s; foot = V(S["CHAIN"][0 if s == "R" else 1][-1]); t = max(0, fr - 9); r = rot(min(.20 * t * t, 150) * sg, "Y"); M[b][:2] = [r, foot + r @ (J[b] - foot)]; M[b][2] = max(NONE, 1 - ease((fr - 30) / 5))      # a chain lets go above and whips down over the rim
         up = ease((fr - HIT + 3) / 5) * (1 - ease((fr - HIT - 3) / 12)); z = .40 + .09 * up - .33 * ease((fr - HIT - 4) / 34); level(M, z); [M["bub%d" % i].__setitem__(2, max(NONE, 1.2 * (1 - ease((fr - 20) / 8)))) for i in BUB]
-        M["splash"][2] = max(NONE, 1.25 * up); M["splash"][1] = J["splash"] + V((0, 0, .46 - J["splash"].z - .16 * (1 - up))); t = min(max((fr - HIT - 2) / 55, 0), 1); M["pud"][2] = max(NONE, (1 - (1 - t) ** 2.4) / S["SPILL"]); M["pud"][1] = J["pud"] + V((0, 0, .025)); M["mud"][1] = J["mud"] - V((0, 0, .03 * ease((fr - HIT) / 20))); P.append(M)
+        M["splash"][2] = max(NONE, 1.25 * up / S["SPILL"]); M["splash"][1] = J["splash"] + V((0, 0, .46 - J["splash"].z - .16 * (1 - up))); t = min(max((fr - HIT - 2) / 55, 0), 1); M["pud"][2] = max(NONE, (1 - (1 - t) ** 2.4) / S["SPILL"]); M["pud"][1] = J["pud"] + V((0, 0, .025)); M["mud"][1] = J["mud"] - V((0, 0, .03 * ease((fr - HIT) / 20))); P.append(M)
     for o, c in hull.values(): bpy.data.objects.remove(o)
     for n in ("rb_floor", "rb_vat"): bpy.data.objects.remove(bpy.data.objects[n])
     bpy.ops.rigidbody.world_remove(); return P

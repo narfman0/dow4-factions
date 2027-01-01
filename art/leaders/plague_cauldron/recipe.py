@@ -65,15 +65,16 @@ def build(fast):
     band = sstep(.455, .475, zz) * sstep(.715, .700, zz) * sstep(.59, .61, rr) * sstep(.82, .79, rr) * (own < 8) * sstep(2.6, 2.0, r / np.maximum(b, .01)); pipe = np.maximum.reduce([sstep(.16, .13, np.hypot(x - p[0] * .94, y - (MID[1] + (p[1] - MID[1]) * .94))) for p in PIPES]) * sstep(.28, .30, zz) * sstep(.47, .45, zz) * sstep(1.25, 1.5, r / np.maximum(g, .01)) * (own < 8)
     bell = own == 30; lip = bell * np.maximum(sstep(1.30, 1.28, zz) * sstep(1.255, 1.27, zz), sstep(1.20, 1.18, zz) * sstep(1.15, 1.16, zz)); z0 = np.clip(soft(banner, 1) + soft(rib * teal, 3) * 1.25 + .85 * bell * (1 - lip) * sstep(1.15, 1.17, zz) + soft(band, 2) + .8 * ((own == 32) | (own == 33)) * teal, 0, 1); z2 = np.clip(.8 * lip + .7 * soft(pipe, 2) + .7 * (own == 28) * (1 - teal), 0, 1)
     A_ = dict(z0=z0, z2=z2, patch=np.zeros(n)); print("PART army colours: places with z0", (z0 > .4).sum(), "z2", (z2 > .4).sum())
-    def put(name, faces, mat, bone, lid=fan, attrs=A_):
+    def put(name, faces, mat, bone, lid=fan, attrs=A_, V=None):
         global HERE_
-        fs = F[faces]; ok = (fs[:, 0] != fs[:, 1]) & (fs[:, 1] != fs[:, 2]) & (fs[:, 2] != fs[:, 0]); HERE_ = P[np.unique(fs[ok])]; T.close = lid; o = piece(name, P, fs, uv[faces], mat, {bone: 1.}, attrs, R.arm); T.close = fan; return o
+        Q = P if V is None else V
+        fs = F[faces]; ok = (fs[:, 0] != fs[:, 1]) & (fs[:, 1] != fs[:, 2]) & (fs[:, 2] != fs[:, 0]); HERE_ = Q[np.unique(fs[ok])]; T.close = lid; o = piece(name, Q, fs, uv[faces], mat, {bone: 1.}, attrs, R.arm); T.close = fan; return o
     of = lambda *q: np.isin(part, q); under = (Nf[:, 2] < -.9) & (P[F].mean(1)[:, 2] < .012)      # its sole is never seen
     vat, bone_, bronze, iron = surface("vat", SLIME[1], (1.08, 1.06, 1.03)), surface("bone", (.10, .045, .028), (.90, .86, .79)), surface("bronze_t", (.05, .05, .04), (1.05, 1.14, 1.05), .45), surface("iron_t", (.05, .04, .03), (1.3, 1.2, 1.1)); goo, stream, free_ = slime("goo", .60, True), slime("stream", .9, True), slime("goo2", .60)
     for i in range(8): split(put("sector%d" % i, of(i) & ~under, vat, "sec%d" % i, small))
     none = lambda F_, m: (np.zeros((0, 3), int), []); calm = np.zeros(n, bool); calm[F[of(8)].ravel()] = True; flat = zz.copy()
     for _ in range(40): flat = np.where(calm & (rr < .58), (np.bincount(e[:, 0], flat[e[:, 1]], n) + np.bincount(e[:, 1], flat[e[:, 0]], n)) / dg, flat)
-    P[:, 2] = np.where(calm, flat, P[:, 2]); put("surface_star", of(8), goo, "slime", small)      # its small bubbles would be thinned to splinters: the picture shows them, the big ones are made below. (bake.py gives a name with "star" more triangles)
+    P[:, 2] = np.where(calm, flat, P[:, 2]); put("surface_star", of(8), goo, "slime", small, V=P - np.array((0, 0, LEVEL - S["LOW"])))      # its small bubbles would be thinned to splinters: the picture shows them, the big ones are made below. (bake.py gives a name with "star" more triangles)
     for i in range(5): put("stream%d" % i, of(10 + i), stream, "st%d" % i)
     for i in range(4): put("riblow%d" % i, of(20 + i), bone_, "lo%d" % i); put("ribup%d" % i, of(24 + i), bone_, "up%d" % i)
     put("crown", of(28), iron, "crown"); put("bell", of(30), bronze, "bell"); put("knob", of(31), iron, "clap")
@@ -87,9 +88,10 @@ def build(fast):
     disc = lambda R_, h, rings=(1, .75, .5, .25, .02), m=64: (np.array([(MID[0] + R_(a) * t * math.cos(a), MID[1] + R_(a) * t * math.sin(a), h(t, a)) for t in rings for a in np.linspace(0, 2 * np.pi, m, endpoint=False)]), [K.grid_quads(len(rings), m, closed_v=True), np.arange(m)[None] + m * (len(rings) - 1)])
     fill.add(disc(lambda a: .66, lambda t, a: .05, (1, .4, .02), 40), inside, bone="mud"); fill.object(R.arm)
     more = K.Part("bubbles"); dome = lambda c_, r_: (lambda VF: (VF[0], VF[1]))(K.ball(c_, r_, 12, (1, 1, .85)))
-    for i, (bx, by, br) in enumerate(BUB): more.add(dome((bx, by, LEVEL - br * .15), br), free_, bone="bub%d" % i)
+    for i, (bx, by, br) in enumerate(BUB): more.add(dome((bx, by, S["LOW"] - br * .15), br), free_, bone="bub%d" % i)
+    at0 = np.array(S["J"]["splash"][0]); small_ = lambda VF: (at0 + (np.asarray(VF[0]) - at0) * S["SPILL"], VF[1])
     for i in range(16):                                                          # what the bell throws up: a crown of slime round the place where it falls in
-        a = i / 16 * 2 * math.pi + g_.uniform(-.12, .12); h = g_.uniform(.16, .34); o = np.array((math.cos(a), math.sin(a), 0)); p0 = np.array((AX, .11, .03)) + o * .36; more.add(tube([p0, p0 + o * .05 + (0, 0, h * .6), p0 + o * .12 + (0, 0, h)], [.055, .035, .012], 7), free_, bone="splash"); more.add(K.ball(p0 + o * .17 + (0, 0, h * 1.2), g_.uniform(.016, .030), 8), free_, bone="splash")
+        a = i / 16 * 2 * math.pi + g_.uniform(-.12, .12); h = g_.uniform(.16, .34); o = np.array((math.cos(a), math.sin(a), 0)); p0 = np.array((AX, .11, .03)) + o * .36; more.add(small_(tube([p0, p0 + o * .05 + (0, 0, h * .6), p0 + o * .12 + (0, 0, h)], [.055, .035, .012], 7)), free_, bone="splash"); more.add(small_(K.ball(p0 + o * .17 + (0, 0, h * 1.2), g_.uniform(.016, .030), 8)), free_, bone="splash")
     more.object(R.arm)
     spilt = slime("spilt", .22); run = K.Part("spill"); far = lambda a: 1.40 + .12 * math.sin(3 * a + 1) + .09 * math.sin(7 * a) + .05 * math.sin(13 * a + 2); run.add(disc(lambda a: far(a) * S["SPILL"], lambda t, a: .018 + .004 * (1 - t ** 6), (1, .97, .9, .75, .5, .02), 72), spilt, bone="pud"); run.object(R.arm)
     burn, fl = fire(), K.Part("flames_star")
