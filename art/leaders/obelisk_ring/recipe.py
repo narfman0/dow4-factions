@@ -51,7 +51,7 @@ def build(fast):
     def put(name, faces, mat, bones, V=None, lid=fan, attrs=A_):
         global HERE_
         Q = P if V is None else V; fs = F[faces]; ok = (fs[:, 0] != fs[:, 1]) & (fs[:, 1] != fs[:, 2]) & (fs[:, 2] != fs[:, 0]); HERE_ = Q[np.unique(fs[ok])]; T.close = lid; o = piece(name, Q, fs, uv[faces], mat, bones, attrs, R.arm); T.close = fan; return o
-    plat, stone, rim, crys, ring, flame, lit, rest = surface("platform", .75, "light"), surface("stone", .0), surface("rocks", .8), surface("crystal", 1., "light", .55, (1.0, 1.05, 1.1)), surface("rings", 0., tone=(1.9, 1.45, .8)), surface("flame", 1., light=1.), panel("signs"), rock()
+    plat, stone, rim, crys, ring, flame, lit, rest = surface("platform", .75, "light"), surface("stone", .0), surface("rocks", .8), surface("crystal", 1., "light", .30, (.62, .80, 1.0)), surface("rings", 0., tone=(1.9, 1.45, .8)), surface("flame", 1., light=1.), panel("signs"), rock()
     of = lambda *k: np.isin(part, k); C = P[F].mean(1); Nf = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); Nf /= np.maximum(np.linalg.norm(Nf, axis=1), 1e-15)[:, None]; under = (Nf[:, 2] < -.9) & (C[:, 2] < .012)       # its sole is never seen
     for i in range(8): put("sector%d" % i, of(i) & ~under, plat, {"sec%d" % i: 1.}, lid=sockets)
     put("rocks", of(8), rim, {"core": 1.}, lid=lambda F_, m: (np.zeros((0, 3), int), []))

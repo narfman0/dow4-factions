@@ -28,7 +28,7 @@ def full(fr, L):
 def build(fr, L):
     x = fr / L; M = still(); flames(M, 0, max(NONE, ease((x - .95) / .05)))
     for k in range(8):                                                           # the platform comes out of the ground piece by piece, the stairs last
-        t = ease((x - .035 * ((k + 3) % 8)) / .12); a = math.radians((CUTS[k] + CUTS[(k + 1) % 8] + (360 if k == 7 else 0)) / 2); M["sec%d" % k][1] = J["sec%d" % k] - V((0, 0, .50 * (1 - t))); M["sec%d" % k][0] = Matrix.Rotation(math.radians(9 * (1 - t)), 3, V((-math.sin(a), math.cos(a), 0)))
+        t = ease((x - .035 * ((k + 3) % 8)) / .12); a = math.radians((CUTS[k] + CUTS[(k + 1) % 8] + (360 if k == 7 else 0)) / 2); M["sec%d" % k][1] = J["sec%d" % k] - V((0, 0, .68 * (1 - t))); M["sec%d" % k][0] = Matrix.Rotation(math.radians(9 * (1 - t)), 3, V((-math.sin(a), math.cos(a), 0)))
     t = ease((x - .30) / .08); M["core"][2] = max(NONE, t)
     for k in range(3): u = (x - .33 - .035 * k) / .09; e = ease(u); M["cr%d" % k][2] = max(NONE, e * (1 + .12 * math.sin(math.pi * min(max((u - .5) * 2, 0), 1)))); M["cr%d" % k][1] = J["cr%d" % k] - V((0, 0, (J["cr%d" % k].z - .45) * (1 - e))); u = (x - .46 - .03 * k) / .07; M["rg%d" % k][2] = max(NONE, ease(u)); M["rg%d" % k][0] = rot(200 * (1 - ease(u)), "Z")
     for i in range(9):                                                           # a stone appears over its socket, hangs there and comes down

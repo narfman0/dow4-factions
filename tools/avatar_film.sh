@@ -4,7 +4,7 @@
 #   WHAT=all (default)  built, squads go in, the water rises, the bell, he comes, walks, fights, Death Knell, falls; a second belfry is destroyed
 #   WHAT=fall           only the belfry, destroyed
 #   WHAT=avatar         he alone, set down: stands, walks, fights, Death Knell, falls; then one each in the army colours of SCHEMES
-#   WHAT=whole          the way out of the belfry, then he walks, fights, Death Knell, falls; a second belfry is destroyed; he beside his primarch; one each in the army colours of SCHEMES
+#   WHAT=whole          the way out of the belfry, then he walks, fights, Death Knell, falls; a second belfry is destroyed; he beside his primarch; one each in the army colours of SCHEMES; RING="<scheme> ...": the building in those too
 #   WHAT=blows          he alone, set down: fights towards the camera, goes a few steps back out of it, falls
 #   WHAT=passage        he walks through the two narrowest passages of Labyrinth of Steel (16 m and 15 m): films from close by and pictures of the game's camera
 #   WHAT=fog            his plague fog (effects.json "aura"): stands, walks, fights, each from the game's own camera and from close by, then he falls
@@ -62,7 +62,7 @@ all|whole)
   o film falls 14 $A 34 20 $((HEAD + 65)) 4; o wait 50; o fell $A; o wait 220
   o look 55 215; if [ "$WHAT" != whole ]; then o raise $T $X $Y; o wait 160; o shot 5_belfry; o raze $T; o wait 200; fi
   o raise $T $X $Y 1 180; o wait 60; o film destroyed 14 $X,$Y 36 18 $HEAD 6; o wait 60; o raze $T; o wait 40; o shot 4_destroyed; o wait 230
-  if [ "$WHAT" = whole ]; then o look 45 205; [ "$MO" = - ] || { o spawn $A 52 204; o spawn $MO 36 204; o wait 120; o film beside-primarch 7 44,204 40 16 $((HEAD + 10)) 5; o wait 60; o shot 6_beside_primarch; o wait 70; o fell $A; o wait 30; }; colours; fi ;;
+  if [ "$WHAT" = whole ]; then for c in ${RING:-}; do o colours $c; o wait 4; o raise $T $X $Y 1 180; o wait 90; o film building-$c 4 $X,$Y 36 18 $HEAD 6; o wait 80; o raze $T; o wait 160; done; [ -z "${RING:-}" ] || { o colours "$(/usr/bin/python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[0]["id"])' "$REPO/pack/schemes.json")"; o wait 4; }; o look 45 205; [ "$MO" = - ] || { o spawn $A 52 204; o spawn $MO 36 204; o wait 120; o film beside-primarch 7 44,204 40 16 $((HEAD + 10)) 5; o wait 60; o shot 6_beside_primarch; o wait 70; o fell $A; o wait 30; }; colours; fi ;;
 avatar)
   o look 45 205; o spawn $A 40 204; o wait 60; o select $A; o wait 20; o shot 2_avatar_panel; o film stand 9 $A 30 12 $((HEAD + 10)) 5; o wait 150; o film walk 13 $A 32 12 $((HEAD + 20)) 5; o wait 70; o move $A 20 180; o wait 210; o shot 1_game_camera; o wait 100
   fight

@@ -187,7 +187,7 @@ namespace DoW4Factions
         /// <summary>Which way a "front": "camera" building was turned, by entity: building site, finished building and ruin are objects of their own.</summary>
         static readonly Dictionary<int, float> Fronts = new Dictionary<int, float>();
 
-        /// <summary>The model's turn against the donor. Building places lie every way round, so a building with a face gets the quarter turn that shows it to this player's camera. Looks only, each player's own.</summary>
+        /// <summary>The model's turn against the donor. Building places lie every way round, so a building with a face gets the quarter turn (a round one the exact turn) that shows it to this player's camera. Looks only, each player's own.</summary>
         internal static float Yaw(Instance inst)
         {
             if (!inst.Spec.FrontToCamera) return inst.Spec.Yaw;
@@ -195,7 +195,8 @@ namespace DoW4Factions
             var cam = Camera.main;
             if (cam == null) return inst.Spec.Yaw;
             var d = inst.Root.InverseTransformDirection(-cam.transform.forward);
-            y = Mathf.Round(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg / 90f) * 90f + inst.Spec.Yaw;
+            y = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            y = (inst.Spec.FrontFree ? y : Mathf.Round(y / 90f) * 90f) + inst.Spec.Yaw;
             if (inst.Entity < 0) return y;
             Fronts[inst.Entity] = y;
             Plugin.Note(FormattableString.Invariant($"stages: {inst.Spec.Name} e{inst.Entity} turned by {y:0} to the camera, which looks {cam.transform.eulerAngles.y:0}"));
