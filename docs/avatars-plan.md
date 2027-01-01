@@ -667,23 +667,24 @@ cauldron under a giant bell. Name, price, rules, meter, panel and sounds are the
 1500; the bell for 30 s; The Last Toll comes; a second one destroyed; World Eaters and Thousand Sons colours. `tools/film_frames.py` finds no picture that flashes up for one frame. Two runs before it
 (`belfry-tripo1`, `belfry-tripo2`) showed the two faults that are repaired: the spill drawn for one frame when the site became the building, and an empty vat that looked half full.
 
-**After the yes, one match on the commit for `main`** (`belfry-main1`, `WHAT=model tools/altar_test.sh`, plugin `bcdcaf9e`, commit `414da8b`, no window, no plugin fault), a person and a Very Hard computer player, both Death Guard:
+**After the yes, a match on the code that went to `main`** (`belfry-main2`, `WHAT=model tools/altar_test.sh`, plugin `0505afe1`, commit `47299c8`, no window, no plugin fault; the same match before the last merge, `belfry-main1`, went the same way), a person and a Very Hard computer player, both Death Guard:
 
 ![A site half built, falling and gone; filled to two thirds, after loading, the bell; the computer player's as a site, filling, after loading](img/avatar-belfry-match.jpg)
 
 | | What happened |
 |---|---|
-| A site destroyed half built | vat and stairs sink into the dust, two stumps of the ribs are last to go; after 7 s the place is empty, no avatar in production, a new one can be ordered |
-| Computer player | orders its own at tick 644, it stands at 1604, four squads fill it (370, 632, 894, 1500), its avatar comes and fights |
-| Saved and loaded at 1012 of 1500 | both belfries stand as before with their slime at the old height (0.68 in the log, 0.67 before); two more squads, the bell, The Last Toll comes |
+| A site destroyed half built | vat and stairs sink into the dust, the stumps of the ribs are last to go; after about 5 s the place is empty, no avatar in production, a new one can be ordered |
+| Computer player | orders its own at tick 644, it stands at 1604, four squads fill it (460, 722, 984, 1500), its avatar comes at 3540 |
+| Saved and loaded at 1012 of 1500 | both belfries stand as before with their slime at the old height; two more squads, the bell, The Last Toll comes |
 
 Staged: money, the upgraded Daemon Pit of both and the squads set down by the test, orders by script, the site's fall by a destroy command, the game's own quick save and load in the running match.
 
 **Open:**
 
 - Not seen with this model: a save loaded from the main menu after a fresh start (the old one did, `alt4-load4`), and seven of the pack's ten army colours in the game.
-- A small white puff of steam hangs beside the building: it is the Space Marine building's own, so presumably beside every altar on those rules (not compared). One effect for the whole map draws it at places it reads once; hiding or moving those
-  places did nothing. The vat's dust cloud in the fall is the game's too.
+
+**The white puff of steam in the film is gone**: it was the Space Marine building's own, and since `f3d8ff7` ([found with the Altar of the Four](#result-the-fourfold-and-the-altar-of-the-four-chaos-space-marines-from-tripo-models))
+altars keep none of that building's everyday effects. In `belfry-main2` it is in none of the pictures, in `belfry-main1` it still was. The vat's dust cloud in the fall is the game's and stays.
 
 ## Result: The Unblinking and the Ring of Obelisks (Thousand Sons), from the Tripo models
 
