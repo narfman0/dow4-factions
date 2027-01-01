@@ -67,6 +67,7 @@ namespace DoW4Factions
             Fingerprint.Detail = Split(Config.Bind("Test", "DataDetail", "", "Test: every value of the entries whose id begins like this goes into debug/data_detail_N.txt.").Value);
             float rate = Config.Bind("Test", "FilmRate", 24f, "Test: pictures a second of the films (UnitFilm, orders film and screen); 0 = every frame of the game.").Value;
             UnitFilm.Step = rate > 0f ? 1f / rate : 0f;
+            JumpWatch.On = Config.Bind("Test", "JumpWatch", false, "Test: log every jump of jump troops, the game's own ones too, with the clips in their animator.").Value;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
             FactionList.Above = Config.Bind("Test", "FactionListAbove", true, "Test: false = a faction list never opens above its row, as in 0.4.5 to 0.5.0.").Value;
@@ -524,6 +525,7 @@ namespace DoW4Factions
             EffectTest.Tick();
             Extras.Tick();
             Extras.Sweep();
+            JumpWatch.Tick();
             if (!Packs.AnySlots)
             {
                 // no pack in this battle: only the test spawner and the film of the screen may still want to run

@@ -291,6 +291,7 @@ namespace DoW4Factions
                 Hooked++;
                 if (Pending.Count < 4000) Pending.Add(t.gameObject);
                 if (DonorWatch.On) DonorWatch.Add(t.gameObject);
+                if (JumpWatch.On) JumpWatch.Add(__instance, t.gameObject);
             }
             catch
             {
