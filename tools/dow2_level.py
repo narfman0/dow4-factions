@@ -127,7 +127,7 @@ def main():
     models = os.path.join(repo, "out", "override", "models")
     js = read(os.path.join(models, a.model + ".json"))
     print(make(d2.Game(a.game), t, a.model, a.level, a.folder, models, {"above": a.above} if a.above is not None else {"below": a.below}, a.max,
-               a.glb, [c for k in ("idle", "move", "melee", "die") for c in js[k]], files=not a.glb))
+               a.glb, [c for k in ("idle", "move", "fire", "melee", "die") for c in js[k]], files=not a.glb))
 
 
 if __name__ == "__main__":

@@ -1,13 +1,14 @@
 #!/usr/bin/python3
 """levels_film.py <run dir> <out folder>      the films of tools/levels_test.sh: levels.mp4 (today's mesh beside the dense one, then the game's camera zooming) and levels.jpg
 
-"duo-" films show both meshes by turns, name-own and name-near; here they run side by side. The frame times go to stdout as a table."""
+"duo-" films show both meshes by turns, name-own and name-near; here they run side by side. TRIS="2,659 16,398": their triangles. SKIP=name,name leaves films out. The frame times go to stdout as a table."""
 import glob, os, re, subprocess, sys, zlib
 from PIL import Image, ImageDraw, ImageFont
 
 run, out = sys.argv[1].rstrip("/") + "/factions/", sys.argv[2]
 os.makedirs(out, exist_ok=True)
 W, H, FPS = 1280, 720, 24
+TRIS = os.environ.get("TRIS", "2,260 13,995").split()
 font = lambda s: ImageFont.truetype("/usr/share/fonts/open-sans/OpenSans-Bold.ttf", s)
 films = {}
 for p in sorted(glob.glob(run + "uf_*.rgbz")):
@@ -27,6 +28,8 @@ def at(fr, ms):
 
 def scenes():
     for name, what, left, start, end in PAIRS:
+        if name in os.environ.get("SKIP", "").split(","):
+            continue
         a, b = films.get(name + "-own"), films.get(name + "-near")
         if not a or not b:
             print("no film", name); continue
@@ -34,7 +37,7 @@ def scenes():
 
         def pic(ms, a=a, b=b, what=what, left=left):
             im = Image.new("RGB", (W, H))
-            for i, (fr, t) in enumerate(((a, "Today (Retribution's, 2,260 triangles)"), (b, "New (our own, 13,995 triangles)"))):
+            for i, (fr, t) in enumerate(((a, f"Today (Retribution's, {TRIS[0]} triangles)"), (b, f"New (our own, {TRIS[1]} triangles)"))):
                 im.paste(load(at(fr, ms)).crop((left, 0, left + W // 2, H)), (i * W // 2, 0))
                 text(im, (i * W // 2 + 14, 10), t, 22)
             ImageDraw.Draw(im).line((W // 2, 0, W // 2, H), fill="white", width=2)

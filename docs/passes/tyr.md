@@ -305,3 +305,26 @@ a frame for 90 models. Not measured: a weaker graphics card, high settings, seve
 build before the last rebase. Run `hg-off`: same pack, switch off, no level loaded, 0 plugin faults.
 
 **Not tried:** a level *below* in the game (only its rule is checked), a weaker graphics card, an online match (only the picture changes, nothing of the simulation).
+
+## Up close: the Termagant (task #126, the first of three)
+
+**State on 2027-01-01:** made and seen in the game, **in no pack and no download: it waits for the owner's yes.** Genestealer and Warrior follow one at a time, each after his yes to the one before.
+Everything about it lies on `ryza` in `~/workspace/dow4-own-art/tyranids/termagant/` (README there: the commands in order; `show/`: film and sheets; `final/`: the mesh folder).
+
+**The model.** 16,398 triangles against 2,659, pictures 2048, from our own written description through Tripo: the creature with empty hands and its weapon as two models (HD 3.5, 60 credits by the
+public price list; the tools do not show what was charged). On Retribution's skeleton, with its clips. Of the faults of the Hormagaunt trial: the head carries a helmet of plates with a tall comb of
+five, the rib cage is open with dark hollows behind the ribs, and every arm has an upper arm, a forearm and a hand of its own. The hose from the weapon arm to the shoulder is there too. Height 2.23
+against 2.07: the comb.
+
+**Army colours:** mean colour of flesh and shell in all nine schemes, worked out with the plugin's own sum, on what can be seen: at most 4.2 of 255 away from today's.
+
+**In the game** (`tg-2`, plugin `a785fedf...`, commit `edd9646`, 0 plugin faults): standing, close up, running, fighting, dying, scheme Kraken, and the game's own camera zooming in and out. Behemoth was
+filmed in `tg-1`, with the plates of the back still flatter; in `tg-2` that squad had walked out of the picture.
+
+**Different from today's, for the owner to judge:** the face is longer and the teeth are fewer and pale instead of grey; the plates of the back are narrower, with two rows of spikes instead of one
+broad saw-tooth; the eyes do not shine.
+
+**Not tried:** the time of a frame with many of them (the Hormagaunt's 14,000 triangles cost nothing that could be measured), a whole match, a saved game, the card made from it.
+
+**After his yes:** the five files of `final/` named in `tools/dow2_level.py` (`FILES`) to `~/.local/share/dow4-nids/termagant~near`, `"levels"` for `termagant` in `tools/dow2.json`, then as for the Hormagaunt: conversion, card,
+README and CREDITS of the pack, one match and one saved game on the merged plugin.
