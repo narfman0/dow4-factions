@@ -10,8 +10,8 @@ Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy
 
 ## 1. In short
 
-- **Everything but one step is built on the plugin of 0.9.0 without a change.** The exception comes last: Krieg colours on the game's own Sentinels and Rogal Dorn
-  need a plugin change (#141). Two things are left out (section 7): one ability and the rules of the game's own field gun.
+- **It is built on the plugin of 0.9.0 without a change**, so that it can go out as 0.9.0. Three things are left out for that (section 7): Krieg colours on the game's
+  own Sentinels and Rogal Dorn, one ability, and the rules of the game's own field gun.
 - **Said plainly: as single units, most of it is Cadians in other coats.** Of eleven Krieg entries one plays in a way no Cadian unit does (Combat Engineers),
   four do so in part, six only look and sound different. Tanks, Ogryns, Enginseer and buildings are the Guard's in other colours. What sets the army
   apart is its numbers as a whole (tougher, slower, weaker shots) and its look.
@@ -38,7 +38,7 @@ Approved by the owner on 2027-01-01 as it stands.
 | Earthshaker Carriage | Plasma Emplacement | Long gun on a wheeled carriage, a fixed defence. Fires by the emplacement's rules. | no |
 
 - **As in the Guard, in Krieg colours:** Ogryns, Enginseer, Leman Russ, Vanquisher, Hydra, Basilisk, Baneblade, Chimera, all buildings.
-- **As in the Guard, repainted in Krieg colours as the last step:** Scout Sentinel, Armoured Sentinels, Rogal Dorn (#141, section 7). Cadian green until then.
+- **As in the Guard, in Cadian green:** Scout Sentinel, Armoured Sentinels, Rogal Dorn. Krieg colours come with a later plugin version (#141, on hold; section 7).
 - **Left out at first:** Medusa, Centaur, mortar, autocannon, sniper, medic, motorbike with sidecar.
 
 **Combat Engineers, what they stand on.** The game's "flamer Cadians" turned out to be a squad of 20 with one or two flamers. The only unit of flamers alone is a
@@ -111,10 +111,9 @@ Times are the agent's own work, waiting for the test machines included. What the
 | 4. Leaders | #139 | Company Commander, Commissar, Marshal, Astropath | film, plus each one's fall | 2 to 3 h |
 | 5. Earthshaker Carriage | #140 | model, aiming, recoil | aims and fires in a match | 1 h |
 | 6. Voices, icons, texts | #140 | section 3 and 4 | a match plays the lines and uses the abilities | 1.5 h, beside 3 to 5 |
-| Repaint | #141 | Sentinels and Rogal Dorn in Krieg colours, a plugin change (section 7) | both in field grey beside stock ones in a match, picture to the owner | not estimated |
 | 7. Finish | #142 | simulator, build order, README, credits, zip | zip tested from the lobby on a stock map | 1.5 to 2 h |
 
-**One after the other 12 to 15.5 h, with voices alongside 10.5 to 14 h, both without the repaint:** how much work that is in the plugin has not been looked at yet. The triage of 2026-12-30 said 5 to 7 h; that was with print kits and without own figures.
+**One after the other 12 to 15.5 h, with voices alongside 10.5 to 14 h.** The triage of 2026-12-30 said 5 to 7 h; that was with print kits and without own figures.
 
 **Tripo credits** by the public price list (model 30, cut into parts 40, motion 20, export 0; the charge for textures is not listed, the account's own count is not visible):
 
@@ -133,13 +132,11 @@ If credits run out, the card stops and says so. Disk space on `ai`: 112 GB free,
 
 ## 7. What needs a change to the plugin
 
-**Sentinels and Rogal Dorn in Krieg colours: the last step before publishing (#141).** The owner's decision of 2027-01-01: they are repainted, after the rest of the army is done and as
-far as time allows. Until then they stand in Cadian green.
+**Sentinels and Rogal Dorn in Krieg colours: on hold (#141).** The owner's decision of 2027-01-01: Krieg goes out on the unchanged plugin of 0.9.0, with these in Cadian
+green; the README says so. The repaint comes with a later plugin version, on his word. Krieg does not wait for it.
 
 - The game's Army Painter has entries for both, so it can probably be done, but today a pack's colours do not reach the game's own models. Not tried.
-- Krieg field grey first; the Cadians' colour schemes in the Guard pack gain from it too. Other packs and the stock Adeptus Mechanicus in the same match must keep their look.
-- It changes the plugin, so it needs a replay check, a match with other packs and a plugin version of its own. With it Krieg no longer runs on the plugin of 0.9.0.
-- If time gets short, the owner is asked whether Krieg goes out before the repaint; that is not decided without him.
+- The Cadians' colour schemes in the Guard pack gain from it too. Other packs and the stock Adeptus Mechanicus in the same match must keep their look.
 
 **Left out:**
 
@@ -160,6 +157,6 @@ far as time allows. Until then they stand in Cadian green.
 
 1. **Unit list of section 2:** approved as it stands.
 2. **The three drafts:** approved as the base for all figures, with a slit at the back of the coat.
-3. **Sentinels and Rogal Dorn:** they are repainted, as the last step and as far as time allows (#141, section 7). The plan had proposed to start in Cadian green and paint them afterwards.
+3. **Sentinels and Rogal Dorn:** Cadian green in the first release. About 15:55, on hearing that the repaint changes the plugin: *"oh oh i see, a factions plugin change? then lets hold off so we can keep it 0.9.0"*. That replaces the sentence on the repaint above; the repaint is #141, on hold.
 
 Nothing is open.
