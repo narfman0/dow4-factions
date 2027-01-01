@@ -1,8 +1,8 @@
 # Weapon effects and other visual effects of the packs
 
 Tasks #63 and #82. Looks only: range, damage, timing and the simulation stay as they are. State: **the Eldar have their own effects, approved by the owner on
-2026-12-31, in 0.7.0. The other packs (section 6) have finished tables and are filmed, but large battles cost more time than allowed; a pack's table goes to `main` when it is inside
-the limit.** Without a file `pack/effects.json` a pack looks as before.
+2026-12-31, in 0.7.0. On `main` for 0.8.0: Tau, Chaos Space Marines, World Eaters, Sisters, Imperial Guard. Not on `main`: the nine others of section 6. Their tables are written and the packs
+filmed, but the Tyranids' shots cost too much time and the rest are not measured well enough.** Without a file `pack/effects.json` a pack looks as before.
 
 ## What was decided (owner, 2026-12-31: "yes to all")
 
@@ -380,9 +380,14 @@ the machine doubles the numbers, so its load is logged beside them and only wind
 | `fx2-l-cost` | everything, shots and hits without light | +2.4 ms | 4 |
 | `fx2-m-cost` | thinned out: no light, spit hits half as large, small hits for the Tau | +2.0 ms | 2 |
 | `fx2-m-cost` | the same without glow, smoke and engine light | +2.5 ms | 3 |
+| `fx2-who`, Tau against Tyranids | thinned out, both packs' shots | +3.8 ms | 3 |
+| `fx2-who` | thinned out, only the Tau's shots | **+0.1 ms** (95 of 100 frames: -0.4) | 3 |
+| `fx2-who` | thinned out, only the Tyranids' shots | **+5.2 ms** (95 of 100 frames: +7.4) | 3 |
 
 - About half of the cost was the light each bolt throws. Glow, smoke and engine light cost nothing that can be measured; the rest is in the shots.
-- By battle, clean windows of `fx2-m-cost`: Death Guard against Daemons 39.3 ms off and 39.9 ms thinned out; Tau against Tyranids 36.6 ms off and 39.8 ms (one window).
+- **Tau: inside the limit. Tyranids: far over it**, next step: cheaper spit than the Kustom Mega-Blasta's, which most of their guns borrow.
+- Death Guard against Daemons: open. One clean pair, +1.25 ms and +2.2 ms at 95 of 100 frames (`fx2-m-cost`). Dark Eldar, Thousand Sons, Emperor's Children, Votann, Custodes, Inquisition: not measured.
+- Chaos Space Marines, World Eaters, Sisters, Imperial Guard have only glow, smoke and engine light; that these cost nothing is measured on other packs, not on them.
 - A first run with one clean pair had shown no cost at all (`fx2-k2`). One pair is not enough: the windows of one state differ by up to 5 ms.
 
 **Match and replay.** One whole match of computer players with Tyranids, Tau, Votann, Dark Eldar and Daemons, won, no fault, 4198 guns drawn as others (`fx2-i-match`, plugin `db0bb1a42739566c`). A battle
