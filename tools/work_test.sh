@@ -4,7 +4,7 @@
 #   tools/work_test.sh odd <out dir> <votann repo>      given up and destroyed half built, looked away and back, saved and loaded half built and while it makes something
 #   tools/work_test.sh light <out dir> <votann repo>    saved while the gate stands open, loaded: the light goes out with the gate
 #   tools/work_test.sh tables <out dir> <votann repo>   a squad made under each pack/effects_<a-e>.json, if there are any: for choosing effects
-#   tools/work_test.sh many <out dir> <votann repo>     eight halls at work: frame time with the work shown and not (OwnEffects) in turns; tools/building_cost.py read <out dir>
+#   tools/work_test.sh many <out dir> <votann repo>     eight halls at work, and eight gates opening: what the effects cost a frame (log: blink, work)
 #   tools/work_test.sh replay <out dir> <votann repo>   a hall built, making and upgraded, recorded with all of it drawn and replayed with OwnEffects=false: same battle? (determinism.sh)
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
@@ -16,7 +16,6 @@ o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
 B=bdg_vot_production1 CON=con_vot_production1_s1 SQUAD=unit_vot_intercessor_boltrifle_default WALKER=unit_vot_invictor_incendium_default UP=upg_vot_production1_upgrade1
 X=-150 Y=40 L="-146 46" DIR=225
 near() { o film "$1" "$2" $X,$Y "${3:-33}" "${4:-19}" 250 "${5:-2.5}"; }                                                # the gate looks down the game's screen
-own() { if [ $1 = work ]; then o own on; else o own off; fi; }
 case $WHAT in
 film)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
@@ -49,18 +48,10 @@ tables)
 many)
   MAP=HiveCity_HighStratum_mp_2p_01
   o look 10 175; for p in "10 175" "31 175" "10 202" "31 148" "-11 202" "-11 175" "10 148" "-11 148"; do o raise ${B}_s2 $p 1 180; done; o wait 150
-  # "now" = nothing of the work shown, "work" = all of it: read with tools/building_cost.py read <out dir>. Walkers: for a squad the game sends a gunship over every hall.
-  # Given up before they are done, so that no crowd gathers in the picture. Two windows a walker, each way first by turns, all at normal speed: right after
-  # speed 5 a frame takes some milliseconds longer, and another game on the machine swings by more than the work costs.
-  export SPEED=1 MAXREAL=${MAXREAL:-480}
-  for r in 1 2 3 4 5 6 7 8 9 10; do
-    o grant 9000 3000; o produce "1:$WALKER" '*'
-    [ $((r % 2)) = 1 ] && both="now work" || both="work now"
-    for w in $both; do own $w; o wait 1; o perf eight-${w}_$r 3; o wait 2; o measured; done
-    o cancel $WALKER all; o wait 4
-  done
-  own work; o grant 9000 3000; o produce "1:$WALKER" '*'; o wait 60; o shot eight
-  for w in work now now work; do r=$((r + 1)); own $w; o due $WALKER 3.5; o perf doors-${w}_$r 4; o wait 4; o measured; o hit $WALKER 99999 99; o wait 60; o grant 9000 3000; o produce "1:$WALKER" '*'; done ;;
+  # Compared within a third of a second ("blink"): windows with and without the work some seconds apart swing by up to 10 ms, whatever else the machine does (2027-01-01, five
+  # runs). The joints posed for it come on top: the log's "work: ... buildings posed a frame". Walkers: for a squad the game sends a gunship over every hall.
+  for r in 1 2 3; do o grant 9000 3000; o produce "1:$WALKER" '*'; o wait 4; o blink making-$r 12; o wait 4; o measured; [ $r != 1 ] || o shot eight; o cancel $WALKER all; o wait 4; done
+  for r in 1 2 3 4; do o grant 9000 3000; o produce "1:$WALKER" '*'; o wait 4; o due $WALKER 2.9; o blink gates-$r 2.8; o wait 4; o measured; o hit $WALKER 99999 99; o wait 60; done ;;
 replay)
   OUT=$(realpath -m "$OUT"); V=$(realpath "$1"); P=$OUT/installed/packs/vot
   mkdir -p "$P/models"; cp build/DoW4Factions/{DoW4Factions,NVorbis}.dll "$OUT/installed/"

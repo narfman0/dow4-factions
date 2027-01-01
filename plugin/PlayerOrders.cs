@@ -82,6 +82,7 @@ namespace DoW4Factions
     ///   levels size | own | name             (models with "levels": by their size on the screen, always their own mesh, always the level of that name; Levels.cs)
     ///                                        "film duo-name ..." takes its pictures with the model's own mesh and with its "near" level by turns: films name-own and name-near
     ///   buildings words                      (the packs' buildings drawn in another way from now on: BuildPerf.cs)
+    ///   blink name seconds                   (log only: what the effects of effects.json cost a frame, drawn and not drawn by turns of 0.3 s: Extras.cs)
     ///   perf name seconds                    (as "frames", with the processor's and graphics card's share and what was drawn: BuildPerf.cs)
     ///   screen n name seconds                (what the game's camera sees, without the HUD, at normal speed: debug/uf_n_name_ms.rgbz; tools/effect_film.py)
     ///   turns name seconds [pictures]        (log only: how each pack building shown stands in every frame, debug/turns_&lt;name&gt;.tsv, and the player's screen in so many frames; TurnWatch.cs)
@@ -659,6 +660,9 @@ namespace DoW4Factions
 
                 case "frames":
                     return () => Smoke.Frames(w[2], Num(w[3]));
+
+                case "blink":
+                    return () => Extras.Blink(w[2], Num(w[3]));
 
                 case "perf":
                     return () => BuildPerf.Measure(w[2], Num(w[3]));

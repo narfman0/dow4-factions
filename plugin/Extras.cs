@@ -139,7 +139,7 @@ namespace DoW4Factions
                 if (l.Lamp == null) { Lamps.RemoveAt(i); continue; }
                 l.Bright = Mathf.MoveTowards(l.Bright, on ? 1f : 0f, dt * 2f);
                 l.Lamp.intensity = l.Rule.Power * l.Bright * l.Bright;
-                l.Lamp.enabled = l.Bright > 0f;
+                l.Lamp.enabled = l.Bright > 0f && !_dark;
                 if (on || l.Bright > 0f) continue;
                 Lamps.RemoveAt(i);
                 if (l.Anchor != null) UnityEngine.Object.Destroy(l.Anchor.gameObject);
@@ -217,6 +217,7 @@ namespace DoW4Factions
             foreach (var l in Beside)
                 if (l.Anchor != null && l.Owner != null && l.Owner.gameObject.activeInHierarchy) Follow(l);
             if (Lamps.Count > 0) Shine(Time.deltaTime);
+            if (_blink != null) Blinking();
             float t = Time.time;
             if (t < _next && t > _next - 5f) return;
             _next = t + Every;
@@ -232,6 +233,78 @@ namespace DoW4Factions
 
             _ms += w.Elapsed.TotalMilliseconds;
             _looks++;
+        }
+
+        // ---- test (PlayerOrders "blink"): what they cost a frame. Seconds or minutes apart a frame swings by more than that, a third of a second apart it does not
+
+        static string _blink;
+        static bool _dark;
+        static float _blinkFrom, _blinkUntil;
+        static int _phase, _sincePhase, _most;
+        static readonly List<(List<double> frame, List<double> gpu)> Phases = new List<(List<double>, List<double>)>();
+        static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<FrameTiming> _timing;
+
+        /// <summary>For so long everything of ours is drawn and not drawn by turns, 0.3 s each; the first frames after each change do not count.</summary>
+        internal static void Blink(string name, float seconds)
+        {
+            Smoke.Frames(name, seconds);        // normal speed, and "measured" waits for it
+            _blink = name;
+            _blinkFrom = Time.unscaledTime + 3f;
+            _blinkUntil = _blinkFrom + seconds - 0.05f;
+            _phase = -1;
+            _most = 0;
+            Phases.Clear();
+        }
+
+        static void Blinking()
+        {
+            float now = Time.unscaledTime;
+            if (now < _blinkFrom) return;
+            bool over = now >= _blinkUntil;
+            int phase = over ? 0 : (int)((now - _blinkFrom) / 0.3f);
+            _most = Math.Max(_most, Lives.Count);
+            if (phase != _phase || over)
+            {
+                _phase = phase;
+                _sincePhase = 0;
+                _dark = phase % 2 == 1;
+                foreach (var l in Lives.Values)
+                    if (l.Lamp == null && l.Anchor != null)
+                        foreach (var r in l.Anchor.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = _dark;
+                if (!over) Phases.Add((new List<double>(), new List<double>()));
+            }
+
+            if (over)
+            {
+                double Mid(List<double> v) { v.Sort(); return v.Count == 0 ? double.NaN : v[v.Count / 2]; }
+                string Say(Func<(List<double> frame, List<double> gpu), List<double>> of)
+                {
+                    var mid = Phases.Select(p => Mid(of(p))).ToArray();
+                    var more = new List<double>();
+                    for (int i = 2; i < mid.Length - 1; i += 2) more.Add(mid[i] - (mid[i - 1] + mid[i + 1]) / 2);     // drawn, against not drawn right before and behind it
+                    more.RemoveAll(double.IsNaN);
+                    double m = Mid(more), lo = more.Count == 0 ? 0 : more[more.Count / 4], hi = more.Count == 0 ? 0 : more[more.Count * 3 / 4];
+                    return FormattableString.Invariant($"{m:+0.00;-0.00} ms (half of them {lo:+0.00;-0.00} to {hi:+0.00;-0.00}) on {Mid(mid.Where((_, i) => i % 2 == 1).ToList()):0.00}");
+                }
+
+                Plugin.Note($"blink {_blink}: {Phases.Count} turns, up to {_most} effects; a frame {Say(p => p.frame)}, graphics card {Say(p => p.gpu)}");
+                _blink = null;
+                _dark = false;
+                return;
+            }
+
+            if (++_sincePhase < 6) return;
+            Phases[^1].frame.Add(Time.unscaledDeltaTime * 1000.0);
+            try
+            {
+                _timing ??= new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<FrameTiming>(1);
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, _timing) > 0) Phases[^1].gpu.Add(_timing[0].gpuFrameTime);
+            }
+            catch
+            {
+                // the frame alone, then
+            }
         }
 
         static void Follow(Live l) => l.Anchor.SetPositionAndRotation(l.Joint != null ? l.Joint.position + l.Owner.rotation * l.Place : l.Owner.TransformPoint(l.Place), l.Owner.rotation * Quaternion.Euler(l.Rule.Pitch, 0f, 0f));
