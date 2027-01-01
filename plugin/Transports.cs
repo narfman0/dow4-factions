@@ -116,6 +116,7 @@ namespace DoW4Factions
                 && Hook(typeof(KingArt.UI.DataBindingItems.InGameHud.UnitCardModuleViewModel), "Update", null, nameof(UnitBar))
                 && Hook(typeof(KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel), "SelectUnit", nameof(CarrierInstead), nameof(CardAgain))
                 && Hook(typeof(KingArt.UI.DataBindingItems.InGameHud.UnitCardViewModel), "FocusUnit", nameof(CarrierInstead), nameof(CardAgain))
+                && Hook(typeof(KingArt.BattleLib.Combat.UnitSystem), "AddOverlappingClusterUnits", nameof(HoldStill), nameof(HoldTheOthers))
                 && LogSlot > 0 && Hook(typeof(KingArt.BattleLib.AI.Skirmish.DeployPlanner), "ChooseDeployAction", null, nameof(AiPlanned));   // Plan itself is inlined
         }
 
@@ -127,6 +128,7 @@ namespace DoW4Factions
             Told.Clear();
             Bare.Clear();
             Wants.Clear();
+            Held.Clear();
             Asked.Clear();
             Rejoin.Clear();
             Riders.Clear();
@@ -389,14 +391,24 @@ namespace DoW4Factions
             s.SetAbilityEnabled(e, id, AbilityType.MultiStep, on, AbilityDisableReason.TemporarilyLocked);
         }
 
+        /// <summary>The carrier a unit has the order to board, or -1.</summary>
+        static int Aim(int slot, int e, out bool ordered, out bool move)
+        {
+            ordered = move = false;
+            if (!Battle.BehaviourSystem.HasBehaviour(e, out var b) || b == null) return -1;
+            int to = b._moveTargetEntityId;
+            // an ability walks its user to its target the same way (an Enginseer who repairs the carrier), but under another order or none
+            ordered = Battle.OrderSystem.HasActiveOrder(e, out var order);
+            move = ordered && Battle.OrderSystem.GetType(order) == KingArt.BattleLib.Entities.Control.GivenOrderType.Move;
+            return move && to >= 0 && SimRead.Alive(to) && SimRead.Slot(to) == slot && KindOf(slot, to).Room > 0 && HasButton(Side(slot), to) ? to : -1;
+        }
+
         /// <summary>A squad that may be on its way to a carrier.</summary>
         static void Follow(int slot, int e)
         {
             if (!Battle.BehaviourSystem.HasBehaviour(e, out var b) || b == null) return;
-            int to = b._moveTargetEntityId;
-            // an ability walks its user to its target the same way (an Enginseer who repairs the carrier), but under another order or none
-            bool ordered = Battle.OrderSystem.HasActiveOrder(e, out var order), move = ordered && Battle.OrderSystem.GetType(order) == KingArt.BattleLib.Entities.Control.GivenOrderType.Move;
-            if (move && to >= 0 && SimRead.Alive(to) && SimRead.Slot(to) == slot && KindOf(slot, to).Room > 0 && HasButton(Side(slot), to))
+            int to = Aim(slot, e, out bool ordered, out bool move);
+            if (to >= 0)
             {
                 if (!Wants.TryGetValue(e, out int had) || had != to) Note($"{SimRead.Name(e)} is on its way to {SimRead.Name(to)}, {Reach(e, to):0.0} m between them");
                 Wants[e] = to;
@@ -423,6 +435,95 @@ namespace DoW4Factions
             Where(to, l);
             PutIn(e, to, l);
             Aboard[to] = l;
+        }
+
+        /// <summary>[Test] HullsHold: false = as up to 0.8.0, a hull makes way although a squad is on its way to it.</summary>
+        internal static bool Hold = true;
+        /// <summary>Hull and the unit it was asked to make way for, as far as the log has named them.</summary>
+        static readonly HashSet<(int hull, int walker)> Held = new HashSet<(int, int)>();
+
+        /// <summary>
+        /// A unit that has nearly reached the goal of its walk gets that place cleared: the game collects the idle units on it and sends them aside
+        /// (UnitSystem.ResolvePathTargetCluster). It spares one unit, the walker's attack target, not the one he walks to, so a hull drove off from
+        /// under the squad that was to board it when another squad was sent to the same place. Here the game is told to spare a hull that somebody is
+        /// on his way to. Hulls nobody wants make way as ever. Simulation thread; what it goes by is the same on every client.
+        /// </summary>
+        public static void HoldStill(Vector2D __0, float __1, int __2, ref int __3, Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Navigation.ClusterEntity> __4, out int __state)
+        {
+            __state = -1;
+            if (!Hold) return;
+            try
+            {
+                Wanted.Clear();
+                foreach (int h in Wants.Values) Wanted.Add(h);
+                // his own goal: Look() comes by only every 4th tick, and whoever stands beside the hull has his place cleared at once
+                int slot = SimRead.Slot(__2);
+                if (People.Contains(slot) && Side(slot)?.Carries == true && KindOf(slot, __2).Boards && Aim(slot, __2, out _, out _) is var own && own >= 0) Wanted.Add(own);
+                if (Wanted.Count == 0) return;
+                __state = __4.Count;
+
+                // an attack target that stands on the place itself keeps its right; anywhere else the game has no use for the number
+                if (__3 >= 0 && Over(__3, __0, __1) <= 0f) return;
+                int hull = -1;
+                float best = 0f;
+                foreach (int h in Wanted)
+                {
+                    float over = Over(h, __0, __1);
+                    if (over > 0f || (hull >= 0 && over >= best)) continue;
+                    hull = h;
+                    best = over;
+                }
+
+                if (hull < 0) return;
+                __3 = hull;
+                Tell(hull, __2);
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+            }
+        }
+
+        /// <summary>
+        /// The game spares only one unit at a time. Further hulls somebody is on his way to, side by side with the first, come off the list of those that
+        /// have to go. The game asks again as long as the answer is "found somebody new", so that answer has to be given afresh: without it, it asks for ever.
+        /// </summary>
+        public static void HoldTheOthers(int __2, Il2CppSystem.Collections.Generic.List<KingArt.BattleLib.Navigation.ClusterEntity> __4, ref bool __result, int __state)
+        {
+            if (__state < 0 || !__result) return;
+            try
+            {
+                var list = __4._items;
+                int keep = __state;
+                for (int i = __state; i < __4._size; i++)
+                {
+                    var c = list[i];
+                    if (Wanted.Contains(c.EntityId)) Tell(c.EntityId, __2);
+                    else list[keep++] = c;
+                }
+
+                __4._size = keep;
+                __result = keep > __state;
+            }
+            catch (Exception e)
+            {
+                Oops(e);
+            }
+        }
+
+        /// <summary>Hulls that somebody is on his way to, while the game looks for units to send aside.</summary>
+        static readonly SortedSet<int> Wanted = new SortedSet<int>();
+
+        static void Tell(int hull, int walker)
+        {
+            if (Held.Add((hull, walker))) Note($"{SimRead.Name(hull)} stays where it is: {SimRead.Name(walker)} gets that place cleared, and somebody is on his way to board it");
+        }
+
+        /// <summary>Metres from a unit's outline to a circle; 0 or less = the game counts it as standing on that place.</summary>
+        static float Over(int e, Vector2D at, float radius)
+        {
+            if (!Battle.SpatialSystem.TryGetPositionAndRadius(e, out var p, out float r)) return 1e9f;
+            return (float)Math.Sqrt((p.X - at.X) * (p.X - at.X) + (p.Y - at.Y) * (p.Y - at.Y)) - r - radius;
         }
 
         static bool Idle(int e) => !Battle.BehaviourSystem.TryGetActiveOrder(e, out var o) || o == KingArt.BattleLib.Entities.Control.UnitOrderType.Stationary;

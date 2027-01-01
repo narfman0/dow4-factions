@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The orders of tools/transport_test.sh WHAT=hulls | stock | stockork | stockoff (plugin/PlayerOrders.cs), and small answers for it.
+"""The orders of tools/transport_test.sh WHAT=hulls | hold | stock | stockork | stockoff (plugin/PlayerOrders.cs), and small answers for it.
 
     transport_orders.py hulls <pack repo> [<other pack repo> ...]     transport_orders.py stock|stockork|stockoff <any repo>
+    transport_orders.py hold <pack repo on Space Marine or Ork rules>
     transport_orders.py id <repo>        transport_orders.py slot <repo>    "3:csm", the slot of the six-player map with its donor
     transport_orders.py last <repo>      its last hull
     transport_orders.py read <run dir>   what the run's log says: per hull who boarded, was turned away, got out
@@ -142,6 +143,34 @@ def stock(kind, repo):
     return o
 
 
+def hold(repo):
+    """Does a hull stay where it is while a squad walks to it? 0: a squad gets in from right beside it, on each of the four ticks between two looks of the plugin.
+    1, 2: a squad boards from 30 m, half a second later one or two others are sent to the hull's own place. 3: they are sent there and nobody boards, so it
+    makes way. 4: two hulls side by side, a squad for each, a third one sent between them."""
+    me, o = Pack(repo), Script(300); X, Y = 10, 188
+    own = [k for k, e in me.u.get("extra", {}).items() if "transport" in e]
+    h = own[0] if own else me.hulls()[0][0]; a, b, c = me.squads()
+    home = {a: (X - 30, Y), b: (X + 12, Y - 2), c: (X, Y - 16)}
+    out = lambda: (o("ability", h, f"abi_{me.id}_unload", "self"), o("wait", 60))
+    o("grant", 9000, 4000, 500, 50); o("look", X - 4, Y); o("spawn", h, X, Y); o("spawn", a, *home[a]); o("wait", 90); o("list")
+    o("board", a, h); o("wait", 120); out(); o("track", h, 30)
+    for r in range(4): o("phase", r, 4); o("board", a, h); o("wait", 50); out()
+    if me.donor != "Ork": o("spawn", b, *home[b])                # Orks start with one
+    o("move", a, *home[a]); o("move", b, *home[b]); o("wait", 160)
+    for n, movers in ((1, [b]), (2, [b, c]), (3, [b, c])):
+        if n == 2: o("spawn", c, *home[c]); o("wait", 60)
+        o("track", h, 13); o("wait", 17); o("shot", f"{n}0_before")
+        if n < 3: o("board", a, h); o("wait", 8)
+        for u in movers: o("move", u, X, Y)
+        o("wait", 16); o("shot", f"{n}1_on_the_way"); o("wait", 190); o("shot", f"{n}2_after"); o("reserve", 1)
+        if n < 3: out()
+        for u in [a] + movers: o("move", u, *home[u])
+        o("wait", 110); o("move", h, X, Y); o("wait", 130)
+    o("spawn", h, X, Y + 11); o("wait", 60); o("track", h + "*", 13); o("wait", 17); o("shot", "40_before")
+    o("board", a, h); o("board", c, h + "#2"); o("wait", 8); o("move", b, X, Y + 5); o("wait", 206); o("shot", "42_after"); o("reserve", 1); o("list")
+    return o
+
+
 def read(run):
     log = open(f"{run}/factions/factions.log", errors="replace").read().replace("\r", "").splitlines()
     for l in log:
@@ -154,4 +183,4 @@ if __name__ == "__main__":
     elif what == "slot": p = Pack(a[0]); print(f"{SLOT[p.donor]}:{p.id}")
     elif what == "last": print(Pack(a[0]).hulls()[-1][0])
     elif what == "read": read(a[0])
-    else: print("|".join((hulls(a) if what == "hulls" else stock(what, a[0])).l))
+    else: print("|".join((hulls(a) if what == "hulls" else hold(a[0]) if what == "hold" else stock(what, a[0])).l))

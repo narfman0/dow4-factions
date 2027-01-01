@@ -10,6 +10,8 @@
 #       filled to the last place, one squad too many, out again; whoever has "boards": false is sent too and stays outside. A pack on the Space Marine
 #       rules. OTHERS="<repo> ...": more packs, for slots 3 (Space Marine), 4 (Ork), 2 (Mechanicus) of the same match: their hulls are filled and emptied
 #       by the test. SWAP=<upgrade>: slot 1's last hull gets it with squads inside (another unit is made of it)
+#   WHAT=hold tools/transport_test.sh <pack repo> <out dir> [key=value...]      a hull holds still while a squad walks to it and others are sent to its place,
+#       and makes way when nobody is to board. HullsHold=false = as up to 0.8.0. A pack on Space Marine or Ork rules. Read: grep -aE "track tick|transport" factions.log
 #   WHAT=stock | stockork | stockoff tools/transport_test.sh <any pack repo> <out dir> [key=value...]   the game's own Space Marines / Orks in slot 1, no pack
 #       played: boarding, upgrade with squads inside, save and load, every kind of unit. stockoff: with the switch off, the pack in slot 3, and the game saved
 #       as <out>/factions/before.bytes; LOAD=<that file> WHAT=stock ...: loads it first
@@ -62,7 +64,7 @@ EOF
     EXTRA="{\"scenario\": \"HiveCity_Manufactorum_HiveCity_01_Skirmish_6P_01\", $MORE \"difficulty\": {\"1\": ${L1:-0}, \"2\": ${L1:-0}, \"3\": 4, \"4\": ${L4:-0}, \"5\": ${L4:-0}, \"6\": ${L4:-0}}}" \
     tools/box_away.sh inq "$OUT" "LobbySlots=$LOBBY" "${KEYS[@]}" "PlayerOrders=$ORDERS" "$@"; exit
 fi
-if [ "${WHAT:-all}" = hulls ] || [[ "${WHAT:-all}" == stock* ]]; then
+if [ "${WHAT:-all}" = hulls ] || [ "${WHAT:-all}" = hold ] || [[ "${WHAT:-all}" == stock* ]]; then
   T=$(mktemp -d "${TMPDIR:-/tmp}/transport_test.XXXXXX"); trap 'rm -rf "$T"' EXIT
   [ -z "${SWAP:-}" ] || { read -r _ BECOMES _ <<< "$(tools/swap_upgrades.py --becomes "$REPO" "$(/usr/bin/python3 tools/transport_orders.py last "$REPO")" "$SWAP")"; export SWAP BECOMES; }
   ORDERS=$(/usr/bin/python3 tools/transport_orders.py "$WHAT" "$REPO" ${OTHERS:-}) || exit 2
@@ -70,6 +72,7 @@ if [ "${WHAT:-all}" = hulls ] || [[ "${WHAT:-all}" == stock* ]]; then
   if [ "$WHAT" = hulls ]; then
     LOBBY=1:$ID
     for r in ${OTHERS:-}; do PACKS="$PACKS $(realpath "$r")"; LOBBY=$LOBBY,$(/usr/bin/python3 tools/transport_orders.py slot "$r"); done
+  elif [ "$WHAT" = hold ]; then MAP=HiveCity_HighStratum_mp_2p_01 LOBBY=1:$ID
   elif [ "$WHAT" = stockork ]; then MAP=HiveCity_Manufactorum_Custom_OrkTest_6P
   elif [ "$WHAT" = stockoff ]; then KEYS=(General.StockTransports=false) LOBBY=3:$ID
   elif [ -n "${LOAD:-}" ]; then
