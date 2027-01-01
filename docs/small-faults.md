@@ -74,20 +74,23 @@ Filmed with every frame of the game (`[Test] FilmRate=0`), and the game's own sc
 | Barracks (Chaos, Space Marine rules) | stock barracks, 1 frame | Chaos barracks (`flash-csm-new`) | Chaos barracks, before and now |
 | The same again, order `screen` | no building at all, 1 frame | Chaos barracks | Chaos barracks |
 | Barracks (Daemons, Ork rules) | no stock building; see below | no stock building (`flash-dae-new`, `flash-dae2-new`) | no stock building |
-| Banner (Daemons, Ork rules) | not filmed | Daemon banner in every frame (`flash-dae2-new`) | not looked at |
+| Two banners (Daemons, Ork rules) | not filmed | no stock banner (`flash-dae3-new`) | no stock banner, only the fireball |
 
 - So ordinary buildings on Space Marine rules flashed in films too. The Daemon barracks and headquarters (Ork rules) did not: the
   game switches the meshes of that collapse on only later in the frame (1 of 46 still off by then).
 - `DonorWatch` now counts avatar towers after they are destroyed, as it already did with other buildings, and writes a line for every collapse: the game's frame, whether any stock part
   is drawn, and which film picture is of that frame. 0 stock looks in all runs.
 - `tools/film_frames.py <run> <out dir>` puts the raw pictures around every collapse on a sheet and finds pictures that flash for a frame: 20.5 and 16.4 for the two stock barracks before,
-  at most 4.2 for the same two buildings now (debris and the bells' slime). The Daemons' explosion gives 55 to 68 by itself, so those pictures were looked at by eye.
+  at most 4.2 for the same two buildings now (debris and the bells' slime). A Daemon explosion can give as much by itself (20.9 for the
+  first banner's fireball), so those pictures were looked at by eye.
 - `screen` still films in a battle without a pack (`flash-nopack-new`).
-- **Found, not repaired:** a Daemon barracks or headquarters is not drawn at all for about 0.2 s when it blows up, behind the fireball, then it is back and sinks. Players see this one.
+- The banners are the two the Daemons start with (#394 and #396; the buildings named in the log's `raze` lines are the ones filmed). The first one's fireball covers the whole
+  banner in the frame of the swap; the second one's is still small there, and the ground round it is empty: no stock banner, and no Daemon banner either, see the next point.
+- **Found, not repaired:** a Daemon barracks, headquarters or banner is not drawn at all for about 0.2 s when it blows up, behind the fireball, then it is back and sinks. Players see this one.
   The overlay finds the donor's meshes still off in the first frame, takes the building for hidden and looks again only 0.2 s later (`Overlay.Update`, `NextVis`).
 
-Builds: before = `efbdc47` with the new log lines only (`799c7c9d`); now = `94fa3670`, and `c2bc86dc` (`604d74b`, after the rebase) for `flash-dae2-new`, for a second belfry
-film (`flash-dgu-new-final`) and for the replay: a match recorded with a player's orders and played again is the same over 3841 ticks (`flash-det`). Pushed with the same plugin code. Film strips:
+Builds: before = `efbdc47` with the new log lines only (`799c7c9d`); now = `94fa3670`, and `c2bc86dc` (`604d74b`, after the rebase) for `flash-dae2-new` (barracks only: the banner
+in that film is not the one destroyed), for the banners (`flash-dae3-new`), for a second belfry film (`flash-dgu-new-final`) and for the replay: a match recorded with a player's orders and played again is the same over 3841 ticks (`flash-det`). Pushed with the same plugin code. Film strips:
 `~/.cache/dow4-build/flash/` on `ai`.
 
 ## Test switches
