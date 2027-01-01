@@ -3,18 +3,19 @@
   "donors": {"predator": "unit_spm_gladiator_reaper_default", "vindicator": "unit_spm_gladiator_valiant", "rhino": "unit_spm_gladiator_reaper_default", "land_raider": "unit_spm_repulsorexec_plasmainci_default",
     "dreadnought": "unit_spm_dreadnoughtrdm_onsgatling_default", "dreadnought_plasma": "unit_spm_dreadnoughtrdm_plasmainci"},
   "models": {
-    "land_raider": {"aim": [
+    "vindicator": {"lamps": false},
+    "land_raider": {"lamps": false, "aim": [
       {"yaw": "aim_horizontal_left", "arc": 50, "right": 15, "pitch": ["aim_vertical_left"], "down": 15},
       {"yaw": "aim_horizontal_main", "arc": 60, "pitch": ["aim_vertical_main"], "down": 10},
       {"yaw": "aim_horizontal_right", "arc": 50, "left": 15, "pitch": ["aim_vertical_right"], "down": 15},
       {"yaw": "aim_horizontal_hull", "arc": 50}
     ]},
-    "predator": {"aim": [
+    "predator": {"lamps": false, "aim": [
       {"yaw": "aim_horizontal_left", "arc": 50, "pitch": ["aim_vertical_left"]},
       {"yaw": "aim_horizontal_main", "pitch": ["aim_vertical_main"], "down": 7},
       {"yaw": "aim_horizontal_right", "arc": 50, "pitch": ["aim_vertical_right"]}
     ]},
-    "rhino": {"aim": [
+    "rhino": {"lamps": false, "aim": [
       {"yaw": "aim_horizontal_main", "pitch": ["aim_vertical_main"], "down": 12}
     ]}
   }
