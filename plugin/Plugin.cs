@@ -188,6 +188,8 @@ namespace DoW4Factions
             }
 
             GroupShot.Models = Split(Config.Bind("Test", "GroupShot", "", "Test: model names (comma-separated). One picture of these models of the spawn slot together, from several headings: debug/group_*.png.").Value);
+            GroupShot.ReadSizes(Config.Bind("Test", "GroupShotHeights", "", "Test: name:model=metres,model=metres|name:...: GroupShot takes its pictures once with each of these heights, from one camera.").Value);
+            Mapping.StockLook = Config.Bind("Test", "StockLook", "", "Test: units whose model id holds this text keep the game's own look (an extra unit of a pack copy, as a yardstick in a picture).").Value;
             GroupShot.Distance = Config.Bind("Test", "GroupShotDistance", 1f, "Test: how far the GroupShot camera stands, 1 = the group fills the picture.").Value;
             GroupShot.Pitch = Config.Bind("Test", "GroupShotPitch", 16f, "Test: degrees the GroupShot camera looks down.").Value;
             GroupShot.Heading = Config.Bind("Test", "GroupShotHeading", 0f, "Test: where the GroupShot camera stands, 0 = south of the group, 90 = west of it; the pictures are taken around it.").Value;

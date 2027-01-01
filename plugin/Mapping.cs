@@ -386,6 +386,9 @@ namespace DoW4Factions
             return names.Length > 0 && IsNoneName(names[0]);
         }
 
+        /// <summary>[Test] StockLook: a puppet whose identifier holds this text is left as the game draws it.</summary>
+        internal static string StockLook = "";
+
         readonly HashSet<string> _fallbackLogged = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>
@@ -396,6 +399,7 @@ namespace DoW4Factions
         /// </summary>
         public ModelSpec For(string identifier)
         {
+            if (StockLook.Length > 0 && identifier != null && identifier.IndexOf(StockLook, StringComparison.OrdinalIgnoreCase) >= 0) return null;
             var names = Resolve(identifier);
             for (int i = 0; i < names.Length; i++)
             {

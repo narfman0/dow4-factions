@@ -2,14 +2,14 @@
 
 Player feedback (task #108), for 0.9.0. Each claim was checked in the game before anything was changed; the last column says what was done.
 
-**The owner's yes (2027-01-01):** the jump as filmed, the passenger figures for all packs, the larger vehicles. The vehicle sizes (4) are merged with the size pass (#121), not here.
+**The owner's yes (2027-01-01):** the jump as filmed, the passenger figures for all packs, the larger vehicles. The vehicle sizes (4) came with the size pass (#121): [tank-sizes.md](tank-sizes.md).
 
 | # | Said | Held? | Now |
 |---|---|---|---|
 | 1 | Seraphim slide instead of jumping | yes, every pack with jump troops | the model rises with the jump and plays its own clips |
 | 2 | wrong signs over squads | yes, the base faction's sign | `"icon"` in `units.json` |
 | 3 | heavy bolter Retributors do not fire right | they fired, as snipers | heavy bolter look, sound and four drawn shots for each real one |
-| 4 | vehicles too small | yes | 30 % larger, drawn only; merged with the size pass (#121) |
+| 4 | vehicles too small | yes | as large as the Chaos tanks now (Rhino 11.0 m long instead of 6.5), drawn only: [tank-sizes.md](tank-sizes.md) |
 | 5 | show who is inside | possible | one figure for each place, under the bar, on for all packs |
 | 6 | boarding needs a second click | yes, with a real mouse | the order is given when the button comes up |
 
@@ -89,9 +89,10 @@ The Retributors' donor rifle fires one shot every three seconds; four are drawn,
 
 ## 4. Sizes
 
-`height` counts the mast. Rhino and Immolator 5.0 -> **6.5**, Exorcist 5.0 -> **6.6**, Incarcerator 5.8 -> **7.6**. The footprint in the simulation is the donor's and did not change.
+`height` counts the mast. Rhino and Immolator 5.0 -> **8.45**, Exorcist 5.0 -> **8.6**, Incarcerator 5.8 -> **9.9**, with the size pass over all packs ([tank-sizes.md](tank-sizes.md)).
+The footprint in the simulation is the donor's and did not change. The picture shows the first step of this task (6.5, 6.5, 6.6, 7.6), which never went to `main` alone.
 
-![before above, now below](img/sisters-sizes.jpg)
+![before above, first step below](img/sisters-sizes.jpg)
 
 ## 5. Passengers
 

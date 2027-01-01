@@ -10,6 +10,8 @@ namespace DoW4Factions
     /// unit and a building), taken from headings on an arc in front of them: debug/group_NN_[heading].png, 1920x1080.
     /// They come from SpawnUnits and SpawnStructures; the slot has no skirmish AI, so they stay where they are put.
     /// Map x = world x, map y = - world z; heading 0 = the camera stands south (at larger map y).
+    /// GroupShotHeights = "today:rhino=4,predator=4|new:rhino=4.6,predator=5.2": the same models at other heights, one after the other from
+    /// the same camera (debug/group_[name]_[heading].png), so that two sizes can be compared with nothing else changed.
     /// </summary>
     internal static class GroupShot
     {
@@ -17,12 +19,50 @@ namespace DoW4Factions
         internal static float First = 14f, Every = 2.5f, Distance = 1f, Pitch = 16f, Heading;
         internal static bool On => Models.Length > 0;
         static readonly float[] Headings = { 0f, -8f, 8f, -16f, 16f, 0f, -8f, 8f };
+        internal static readonly List<(string name, Dictionary<string, float> heights)> Sizes = new List<(string, Dictionary<string, float>)>();
         static int _n;
         static float _next;
         static bool _looked;
         static GameObject _go;
         static Camera _cam;
         static RenderTexture _rt;
+
+        internal static void ReadSizes(string text)
+        {
+            foreach (var part in text.Split('|', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int colon = part.IndexOf(':');
+                var h = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+                foreach (var e in part.Substring(colon + 1).Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var kv = e.Split('=');
+                    h[kv[0].Trim()] = float.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                Sizes.Add((part.Substring(0, colon).Trim(), h));
+            }
+        }
+
+        static void Resize(int set)
+        {
+            foreach (var i in Overlay.All)
+            {
+                if (i.Slot != SpawnTest.Slot || i.Holder == null || !Sizes[set].heights.TryGetValue(i.Spec.Name, out float h)) continue;
+                float s = h / Math.Max(0.01f, i.M.Height);
+                i.Height = h;
+                i.Holder.transform.localScale = new Vector3(s, s, s);
+                i.Holder.transform.localPosition = new Vector3(0f, i.Spec.Lift * h / Math.Max(0.01f, i.Spec.Height), 0f);
+            }
+        }
+
+        /// <summary>The height a model counts with when the camera is placed: the largest it gets, so that the camera stays where it is.</summary>
+        static float Tallest(Instance i)
+        {
+            float h = i.Height;
+            foreach (var s in Sizes)
+                if (s.heights.TryGetValue(i.Spec.Name, out float x)) h = Math.Max(h, x);
+            return h;
+        }
 
         internal static void Reset()
         {
@@ -33,7 +73,7 @@ namespace DoW4Factions
 
         internal static void Tick(float t)
         {
-            if (!On || _n >= Headings.Length) return;
+            if (!On || _n >= (Sizes.Count > 0 ? Sizes.Count * 3 : Headings.Length)) return;
             if (!_looked && SpawnTest.UnitPositions.Count > 0)
             {
                 // the game only makes puppets for what its own camera sees
@@ -41,6 +81,7 @@ namespace DoW4Factions
                 SpawnTest.Look(SpawnTest.UnitPositions[0].x, SpawnTest.UnitPositions[0].y);
             }
 
+            if (Sizes.Count > 0 && t >= First - Every) Resize(_n % Sizes.Count);   // again every frame: a model can be new
             if (t < First || t < _next) return;
             _next = t + Every;
             try
@@ -50,8 +91,18 @@ namespace DoW4Factions
             catch (Exception e)
             {
                 Plugin.Note("group shot failed: " + e);
-                _n = Headings.Length;
+                _n = 99;
             }
+        }
+
+        /// <summary>Pictures at several sizes show only what the run placed: the player's first squads stand somewhere else and would push the camera far away.</summary>
+        static bool Placed(Instance i)
+        {
+            if (Sizes.Count == 0) return true;
+            var p = i.Holder.transform.position;
+            foreach (var u in SpawnTest.UnitPositions)
+                if (new Vector2(p.x - u.x, p.z + u.y).magnitude < 12f) return true;
+            return false;
         }
 
         static void Shoot()
@@ -62,18 +113,20 @@ namespace DoW4Factions
             {
                 int had = seen.Count;
                 foreach (var i in Overlay.All)
-                    if (i.Slot == SpawnTest.Slot && i.Holder != null && i.Shown && !i.Ghost && i.Spec.Name == m) seen.Add(i);
+                    if (i.Slot == SpawnTest.Slot && i.Holder != null && i.Shown && !i.Ghost && i.Spec.Name == m && Placed(i)) seen.Add(i);
                 if (seen.Count == had) missing.Add(m);
             }
 
-            float heading = Heading + Headings[_n++];
+            int set = Sizes.Count > 0 ? _n % Sizes.Count : -1;
+            float heading = Heading + Headings[set < 0 ? _n : _n / Sizes.Count];
+            _n++;
             if (seen.Count == 0)
             {
                 Plugin.Note("group shot: none of the models is drawn");
                 return;
             }
 
-            var name = $"group_{_n:00}_{heading:+0;-0;0}";
+            var name = set < 0 ? $"group_{_n:00}_{heading:+0;-0;0}" : $"group_{Sizes[set].name}_{heading:+0;-0;0}";
             var file = Take(seen, heading, Distance, Pitch, name);
             Plugin.Note($"group shot {file}{(missing.Count > 0 ? "; NOT DRAWN: " + string.Join(" ", missing) : "")}");
         }
@@ -88,12 +141,13 @@ namespace DoW4Factions
             foreach (var i in seen)
             {
                 var p = i.Holder.transform.position;
-                float half = i.Height * 0.55f, x = Vector3.Dot(p, right);
+                float tall = Tallest(i), half = tall * 0.55f, x = Vector3.Dot(p, right);
+                if (Sizes.Count > 0) half = Math.Max(half, 0.45f * tall / Math.Max(0.01f, i.M.Height) * new Vector2(i.M.BMax.x - i.M.BMin.x, i.M.BMax.z - i.M.BMin.z).magnitude);
                 x0 = Math.Min(x0, x - half);
                 x1 = Math.Max(x1, x + half);
-                float up = Math.Max(0f, i.M.BMin.y * i.Height / Math.Max(0.01f, i.M.Height));   // some flyers are modelled in the air
+                float up = Math.Max(0f, i.M.BMin.y * tall / Math.Max(0.01f, i.M.Height));   // some flyers are modelled in the air
                 floor = Math.Min(floor, p.y + up);
-                top = Math.Max(top, p.y + up + i.Height);
+                top = Math.Max(top, p.y + up + tall);
                 near = Math.Max(near, Vector3.Dot(p, dir));
             }
 
