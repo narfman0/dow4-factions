@@ -8,11 +8,12 @@
 #   tools/work_test.sh many <out dir> <votann repo>     eight halls at work, and eight gates opening: what the effects cost a frame (log: blink, work)
 #   tools/work_test.sh builds <out dir> <votann repo>   every building that can stand anywhere, one after the other: built (HOUSE="production2 hq ..." for some of them only), then an
 #                                                       upgrade or research of its own; then a post, a tap and a generator on points of the map (capture), and the post's next tiers
+#   tools/work_test.sh sites <out dir> <votann repo>    eight building sites at once: what their sparks cost a frame (log: blink), and the joints (log: work, stages)
 #   tools/work_test.sh replay <out dir> <votann repo>   a hall built, making and upgraded, recorded with all of it drawn and replayed with OwnEffects=false: same battle? (determinism.sh)
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,14p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
 N=100 ORDERS= SHOT_N=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
@@ -77,15 +78,22 @@ many)
   # runs). The joints posed for it come on top: the log's "work: ... buildings posed a frame". Walkers: for a squad the game sends a gunship over every hall.
   for r in 1 2 3; do o grant 9000 3000; o produce "1:$WALKER" '*'; o wait 4; o blink making-$r 12; o wait 4; o measured; [ $r != 1 ] || o shot eight; o cancel $WALKER all; o wait 4; done
   for r in 1 2 3 4; do o grant 9000 3000; o produce "1:$WALKER" '*'; o wait 4; o due $WALKER 2.9; o blink gates-$r 2.8; o wait 4; o measured; o hit $WALKER 99999 99; o wait 60; done ;;
+sites)
+  MAP=HiveCity_HighStratum_mp_2p_01
+  o look 10 175; P="10,175 34,175 10,202 34,148 -14,202 -14,175 10,148 -14,148"
+  for p in $P; do o grant 9000 3000; o build $CON ${p/,/ } 180; done; o wait 30; o blink sites-1 12; o wait 4; o measured; o shot sites; o slots; o wait 500; o slots ;;
 replay)
   OUT=$(realpath -m "$OUT"); V=$(realpath "$1"); P=$OUT/installed/packs/vot
   mkdir -p "$P/models"; cp build/DoW4Factions/{DoW4Factions,NVorbis}.dll "$OUT/installed/"
-  rsync -a "$V/pack/" "$P/"; cp "$V"/out/models/bld_barracks.* "$P/models/"                             # determinism.sh itself leaves the models out, and then nothing is drawn
+  rsync -a "$V/pack/" "$P/"; cp "$V"/out/models/bld_{barracks,machine_shrine,hall,hq}.* "$P/models/"                             # determinism.sh itself leaves the models out, and then nothing is drawn
   export STEPS=H TICKS=1700 MAP=DesertWasteland_DeepDesert_mp_4P_01 DONORS="SpaceMarine AdeptusMechanicus Ork" PACK1=vot PACK2=tau PACK3=dke EXTRA=tyr PICTURE="1280x720 medium"
   export GRANT="20 grant 9000 3000" REC="Census=true" REP="General.OwnEffects=false" NEED="StartConstruction StartProduction StartUpgrade" DONE="build produce upgrade"
   export ORDERS="30 look $L|40 build $CON $X $Y $DIR|420 produce $SQUAD 2|1000 upgrade ${B}_s1 $UP|1250 produce $WALKER"
+  if [ "${HOUSE:-production1}" != production1 ]; then                # larger buildings and tanks take longer
+    export TICKS=3000 ORDERS="30 look $L|40 build $CON $X $Y $DIR|45 grant 9000 3000|800 produce 1:$SQUAD|1500 upgrade ${B}_s1 $UP|2200 produce 1:$WALKER"
+  fi
   exec tools/determinism.sh "$OUT" ;;
-*) echo "film, odd, light, lift, tables, builds, many or replay, not '$WHAT'" >&2; exit 2 ;;
+*) echo "film, odd, light, lift, tables, builds, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}"     # at the lowest effects quality there are no effects
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
