@@ -12,7 +12,9 @@ namespace DoW4Factions
     /// <summary>
     /// A building whose door opens for what it has made. mapping.json:
     ///
-    ///   "stages": { "door": clip }     from shut (first frame) to open (last); closing is the same clip backwards
+    ///   "stages": { "door": clip, "lift": seconds }     door: from shut (first frame) to open (last); closing is the same clip backwards
+    ///        lift: where the game lifts a vehicle up in the middle of the building first (a clip of the unit's own, 2.5 to 5 s, in which it stands on
+    ///        the spot), the door stays shut until only so many seconds of that are left. Without it the door opens at once
     ///
     /// The game lets every new squad and vehicle start in the middle of its building and walk out along a route of the donor's (StructureTransitSystem,
     /// "TransitPath" and "ExitPosition" of the structure). Our closed models stood in the way: soldiers walked through the gate. The door is open as long as
@@ -25,8 +27,9 @@ namespace DoW4Factions
     {
         const int Every = 2;            // ticks between two looks: 1/8 s
 
-        static readonly ConcurrentDictionary<int, byte> Asked = new ConcurrentDictionary<int, byte>();
+        static readonly ConcurrentDictionary<int, float> Asked = new ConcurrentDictionary<int, float>();      // and its "lift", below 0 = none
         static readonly ConcurrentDictionary<int, bool> Open = new ConcurrentDictionary<int, bool>();
+        static readonly ConcurrentDictionary<int, bool> Lifts = new ConcurrentDictionary<int, bool>();
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
         static readonly Dictionary<int, (float part, float at)> Shown = new Dictionary<int, (float, float)>();
         static readonly Dictionary<Clip, bool[]> Moved = new Dictionary<Clip, bool[]>();
@@ -57,6 +60,8 @@ namespace DoW4Factions
         {
             Asked.Clear();
             Open.Clear();
+            Lifts.Clear();
+            Ways.Clear();
             Shown.Clear();
             Since.Clear();
             _watch = 0;
@@ -70,15 +75,23 @@ namespace DoW4Factions
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
-                foreach (int e in Asked.Keys)
+                foreach (var (e, lift) in Asked)
                 {
                     bool there = SimRead.Alive(e);
                     bool open = there && Battle.StructureTransitSystem.HasStructureOngoingTransit(e);
+                    if (lift >= 0f)
+                    {
+                        bool up = open && !Arrived(e, lift);
+                        Lifts[e] = up;
+                        open &= !up;
+                    }
+
                     if (Plugin.CensusOn && open != (Open.TryGetValue(e, out bool was) && was)) Notes.Enqueue($"doors, tick {Battle.Instance.CurrentTick}: {(there ? SimRead.Name(e) : "#" + e)} {(open ? "opens" : "shuts")}");
                     Open[e] = open;
                     if (there) continue;
                     Asked.TryRemove(e, out _);
                     Open.TryRemove(e, out _);
+                    Lifts.TryRemove(e, out _);
                 }
             }
             catch (Exception x)
@@ -88,6 +101,42 @@ namespace DoW4Factions
 
             _simTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             _looks++;
+        }
+
+        /// <summary>Is anybody on his way out of this building who is not on the lift any more, or nearly?</summary>
+        static bool Arrived(int building, float lead)
+        {
+            var sys = Battle.StructureTransitSystem?.TryCast<StructureTransitSystem>();
+            if (sys == null) return true;
+            var ids = sys._transitPuppetSimStates._activeList;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var s = sys._transitPuppetSimStates[ids[i]].SharedState;
+                if (s.StartAnimationDuration - s.StartAnimationPassedTime > lead) continue;
+                if (sys._traversableStructures[s.StructureId] is { } hall && hall.EntityId == building) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Test ("exits"): the models whose place in the picture is to be told, by entity: the building, and its way out in the world.</summary>
+        static readonly ConcurrentDictionary<int, (int building, float x, float z, int tick)> Ways = new ConcurrentDictionary<int, (int, float, float, int)>();
+
+        /// <summary>Main thread: how high above the building's ground it is drawn, and where.</summary>
+        static void Drawn()
+        {
+            if (Ways.IsEmpty) return;
+            foreach (var i in Overlay.All)
+            {
+                if (i.Holder == null || i.Root == null || !Ways.TryRemove(i.Entity, out var w)) continue;
+                foreach (var b in Overlay.All)
+                {
+                    if (b.Entity != w.building || b.Root == null) continue;
+                    var d = i.Holder.transform.position - b.Root.position;
+                    Plugin.Note(string.Create(CultureInfo.InvariantCulture, $"drawn, tick {w.tick}: {i.Spec.Name} #{i.Entity} in {b.Id}: {d.x * w.x + d.z * w.z:0.0} out, {d.x * w.z - d.z * w.x:0.0} beside, {d.y:0.00} up{(i.Shown ? "" : ", not shown")}"));
+                    break;
+                }
+            }
         }
 
         /// <summary>Test (PlayerOrders "exits"): where the models on their way out are, until this tick.</summary>
@@ -111,6 +160,7 @@ namespace DoW4Factions
                     float dx = ex.X - x, dy = ex.Y - y, d = (float)Math.Sqrt(dx * dx + dy * dy);
                     if (d < 0.1f) { dx = 0f; dy = -1f; } else { dx /= d; dy /= d; }
                     float ax = at.X - x, ay = at.Y - y;
+                    if (s.IsSpawnedVisually) Ways[s.EntityId] = (hall.EntityId, dx, -dy, tick);        // (the map's y is the world's -z)
                     Notes.Enqueue(string.Create(CultureInfo.InvariantCulture,
                         $"exits, tick {tick}: {SimRead.Name(hall.EntityId)} exit {d:0.0}; unit {s.UnitEntityId} {s.PuppetIdentifier} #{s.EntityId}: {ax * dx + ay * dy:0.0} out, {ax * dy - ay * dx:0.0} beside; {(s.IsSpawnedVisually ? "" : "not yet there; ")}run {s.RunSpeed:0.0}, own clip {s.StartAnimationPassedTime:0.0}/{s.StartAnimationDuration:0.0}{(s.IsThunderhawkDeployment ? ", by gunship" : "")}"));
                 }
@@ -138,9 +188,13 @@ namespace DoW4Factions
             return Overlay.Now - t;
         }
 
+        /// <summary>Is something coming up on its lift, behind the door that is still shut?</summary>
+        internal static bool Lifting(int entity) => Lifts.TryGetValue(entity, out bool up) && up;
+
         internal static void Tick()
         {
             while (Notes.TryDequeue(out var s)) Plugin.Note(s);
+            Drawn();
             if (!Plugin.CensusOn) return;
             _frames++;
             if (Overlay.Now - _told < 20f) return;
@@ -157,7 +211,7 @@ namespace DoW4Factions
             var name = inst.Spec.Stages?.Door;
             if (name == null || inst.Collapse != null || inst.BuildStart >= 0f || !inst.M.Clips.TryGetValue(name, out var c) || c == null || c.Frames < 2) return false;
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            Asked.TryAdd(inst.Entity, 0);
+            Asked.TryAdd(inst.Entity, inst.Spec.Stages.Lift);
             float want = Open.TryGetValue(inst.Entity, out bool open) && open ? 1f : 0f, now = Overlay.Now;
             // not posed for a while (out of view, in fog): it is found as it has to be by now
             float part = Shown.TryGetValue(inst.Entity, out var s) && now - s.at < 0.5f ? Mathf.MoveTowards(s.part, want, (now - s.at) / Math.Max(0.1f, c.Length)) : want;

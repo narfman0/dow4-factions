@@ -27,6 +27,8 @@ namespace DoW4Factions
         public string Fill, Full, Fall, Door, Work, Make, Study;
         /// <summary>How fast the idle clip goes while it makes something, while it studies (Work.cs); null = always the same.</summary>
         public float[] Pace;
+        /// <summary>The door waits for the unit's own lift clip until so many seconds of it are left (Doors.cs); below 0 = it does not wait.</summary>
+        public float Lift = -1f;
         /// <summary>With OwnEffects = false a building grows out of the ground as it always did. The altars have no other look than their own.</summary>
         public string Build => Shots.On || (Fill ?? Full ?? Fall) != null ? _build : null;
         internal bool Works => (Work ?? Make ?? Study) != null || Pace != null;
@@ -43,6 +45,7 @@ namespace DoW4Factions
             string S(string k) => st && s.TryGetProperty(k, out var x) ? x.GetString() : null;
             var r = new StageSpec { _build = S("build"), Fill = S("fill"), Full = S("full"), Fall = S("fall"), Door = S("door"), Work = S("work"), Make = S("make"), Study = S("study"), Quiet = quiet };
             if (st && s.TryGetProperty("pace", out var pc)) r.Pace = new[] { pc[0].GetSingle(), pc[1].GetSingle() };
+            if (st && s.TryGetProperty("lift", out var li)) r.Lift = li.GetSingle();
             if (!ca) return r;
             r.Cast = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var e in c.EnumerateObject()) r.Cast[e.Name] = e.Value.GetString();

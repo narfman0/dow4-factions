@@ -5,12 +5,13 @@
 #   tools/door_test.sh door <out dir> <votann repo>    the first door (Hearthkyn hall): squads, walkers, stage 1 and 2, many of them at work (frame time)
 #   tools/door_test.sh show <out dir> <votann repo>    the same hall for a film to look at: brighter map, gate towards the camera, squads in
 #                                                      a row, a walker, out of view and back
+#   tools/door_test.sh ways <out dir> <repo>           every unit of a pack on SpaceMarine rules on its way out of its own building: place and height (log: exits, drawn), one film each
 #   tools/door_test.sh still <out dir> <repo> ...      one pack on SpaceMarine or Ork rules (slot 1) and/or one on AdeptusMechanicus (slot 2):
 #                                                      does a building stand still while it makes a squad? Every frame filmed and logged, the player's screen too, drawn as up to 0.7.0 (old) and now (new): tools/still_check.py <out dir>
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|exits|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,14p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
 N=100 W=0 ORDERS= LOBBY= ID=vot
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); [ "$1" != wait ] || W=$((W + $2)); }
@@ -61,6 +62,13 @@ show)
   # looked away as they set out, back while they still walk, and after that
   o grant 9000 1500; o produce $SQUAD; o due $SQUAD 0.3; o look 60 -300; o wait 11; o look $L; o wait 4; o shot back_open; o screen 3 back 8; o wait 160
   o produce $SQUAD; o due $SQUAD 0.3; o look 60 -300; o wait 160; o look $L; o wait 10; o shot back_shut; o wait 60 ;;
+ways)
+  ID=$(packid "$1" id) LOBBY=1:$(packid "$1" id) MAP=DesertWasteland_DeepDesert_mp_4P_01 X=-150 Y=40
+  way() { local b=$1 u; shift; o look -146 46; o raise bdg_${ID}_$b $X $Y 1 225; o wait 60; o exits 400
+    for u in "$@"; do o grant 9000 3000; o produce unit_${ID}_$u; o due unit_${ID}_$u 0.3; o film "$b-$u" 9 $X,$Y 44 26 250 2.5; o wait 200; done; o raze bdg_${ID}_$b; o wait 300; }
+  way production2_s2 outrider_standard_default dreadnoughtrdm_onsgatling_default gladiator_reaper_default repulsorexec_plasmainci_default
+  way production3_s2 bladeguard_default eradic_meltarifle_default terminator_stormbolter_default dreadnoughtrdm_onsgatling_default
+  way hq_s1 infiltrat_boltcarbine_default ${HEROES:-iron_master trailmaster grimnyr einhyr_champion high_kahl} ;;
 still)
   a=ork b=adm c=spm h=spm
   for r in "$@"; do
@@ -78,7 +86,7 @@ still)
           [ $b = adm ] || one "$b-$1" B 2 bdg_${b}_production1_s2 unit_${b}_skiranger_galvrifle_default; }
   o lookat bdg_${h}_hq_s1; o wait 60; o film "$h-hq-old" 5 bdg_${h}_hq_s1 50 30 250 2.5; o turns "$h-hq-old" 5.5; o measured; o wait 10; o turns "$h-hq-old-player" 4 30; o measured   # the game set this one up
   all old; o stillroot on; for x in "1:bdg_${c}_production1_s2" "1:bdg_${a}_production1_s1" "2:bdg_${b}_production1_s2"; do case $x in *_spm_*|*_ork_*|*_adm_*) ;; *) o raze "$x" ;; esac; done; o wait 400; all new ;;
-*) echo "stock, packs, door, show or still, not '$WHAT'" >&2; exit 2 ;;
+*) echo "stock, packs, door, show, ways or still, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} EXTRA='{"untilFinished": false}'
 [ -z "${MAP:-}" ] || export SLOT=1 PICTURE="${PICTURE:-1920x1080 low}" EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'

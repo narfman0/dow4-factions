@@ -21,8 +21,8 @@ namespace DoW4Factions
         /// <summary>The order in which they are left out when it gets crowded: the last first.</summary>
         internal enum Kinds { Aura = -1, Glow, Damage, Engine, Work }
 
-        /// <summary>Work: while it is being built, makes a unit, is upgraded or researches, has its door open.</summary>
-        internal enum Whens { None, Build, Make, Study, Door }
+        /// <summary>Work: while it is being built, makes a unit, is upgraded or researches, lifts something up behind its shut door, has its door open.</summary>
+        internal enum Whens { None, Build, Make, Study, Lift, Door }
 
         public Whens When;
         /// <summary>Work, "build": "at": "set" = where a piece is set down at the moment (Stages.Landing), at most Count at once.</summary>
@@ -406,6 +406,7 @@ namespace DoW4Factions
             }
 
             if (inst.BuildStart >= 0f) return false;
+            if (r.When == ExtraRule.Whens.Lift) return Doors.Lifting(inst.Entity);
             if (r.When != ExtraRule.Whens.Door) return Work.Is(inst.Entity, r.When);
             float open = Doors.OpenFor(inst.Entity);
             return open >= 0f && open < r.Seconds;
