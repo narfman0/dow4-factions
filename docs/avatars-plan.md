@@ -850,7 +850,8 @@ The film the owner saw is from the first and the third. **Changed after it:**
 
 - **The fires throw no light on the ground any more.** The full arena took **3.0 ms** a frame with it and takes **0.44 ms** without; his own two fires 0.6 and 0.1 ms. The limit is 1 ms on average and 2 ms in the busiest
   seconds. From the game's camera the pictures are the same but for a faint red on the stones around the maw. Measured over quiet ground with the fires off and on in turn, 1080p medium, on `ai`, windows of 6 s
-  that differ by less than 0.1 ms (`we-cost1`; while he stood there another program disturbed most windows, his numbers are from the quiet ones). In a battle of 12 squads and 16 Ork units the same windows differ by
+  that differ by less than 0.1 ms (`we-cost1`). **His own numbers are weaker:** while he stood there another program disturbed most windows, and they rest on one or two quiet windows each: one without fire (11.65 ms), one with the full fire (12.22 ms),
+  two with the fire without light (11.72 and 11.79 ms). In a battle of 12 squads and 16 Ork units the same windows differ by
   2 ms with or without him, so there it does not show.
 - **A full-screen flash 6 s after an avatar's death is gone, for all five packs.** The donor Dreadnought's wreck blows up then, unseen since #90. But the game starts that explosion after the plugin's turn in the frame, so
   the player saw it for exactly one frame, orange over the whole screen. The films could not show it, because their cameras draw in the plugin's turn. Now the plugin looks for it right before the picture is drawn
@@ -860,12 +861,16 @@ The film the owner saw is from the first and the third. **Changed after it:**
 **The odd picture at his death** (film at 120.5 s: the falling pose, the standing one again, then he falls) is the film camera's, not the game's: on the player's own screen he falls without a jump, in both deaths of
 `we-main2` frame by frame. Nothing to repair in his clips, which are smooth there.
 
-**Off the screen** (`"filled"`): a building the camera does not look at is not drawn at all, nor is its fire. When the camera comes, the fire that fits the meter is there in the first picture (`we-main1`, meter at 1430 of 1500).
+**Off the screen** (`"filled"`): a building the camera does not look at is not drawn at all, nor is its fire. When the camera comes to it for the first time, the arena stands there **empty for about 0.4 s**: a dark maw and a dull ring, the lava stream flickers, then lava and
+flames jump to the 95 % that fit the meter (`we-main1`, meter at 1430 of 1500; its film picture by picture at 32.3 to 33.0 s, and its log: model loaded 08:01:31.301, meter known 08:01:31.686). The cause, read from the code and not
+tested: the plugin asks for an altar's meter only once it is drawn for the first time (`Stages.Follow`), and the answer comes from the simulation a few ticks later.
 
 **New in the plugin and the tools, for every altar:** `"joint"` for an effect that a joint of the model carries; `"front": "camera-round"`, `"filled"` and the tools that take their ids from the pack went to `main` with #92.
 
 **Open:**
 
+- A part-filled altar is empty for about 0.4 s when the player sees it for the first time, for example an enemy's or one in a loaded game. Seen with the arena; by the code it is so for the altars of all five packs, once
+  per altar. Not repaired here: it is on the list of #107.
 - No passage of 14 m was walked. Over a whole swing two of the blows sweep 14.8 and 14.9 m.
 - At the game's lowest effects setting the flames are missing, as all effects of ours are; the lava in the maw and the ring still rises.
 - Hard was not run, only Very Hard. His numbers were not fought again with this body.
