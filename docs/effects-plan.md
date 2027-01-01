@@ -343,7 +343,7 @@ because the test script itself wrote the health at different ticks (2806 and 281
 
 ## 6. The other packs (#82)
 
-Tables: `pack/effects.json` in each pack's repository, for **0.8.0**; 0.7.0 has only the Eldar with the repaired smoke. The films show the tables before they were thinned out (frame times, below).
+Tables: `pack/effects.json` in each pack's repository, for **0.8.0**; 0.7.0 has only the Eldar with the repaired smoke.
 
 | Pack | Its own look | Unchanged |
 |---|---|---|
@@ -369,34 +369,54 @@ All 14, by the owner's list of extras: a glow while an ability runs, smoke and f
 
 ![Before and after for the ten packs with shots of their own, at the moment of the film where the pack's colour is strongest](img/effects-packs.jpg)
 
-The films (`tools/effect_fights.py`) load the same saved battle with the effects off and on; the two fights then go their own way. Counted over the films, the pack's colour is in no or next to no frame
-before, and after in 87 of 167 frames looked at (Dark Eldar), 33 of 167 (Tau), 165 of 168 (Tyranids), 7 of 168 (Daemons, the pink fire alone), 17 of 168 (Thousand Sons), 59 of 168
-(Emperor's Children, 12 before), 43 of 168 (Death Guard), 37 of 168 (Votann), 3 of 167 (Custodes). White cannot be counted for the Inquisition, whose armour is white; the picture shows it.
+The films (`tools/effect_fights.py`) load the same saved battle with the effects off and on; the two fights then go their own way. They show the tables of `main`: `~/.cache/dow4-build/vfx2/films2/<pack>.mp4`, 14 s
+each, before on the left, after on the right (Guard and Dark Eldar share a battle, so do Thousand Sons and Daemons). Counted over them the pack's colour is in no frame before, and after in 56 of 167 frames looked at
+(Dark Eldar), 16 of 168 (Tau), 60 of 168 (Tyranids), 6 of 168 (Daemons, the pink fire alone), 9 of 168 (Thousand Sons), 11 of 168 (Emperor's Children), 18 of 167 (Death Guard), 6 of 167 (Votann), 7 of 168
+(Custodes). White cannot be counted for the Inquisition, whose armour is white; the picture shows it. The large orange flash and the yellow columns are the game's own: both sides have them equally often.
 
-**Frame times: over the limit, being thinned out.** Two battles of about 26 units a side on `ai`, 1080p medium, windows of 25 s with the same saved battle (`tools/effect_fights.py cost`). Another program on
-the machine doubles the numbers, so its load is logged beside them and only windows without any count.
+**Frame times: inside the limit** (1 ms on average, 2 ms in the busiest seconds). About 26 squads and vehicles a side with their own models, half of the vehicles kept damaged; the same saved battle loaded
+again and again in one launch, effects off and on in turn, 25 s each, 1080p medium, normal speed, on the player's machine without a window (`tools/effect_fights.py cost`). Tables as on `main`; plugin
+`8b56cceceb6fb47a` for the runs `fx2-G`, `0daa6249cf068370` (`main` at `bab864f`) for the others. Where two packs fight each other the number holds the effects of both.
 
-| Run | Compared with off | Average | Pairs |
-|---|---|---|---|
-| `fx2-i-cost` (load not logged) | everything | +6.4 ms | 8 |
-| `fx2-l-cost` | everything | +4.9 ms | 6 |
-| `fx2-l-cost` | everything, shots and hits without light | +2.4 ms | 4 |
-| `fx2-m-cost` | thinned out: no light, spit hits half as large, small hits for the Tau | +2.0 ms | 2 |
-| `fx2-m-cost` | the same without glow, smoke and engine light | +2.5 ms | 3 |
-| `fx2-who`, Tau against Tyranids | thinned out, both packs' shots | +3.8 ms | 3 |
-| `fx2-who` | thinned out, only the Tau's shots | **+0.1 ms** (95 of 100 frames: -0.4) | 3 |
-| `fx2-who` | thinned out, only the Tyranids' shots | **+5.2 ms** (95 of 100 frames: +7.4) | 3 |
+| Battle | Off | On against off, average | The single pairs | 95 of 100 frames | Run |
+|---|---|---|---|---|---|
+| Tyranids against the game's Space Marines | 33.1 ms | **-0.22 ms** | +0.4 -1.1 +0.4 -0.6 | -0.54 ms | `fx2-G-tyr` |
+| Dark Eldar against the game's Space Marines | 23.1 ms | **+0.37 ms** | +1.2 -1.2 +0.1 +1.4 | +0.49 ms | `fx2-G-dke` |
+| Imperial Guard against the game's Orks | 26.5 ms | **-0.71 ms** | -1.6 -0.7 -0.1 -0.4 | -1.09 ms | `fx2-G-gua` |
+| Thousand Sons against Chaos Daemons | 29.3 ms | **-0.22 ms** | +0.6 -0.3 -1.0 | -0.12 ms | `fx2-M1` |
+| Death Guard against Dark Eldar | 30.4 ms | **-0.57 ms** | -0.8 -0.2 -0.8 | -1.30 ms | `fx2-M1` |
+| Leagues of Votann against the game's Orks | 26.6 ms | **+0.09 ms** | -0.0 +0.5 -0.2 | -0.52 ms | `fx2-M3` |
+| Custodes against the game's Orks | 27.9 ms | **+0.30 ms** | +0.2 +0.6 +0.1 | +0.17 ms | `fx2-M3` |
+| Inquisition against the game's Orks | 32.4 ms | **-0.20 ms** | -0.0 -0.4 -0.1 | -1.16 ms | `fx2-M4` |
+| Sisters of Battle against the game's Orks | 33.0 ms | **+0.54 ms** | +1.3 -0.6 +0.9 | -0.75 ms | `fx2-M4` |
+| Emperor's Children against the game's Orks | 26.9 ms | **-0.12 ms** | +0.3 -0.4 -0.3 | -0.51 ms | `fx2-M5` |
+| Tau against the game's Orks | 26.2 ms | **+0.14 ms** | +0.0 -0.6 +1.0 | +0.27 ms | `fx2-M5` |
+| Eldar against the game's Orks | 21.7 ms | **-0.70 ms** | -1.3 -0.5 -0.3 | -1.58 ms | `fx2-M5` |
+| Chaos Space Marines against the game's Orks | 22.2 ms | **+0.39 ms** | +0.0 +0.9 +0.2 | -0.37 ms | `fx2-M6` |
+| World Eaters against the game's Orks | 23.4 ms | **-0.10 ms** | -0.5 -0.2 +0.4 | -0.01 ms | `fx2-M6` |
 
-- About half of the cost was the light each bolt throws. Glow, smoke and engine light cost nothing that can be measured; the rest is in the shots.
-- **Tau: inside the limit. Tyranids: far over it**, next step: cheaper spit than the Kustom Mega-Blasta's, which most of their guns borrow.
-- Death Guard against Daemons: open. One clean pair, +1.25 ms and +2.2 ms at 95 of 100 frames (`fx2-m-cost`). Dark Eldar, Thousand Sons, Emperor's Children, Votann, Custodes, Inquisition: not measured.
-- Chaos Space Marines, World Eaters, Sisters, Imperial Guard have only glow, smoke and engine light; that these cost nothing is measured on other packs, not on them.
-- A first run with one clean pair had shown no cost at all (`fx2-k2`). One pair is not enough: the windows of one state differ by up to 5 ms.
+One pair swings by about 1 ms either way, so a mean of three or four says "no cost that shows", not which pack is cheaper. The numbers hold for that machine (RTX 5070 Ti); a slower one was not measured with these tables.
 
-**Match and replay.** One whole match of computer players with Tyranids, Tau, Votann, Dark Eldar and Daemons, won, no fault, 4198 guns drawn as others (`fx2-i-match`, plugin `db0bb1a42739566c`). A battle
-recorded with the effects on and played again with them off: 3841 ticks (240 s) the same, with the same build (`fx2-i-det2`) and with the code merged for
-`main` (`fx2-l-det`, plugin `8f7b884f2a84e49e`). In the second the scripted move order was not carried out, so that recording holds spawned units and what they do by themselves. An earlier try differed from tick 512 on, because the test script wrote health
-values one tick later in the replay than in the recording.
+The first tables were over the limit by 5 to 7 ms. What cost the time was found without a battle (`tools/effect_price.py`: a dozen of one effect, or ten to fourteen guns with one look, over empty ground, on `ai`, where an
+empty window differs by 0.1 ms and a battle by several):
+
+| What | Cost a frame | Now |
+|---|---|---|
+| the light a fire on a damaged vehicle throws | 0.2 ms **each** | none: the flames are the same, the ground beside them is no longer lit; the Eldar's too |
+| the lascannon's blue burst as the hit of a beam | about 2 ms for 14 guns | the small burst of the Eye of Mork in the pack's colour, 0.1 ms; the Eldar's lances keep the blue one |
+| the Kustom Mega-Blasta's spit | 0.6 ms for ten guns over empty ground, +5 ms in a Tyranid army | the slugga's shot in the pack's colour without muzzle fire, 0.1 ms |
+| the light of bolts and hits | about half of the first tables' cost in battle | none |
+| smoke of a damaged vehicle | 0.05 ms each | unchanged |
+| glow, light under the hull, flames without light, bursts | 0.02 ms each or less | unchanged |
+| for comparison, the game's own ten zzap guns | 10 ms | Dark Eldar and Tyranids, who replace them, save that |
+
+- What stood here before, that glow, smoke and fire cost nothing, was wrong as far as the fire goes: it had been measured with few burning vehicles, and the Guard went to `main` with it. Repaired there.
+- Measure on a quiet machine. On `ai` Blender and ffmpeg moved the same battle by 5 ms and more from one window to the next; one such run (`fx2-M2`, Chaos and World Eaters: 63 ms a frame with the effects off) was
+  thrown away and repeated as `fx2-M6`.
+
+**Match and replay** (plugin `1a0814ecea713ac1`, commit `6a890ff`, tables as on `main`). A whole match of computer players with Tyranids, Guard and Emperor's Children against Daemons, a stock army and Dark Eldar: won after
+4.8 minutes, no fault (`fx2-H-match`). A battle recorded with the effects on and played again with them off: 3841 ticks (240 s) the same (`fx2-H-det`). The one scripted move order in it was not carried out, because
+its unit was dead by then; an earlier recording with the order was the same too (`fx2-i-det2`, older tables). What came to the plugin since then is from other tasks (fog of an avatar, altars).
 
 ### Not proven
 
@@ -408,6 +428,6 @@ values one tick later in the replay than in the recording.
 
 ## 7. What is left
 
-1. The owner's look at the films of the other packs. For trying out effects in one launch: the orders `own table <x>` (reads `effects_<x>.json`) and `fx <asset id>~x0.5` (another size), both in
+1. The owner's look at the films of the other packs (above). For trying out effects in one launch: the orders `own table <x>` (reads `effects_<x>.json`) and `fx <asset id>~x0.5` (another size), both in
    `plugin/PlayerOrders.cs`. `tools/effect_guns.py` says without the game what each gun of a pack becomes, and what is wrong with a table.
 2. Flamer squads, Krieg and Genestealer Cults use the same keys.
