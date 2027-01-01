@@ -130,5 +130,6 @@ Every right click on an own carrier that is no order to board is in the log with
 | `jm-stock1`, `jm-stock3`, `jm-csm1`, `jm-csm3` | `88286a6b` | jumps in a fight: 82 of the game's own, 82 of the Raptors |
 | `jm-csm4` | `c66189af` | the same with the Berzerkers, on the commit before the last rebase |
 | `sobfb-seats` | `b6c00427` | the figures with the default settings on an Ork-rules pack (Dark Eldar, `WHAT=seats`): outline, filled, outline, filled; two boardings with one mouse click each, together with the hull that holds still (#120) |
+| `sobfb-seats2` | `5d1a9854` | the same with the Emperor's Children (Rhino, one of two places taken), merged with the jump packs of #123: two boardings with one click each; five of five jump 12.0 m high, feet at 0.00 m |
 
 Not seen in the game: the other packs' jumps (same code, same donors; their clips are in the model files), the altar's click with a mouse, the signs of packs other than the Sisters.
