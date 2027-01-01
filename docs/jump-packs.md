@@ -1,6 +1,8 @@
 # Jump packs for the Chaos assault squads: the squad stays itself
 
 Written 2027-01-01. The owner, after Khorne Berzerkers had turned into Raptors: "i dont like that"; to the proposal below: "yes".
+On `main` since 2027-01-01 for 0.9.0: the owner saw the figures and the three films and said "Yes to all" (computer players stay as they are, the jump that
+breaks off in a melee is a task of its own).
 Marks: **[game]** seen in a match, **[data]** worked out from tables or files, **[sim]** the simulator of `dow4-balance`.
 
 ## What changed
@@ -54,7 +56,8 @@ Runs of 2027-01-01, folders `out/runs/jpk-*`, on plugin build `fa53578d`; `jpk-s
 - Raptors: bought for 430 + 10, walked, fought, jumped; the leader with power maul and plasma pistol is a Raptor with the Raptors' health, with sword and hand flamer too **[game]**.
 - **Computer player:** in a test copy whose `ai.json` puts the upgrade first he bought it, and the squad jumped and fought **[game]**. With the real tables he practically never does, before this change as well as
   after: none of the 38 logged matches with these packs' unit upgrades has it. The stock lists hold it at the lowest priority (0, the leader's weapons 1) **[data]**. Not changed here. He does not buy Raptors either.
-- Space Marine 2 stand-in `berzerker_jump` converts for both packs; not seen in a match.
+- Space Marine 2 stand-in `berzerker_jump` converts for both packs; not seen in a match. It gets no card of its own: the stand-in of the
+  Berzerkers on foot has none either, so both show the pack's usual pictures.
 
 ## Left
 

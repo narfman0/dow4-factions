@@ -84,6 +84,9 @@ UA triangle counts are in brackets. "Shared" means the model already built for `
 | Tanks | Predator, Vindicator, Land Raider, shared | same | same, plus `plague_reaper` (5,905) | same |
 | Commanders | `chaos_lord_khorne`, `daemon_prince_khorne` | UA `sorceror_tzeentch`, `Tzeentch_Sorcerer_lord` (not probed), `daemon_prince_tzeentch` | `chaos_lord_nurgle`, `daemon_prince_nurgle` | `chaos_lord_slaanesh`, `daemon_prince_slaaneshi` |
 
+Since 2027-01-01 the jump row no longer holds for World Eaters, Death Guard and Emperor's Children: the assault squad keeps its figure and gets a jump pack
+([jump-packs.md](jump-packs.md)).
+
 Known risk: `chaos_lord_khorne` did not build for `dow4-chaos` at first (crash while borrowing clips). The converter has since
 got a fix for a borrowed-camera crash; whether it covers this model is not checked. The three god lords all borrow clips the same way.
 
