@@ -340,7 +340,20 @@ simulator (`plan_fights.py --n 100 --plans own`, error 1), before -> after. It d
 **Seen in matches** [game], `tools/transport_orders.py trips <run>`; no plugin faults in any of them. "Staged" = the test put a hull and two squads into each base three times; the
 computer player did the rest by itself.
 
-@@TABLE@@
+| Run, build | Who | Trips, squads let out, metres to the nearest enemy then |
+|---|---|---|
+| `tr5-drive9` `bcddb6e7`, not staged, 13 min | Thousand Sons Medium; Tau Hard | 3 trips, 5 squads, 37 to 39 m; 2 trips, 4 squads, 39 m |
+| `tr5-drive10` `bcddb6e7`, not staged, 18 min | Eldar Hard; the game's own Orks Hard | 5 trips, 6 squads, 37 to 40 m; 1 trip, 2 squads, 39 m. Death Guard and the Guard bought or used none |
+| `tr5-drive6` `5f863601`, staged | Emperor's Children, Guard, stock Space Marines, Dark Eldar, stock Orks, Very Hard | 15 trips, 20 squads, 38 to 40 m: all three donors and both stock factions in one match |
+| `tr5-drive5` `c0220d00`, staged, `StockTransports=false` | Sisters, Guard, Dark Eldar, all Medium | 8 trips, 10 squads. The stock Space Marines and Orks: none, as the switch says |
+| `tr5-drive3` `eafa077f`, staged | Guard on Easy | three Chimeras with squads beside them, no trip: below Medium they stay tanks |
+| `tr5-drive8` `bcddb6e7`, staged, two carriers hurt to 35 % on the way | Chaos Rhino, Devilfish | everybody out in the look at which it was seen, 235 and 167 m before the enemy. Also one carrier that did not get on for 6 s: out at 62 m |
+| `tr5-drive4` `c0220d00`, staged, saved and loaded on the way | Chaos, Tau, stock Space Marines | three full carriers in the loaded game drove on and let their squads out |
+@@FINAL@@
+
+Nobody was left inside: at the end of nine of these matches (`tr5-drive2` to `-drive10`) no squad sat in a carrier, except in `tr5-drive8`, which ended while one was 101 s into its drive, moving.
+
+@@REPLAY@@
 
 **A squad whose path ends short of its transport** (from the altars' fault, #3). Tested first with the old code: 16 squads of four sizes, set down on all sides, one order each
 (`WHAT=near`): all 16 got in, so the fault was **not reproduced** for transports. The altars' cure is in all the same (a squad that has arrived gets in from up to 12 m, before 5 m),
