@@ -561,7 +561,7 @@ In that match the Death Guard's Chaos Temple was drawn turned by 180 degrees: a 
 ## Result: The Last Toll's body, from a Tripo model
 
 **For 0.8.0. The owner took the body on 2026-12-31 ("he is good") and asked for green plague fog around him at all times: [below](#his-plague-fog).** Name, sounds, abilities and numbers stay. The Rotting Belfry he
-turned down ("the sacrifice building is bad"): it gets a new model in a task of its own, until then the old one stands in.
+turned down ("the sacrifice building is bad"): [it has a new model](#result-the-rotting-belfry-from-a-tripo-model).
 A body from a print kit was finished first and not taken (the owner, 2026-12-31: Tripo for all five); it is on the branches `guo-avatar`.
 
 | | First body | This body |
@@ -646,8 +646,8 @@ would have waited two seconds for it. The six clouds are now always there, last 
 
 ## Result: the Rotting Belfry from a Tripo model
 
-**For 0.8.0, on the branches `avatar-dgu-belfry` of dow4-factions and dow4-death-guard. It waits for the owner's yes to the film.** He turned the old one down on 2026-12-31 and chose model B, the plague cauldron
-under a giant bell. Name, price, rules, meter, panel and sounds are the old ones. Made with our own tools, no Tripo credits.
+**For 0.8.0, on `main` of dow4-factions and dow4-death-guard since 2027-01-01. The owner took it after the film ("Yes to all"), the puff of steam included.** He had turned the old one down on 2026-12-31 and chosen model B, the plague
+cauldron under a giant bell. Name, price, rules, meter, panel and sounds are the old ones. Made with our own tools, no Tripo credits.
 
 ![Old model, Tripo model, finished model; the four states from the player's camera; building, avatar, fall; army colours, panel, card](img/avatar-belfry-tripo.jpg)
 
@@ -667,9 +667,21 @@ under a giant bell. Name, price, rules, meter, panel and sounds are the old ones
 1500; the bell for 30 s; The Last Toll comes; a second one destroyed; World Eaters and Thousand Sons colours. `tools/film_frames.py` finds no picture that flashes up for one frame. Two runs before it
 (`belfry-tripo1`, `belfry-tripo2`) showed the two faults that are repaired: the spill drawn for one frame when the site became the building, and an empty vat that looked half full.
 
+**After the yes, one match on the commit for `main`** (`belfry-main1`, `WHAT=model tools/altar_test.sh`, plugin `bcdcaf9e`, commit `414da8b`, no window, no plugin fault), a person and a Very Hard computer player, both Death Guard:
+
+![A site half built, falling and gone; filled to two thirds, after loading, the bell; the computer player's as a site, filling, after loading](img/avatar-belfry-match.jpg)
+
+| | What happened |
+|---|---|
+| A site destroyed half built | vat and stairs sink into the dust, two stumps of the ribs are last to go; after 7 s the place is empty, no avatar in production, a new one can be ordered |
+| Computer player | orders its own at tick 644, it stands at 1604, four squads fill it (370, 632, 894, 1500), its avatar comes and fights |
+| Saved and loaded at 1012 of 1500 | both belfries stand as before with their slime at the old height (0.68 in the log, 0.67 before); two more squads, the bell, The Last Toll comes |
+
+Staged: money, the upgraded Daemon Pit of both and the squads set down by the test, orders by script, the site's fall by a destroy command, the game's own quick save and load in the running match.
+
 **Open:**
 
-- Not seen with this model: a site destroyed half built, a computer player's belfry, a saved game. All of it is the code the old one ran with.
+- Not seen with this model: a save loaded from the main menu after a fresh start (the old one did, `alt4-load4`), and seven of the pack's ten army colours in the game.
 - A small white puff of steam hangs beside the building: it is the Space Marine building's own, so presumably beside every altar on those rules (not compared). One effect for the whole map draws it at places it reads once; hiding or moving those
   places did nothing. The vat's dust cloud in the fall is the game's too.
 
