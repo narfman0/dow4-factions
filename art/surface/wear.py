@@ -1,8 +1,10 @@
 #!/usr/bin/python3
-"""wear.py <model.json> <raw.npz> <model.glb> <out dir> [fast]: dirt on a finished model of our own, pictures only.
+"""wear.py <model.json> <raw.npz | folder of the finished pictures> <model.glb> <out dir> [fast]: dirt on a finished model of our own, pictures only.
 
 Reads the finished GLB (so it knows where in the world each dot of its picture lies), paints the colours again from the bake's raw pictures (../infantry/coat.py with the file's "coat") and lays the
 file's "wear" over them: mud and dust from the ground up, soot, rust, runs down the walls, chipped paint, worn stencils; for bare skin another complexion, bruises and scars.
+With a folder ({base,orm,zone}.png as the build left them) instead of raw.npz nothing is painted again: the dirt goes over the model exactly as it stands, whatever coat.py does today. That way also for models without a bake of their own
+(gun teams, a leader put together from two models). The pictures may be twice as wide as high.
 Writes <out dir>/{base,orm,normal,zone}.png and <out dir>/<name>.glb: the same file with other pictures, every other byte of its data as it was (checked). About a minute, no Blender.
 What lies over the paint is taken out of the army's share (zone), so mud stays mud in every colour scheme.
 
@@ -10,6 +12,9 @@ What lies over the paint is taken out of the army's share (zone), so mud stays m
   mud [height where it ends, width of the ragged edge], splash = how far above that single splashes fly, dust 0..1, grime 0..1 (dark in the gaps), runs 0..1 (down the walls), rust 0..1, chips 0..1, edge = width of the bare edges
   wheels {r, mud, at: {bone: [x, y, z of the axle, (its own r, its own mud)]}} = mud by the distance from the axle, because they turn
   soot [[x, y, z, radius, strength, (length along -y)] ...], marks [{kind: sign | claws, at, face: +x -x +y -y +z, size, spin, ink}]
+  cloth {zones: [primary | secondary | trim], bones: [only on these]} = that share of the army colours is cloth: no chips and no rust on it, but damp, stained and dried mud; damp = how high the wet climbs from the hem, stain 0..1
+  held [bones] = what he carries (weapons): it hangs near the ground only in the rest pose, so no mud by height on it
+  earth {mud, dry, dust: [r, g, b]} = the ground he fights on, else the Cult's brown mine
   film 0..1 = thin uneven dirt over all paint, blood [[x, y, z, radius, strength] ...] = dried, bump = how much mud and chips stand out in the normal map
   skin {ramp: [[light 0..1, r, g, b] ...], keep = share of the old colour, light = how light the skin was taken for, bruise, sallow, scars = how many, clean = [x, y, z, radius] kept free of scars (the face)}"""
 import io, json, math, os, struct, sys
@@ -105,10 +110,15 @@ AX = {"+x": ((1, 0, 0), (0, 1, 0)), "-x": ((-1, 0, 0), (0, -1, 0)), "+y": ((0, 1
 
 
 def main():
-    job = json.load(open(sys.argv[1])); K, w = job["coat"], job["wear"]; g = Glb(sys.argv[3]); out = sys.argv[4]; name = os.path.splitext(os.path.basename(sys.argv[1]))[0]; os.makedirs(out, exist_ok=True); raw = np.load(sys.argv[2]); rgb, orm, ao = (raw[q].astype(np.float32) for q in ("base", "orm", "ao"))
-    nrm = np.asarray(Image.open(io.BytesIO(g.view(g.image("normal")["bufferView"]))).convert("RGB"), np.float32) / 127.5 - 1; raw_up = lambda a: a[::-1]       # the bake's arrays count from below
-    step = 2 if "fast" in sys.argv else 1; base, o, zone = coat(rgb, orm, ao, K); empty = rgb.max(-1) < .004
-    if "lift" in K or "sculpts" in job: under, by = K.get("lift", (.30, .10)); lum = (base * (.3, .59, .11)).sum(-1, keepdims=True); free = 1 - np.clip(zone.sum(-1, keepdims=True), 0, 1); base = np.clip(base + free * by * np.clip(1 - lum / under, 0, 1) * ~empty[..., None], 0, 1)
+    job = json.load(open(sys.argv[1])); K, w = job.get("coat", {}), job["wear"]; g = Glb(sys.argv[3]); out = sys.argv[4]; name = os.path.splitext(os.path.basename(sys.argv[1]))[0]; os.makedirs(out, exist_ok=True); done = os.path.isdir(sys.argv[2]); broad = 1
+    if done:
+        rgb, orm, ready = (np.asarray(Image.open(os.path.join(sys.argv[2], q + ".png")).convert("RGB"), np.float32)[::-1] / 255 for q in ("base", "orm", "zone")); broad = rgb.shape[1] // rgb.shape[0]; rgb, orm, ready = (np.repeat(x, broad, 0) for x in (rgb, orm, ready)); ao = np.clip((orm[..., 0] - .35) / .65, 0, 1) ** 1.25
+    else: raw = np.load(sys.argv[2]); rgb, orm, ao = (raw[q].astype(np.float32) for q in ("base", "orm", "ao"))
+    for q, n in (("mud", "MUD"), ("dry", "MUD_DRY"), ("dust", "DUST")):
+        if q in w.get("earth", {}): globals()[n] = C(*w["earth"][q])
+    nrm = np.asarray(Image.open(io.BytesIO(g.view(g.image("normal")["bufferView"]))).convert("RGB"), np.float32) / 127.5 - 1; nrm = np.repeat(nrm, broad, 0); raw_up = lambda a: a[::-1]       # the bake's arrays count from below
+    step = 2 if "fast" in sys.argv else 1; base, o, zone = (rgb.copy(), orm.copy(), ready) if done else coat(rgb, orm, ao, {**K, "_part": raw["part"]} if "part" in raw.files else K); empty = rgb.max(-1) < .004
+    if not done and ("lift" in K or "sculpts" in job): under, by = K.get("lift", (.30, .10)); lum = (base * (.3, .59, .11)).sum(-1, keepdims=True); free = 1 - np.clip(zone.sum(-1, keepdims=True), 0, 1); base = np.clip(base + free * by * np.clip(1 - lum / under, 0, 1) * ~empty[..., None], 0, 1)
     rgb, base, o, zone, ao = (raw_up(x).astype(np.float32)[::step, ::step] for x in (rgb, base, o, zone, ao)); nrm = nrm[::step, ::step]; size = len(base); k = w.get("k", 1); P, N, B, E, hit = spread(g, k, size); T = {}
     bones = [g.j["nodes"][i]["name"] for i in g.j["skins"][0]["joints"]]
     # slopes of the picture on the model: along a row (right) and along a column (down), not over the border of a piece
@@ -138,7 +148,11 @@ def main():
             cut[box] = np.maximum(cut[box], s_(1, .5, np.abs(y) / wide) * live); lip[box] = np.maximum(lip[box], s_(3.2, 1.4, np.abs(y) / wide) * live)
             if r.random() < .45: stitch[box] = np.maximum(stitch[box], (np.abs(((x / .038) % 1) - .5) < .13) * (np.abs(y) < .026) * (np.abs(x) < L * .42) * live)
         cut, lip, stitch = (x * skin for x in (cut, lip, stitch)); out_c = mix(out_c, np.clip(out_c * .55 + C(128, 84, 78) * .62, 0, 1), lip * .75); out_c = mix(out_c, C(58, 18, 20), cut * .9); out_c = mix(out_c, C(22, 18, 18), stitch * .9); high += lip * .004 - cut * .007
-    hard = np.clip(painted + (o[..., 2] > .25), 0, 1) if skin is None else np.clip(plate + stripe, 0, 1); cloth = suit if skin is not None else np.zeros_like(suit)
+    hard = np.clip(painted + (o[..., 2] > .25), 0, 1) if skin is None else np.clip(plate + stripe, 0, 1); cloth = suit if skin is not None else np.zeros_like(suit); tex = w.get("cloth")
+    if tex:
+        cloth = sum(dict(primary=plate, secondary=suit, trim=stripe)[q] for q in tex["zones"])
+        if "bones" in tex: cloth = cloth * np.isin(B, [bones.index(b) for b in tex["bones"]])
+        hard = np.clip(hard - cloth, 0, 1)
     # ---- marks of the Cult, painted by hand and worn with the plate under them
     for m in w.get("marks", []):
         n, e = (np.array(x, float) for x in AX[m["face"]]); u = np.cross(n, e); t = math.radians(m.get("spin", 0)); e, u = e * math.cos(t) + u * math.sin(t), u * math.cos(t) - e * math.sin(t); v = P - np.array(m["at"]); a, b = v @ e / m["size"] + .5, .5 - v @ u / m["size"]; here = hit & (N @ n > .55) & (np.abs(v @ n) < m.get("deep", .5)) & (a > 0) & (a < 1) & (b > 0) & (b < 1); S = stencil(m["kind"]); q = np.zeros_like(over); q[here] = S[(b[here] * 511).astype(int), (a[here] * 511).astype(int)]
@@ -149,23 +163,26 @@ def main():
     lay(RUST_DARK, near * .55, .85, .0, .8); lay(STEEL * (.55 + .9 * n25[..., None]), chip * .92, .52, .55); lay(RUST, chip * s_(.50, .72, n9 * .5 + n1 * .5) * .8 * w.get("rust", 0), .9); high -= chip * .004
     # ---- rust out of the gaps, runs down the walls
     wall = s_(.75, .35, flat); col = np.stack([Q[..., 0] * 9, Q[..., 1] * 9, Q[..., 2] * .55], -1); run = s_(.56, .80, fbm(col, 3, 21)) * wall * s_(.25, .6, fbm(Q * (1.6, 1.6, .9), 3, 22)); lay(RUST_DARK * (.7 + .9 * n9[..., None]), np.clip(gap * 1.15 * s_(.34, .62, n3) * (1 - cloth), 0, 1) * w.get("rust", 0) * .85, .92)
-    lay(RUST_DARK * 1.25, run * s_(.45, .75, n1) * w.get("runs", 0) * .55 * (1 - (skin if skin is not None else 0)), .88, 0, .9); lay(GRIME * 1.5, run * s_(.55, .25, n1) * w.get("runs", 0) * .8, .88, 0, .9); lay(GRIME, gap * w.get("grime", 0) * .8, .92, 0, .9)
+    lay(RUST_DARK * 1.25, run * s_(.45, .75, n1) * w.get("runs", 0) * .55 * (1 - (skin if skin is not None else 0)) * (1 - (cloth if tex else 0)), .88, 0, .9); lay(GRIME * 1.5, run * s_(.55, .25, n1) * w.get("runs", 0) * .8, .88, 0, .9); lay(GRIME, gap * w.get("grime", 0) * .8, .92, 0, .9)
     # a thin uneven film over everything painted: no clean field of colour anywhere
-    film = np.clip(.10 + .55 * s_(.38, .78, n1 * .55 + n3 * .45), 0, 1) * w.get("film", .5); lay(GRIME * 2.1, film * (painted if skin is None else np.clip(painted + .5 * skin, 0, 1)) * .55, .88, 0, .8)
+    film = np.clip(.10 + .55 * s_(.38, .78, n1 * .55 + n3 * .45), 0, 1) * w.get("film", .5); lay(GRIME * 2.1, film * ((painted if skin is None else np.clip(painted + .5 * skin, 0, 1)) - (.7 * cloth if tex else 0)) * .55, .88, 0, .8)
     # ---- cloth: sweat, oil and mine dust in big uneven patches with a darker rim
     if skin is not None: v = n1 * .5 + n3 * .5; lay(C(92, 76, 54), cloth * np.clip(.30 + .55 * s_(.44, .62, v), 0, 1) * w.get("film", .5) * 1.25, .95, 0, .8); lay(C(56, 42, 30), cloth * s_(.40, .50, v) * s_(.60, .51, v) * .55, .95, 0, .9)
+    if tex:
+        v = n1 * .5 + n3 * .5; e = tex.get("stain", .6); rise_ = s_(tex.get("damp", .6) * 1.25, tex.get("damp", .6) * .55, z + (n1 - .5) * .5 + (n3 - .5) * .25); lay(MUD * .55, cloth * rise_ * .62, .80, 0, .55); lay(GRIME * 1.3, cloth * s_(.50, .72, v) * e * .55, .93, 0, .6); lay(MUD_DRY * .8, cloth * s_(.44, .30, v) * s_(.35, .65, n9) * e * .5, .96, 0, .8); lay(MUD_DRY * .62, cloth * s_(.46, .50, v) * s_(.55, .51, v) * e * .5, .95, 0, .8)
     for x, y, zz, r, a in w.get("blood", []): d = np.linalg.norm(P - np.array((x, y, zz)), axis=-1) / r; lay(C(46, 12, 10) * (.6 + .8 * n9[..., None]), s_(1, .55, d + (n9 - .5) * 1.3) * a, .5, 0)
     # ---- soot
     for x, y, zz, r, a, *l in w.get("soot", []): v = P - np.array((x, y, zz)); v[..., 1] -= np.clip(v[..., 1], 0, l[0]) if l and l[0] > 0 else (np.clip(v[..., 1], l[0], 0) if l else 0); d = np.linalg.norm(v, axis=-1) / r; lay(SOOT, s_(1.05, .25, d + (n3 - .5) * .8) * a, .95, 0)
     # ---- dust from above and below, mud from the ground up
-    top, soft = w.get("mud", (0, .3)); wheel = np.zeros((size, size), bool); rise = np.clip((top + soft - z) / max(soft, 1e-3), -9, 2)
+    held = np.isin(B, [i for i, b in enumerate(bones) if b in w.get("held", [])])
+    top, soft = w.get("mud", (0, .3)); wheel = np.zeros((size, size), bool); rise = np.where(held, -9, np.clip((top + soft - z) / max(soft, 1e-3), -9, 2))
     if w.get("wheels"):
         q = w["wheels"]; ctr = np.zeros((size, size, 3), np.float32); R_ = np.ones((size, size), np.float32); much = np.zeros((size, size), np.float32)
         for i, b in enumerate(bones):
             if b in q["at"]: c = q["at"][b]; u = B == i; wheel |= u; ctr[u], R_[u], much[u] = c[:3], c[3] if len(c) > 3 else q["r"], c[4] if len(c) > 4 else q.get("mud", .35)
         r = np.hypot(P[..., 1] - ctr[..., 1], P[..., 2] - ctr[..., 2]) / R_; rise = np.where(wheel, much + .55 * s_(.55, .95, r) - .25 * s_(.97, 1.0, r), rise)
     dust = w.get("dust", 0) * np.clip(.12 + .50 * s_(-1.5, .6, rise) + .55 * up * s_(.3, .7, n3) + .25 * gap, 0, 1) * (.55 + .7 * n9); lay(DUST * (.82 + .3 * n3[..., None]), dust * .8, .95, 0, .9)
-    m = s_(.42, .62, rise * .62 + (n3 - .5) * .95 + (n9 - .5) * .35 + gap * .18) * (top > 0); far = w.get("splash", 0); dr, who = drops(Q * 9, 50); dr2, who2 = drops(Q * 21, 60); fly = np.clip(1 - np.clip(z - top, 0, 9) / max(far, 1e-3), 0, 1) ** 1.6 * (far > 0) * ~wheel; sp = np.maximum(s_(.34, .20, dr + (n25 - .5) * .3) * (who < fly * .75), s_(.36, .22, dr2) * (who2 < fly * .9)); wet = s_(.35, .75, n1 * .5 + n9 * .5)
+    m = s_(.42, .62, rise * .62 + (n3 - .5) * .95 + (n9 - .5) * .35 + gap * .18) * (top > 0); far = w.get("splash", 0); Qd, f1, f2 = (Q + (np.stack([fbm(Q * 14, 2, 70 + i) for i in range(3)], -1) - .5) * (.07, .07, .16), 17, 37) if tex else (Q, 9, 21); dr, who = drops(Qd * f1, 50); dr2, who2 = drops(Qd * f2, 60); fly = np.clip(1 - np.clip(z - top, 0, 9) / max(far, 1e-3), 0, 1) ** 1.6 * (far > 0) * ~wheel * ~held; sp = np.maximum(s_(.34, .20, dr + (n25 - .5) * .3) * (who < fly * .75), s_(.36, .22, dr2) * (who2 < fly * .9)); wet = s_(.35, .75, n1 * .5 + n9 * .5)
     lay(MUD_DRY * (.72 + .5 * n25[..., None]), sp * .85, .96); lay(mix(MUD_DRY * (.8 + .4 * n25[..., None]), MUD * (.8 + .5 * n9[..., None]), np.clip(wet + gap * .5, 0, 1)), m * .96, .95); high += m * (.010 + .022 * n9 + .010 * n25) + sp * .006
     zone = zone * np.clip(1 - over, 0, 1)[..., None]; o = np.stack([o[..., 0], rough, metal], -1); g_u, g_v = slope(high, 1) / lu[..., 0], slope(high, 0) / lv[..., 0]; bump = w.get("bump", 1.); q = nrm.copy(); q[..., 0] -= np.clip(g_u * bump, -.7, .7); q[..., 1] += np.clip(g_v * bump, -.7, .7); q /= np.maximum(np.linalg.norm(q, axis=-1, keepdims=True), 1e-6)
     # what lies outside the pieces takes the colour of its neighbours, so that no clean line shows where the picture is drawn smaller
@@ -174,9 +191,12 @@ def main():
         cnt = np.zeros((size, size), np.float32); acc = [np.zeros_like(x) for x in L]
         for ax, r in ((0, 1), (0, -1), (1, 1), (1, -1)): f = np.roll(full_, r, ax) & ~full_; cnt += f; acc = [a + np.roll(x, r, ax) * f[..., None] for a, x in zip(acc, L)]
         n = cnt > 0; L = [np.where(n[..., None], a / np.maximum(cnt, 1)[..., None], x) for a, x in zip(acc, L)]; full_ |= n
+    light = np.percentile(L[0][hit].mean(1) * 255, (5, 50, 95)).round()
+    if broad > 1: L = [x.reshape(size // broad, broad, size, -1).mean(1) for x in L]
     pics = {}
     for n, p in (("base", L[0]), ("orm", L[1]), ("zone", L[2]), ("normal", L[3] * .5 + .5)): im = Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)); b = io.BytesIO(); im.save(b, "PNG"); open(os.path.join(out, n + ".png"), "wb").write(b.getvalue()); pics[n] = b.getvalue()
-    pics.pop("zone"); g.save(os.path.join(out, name + ".glb"), pics); print(name, "dot %.1f mm" % (TEX * 1000), "colour 5/50/95 %", np.percentile(L[0][hit].mean(1) * 255, (5, 50, 95)).round(), "army colours", zone[hit].mean(0).round(3), "covered", round(float(over[hit].mean()), 2), "mud", round(float(m[hit].mean()), 2), "chips", round(float(chip[hit].mean()), 3))
+    was = Image.open(io.BytesIO(g.view(g.image("base")["bufferView"]))).size; assert step > 1 or im.size == was, f"pictures {im.size}, before {was}"
+    pics.pop("zone"); g.save(os.path.join(out, name + ".glb"), pics); print(name, "dot %.1f mm" % (TEX * 1000), "colour 5/50/95 %", light, "army colours", zone[hit].mean(0).round(3), "covered", round(float(over[hit].mean()), 2), "mud", round(float(m[hit].mean()), 2), "chips", round(float(chip[hit].mean()), 3))
 
 
 if __name__ == "__main__":

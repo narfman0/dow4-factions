@@ -1,0 +1,20 @@
+{
+ "_about": "Trench mud on every Tripo model of the Death Korps: the last step after build, paint and clips. all.py krieg <own-art>/krieg <out> [names] [fast]. Keys: wear.py. \"_all\" holds for everybody, a figure's own line goes over it. from = folder of the figure, pictures = whose finished pictures (default: its own), k = metres per unit of the GLB.",
+ "_all": {"earth": {"mud": [50, 42, 33], "dry": [128, 113, 88], "dust": [122, 112, 94]}, "cloth": {"zones": ["primary"], "damp": 0.7, "stain": 0.8}, "held": ["gun", "handl", "handr"], "mud": [0.16, 0.78], "splash": 1.35, "edge": 0.008, "dust": 0.5, "grime": 0.8, "runs": 0.5, "rust": 0.28, "chips": 0.7, "film": 0.4},
+ "krieg_trooper": {"from": "trooper", "k": 2.01},
+ "krieg_leader": {"from": "leader", "k": 1.991},
+ "krieg_trooper_plasma": {"from": "trooper_plasma", "k": 2.0},
+ "krieg_trooper_grenades": {"from": "trooper_grenades", "k": 2.0},
+ "krieg_grenadier": {"from": "grenadier", "k": 2.0, "rust": 0.14, "chips": 0.42},
+ "krieg_grenadier_plasma": {"from": "grenadier_plasma", "k": 2.0, "rust": 0.14, "chips": 0.42},
+ "krieg_grenadier_flamer": {"from": "grenadier_flamer", "k": 2.0, "rust": 0.14, "chips": 0.42},
+ "krieg_engineer": {"from": "engineer", "k": 2.05, "rust": 0.14, "chips": 0.42},
+ "krieg_commander": {"from": "commander", "k": 2.15, "mud": [0.1, 0.55], "splash": 1.0, "dust": 0.4, "rust": 0.2, "chips": 0.5, "film": 0.3},
+ "krieg_commissar": {"from": "commissar", "k": 2.1, "mud": [0.1, 0.55], "splash": 1.0, "dust": 0.4, "rust": 0.2, "chips": 0.5, "film": 0.3},
+ "krieg_marshal": {"from": "marshal", "k": 2.31, "mud": [0.1, 0.55], "splash": 1.0, "dust": 0.4, "rust": 0.2, "chips": 0.5, "film": 0.3},
+ "krieg_astropath": {"from": "astropath", "k": 2.192, "mud": [0.1, 0.55], "splash": 1.0, "dust": 0.4, "rust": 0.2, "chips": 0.5, "film": 0.3},
+ "krieg_gun_bolter": {"from": "gun_bolter", "k": 2.0, "held": ["m1_handl", "m1_handr", "m2_handl", "m2_handr", "carriage", "ammo"], "wheels": {"r": 0.29, "mud": 0.35, "at": {"wheell": [0, -0.5, 0.287], "wheelr": [0, -0.5, 0.287]}}, "chips": 0.5, "rust": 0.2},
+ "krieg_gun_lascannon": {"from": "gun_lascannon", "k": 2.0, "held": ["m1_handl", "m1_handr", "m2_handl", "m2_handr", "carriage", "ammo"], "wheels": {"r": 0.299, "mud": 0.35, "at": {"wheell": [0, -0.8, 0.299], "wheelr": [0, -0.8, 0.299]}}, "chips": 0.5, "rust": 0.2},
+ "krieg_rider": {"from": "rider", "k": 1.045, "cloth": {"zones": ["primary"], "damp": 0.01, "stain": 0.8}, "held": ["energie_lance"], "mud": [0.35, 0.95], "splash": 1.5, "rust": 0.12, "chips": 0.45},
+ "krieg_rider_leader": {"from": "rider_leader", "pictures": "rider", "k": 1.045, "cloth": {"zones": ["primary"], "damp": 0.01, "stain": 0.8}, "held": ["energie_lance"], "mud": [0.35, 0.95], "splash": 1.5, "rust": 0.12, "chips": 0.45}
+}

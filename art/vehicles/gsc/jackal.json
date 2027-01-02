@@ -3,22 +3,13 @@
  "texture": 2048,
  "coat": {
   "style": "miner",
-  "skin": [
-   0.84,
-   0.86
-  ],
-  "plate": [
-   0.92,
-   0.96
-  ],
+  "skin": [0.62, 0.7],
+  "plate": [1.0, 1.0],
   "chitin": [
    0.25,
    0.9
   ],
-  "suit": [
-   0.9,
-   1.0
-  ]
+  "suit": [0.84, 0.84]
  },
  "ray": 0.035,
  "sculpts": {
@@ -220,5 +211,6 @@
   "cast": {
    "abi_gsc_squighogboy_stikka_throw": "fire_1"
   }
- }
+ },
+ "wear": {"mud": [0.28, 0.45], "splash": 1.0, "edge": 0.014, "dust": 0.62, "grime": 1, "runs": 1, "rust": 1, "chips": 0.95, "film": 0.5, "cloth": {"zones": ["primary", "secondary"], "bones": ["torso", "arm", "head"], "damp": 0.01, "stain": 0.55}, "wheels": {"r": 0.518, "mud": 0.3, "at": {"wheel_f": [0, -1.1385, 0.5148], "wheel_r": [0, 1.1187, 0.5214]}}}
 }

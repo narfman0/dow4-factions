@@ -7,6 +7,7 @@ First: the Death Rider of the Death Korps (`krieg_rider.json`). Sculpts, skeleto
 3. `build.py <figure.json> <work>` in Blender: horse, rider and lance become three closed bodies in one mesh, with one set of pictures. `inner` puts in what was never modelled: the horse's back under the saddle, his seat and thighs under the coat.
 4. `falls.py`: strikes and falls by hand. `look.py <work> <out.jpg> DIE_1:20 ...` shows them without Blender and prints, for every clip, the lowest place and the largest turn within a frame.
 5. `clips.py <figure.json> <work> --glb` puts them onto the skeleton. From there as in `art/infantry`: `tools/glb2tyrm.py`, `avatar_art.paint`, `mapping.json`.
+6. Dirt, the last step: `../surface/all.py krieg ...` ([../surface](../surface/README.md)); again after every new bake or clip export.
 
 ## Learned
 

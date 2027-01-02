@@ -15,6 +15,7 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 | 6 | `look.py` (poses), `stage.py` (old beside new, frame by frame), `cards.sh` (card and cut-out) | look before any match |
 | 7 | `tools/own_art.py <pack> take <work>`: into the pack's waiting room. `test_pack.py`: a copy of the pack with the switch on | |
 | 8 | `film.sh`: one match, old and new squad do the same things | the game |
+| 9 | Dirt, the last step for every Tripo model of a faction: `../surface/all.py` ([../surface](../surface/README.md)), then pack and cards again. Any later `build`, `recoat` or `anim` run writes the clean pictures back, so run it once more after them | seconds to a minute a figure |
 
 ## What the next figure can take over
 
