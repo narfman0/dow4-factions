@@ -88,7 +88,8 @@ Built in the night to 2027-01-02, switched off in the pack. **[owner]** 2027-01-
   Star, rags and stakes are seen from the player's camera. After the film only the thin cloth's surface and the card were mended; models' shape and clips are those of the film.
 - The run was made for 5.5 m/s, the squad's real speed, so it no longer plays too fast.
 - The maw is now bruised, dirty raw flesh: `"raw"` in the coat (`coat.py`), three colours laid by the painted light and shade, old blood in the folds. Nothing else of the three men changed, compared point by point.
-  Seen in a match on the merged code (`ownart3-maw`, plugin `310955f0`; that run was ended by the machine's memory guard after the melee, not by a fault of the game or the plugin). The fall of the man with the maw is still on no match film, only in the drawn one.
+  Seen in a match on the merged code (`ownart3-maw`, plugin `310955f0`; that run was ended by the machine's memory guard after the melee, not by a fault of the game or the plugin). His fall too, in a full run on the pushed plugin
+  (`ownart3-fall-b`, plugin `c2034ae8`, no plugin fault): he lies flat and whole; the old leader stands in front of him for the first second of that film.
 - Left: the leader with the sword is still the old figure; cost in a full match not measured.
 - The figure scripts of the Cult, the Death Korps and this squad are one set again. Checked by building a figure of each side anew: the Death Korps trooper's bake is the same to the last number, the man with the star the same model.
 - The switch now also adds models the pack does not have: on changes nine files, off gives all back byte for byte.
