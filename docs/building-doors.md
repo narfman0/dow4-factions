@@ -187,7 +187,7 @@ the Daemons. All go up piece by piece and glow while something is studied; those
 | Daemon gateway (`gorkanaut`) | is gone the moment it is finished (it becomes the Brass Scorpion): its construction is the show | |
 | Daemon obelisks (`squighut`) | a small rift in the ground between the rows | 1 m |
 
-### Seen in the game (2027-01-02, Deep Desert, no plugin fault in any run; plugin e07e7c1b built from 001b6ce where nothing else is said)
+### Seen in the game (2027-01-02, Deep Desert, no plugin fault in any run; plugin e07e7c1b built from 001b6ce where nothing else is said; `b3-csm-rest1` and `b3-dae-halls1` an earlier build, e8254483)
 
 | Pack | Runs | Seen |
 |---|---|---|
