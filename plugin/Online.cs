@@ -191,6 +191,16 @@ namespace DoW4Factions
 
         // ------------------------------------------------------------------------------------------ the lobby (main thread)
 
+        /// <summary>The lobby's rows once more, with the factions and names that count now.</summary>
+        internal static void FillRows()
+        {
+            foreach (var r in Rows.ToArray())
+            {
+                var slot = r.AssignedSetupSlot;
+                if (slot != null) r.AssignGameSetupSlot(slot);
+            }
+        }
+
         /// <summary>PlayerSlotViewModel.AssignGameSetupSlot prefix: a row of the lobby, to fill again when packs come or go.</summary>
         internal static void Row(PlayerSlotViewModel vm)
         {
@@ -334,12 +344,7 @@ namespace DoW4Factions
             }
 
             if (Now != Place.Private) GiveBack();
-            foreach (var r in Rows.ToArray())
-            {
-                var slot = r.AssignedSetupSlot;
-                if (slot != null) r.AssignGameSetupSlot(slot);
-            }
-
+            FillRows();
             if (Rows.Count > 0)
             {
                 var names = new List<string>();

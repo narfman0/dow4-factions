@@ -25,7 +25,7 @@ def main():
             kinds["_".join(x for x in (m.group(1), m.group(3), m.group(4)) if x)].append((m.group(2), f, CUT["tip" if m.group(1) == "tip" else m.group(3) or "lobby"]))
     for kind, files in sorted(kinds.items()):
         ims = [(lang, Image.open(f).convert("RGB").crop(box)) for lang, f, box in files]
-        if kind == "lobby":
+        if kind.startswith("lobby"):
             ims = [(lang, im.resize((960, 540), Image.LANCZOS)) for lang, im in ims]
         w, h = ims[0][1].size
         cols = 2 if w > 800 else 3

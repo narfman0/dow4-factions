@@ -57,6 +57,12 @@ def main():
                 if not text or text_check.OUT.search(key.lower()):
                     continue
                 n["read"] += 1
+                if key.startswith("own|"):
+                    want = {lang_check.flat(k): lang_check.flat(v) for k, v in own.items()}.get(key[4:])
+                    if want != text:
+                        n["English" if text == key[4:] else "other"] += 1
+                        said.append(f"    own {pid} {key} | {text[:150]}")
+                    continue
                 donor = key.replace(f"_{pid}_", f"_{s.pack.word}_")
                 flat = lang_check.flat
                 if key == donor and key in en and english_shown.get(key) == flat(en[key]).replace("\\t", " ") and (key in s.borrowed or key.lower() in names):

@@ -20,9 +20,11 @@ namespace DoW4Factions
     internal static class LangTest
     {
         internal static string[] Tour = Array.Empty<string>();
-        const float Before = 3f, Wait = 3f;      // seconds for the lobby to stand, and for fonts and labels of a new language
+        const float Before = 3f;      // seconds for the lobby to stand
         static int _at = -1;
-        static float _next, _shotAt;
+        static float _next;
+        static int _step;
+        static KingArt.Ui.Public.Components.SingleSelectDropdown _list;
 
         static LocalizationService Service => ServiceLocator.GetService<ILocalizationService>()?.TryCast<LocalizationService>();
 
@@ -92,15 +94,32 @@ namespace DoW4Factions
                     return;
                 }
 
-                if (_shotAt > 0f && now >= _shotAt)
+                if (now < _next) return;
+                switch (_step++)
                 {
-                    _shotAt = 0f;
-                    ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"lobby_{Tour[_at]}.png"));
-                    Texts(Tour[_at]);
-                    _next = now + 0.5f;
+                    case 0:   // the game keeps the faction boxes of a lobby that is open, its own factions' too; who opens it after the change has them right
+                        Online.FillRows();
+                        _next = now + 2f;
+                        return;
+                    case 1:
+                        ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"lobby_{Tour[_at]}.png"));
+                        Texts(Tour[_at]);
+                        _next = now + 0.5f;
+                        return;
+                    case 2:
+                        foreach (var d in UnityEngine.Object.FindObjectsOfType<KingArt.Ui.Public.Components.SingleSelectDropdown>())
+                            if (d.isActiveAndEnabled && FactionList.IsFactionList(d) && (_list == null || d.transform.position.y > _list.transform.position.y)) _list = d;
+                        if (_list != null) _list.Show();
+                        _next = now + 0.8f;
+                        return;
+                    case 3:
+                        ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"lobby_{Tour[_at]}_list.png"));
+                        _next = now + 0.5f;
+                        return;
                 }
 
-                if (_shotAt > 0f || now < _next) return;
+                if (_list != null) _list.Hide();
+                _list = null;
                 _at++;
                 if (_at < Tour.Length) Begin(now);
                 else Set("en-GB");
@@ -115,8 +134,11 @@ namespace DoW4Factions
         static void Begin(float now)
         {
             Set(Tour[_at]);
-            _shotAt = now + Wait;
+            _step = 0;
+            _next = now + 1f;
         }
+
+        static string Flat(string s) => s.Replace("\n", "\\n").Replace("\t", " ");
 
         internal static void Texts(string name)
         {
@@ -129,7 +151,7 @@ namespace DoW4Factions
             void Ask(Pack p, string key)
             {
                 n++;
-                w.Write(p.Id + "\t" + key + "\t" + (m.LocalizeString(key, null, true) ?? "").Replace("\n", "\\n").Replace("\t", " ") + "\n");
+                w.Write(p.Id + "\t" + key + "\t" + Flat(m.LocalizeString(key, null, true) ?? "") + "\n");
             }
 
             foreach (var p in Packs.All)
@@ -140,6 +162,13 @@ namespace DoW4Factions
                 var have = new HashSet<string>(mine, StringComparer.OrdinalIgnoreCase);
                 foreach (var k in donors)
                     if (k.Contains(p.DonorInfix, StringComparison.Ordinal) && have.Add(k.Replace(p.DonorInfix, p.Infix))) Ask(p, k.Replace(p.DonorInfix, p.Infix));
+                // what the lobby, the paint screen and the resource show without a key of the game's
+                var own = new List<string>();
+                foreach (var h in p.Heroes) { own.Add(h.Name); own.Add(h.Blurb); }
+                foreach (var c in p.Schemes) own.Add(c.Name);
+                if (p.Resource != null) { own.Add(p.Resource.Name); own.Add(p.Resource.Blurb); }
+                foreach (var e in own)
+                    if (!string.IsNullOrEmpty(e)) w.Write(p.Id + "\town|" + Flat(e) + "\t" + Flat(Lang.Own(p, e)) + "\n");
                 if (p != Packs.Local) continue;
                 // the donor's keys, which only the local player's pack answers: resource, hints, stratagems
                 foreach (var k in donors) Ask(p, k);
