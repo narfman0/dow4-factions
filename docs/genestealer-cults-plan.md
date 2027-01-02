@@ -118,7 +118,7 @@ history (2026-12-30).
 | 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
 | 4. Vehicles | #131 | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
 | 5. Commanders | #132 | Primus, Magus, Abominant, Patriarch | film, plus each one's fall |
-| 6. Buildings | #133 | three as a style test, then the rest | owner's yes to the style; seen in a base |
+| 6. Buildings | #133, made and tested; on branch `buildings-anim` of the pack, **merge waits for his yes to the films** | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
 | 7. Voices, abilities, icons, colours | #134, **done** | sections 3 and 5 | a match plays the lines and uses the abilities |
 | 8. Finish | #135 | simulator, README pictures, zip | zip tested from the lobby on a stock map |
 
@@ -237,3 +237,54 @@ their lines was played in these two matches; the computer player buying Unseen A
 - **The meter's pictures are not in git either.** Without `out/hud/gsc` the meter shows the Orks' WAAAGH! in place of FERVOUR. They are made in the working checkout since 2027-01-01 (44 pictures, `pack_check` 0 meter problems); in any
   other checkout, and after a change of the badge, run `~/.cache/unitypy-venv/bin/python tools/make_hud.py <pack repo>` before packing (#135).
 - `art/standins.py` left out the `.paint` files until now, so stand-ins could not change their colours and the Army Painter did not offer the Cult.
+
+## 12. Stage 6, the buildings (#133)
+
+2027-01-01. All 17 are made and animated, and in the pack on its branch `buildings-anim`; not on its `main` before he has said yes to the films. The owner said yes to the style of the first three ("Genestealer Cult buildings are great, make sure to animate them, especially the pulsating purple
+and doors opening for units that are created"). Scripted in Blender: no Tripo credits, no model of anybody else. Recipes, and how to build, install and test them: `art/buildings/README.md` in the pack
+repository. Everything is pack data and model clips, nothing needed a plugin change.
+
+| Building | What it is | Triangles | Size in metres, height |
+|---|---|---|---|
+| Hidden Shrine, headquarters | drill rig on its shaft house, a ramp up to the gate, the idol behind it | 44,589 | 28 x 32, 30 |
+| Workers' Habitat, infantry | dwelling cells on a concrete hall, pithead with rope wheels | 29,242 | 22 x 20, 14.7 |
+| Brood Nest, Purestrains and Jackals | sealed haulage tunnel, slantwise as the game's own way out; fan, four vats | 26,263 | 25 x 24, 12.9 |
+| Machine Yard, vehicles | assembly hall with saw-tooth roof, gantry and slewing crane | 26,319 | 25 x 26, 13.2 |
+| Charge Store | blast bunker, racks of charges, hoist | 11,845 | 10 x 11, 5.7 |
+| Ore Works, research | crusher tower, belt, sorting drum | 17,359 | 15 x 16, 13.7 |
+| Cult Icon | upturned drill head with banners and a small gun | 10,742 | 11 x 10, 12.1 |
+| Biophagus Laboratory | great vat with a sleeper, needle arms | 12,944 | 10 x 10, 6.2 |
+| Promethium Pump | nodding pump jack | 11,617 | 12 x 8, 7.9 |
+| Power Node | coil between three insulators | 9,289 | 7 x 7, 8.4 |
+| Ore Claim, 1 to 3 | survey drill; 2 and 3 with a gun post | 6,224 / 7,926 / 10,166 | 10 x 11, 7.7 to 9.7 |
+| Seismic Cannon | resonator in a ring of ore sacks | 8,718 | 11 x 11, 3.5 |
+| Ore Sack Barricade | along the line of the game's own wall | 4,898 | 16 x 5, 2.1 |
+| Mine Gate | two towers and a gate | 6,134 | 15 x 5, 9.1 |
+| Rockgrinder's building site | the vehicle is put together piece by piece | 7,542 | 11 x 13, 8.4 |
+
+- **Growth:** swells and sinks with its glow, always, each building with its own length of breath. On the headquarters' deck and the habitat's roofs it shows from the front and from above too, not only at the back.
+- **While something is made:** more growth creeps out round the gate, windows turn violet, the lamps beside the gate fill, the machines run three times as fast; the Ore Works do the same for research.
+- **Gates** open for what was made, violet light out of them, and shut behind the last one. The Charge Store's opens once it is stocked and stays open: the game counts its waiting carriers as on their way out. The carriers themselves were not seen in it on film.
+- **Floors** follow those of the Ork buildings, because units walk on those: a ramp up to 3.7 m in the headquarters, a slanting road in the nest.
+- **Army colours:** steel, concrete and stripes take the three colours of all eight schemes, growth and lamps never do.
+
+**Seen in the game**, always with the published plugin 0.9.0 (`5233813c...`), 0 plugin faults in every run. Units there are still stand-ins.
+
+| Run | What it shows |
+|---|---|
+| `gscb-film3` (`mars`) | habitat, headquarters, store, works, Rockgrinder's site built and at work; every other building standing and moving. One error line with a `_gsc_` id, the game's own about a dying Gretchin, no building |
+| `gscb-film5` (`ai`) | nest, yard and store with the final clips |
+| `gscb-match1` (`mars`) | AI match with the pack rebased on its `main` (#134): won after 112 s of play, 29 buildings of 13 kinds, no error line with a `_gsc_` id. 11 of the 17 models came before the camera |
+| `gscb-many1` (`ai`) | eight habitats at work: the plugin's posing for construction and work 0.16 to 0.41 ms a frame, gates 0.01 ms; steam and lamps -0.09, +0.53 and -0.07 ms in three rounds of 40 turns, which is within the swing of the frame time. Limit 1 ms |
+
+Films: `~/workspace/dow4-own-art/gsc/show/buildings-hq-habitat.mp4` and `buildings-nest-yard-store.mp4`; all 17 in one picture: `buildings-all.jpg` there.
+
+**Not proven:**
+
+- Run `gscb-film4` on `mars` never got past loading the map ("the match did not start within 5 minutes"). The same orders ran through on `ai` in `gscb-film5` with the rebased pack. Cause not found.
+- Saving and loading while one is being built or works (the plugin's part was tested with the Votann hall).
+- The headquarters while a commander is made: only squads were filmed there.
+- The Charge Store's carriers leaving through the gate.
+- The small gun of the Cult Icon and the cannon hitting something: no fight was filmed.
+- Laboratory, gate and barricade in a normal match: only set down by order.
+- The other seven colour schemes on buildings in the game: seen on their pictures only.
