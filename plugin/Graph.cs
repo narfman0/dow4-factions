@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
@@ -118,20 +119,62 @@ namespace DoW4Factions
             return o;
         }
 
-        static Dictionary<string, Type> _short;
+        static Dictionary<string, Type> _named;
 
-        /// <summary>The proxy of a game class by its full name, or without the namespace when only one class has the name (OwnData.cs).</summary>
+        /// <summary>
+        /// The proxy of a game class by its full name, or without the namespace when only one class has the name (OwnData.cs). The index above
+        /// knows what is loaded, and apart from Dow4.Data.* that depends on what ran before (the buff classes are in Dow4.Gameplay.Buffs.*): here
+        /// every assembly of the game's own code is loaded first. A table of its own, so the copies are walked exactly as without it.
+        /// </summary>
         internal static Type Named(string name)
         {
             Index();
-            if (_short == null)
+            if (_named == null)
             {
-                _short = new Dictionary<string, Type>(StringComparer.Ordinal);
-                foreach (var kv in _types)
-                    if (!kv.Key.Contains('/')) _short[kv.Value.Name] = _short.ContainsKey(kv.Value.Name) ? null : kv.Value;
+                var have = new HashSet<string>(AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name), StringComparer.OrdinalIgnoreCase);
+                int loaded = 0;
+                foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "interop"), "*.dll"))
+                {
+                    var n = System.IO.Path.GetFileNameWithoutExtension(file);
+                    if (have.Contains(n) || !(n.StartsWith("Dow4.", StringComparison.Ordinal) || n.StartsWith("KingArt.", StringComparison.Ordinal))) continue;
+                    try
+                    {
+                        Assembly.Load(new AssemblyName(n));
+                        loaded++;
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note($"own data: {n} not loaded: {e.Message}");
+                    }
+                }
+
+                _named = new Dictionary<string, Type>(StringComparer.Ordinal);
+                var twice = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    Type[] ts;
+                    try
+                    {
+                        ts = a.GetTypes();
+                    }
+                    catch (ReflectionTypeLoadException e)
+                    {
+                        ts = e.Types;
+                    }
+
+                    foreach (var t in ts)
+                    {
+                        if (t == null || t.IsNested || t.IsGenericTypeDefinition || !typeof(Il2CppObjectBase).IsAssignableFrom(t)) continue;
+                        if (t.Namespace != null) _named[t.FullName] = t;
+                        if (!_named.TryAdd(t.Name, t) && _named[t.Name] != t) twice.Add(t.Name);
+                    }
+                }
+
+                foreach (var n in twice) _named.Remove(n);
+                Plugin.Note($"own data: {loaded} more assemblies loaded to find classes by name");
             }
 
-            return name == null ? null : _types.TryGetValue(name, out var t) || _short.TryGetValue(name, out t) ? t : null;
+            return name != null && _named.TryGetValue(name, out var found) ? found : null;
         }
 
         static Type Any(string full)

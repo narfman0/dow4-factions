@@ -11,3 +11,4 @@ OUT=$1; shift
 ORDERS=$(tr '\n' '|' < "$H/orders.txt"); ORDERS=${ORDERS%|}
 DIRECT=1 PICTURE=${PICTURE:-"1920x1080 low"} ALLIES=${ALLIES:-0} ENEMIES=${ENEMIES:-4} FOLLOW=0 "$ROOT/tools/box_away.sh" dke "$OUT" \
   LobbySlots=1:dke,4:dke HumanPlayer=true OrderLog=true "PlayerOrders=$ORDERS" "DataDetail=unit_dke_shootaboy_shoota_default,md_dke_own,wpn_dke_own,vet_dke_own,md_dke_shootaboy_shoota_default,wpn_dke_shootaboy_shoota_default" "$@"
+[ "${OWN:-1}" = 0 ] || grep -aq "own data: unit_dke_shootaboy_shoota_default made from" "$OUT/factions/factions.log" || { echo "VOID: played without the unit"; exit 1; }

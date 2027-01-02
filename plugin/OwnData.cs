@@ -370,7 +370,7 @@ namespace DoW4Factions
                 return null;
             }
 
-            Plugin.Note($"own data: {_unit} made from {Wanted}.json in {sw.ElapsedMilliseconds} ms: {m.Made.Count} objects [{string.Join(", ", m.Made.Keys)}], {m.Values} values of ours, 0 copies");
+            Plugin.Note($"own data: {_unit} made from {Wanted}.json in {sw.ElapsedMilliseconds} ms: {m.Made.Count} objects [{string.Join(", ", m.Made.Keys)}], {m.Values} values from the file, 0 copies");
             Plugin.Note($"own data: it names of the pack's: {string.Join(", ", m.FromPack)}");
             Plugin.Note($"own data: it names of the game's: {string.Join(", ", m.FromGame)}");
             Plugin.Note($"own data: looks and sounds still the game's: {string.Join(", ", m.Looks)}");
