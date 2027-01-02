@@ -74,17 +74,22 @@ rest)                                                                           
   tau) BUILT="production4_s1 pylon_s1 shieldsmall_s1 shieldlarge_s1 powergenerator_s1 turretsmall" THERE="turretsmall_cognislascannon_s1 turretsmall_plasmaculverin_s1 powernode_open_s1"; D=adm ;;
   esac
   [ $# = 0 ] || BUILT=$* THERE=
-  need; o wait 60; K=0
-  spot() { SX=$((X - 44 + K % 4 * 24)) SY=$((Y - 26 + K / 4 * 24)); K=$((K + 1)); }
-  for b in $BUILT; do
-    spot; o look $SX $((SY + 6)); o grant 20000 9000 300; [ $K -gt 2 ] || X=$((SX - 8)) Y=$((SY - 8)) crew; o wait 20; o build con_${ID}_$b $SX $SY $DIR; o wait 2; n=${b//_/-}; o film ${n%-s1}-built 34 $SX,$SY 38 24 250 4; o wait 560
-  done
-  for b in $THERE; do spot; o look $SX $((SY + 6)); o raise bdg_${ID}_$b $SX $SY 1 $DIR; o wait 20; n=${b//_/-}; o film ${n%-s1} 5 $SX,$SY 32 20 250 3; o wait 90; done
-  # a requisition point taken, the post bought on it (an upgrade of the neutral point, so with the stock id), then its 2nd and 3rd tier
+  need; o wait 20
+  # first, before the allies take it: a requisition point, the post bought on it (an upgrade of the neutral point, so with the stock id), then its 2nd and 3rd tier
   u=$(units production1); S=unit_${ID}_${u%% *}; R="-114.7 -24.8"
   o grant 20000 9000 300; for p in "-112 -18" "-118 -18"; do o spawn $S $p; done; o look $R; o wait 10; o capture "$S#1" $R; o capture "$S#2" $R; o wait 200
   o upgrade bdg_com_requisition_s1 upg_${D}_listeningpost; o film post-built 14 "${R/ /,}" 32 18 250 3; o wait 260
-  for t in 1 2; do o grant 20000 9000 300; o upgrade bdg_${ID}_listeningpost_s$t upg_${ID}_listeningpost_upgrade$t; o wait 4; o film post-tier$((t + 1)) 28 "${R/ /,}" 32 18 250 4; o wait 460; done ;;
+  for t in 1 2; do o grant 20000 9000 300; o upgrade bdg_${ID}_listeningpost_s$t upg_${ID}_listeningpost_upgrade$t; o wait 4; o film post-tier$((t + 1)) 28 "${R/ /,}" 32 18 250 4; o wait 460; done
+  # all on the same flat spot; what the headquarters has beside it from the start (turrets, generators) is not taken away again: that would hit the old one and end the match
+  K=0; SPOTS=("-122 14" "-122 38" "-146 10" "-98 26")
+  spot() { SX=$X SY=$Y AWAY=1; case $1 in turret*|mekgun*|powergen*|powernode*|cover*) read SX SY <<<"${SPOTS[K % 4]}"; K=$((K + 1)) AWAY= ;; esac; }
+  near2() { case $1 in turret*|mekgun*|powergen*|cover*|droppod*) echo 26 18 250 2 ;; *) echo 38 24 250 4 ;; esac; }
+  C=0
+  for b in $BUILT; do
+    spot $b; o look $SX $((SY + 6)); o grant 20000 9000 300; [ $((C++)) -gt 1 ] || crew; o wait 20; o build con_${ID}_$b $SX $SY $DIR; o wait 2; n=${b//_/-}; o film ${n%-s1}-built 34 $SX,$SY $(near2 $b); o wait 560
+    [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; o wait 130; }
+  done
+  for b in $THERE; do spot $b; o look $SX $((SY + 6)); o raise bdg_${ID}_$b $SX $SY 1 $DIR; o wait 20; n=${b//_/-}; o film ${n%-s1} 5 $SX,$SY $(near2 $b); o wait 90; [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; o wait 130; }; done ;;
 many)
   MAP=HiveCity_HighStratum_mp_2p_01; b=${1:-production1}; u=$(units $b); u=unit_${ID}_${u##* }; need; o wait 60
   o look 10 175; for p in "10 175" "35 175" "10 205" "35 148" "-15 205" "-15 175" "10 148" "-15 148"; do o raise bdg_${ID}_${b}_$(tier $b) $p 1 180; done; o wait 150
