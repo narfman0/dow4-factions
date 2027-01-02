@@ -89,6 +89,7 @@ namespace DoW4Factions
         {
             public RawImage Frame;
             public Image Ours;
+            public PanelName Name;
         }
 
         static readonly List<Panel> Panels = new List<Panel>(), Results = new List<Panel>();
@@ -160,6 +161,7 @@ namespace DoW4Factions
             {
                 if (p.Ours.gameObject.activeSelf != (sprite != null)) p.Ours.gameObject.SetActive(sprite != null);
                 if (sprite != null && p.Ours.sprite != sprite) p.Ours.sprite = sprite;
+                p.Name?.Tick(p.Ours, sprite);
             }
         }
 
@@ -208,7 +210,9 @@ namespace DoW4Factions
                 if (Plugin.CensusOn && Logged.Add("frame " + path))
                     Plugin.Note($"unit panel frame {path} {b.GetIl2CppType().Name} active {b.gameObject.activeInHierarchy} rect {(r == null ? "-" : r.rect.width.ToString("0") + "x" + r.rect.height.ToString("0"))}");
                 if (r == null || r.parent == null || b.GetIl2CppType().Name != "ContextMenuAnimatedPortraitBinding") continue;
-                Panels.Add(Beside(raw));
+                var panel = Beside(raw);
+                panel.Name = PanelName.Find(raw.transform);
+                Panels.Add(panel);
             }
         }
 

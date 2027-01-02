@@ -149,7 +149,7 @@ namespace DoW4Factions
                         if (others > 0) Plugin.Note($"whitelists: slot {id} (stock): {others} construction entries for the twins of prepared packs");
                         // the arena's units belong to stock slots: without the entries no unit of a pack has the upgrades it starts with
                         // (a primarch's aura, Roar and Charge, a squad's own abilities)
-                        if (Arena.On)
+                        if (Arena.On || LangTest.EveryPack)
                             foreach (var pack in Packs.All)
                                 if (pack.Prepared) One(cfg, id, pack);
                         BuildMenu(cfg, id, null);

@@ -60,7 +60,10 @@
   ],
   "Contagion": "Skażenie",
   "Convent": "Klasztor",
-  "Crisis Battlesuits": "Pancerze Bojowe Crisis",
+  "Crisis Battlesuits": [
+   "Pancerze Bojowe Crisis",
+   "Dołącza do Pancerzy Crisis"
+  ],
   "Crisis Suit": "Pancerz Crisis",
   "Culling Stroke": "Cios Selekcji",
   "Cultist": [
@@ -278,7 +281,10 @@
   "Shuriken Cannon": "Działko Shurikenowe",
   "Slaughterer": "Rzeźnik",
   "Slave": "Niewolnik",
-  "Sorcerer": "Czarnoksiężnik",
+  "Sorcerer": [
+   "Czarnoksiężnik",
+   "Demoniczny Czarownik"
+  ],
   "Sororitas Convent": "Klasztor Sororitas",
   "Soul Cage": "Klatka Dusz",
   "Soul Essence": "Esencja Dusz",
@@ -330,7 +336,10 @@
   "Void Shield": "Tarcza Pustki",
   "Vox Network": "Sieć Vox",
   "Vox Relay": "Przekaźnik Vox",
-  "Warp Favour": "Łaska Osnowy",
+  "Warp Favour": [
+   "Łaska Osnowy",
+   "Darmowe: pełna łaska"
+  ],
   "Warp Gate": [
    "Wrota Osnowy",
    "Wrót Osnowy"

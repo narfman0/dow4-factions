@@ -47,7 +47,10 @@
   "Command": "Comando",
   "Contagion": "Contágio",
   "Convent": "Convento",
-  "Crisis Battlesuits": "Trajes de Batalha Crisis",
+  "Crisis Battlesuits": [
+   "Trajes de Batalha Crisis",
+   "Junta-se aos Trajes Crisis"
+  ],
   "Crisis Suit": "Traje Crisis",
   "Culling Stroke": "Golpe de Abate",
   "Cultist": "Cultista",
@@ -177,7 +180,10 @@
   "Plasma Pistol": "Pistola de Plasma",
   "Platform": "Plataforma",
   "Poxwalker": "Andarilho Pustulento",
-  "Poxwalkers": "Andarilhos Pustulentos",
+  "Poxwalkers": [
+   "Andarilhos Pustulentos",
+   "Convoca Andarilhos"
+  ],
   "Praetor": "Pretor",
   "Predator": "Predador",
   "Prince": "Príncipe",
@@ -269,7 +275,10 @@
   "Void Shield": "Escudo Anulador",
   "Vox Network": "Rede Vox",
   "Vox Relay": "Relé Vox",
-  "Warp Favour": "Favor do Warp",
+  "Warp Favour": [
+   "Favor do Warp",
+   "Grátis: Favor cheio"
+  ],
   "Warp Gate": "Portal do Warp",
   "Warpflame": "Chama do Warp",
   "Warpflame Spitter": "Cuspidor de Chama do Warp",

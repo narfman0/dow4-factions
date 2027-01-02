@@ -55,7 +55,10 @@
   "Command": "Comando",
   "Contagion": "Contagio",
   "Convent": "Convento",
-  "Crisis Battlesuits": "Tute da Combattimento Crisis",
+  "Crisis Battlesuits": [
+   "Tute da Combattimento Crisis",
+   "Si unisce alle Tute Crisis"
+  ],
   "Crisis Suit": "Tuta Crisis",
   "Culling Stroke": "Colpo falciante",
   "Cultist": [
@@ -240,7 +243,11 @@
   "Screamer": "Strillatore",
   "Sentinel Blade": "Lama sentinella",
   "Seraphim": "Serafina",
-  "Shield": "Scudo",
+  "Shield": [
+   "Scudo",
+   "Scherma i Demoni vicini",
+   "Scherma gli alleati"
+  ],
   "Shield Generator": "Generatore di scudo",
   "Shredder": "Laceratore",
   "Shredder Drones": "Droni Laceratori",
@@ -294,7 +301,10 @@
   "Void Shield": "Scudo Vacuum",
   "Vox Network": "Rete vox",
   "Vox Relay": "Relè vox",
-  "Warp Favour": "Favore del Warp",
+  "Warp Favour": [
+   "Favore del Warp",
+   "Gratis a Favore pieno"
+  ],
   "Warp Gate": "Portale del Warp",
   "Warpflame": "Fiamma del Warp",
   "Warpflame Spitter": "Sputafiamme del Warp",

@@ -68,6 +68,8 @@ tools/lang_check.py <pack repo>... --lang de-DE --put done.tsv --of todo.tsv    
 tools/lang_check.py --terms de-DE terms.tsv                              the game's own words in that language (game data: not for a repository)
 ```
 
+- The lines of a unit's panel have little room before its picture, 140 to 250 pixels: about 20 letters. The check says which lines run "behind the picture"
+  (`tools/panel_lines.py`; why: [languages.md](languages.md)), `tools/lang_test.sh panel` photographs the units in the game.
 - Name all packs in one call when you hand out or put in translations: what one pack has already is used for the next.
 - `tools/lang/<code>.json` is the word list of that language, for all packs. Use the game's own words for its own things, and the established
   Warhammer 40,000 names.

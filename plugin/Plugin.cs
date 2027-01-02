@@ -553,6 +553,7 @@ namespace DoW4Factions
                 if (SpawnTest.Units.Length + SpawnTest.Structures.Length > 0 || SpawnTest.ShowcaseOn) SpawnTest.Tick(UnityEngine.Time.deltaTime);
                 Doors.Tick();                                        // and a script of orders may film the game's own units
                 StageFilm.Tick(UnityEngine.Time.deltaTime);
+                if (LangTest.EveryPack) Cards.PanelTick();
                 return;
             }
 

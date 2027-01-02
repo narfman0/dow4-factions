@@ -29,6 +29,7 @@
 #      PICTURE  "1920x1080 medium": size and quality of this run's picture (default 1280x720 low)
 #      OVERRIDE=1  also the packs' local stand-in models (out/override)
 #      ARENA=<arena.tsv>  the arena's fights (tools/arena.sh)      NOART=1  packs without models, pictures and voices
+#      NOART=cards  only their pictures, no models and voices: what panels and menus need (the Tyranids come whole, the plugin refuses them without)
 #      DRY=1    print what would run, run nothing
 # One sandbox = one run at a time: the script waits for its turn (box_wait.sh). tools/box_away.sh, same arguments, takes
 # whichever of the two machines is free first: use that unless the run has to be on this one.
@@ -119,18 +120,19 @@ fi
 clear_factions "$B/plugins"; rm -rf "$P/debug"; mkdir -p "$P/packs" "$P/debug" "$B/config"
 cp "$ROOT/build/DoW4Factions/DoW4Factions.dll" "$ROOT/build/DoW4Factions/NVorbis.dll" "$P/"
 KEEPIDS=" "
+art_of() { case "${NOART:-0}" in 1) false ;; cards) [ "$1" = cards ] || [ "$id" = tyr ] ;; *) true ;; esac; }
 for repo in $PACKS; do
   id=$(packid "$repo" id); KEEPIDS="$KEEPIDS$id "; mkdir -p "$P/packs/$id"
   rsync -aL --delete --exclude /models --exclude /cards --exclude /audio "$repo/pack/" "$P/packs/$id/"
   # Tyranids: only the Retribution conversion, never what an old checkout has in out/models (tools/retribution.py)
   art=$repo/out over=${OVERRIDE:-0}; [ "$id" != tyr ] || { art=/nonexistent; over=1; }; [ "${NOART:-0}" != 1 ] || [ "$id" != tyr ] || over=0
   for k in models cards audio; do
-    if [ "${NOART:-0}" != 1 ] && [ -d "$art/$k" ]; then rsync -aL --delete "$art/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
+    if art_of $k && [ -d "$art/$k" ]; then rsync -aL --delete "$art/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
   done
-  if [ "${NOART:-0}" != 1 ] && [ -d "$art/hud/$id" ]; then mkdir -p "$P/packs/$id/hud"; rsync -aL "$art/hud/$id/" "$P/packs/$id/hud/"; fi   # tools/make_hud.py
+  if art_of hud && [ -d "$art/hud/$id" ]; then mkdir -p "$P/packs/$id/hud"; rsync -aL "$art/hud/$id/" "$P/packs/$id/hud/"; fi   # tools/make_hud.py
   # OVERRIDE=1: the local stand-in models too (tools/pack_override.py), as in testrun.sh
   if [ "$over" = 1 ]; then for k in models cards audio hud; do
-    if [ -d "$repo/out/override/$k" ]; then mkdir -p "$P/packs/$id/$k/override"; rsync -aL "$repo/out/override/$k/" "$P/packs/$id/$k/override/"; fi
+    if art_of $k && [ -d "$repo/out/override/$k" ]; then mkdir -p "$P/packs/$id/$k/override"; rsync -aL "$repo/out/override/$k/" "$P/packs/$id/$k/override/"; fi
   done; fi
   echo "pack $id from $repo"
 done

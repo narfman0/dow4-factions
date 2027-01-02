@@ -11,7 +11,7 @@
 # old place in the line. His Steam is never closed. A lost connection does not stop the run: the result is fetched later.
 # Two runs fit there side by side, each in a sandbox of its own (box1, box2); measured, neither gets slower. Here only one does.
 # Two runs with a PICTURE of medium or high quality would fill the graphics memory there (16 GB): of those only one at a time.
-# SPIKE and DOW4_BOX run here only, several packs too unless NOART=1 (then only their tables are copied there). --status: who is free, what runs and who waits.
+# SPIKE and DOW4_BOX run here only, several packs too unless NOART=1 (then only their tables are copied there) or NOART=cards (tables and pictures; the Tyranids whole). --status: who is free, what runs and who waits.
 #
 # The other machine's name: env DOW4_AWAY, else ~/.config/dow4/game-host. No name = always here.
 # It needs: the same game build, the sandbox (dow4-mods tools/sandbox.sh setup), steam-wrap.sh as the game's launch option.
@@ -80,7 +80,7 @@ if [ -z "${RELEASE_ZIP:-}" ] || [ -z "${PACKS:-}" ]; then
   [ "${DRY:-0}" = 1 ] && { echo "$plan"; exit 0; }
 fi
 
-# one pack: with its art into pack/; several (NOART=1): their tables into packs/<repository name>/
+# one pack: with its art into pack/; several (NOART=1): their tables into packs/<repository name>/ (NOART=cards: and their pictures)
 send_packs() {
   local pack=$PACKS p l=()
   if [ "$(wc -w <<< "$PACKS")" = 1 ]; then
@@ -88,7 +88,8 @@ send_packs() {
   fi
   for p in $PACKS; do l+=("$(basename "$p")"); done
   $SSH "mkdir -p ~/$W/packs; cd ~/$W/packs && for d in *; do case ' ${l[*]} ' in *\" \$d \"*) ;; *) rm -rf \"\$d\" ;; esac; done" || return 1
-  for p in $PACKS; do rsync -aL --delete "$p/pack" "$HOST:$W/packs/$(basename "$p")/" || return 1; done
+  local only=(--include='/pack/***'); [ "${NOART:-}" != cards ] || only+=(--include=/out/ --include='/out/cards/***' --include='/out/override/***')   # an override folder is the Tyranids', who need all of it
+  for p in $PACKS; do rsync -aL --delete --delete-excluded "${only[@]}" --exclude='*' "$p/" "$HOST:$W/packs/$(basename "$p")/" || return 1; done
 }
 
 send_zips() {   # release/01-<name>.zip, 02-...: the order matters
@@ -143,7 +144,7 @@ here() {   # the sandbox is ours: hand the mark on
   mkdir -p "$OUT"; rsync -a "$HOME/dow4-test/runs/$NAME/" "$OUT/"; exit $rc
 }
 
-KIND=any; [ -n "$HOST" ] && { [ "$(wc -w <<< "$PACKS")" = 1 ] || [ "${NOART:-0}" = 1 ]; } && [ -z "${SPIKE:-}${DOW4_BOX:-}" ] || KIND=here
+KIND=any; [ -n "$HOST" ] && { [ "$(wc -w <<< "$PACKS")" = 1 ] || [ "${NOART:-0}" = 1 ] || [ "${NOART:-0}" = cards ]; } && [ -z "${SPIKE:-}${DOW4_BOX:-}" ] || KIND=here
 box_join $KIND; said=; look=0
 while :; do
   [ "${ONLY_AWAY:-0}" != 1 ] && box_try && here "$@"

@@ -53,7 +53,10 @@
   ],
   "Contagion": "Contagio",
   "Convent": "Convento",
-  "Crisis Battlesuits": "Armaduras de Combate Crisis",
+  "Crisis Battlesuits": [
+   "Armaduras de Combate Crisis",
+   "Se une a Armaduras Crisis"
+  ],
   "Crisis Suit": "Armadura Crisis",
   "Culling Stroke": "Golpe de siega",
   "Cultist": "Cultista",
@@ -195,7 +198,10 @@
   "Plasma Pistol": "Pistola de plasma",
   "Platform": "Plataforma",
   "Poxwalker": "Caminante de la Viruela",
-  "Poxwalkers": "Caminantes de la Viruela",
+  "Poxwalkers": [
+   "Caminantes de la Viruela",
+   "Llama a Caminantes"
+  ],
   "Praetor": "Pretor",
   "Predator": "Predator",
   "Prince": "Príncipe",
@@ -281,7 +287,10 @@
   "Void Shield": "Escudo de vacío",
   "Vox Network": "Red de Vox",
   "Vox Relay": "Relé de Vox",
-  "Warp Favour": "Favor de la disformidad",
+  "Warp Favour": [
+   "Favor de la disformidad",
+   "Gratis con favor lleno"
+  ],
   "Warp Gate": "Portal de Disformidad",
   "Warpflame": "Llama de disformidad",
   "Warpflame Spitter": "Escupellamas de disformidad",

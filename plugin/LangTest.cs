@@ -16,6 +16,8 @@ namespace DoW4Factions
     /// (debug/lobby_&lt;code&gt;.png), then English again. PlayerOrders, in a battle: "lang &lt;code&gt;" changes the language for this launch only,
     /// "langsetting &lt;code&gt;" the way the settings screen does it (kept by the game: set it back), "texts &lt;name&gt;" writes every text
     /// of every pack as a player would read it now to debug/texts_&lt;name&gt;.tsv, so two builds or languages can be compared.
+    /// "panel &lt;name&gt;": a picture of the screen (debug/panel_&lt;name&gt;.png) and where on it each line of the unit panel ends and the unit's picture begins
+    /// (debug/panel_lines.tsv). With that order in the script the units of every installed pack are made, whoever the slots play.
     /// </summary>
     internal static class LangTest
     {
@@ -57,6 +59,61 @@ namespace DoW4Factions
             var now = Service.CurrentTextLanguage?.LanguageId;
             _rebuild = true;
             Plugin.Note($"language test: setting text_language {was} -> {s.Value}, the game says {now}{(now == code ? "" : ": NOT " + code + "; it knows " + string.Join(", ", known))}");
+        }
+
+        internal static bool EveryPack => PlayerOrders.Script.Contains(" panel ");
+
+        /// <summary>Name, kind, pixels from the left, right, top, bottom (from the screen's top), text.</summary>
+        internal static void Panel(string name)
+        {
+            ScreenCapture.CaptureScreenshot(Path.Combine(Plugin.DebugDir, $"panel_{name}.png"));
+            using var w = new StreamWriter(Path.Combine(Plugin.DebugDir, "panel_lines.tsv"), true, new UTF8Encoding(false));
+            int n = 0;
+            void Say(string kind, Transform t, Vector3 low, Vector3 high, string text)
+            {
+                var canvas = t.GetComponentInParent<Canvas>()?.rootCanvas;
+                var cam = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                Vector2 a = RectTransformUtility.WorldToScreenPoint(cam, t.TransformPoint(low)), b = RectTransformUtility.WorldToScreenPoint(cam, t.TransformPoint(high));
+                w.Write(FormattableString.Invariant($"{name}\t{kind}\t{a.x:0.0}\t{b.x:0.0}\t{Screen.height - b.y:0.0}\t{Screen.height - a.y:0.0}\t{Flat(text)}\n"));
+                n++;
+            }
+
+            bool InPanel(Transform t)
+            {
+                bool card = false;
+                for (; t != null; t = t.parent)
+                {
+                    card |= t.name == "InfoCardContainer";
+                    if (t.name == "EntityContextMenu") return card;
+                }
+
+                return false;
+            }
+
+            foreach (var t in UnityEngine.Object.FindObjectsOfType<TMPro.TMP_Text>())
+            {
+                if (t == null || !t.isActiveAndEnabled || string.IsNullOrWhiteSpace(t.text) || !InPanel(t.transform)) continue;
+                var info = t.textInfo;
+                for (int i = 0; i < info.lineCount; i++)
+                {
+                    var l = info.lineInfo[i];
+                    if (l.visibleCharacterCount == 0) continue;
+                    var s = new StringBuilder();
+                    for (int c = l.firstCharacterIndex; c <= l.lastCharacterIndex && c < info.characterCount; c++) s.Append(info.characterInfo[c].character);
+                    var first = info.characterInfo[l.firstVisibleCharacterIndex];
+                    var last = info.characterInfo[l.lastVisibleCharacterIndex];
+                    Say(t.transform.name, t.transform, new Vector3(first.bottomLeft.x, l.descender, 0f), new Vector3(last.topRight.x, l.ascender, 0f), s.ToString());
+                }
+            }
+
+            foreach (var im in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Image>())
+                if (im != null && im.isActiveAndEnabled && im.transform.name == "factions portrait" && InPanel(im.transform))
+                {
+                    var r = im.rectTransform.rect;
+                    Say("PICTURE", im.transform, r.min, r.max, im.sprite == null ? "" : im.sprite.name);
+                }
+
+            Plugin.Note($"language test: panel {name}: {n} lines, frame {Time.frameCount}");
         }
 
         static bool _rebuild;

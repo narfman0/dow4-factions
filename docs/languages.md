@@ -26,6 +26,34 @@ established form in a language are our own choice; the least certain ones are th
 - **The drawn word over the meter of the Ork-donor packs** (BIOMASS and the like) is a picture and stays English, as the game's own WAAAGH! does.
 - **Seven faction names are shorter in the lobby than elsewhere** ("Marines del Caos"), because its closed box cuts long ones off. The checker warns of it.
 
+## The unit panel: words behind the picture (#151)
+
+The panel draws the unit's picture (`cards/cut`) over the end of its name, its role and its lines. It breaks a line at its own right edge, not where the picture
+begins. The game's own factions have the same in German and Russian: their lines run under the filmed portrait too, but there the letters still shine through, and through
+our pictures they do not (seen with the Warboss, the Castellan Knight and the Skitarii Vanguard).
+
+- **How much room there is:** 140 to 250 pixels of 1920, depending on the unit's outline at that height. `tools/panel_lines.py` computes it from the picture and from the
+  letter widths of the game's fonts (`tools/panel_font.json`), without the game. The edge of the last letter under a sword's point or a few hairs does not count.
+- **The lines and the role are shorter wording**, in the language files. Of the units' lines the packs take unchanged from the game, those too long got our own wording too.
+  Where one wording occurs in several units, all have it. Guard's sixteen texts that were whole sentences are three short points now, in English as well.
+- **The name gets smaller instead of covered** (`plugin/PanelName.cs`): the game does that at the panel's edge, for our units it is now done where the picture begins. So the
+  units keep their names. Down to 55 % of the usual size; only four names in Japanese and in Russian were still too long and lost a word.
+- `tools/lang_check.py` warns of a line "behind the picture". It needs the pictures (`out/cards/cut`) and says so when they are missing.
+
+| Lines behind a picture, all 15 packs, computed | de | es | fr | it | ja | ko | pl | pt | ru | tr | zh |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| before (names, roles and lines) | 292 | 296 | 293 | 242 | 87 | 90 | 400 | 314 | 480 | 352 | 8-9 |
+| now | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Seen in the game (2027-01-02, `tools/lang_test.sh panel`): 282 panels, for each of the 15 packs in German, Russian, Polish, Turkish and Japanese the unit with the longest line, the
+one with the least room, the longest name and the longest role. The end of every line was read out of the game beside the picture's place: the computed widths are right to
+3 pixels, nothing but the edge of a last letter is touched. Five lines at that edge were shortened after it and looked at again, as were two faults of the names (the first panel
+of a battle, a name in two lines). Not seen in the game: the other seven languages, which are computed only; no native speaker has read the shorter lines either.
+
+In English 62 lines of units still touch or pass their picture's edge, by 33 pixels at the worst (two to three letters): not shortened here, because every changed
+English line has to be translated again.
+List: `tools/panel_lines.py <pack repos> en-GB`.
+
 ## Seen in the game (2027-01-02)
 
 | What | Result |

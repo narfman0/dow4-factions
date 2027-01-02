@@ -301,7 +301,10 @@
   "Tyranid Warrior": "Tyranidenkrieger",
   "Tyranids": "Tyraniden",
   "Vaul Portal": "Vaul-Portal",
-  "Vehicle": "Fahrzeug",
+  "Vehicle": [
+   "Fahrzeug",
+   "Superschwerer Panzer"
+  ],
   "Venatari": "Venatari",
   "Vespid": "Vespid",
   "Vigilator": "Vigilatorin",

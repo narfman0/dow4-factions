@@ -75,6 +75,7 @@ namespace DoW4Factions
     ///   health units share      (written, so a replay does not have it)
     ///   fell unit-id [r]         his health is pushed down until he falls (on ticks that leave r when divided by 16; writes the health, so a replay does not have it)
     ///   select id | none                     look x y | lookat unit   shot name (the screen: debug/order_&lt;name&gt;.png)
+    ///   panel name                           (the unit panel: a picture and where its lines end, LangTest.cs)
     ///   effect asset-id units seconds [height [n [pitch [ring [metres out]]]]]   (one of the game's effects on every n-th model of these units: Smoke.cs)
     ///   film name seconds x,y|unit [distance height heading aim]     (a camera of its own, normal speed: debug/uf_NN_name_ms.rgbz; StageFilm.cs)
     ///   frames name seconds                  (log only: how long a frame takes from 3 s on, at normal speed; real seconds)
@@ -141,12 +142,12 @@ namespace DoW4Factions
         /// <summary>"load" and "restart": the orders behind them are for the new battle.</summary>
         static volatile bool _loading;
         internal static void NewBattle() => _loading = false;
-        static bool ForScreen(string verb) => verb == "select" || verb == "selectfoe" || verb == "look" || verb == "lookat" || verb == "shot";
+        static bool ForScreen(string verb) => verb == "select" || verb == "selectfoe" || verb == "look" || verb == "lookat" || verb == "shot" || verb == "panel";
 
         static void Followed(string verb)
         {
-            _screenUntil = UnityEngine.Time.unscaledTime + (verb == "shot" ? 0f : 0.3f);
-            _screenFrame = UnityEngine.Time.frameCount + (verb == "shot" ? 2 : 4);
+            _screenUntil = UnityEngine.Time.unscaledTime + (verb == "shot" || verb == "panel" ? 0f : 0.3f);
+            _screenFrame = UnityEngine.Time.frameCount + (verb == "shot" || verb == "panel" ? 2 : 4);
         }
         /// <summary>The slot's models and vehicles when the last upgrade was ordered.</summary>
         static readonly HashSet<int> _before = new HashSet<int>();
@@ -718,6 +719,9 @@ namespace DoW4Factions
 
                 case "texts":
                     return () => LangTest.Texts(w[2]);
+
+                case "panel":
+                    return () => LangTest.Panel(w[2]);
 
                 case "shot":
                     return () =>

@@ -13,16 +13,18 @@ Files: pack/lang/<code>.json, and plugin/lang/<code>.json ("plugin" in place of 
                 changes, the old translation is not shown any more and is reported as missing.
     "borrowed"  {donor's text key: [code, translation]}: a text of the game's whose words the pack exchanges (names.json "words"). The code is made from the
                 English that comes out of the exchange: another code = the English has changed since, "stale". Needs the text dump of the game (dow4-mods
-                tools/textdump.sh); without it these are not looked at, which is said.
+                tools/textdump.sh); without it these are not looked at, which is said. A unit's lines that the pack takes unchanged may stand here too: where the
+                game's own translation runs behind the unit's picture (tools/panel_lines.py), --put writes them with our shorter lines.
 
 Errors (exit code 1, nothing is packed): a file that is no JSON, a translation whose numbers, {...}, $...$, <...> or line breaks are not those of the English.
 Warnings: missing, stale and unused texts, one English text with two translations, a term of the glossary (tools/lang/<code>.json) that is not used, a name longer
-than the game's own ones, a sentence left in English.
+than the game's own ones, a sentence left in English, a line of the unit panel that runs behind the unit's picture (needs the pictures, out/cards).
 
 Glossary: {"terms": {English term: translation, or [translation, other words that are right too]}}. One per language, for all packs; inflected words are
 recognised. --glossary adds the names that come up inside other texts, with the translation they have by themselves.
 """
 import collections
+import functools
 import glob
 import hashlib
 import json
@@ -31,6 +33,7 @@ import re
 import sys
 import unicodedata
 
+import panel_lines
 import text_check
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,6 +59,7 @@ class Source:
 
     def __init__(self, repo, texts=None):
         self.own, self.borrowed, self.texts = collections.OrderedDict(), collections.OrderedDict(), texts
+        self.same, self.units = {}, None      # {donor key: English} of the units' lines the pack takes as they are
         if repo == "plugin":
             self.id, self.name, self.dir = "plugin", "the plugin", os.path.join(ROOT, "plugin", "lang")
             for f in sorted(glob.glob(os.path.join(ROOT, "plugin", "*.cs"))):
@@ -85,6 +89,9 @@ class Source:
             for got in (p.shown(k, v), p.shown(k, v, twin=False)):
                 if got and got[1] == "words" and got[0] != v:
                     self.borrowed[k] = got[0]
+            if k not in self.borrowed and re.match(f"unit_{p.word}_.*_(description|role)$", k) and p.shown(k, v)[1] == "words":
+                self.same[k] = v
+        self.units = panel_lines.Units(repo, texts) if texts else None
 
     def add(self, english, where):
         if english and re.search("[A-Za-z]", english):
@@ -193,7 +200,8 @@ def check(sources, lang, memory=None):
         try:
             have = s.read(lang)
             own, borrowed = have.get("own", {}), have.get("borrowed", {})
-            pairs = [(e, e, own[e], s.own.get(e, ["?"])[0]) for e in own] + [(k, s.borrowed.get(k), v[1], k) for k, v in borrowed.items() for _ in [v[0]]]
+            known = {**s.same, **s.borrowed}
+            pairs = [(e, e, own[e], s.own.get(e, ["?"])[0]) for e in own] + [(k, known.get(k), v[1], k) for k, v in borrowed.items() for _ in [v[0]]]
         except (ValueError, AttributeError, IndexError, TypeError, KeyError) as e:
             found.append((True, s.id, "not readable", lang, str(e)))
             continue
@@ -203,8 +211,15 @@ def check(sources, lang, memory=None):
         found += [(False, s.id, "unused", "own", e) for e in own if e not in s.own]
         if s.texts:
             found += [(False, s.id, "missing", k, e) for k, e in s.borrowed.items() if k not in borrowed]
-            found += [(False, s.id, "unused", "borrowed", k) for k in borrowed if k not in s.borrowed]
-            found += [(False, s.id, "stale", k, s.borrowed[k]) for k, v in borrowed.items() if k in s.borrowed and v[0] != code(s.borrowed[k])]
+            found += [(False, s.id, "unused", "borrowed", k) for k in borrowed if k not in known]
+            found += [(False, s.id, "stale", k, known[k]) for k, v in borrowed.items() if k in known and v[0] != code(known[k])]
+        if s.units and s.units.art and panel_lines.Image and have:
+            over = {}
+            for heads in (False, True):
+                for px, uid, row, _, line, _, _ in panel_lines.measure(s.units, lang, have, game_texts(lang), heads):
+                    if px > 0 and px > over.get(line, (0,))[0]:
+                        over[line] = (px, uid, row if heads else f"line {row + 1}")
+            found += [(False, s.id, "behind the picture", f"{uid} {row}, {px:.0f} pixels", line) for line, (px, uid, row) in over.items()]
         for _, english, text, where in pairs:
             if english is None or where == "?" or (where in borrowed and borrowed[where][0] != code(english)):
                 continue
@@ -308,7 +323,8 @@ def remember(sources, lang):
     for s in sources:
         have = s.read(lang)
         rows = [(e, t) for e, t in have.get("own", {}).items()]
-        rows += [(s.borrowed[k], v[1]) for k, v in have.get("borrowed", {}).items() if k in s.borrowed and v[0] == code(s.borrowed[k])]
+        known = {**s.same, **s.borrowed}
+        rows += [(known[k], v[1]) for k, v in have.get("borrowed", {}).items() if k in known and v[0] == code(known[k])]
         for e, t in rows:
             whole[e] = (t, s.id == "plugin")
             for k, v in learn(e, t, s.id == "plugin").items():
@@ -318,11 +334,12 @@ def remember(sources, lang):
     return memory
 
 
-def everything(sources, lang):
-    """every piece of English once: [{"id", "en", "where", "packs", "of": a whole text it is in, "t": the translation it has}]"""
+def everything(sources, lang, same=False):
+    """every piece of English once: [{"id", "en", "where", "packs", "of": a whole text it is in, "t": the translation it has}]. same: also the lines of units that
+    the packs take from the game as they are"""
     out, at, memory = [], {}, remember(sources, lang)
     for s in sources:
-        for english, where in [(e, w[0]) for e, w in s.own.items()] + [(e, k) for k, e in s.borrowed.items()]:
+        for english, where in [(e, w[0]) for e, w in s.own.items()] + [(e, k) for k, e in (list(s.borrowed.items()) + (list(s.same.items()) if same else []))]:
             for p in pieces(english, s.id == "plugin"):
                 if isinstance(p, str):
                     continue
@@ -336,15 +353,19 @@ def everything(sources, lang):
 
 def put(sources, lang, done):
     """done: {code of a piece: translation}. Every text that can be made of translated pieces is written. Returns what was refused."""
-    memory, refused = remember(sources, lang), []
-    for r in everything(sources, lang):
+    memory, refused, new, game = remember(sources, lang), [], {}, game_texts(lang)
+    before = {e: memory[e] for s in sources for e in list(s.own) + list(s.borrowed.values()) if e in memory and len(pieces(e, s.id == "plugin")) > 1}
+    for r in everything(sources, lang, True):
         t = done.get(r["id"])
         if t:
             bad = wrong(r["en"], t)
             if bad:
                 refused.append((r["id"], bad, t))
             else:
-                memory[r["en"]] = t.strip()
+                memory[r["en"]] = new[r["en"]] = t.strip()
+    for e, t in before.items():      # a whole text with words of its own ("Эффективны" beside "Эффективен") gets the new lines too
+        if any(p[0] in new for p in pieces(e) if not isinstance(p, str)):
+            memory[e] = join(pieces(e), {**memory, **learn(e, t), **new}, lang) or t
     for e in {e for s in sources for e in list(s.own) + list(s.borrowed.values()) if code(e) in done and len(pieces(e, s.id == "plugin")) > 1}:
         bad = wrong(e, done[code(e)])   # a whole text by its code, where its pieces do not fit together
         if bad:
@@ -354,9 +375,21 @@ def put(sources, lang, done):
     for s in sources:
         own = {e: t for e in s.own for t in [memory.get(e) or join(pieces(e, s.id == "plugin"), memory, lang)] if t}
         borrowed = {k: [code(e), t] for k, e in s.borrowed.items() for t in [memory.get(e) or join(pieces(e), memory, lang)] if t} if s.texts else s.read(lang).get("borrowed", {})
+        for k, e in s.same.items():      # the game's own text, where we say one of its lines in other words
+            text = game.get(k) or ""
+            parts = learn(e, text)
+            if not parts and text.count("\n") == e.count("\n"):      # a bullet or a tag missing in the game's own translation
+                parts = dict(zip(panel_lines.lines(e), panel_lines.lines(text)))
+            if parts and any(memory.get(x, y) != y for x, y in parts.items()):
+                borrowed[k] = [code(e), join(pieces(e), {**parts, **{x: memory[x] for x in parts if x in memory}}, lang)]
         if own or borrowed:
             s.write(lang, own, borrowed)
     return refused
+
+
+@functools.lru_cache(None)
+def game_texts(lang):
+    return panel_lines.game_texts(lang)
 
 
 def terms(lang):
@@ -406,10 +439,13 @@ def main():
     if not texts:
         print("no text dump of the game beside this checkout: borrowed texts are not looked at")
     sources = [Source(r if r == "plugin" else os.path.abspath(r), texts) for r in args]
+    blind = [s.id for s in sources if s.units and not (s.units.art and panel_lines.Image)]
+    if blind:
+        print(f"no pictures of the units here (out/cards/cut, and Pillow to read them): whether lines run behind them is not looked at: {' '.join(blind)}")
     langs = opt["--lang"].split(",") if "--lang" in opt else LANGS
     bad = 0
     for lang in langs:
-        rows = everything(sources, lang) if {"--todo", "--all", "--put"} & set(opt) else []
+        rows = everything(sources, lang, "--put" in opt) if {"--todo", "--all", "--put"} & set(opt) else []
         if "--todo" in opt or "--all" in opt:
             f, game = opt.get("--todo") or opt["--all"], terms(lang)
             rows = [r for r in rows if "--all" in opt or not r["t"]]

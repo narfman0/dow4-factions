@@ -789,6 +789,17 @@ def test_check(tmp, repo, root):
           and pack_check.stat_problems("x", {"stealth": [30, 15], "silent": ["wpn_ork_slugga"]}) == []
           and len(pack_check.stat_problems("x", {"stealth": [30], "style": "hand", "silent": ["slugga"]})) == 3
           and len(pack_check.stat_problems("x", {"stealth": True, "concealed": 10})) == 1 and len(pack_check.stat_problems("x", {"style": "ranged", "silent": True})) == 1)
+    import panel_lines as pl
+    check("panel_lines: a long line is broken where the panel ends, markup does not count, a name may be drawn smaller than the lines below",
+          pl.lines("• <indent=3%>Dobre w zwarciu</indent>\n• <indent=3%>Szybkie</indent>") == ["Dobre w zwarciu", "Szybkie"]
+          and pl.breaks("Хорошо показывает себя на любой дальности.", "ru-RU") == ["Хорошо показывает себя на любой", "дальности."]
+          and pl.width("Necronkrieger", "de-DE", "name") < pl.width("Necronkrieger", "de-DE") < pl.BOX / 2, pl.breaks("Хорошо показывает себя на любой дальности.", "ru-RU"))
+    if pl.Image:
+        cut = os.path.join(tmp, "cut.png")
+        im = pl.Image.new("RGBA", (384, 384), (0, 0, 0, 0))
+        im.paste((90, 90, 90, 255), (192, 0, 384, 384))      # from the middle of the picture on
+        im.save(cut)
+        check("panel_lines: a line's room ends where the picture begins", abs(pl.room(cut, 0, "de-DE") - (pl.PICTURE - pl.LEFT + pl.SIZE / 2)) < 3, pl.room(cut, 0, "de-DE"))
     import panel_places
     one = lambda tag, pre=None, *o: [tag, "Single", pre, False, list(o)]  # noqa: E731
     slots = {"unit_ork_boyz_default": [one("weapon", None, "upg_ork_gun"), ["nob", "Loadout", None, False, ["upg_ork_nob"]], one("more", None, "upg_ork_more"),

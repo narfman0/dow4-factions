@@ -54,7 +54,10 @@
    "컨테이전"
   ],
   "Convent": "수녀원",
-  "Crisis Battlesuits": "크라이시스 배틀슈트",
+  "Crisis Battlesuits": [
+   "크라이시스 배틀슈트",
+   "크라이시스 슈트에 합류 가능"
+  ],
   "Crisis Suit": "크라이시스 슈트",
   "Culling Stroke": "도태의 일격",
   "Cultist": "컬티스트",
@@ -306,7 +309,10 @@
   "Void Shield": "보이드 실드",
   "Vox Network": "복스 네트워크",
   "Vox Relay": "복스 중계소",
-  "Warp Favour": "워프의 총애",
+  "Warp Favour": [
+   "워프의 총애",
+   "워프 총애 최대 시 무료"
+  ],
   "Warp Gate": "워프 관문",
   "Warpflame": "워프플레임",
   "Warpflame Spitter": "워프플레임 분사기",

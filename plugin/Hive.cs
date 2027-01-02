@@ -37,7 +37,7 @@ namespace DoW4Factions
         /// <summary>The id a slot uses for an id asked in anybody's terms (donor id, or any pack's twin).</summary>
         internal static string Translate(int slot, string id)
         {
-            if (id == null || !Ready || Arena.On) return id; // the arena spawns every pack's units for stock slots
+            if (id == null || !Ready || Arena.On || LangTest.EveryPack) return id; // the arena spawns every pack's units for stock slots
             bool ours = Packs.ToDonor.TryGetValue(id, out var donor);
             if (!ours) donor = id;
             var p = Packs.ForSlot(slot);

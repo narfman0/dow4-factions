@@ -48,7 +48,10 @@
   ],
   "Contagion": "Salgın",
   "Convent": "Manastır",
-  "Crisis Battlesuits": "Kriz Savaş Zırhları",
+  "Crisis Battlesuits": [
+   "Kriz Savaş Zırhları",
+   "Kriz Zırhlarına bağlanır"
+  ],
   "Crisis Suit": "Kriz Zırhı",
   "Culling Stroke": "Biçen Darbe",
   "Cultist": "Tarikatçı",
@@ -275,7 +278,10 @@
   "Void Shield": "Uçsuz Kalkanı",
   "Vox Network": "Vox Ağı",
   "Vox Relay": "Vox Rölesi",
-  "Warp Favour": "Warp Lütfu",
+  "Warp Favour": [
+   "Warp Lütfu",
+   "Lütuf doluyken bedava"
+  ],
   "Warp Gate": "Warp Geçidi",
   "Warpflame": "Warp Alevi",
   "Warpflame Spitter": "Warp Alevi Püskürtücü",

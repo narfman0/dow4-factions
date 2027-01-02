@@ -6,12 +6,15 @@
 #   tools/lang_test.sh battle <pack id> <out dir> [key=value...]   a battle: headquarters, builder and a squad selected, tooltips of the build menus, in each language;
 #                                                                  the last one is set the way the settings screen does it, then English again
 #   tools/lang_test.sh texts  <pack id> <out dir> [key=value...]   every text of every pack installed as a player reads it in English (factions/texts_en.tsv), to compare builds
+#   tools/lang_test.sh panel  <out dir> [key=value...]             the unit panel of any packs' units: pictures of it, and where each line ends and the unit's picture begins
+#                                                                  (factions/panel_<code>_<unit>.png, panel_lines.tsv; tools/lang_sheet.py puts them together). Which
+#                                                                  units: env PICKS, a file "code<tab>unit id" (and "<tab>new": made again each time, for one that does not live long), else tools/panel_lines.py --picks over all of PACKS
 #
 # env: LANGS (codes, default all twelve; battle: de-DE ru-RU ja-JP ko-KR zh-CN zh-TW tr-TR), PACKS as in boxmatch.sh, TIPS=0 no tooltips
 # Every mode also writes debug/texts_<code>.tsv: tools/lang_left.py reads English and donor words out of those.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 2 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,16p' "$0"; exit 2; }
 MODE=$1; shift
 SIX='"scenario": "HiveCity_Manufactorum_Custom_OrkTest_6P", "untilFinished": false'
 ALL="de-DE es-ES fr-FR it-IT ja-JP ko-KR pl-PL pt-BR ru-RU tr-TR zh-CN zh-TW"
@@ -31,6 +34,26 @@ case $MODE in
     exec tools/box_away.sh tau "$OUT" LobbySlots=1:cus,2:gua,3:csm,4:vot "LangTour=$(IFS=,; echo "${L[*]}")" "$@" ;;
   texts)
     ID=$1 OUT=$2; shift 2; duel $ID; S=40; o texts en; export SECS=120 MAXREAL=500 EXTRA="{$SIX}" ;;
+  panel)   # slot 1 is an Ork player without a pack; the units are put down beside his headquarters and selected one after the other
+    OUT=$1; shift; : "${PACKS:?the pack repos}"; L=(${LANGS:-de-DE ru-RU pl-PL tr-TR ja-JP}); PY=/usr/bin/python3
+    T=${TMPDIR:-/tmp}/panel-$(basename "$OUT"); rm -rf "$T"; mkdir -p "$T"; S=
+    [ -n "${PICKS:-}" ] || { PICKS=$T/picks.tsv; $PY tools/panel_lines.py $PACKS "$(IFS=,; echo "${L[*]}")" --picks | awk -F'\t' 'NF>3{print $1 "\t" $3}' > "$PICKS"; }
+    for r in $PACKS; do   # the tables as they are now, and the pictures: the run may have to wait, and a worktree has no out/
+      d=$T/$(basename "$r"); mkdir -p "$d"; cp -r "$r/pack" "$d/pack"
+      a=$($PY -c 'import sys; sys.path.insert(0, "tools"); import panel_lines; print(panel_lines.art(sys.argv[1]) or "")' "$r"); [ -z "$a" ] || ln -s "${a%/out/*}/out" "$d/out"; S="$S $d"
+    done
+    export PACKS=${S# } NOART=cards SLOT=1 SECS=${SECS:-3000} MAXREAL=${MAXREAL:-1400} EXTRA="{$SIX}"; S=; n=0
+    ID=$($PY -c 'import sys; sys.path.insert(0, "tools"); import text_check; print(text_check.Pack(sys.argv[1]).id)' "${PACKS%% *}")
+    for u in $(cut -f2 "$PICKS" | sort -u); do S=4 o spawn "$u" $((60 + n % 10 * 9)) $((-330 + n / 10 * 9)); n=$((n + 1)); done
+    N=$((N + 60))
+    for l in "${L[@]}"; do
+      S=50 o lang "$l"; S=12 o select none
+      for u in $(awk -F'\t' -v l="$l" '$1 == l {print $2 ($3 == "new" ? "+" : "")}' "$PICKS" | sort -u); do
+        case $u in *+) u=${u%+}; S=24 o spawn "$u" 50 -300 ;; esac
+        S=8 o select "$u"; S=8 o panel "${l}_$u"
+      done
+    done
+    set -- LobbySlots= Census=false "$@" ;;
   battle)
     ID=$1 OUT=$2; shift 2; duel $ID
     case $ID in

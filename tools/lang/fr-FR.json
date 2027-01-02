@@ -244,7 +244,12 @@
   "Screamer": "Hurleur",
   "Sentinel Blade": "Lame Sentinelle",
   "Seraphim": "Séraphine",
-  "Shield": "Bouclier",
+  "Shield": [
+   "Bouclier",
+   "Abrite les Démons proches",
+   "Abrite les alliés",
+   "Abrite les Démons"
+  ],
   "Shield Generator": "Générateur de bouclier",
   "Shredder": "Lacérateur",
   "Shredder Drones": "Drones Lacérateurs",
@@ -295,7 +300,10 @@
   "Void Shield": "Bouclier Void",
   "Vox Network": "Réseau vox",
   "Vox Relay": "Relais vox",
-  "Warp Favour": "Faveur du Warp",
+  "Warp Favour": [
+   "Faveur du Warp",
+   "Gratuit à pleine Faveur"
+  ],
   "Warp Gate": "Portail Warp",
   "Warpflame": "Flammes du Warp",
   "Warpflame Spitter": "Cracheur de flammes du Warp",

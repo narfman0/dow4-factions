@@ -169,7 +169,7 @@ namespace DoW4Factions
                 var slots = __4?.Slots;
                 if (slots == null) return;
 
-                if ((Arena.On || DeathTest.On) && !online)
+                if ((Arena.On || DeathTest.On || LangTest.EveryPack) && !online)
                     foreach (var p in Packs.All) Hive.Prepare(p);
                 if (!online)
                 {

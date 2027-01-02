@@ -10,7 +10,10 @@
   "Autocannon": "オートキャノン",
   "Baneblade": "ベインブレイド",
   "Banshee": "バンシー",
-  "Barbed Strangler": "バーブドストラングラー",
+  "Barbed Strangler": [
+   "バーブドストラングラー",
+   "バーブド・カーニフェックス"
+  ],
   "Barracks": "兵舎",
   "Battlesuit": "バトルスーツ",
   "Beacon": [
@@ -60,7 +63,10 @@
    "コンテイジョン"
   ],
   "Convent": "修道院",
-  "Crisis Battlesuits": "クライシス・バトルスーツ",
+  "Crisis Battlesuits": [
+   "クライシス・バトルスーツ",
+   "クライシス部隊に合流可能"
+  ],
   "Crisis Suit": "クライシススーツ",
   "Culling Stroke": "間引きの一太刀",
   "Cultist": "カルティスト",
@@ -147,7 +153,10 @@
    "司令部"
   ],
   "Hearthguard": "ハースガード",
-  "Hearthkyn": "ハースキン",
+  "Hearthkyn": [
+   "ハースキン",
+   "サルヴェイジャー（ジャンプパック）"
+  ],
   "Hearthkyn Muster Hall": "ハースキンの召集の間",
   "Heat Lance": "ヒートランス",
   "Heavy Flamer": "ヘヴィフレイマー",
@@ -159,10 +168,16 @@
   "Icon": "イコン",
   "Incinerator": "インシネレイター",
   "Inquisitor": "異端審問官",
-  "Interceptor": "インターセプター",
+  "Interceptor": [
+   "インターセプター",
+   "迎撃部隊に変更可能"
+  ],
   "Ion Cannon": "イオンキャノン",
   "Jetbike": "ジェットバイク",
-  "Juggernaut": "ジャガーノート",
+  "Juggernaut": [
+   "ジャガーノート",
+   "騎乗したヘラルド"
+  ],
   "Jump Packs": "ジャンプパック",
   "Justicar": "ジャスティカー",
   "Kakophonist": "カコフォニスト",
