@@ -160,7 +160,7 @@ Waiting for that machine:
   Repaired on the way: the fire on two damaged altars hung in the air ([avatars-plan.md](avatars-plan.md)); READMEs said that the plugin has to be updated apart and that all effects are stock.
   Not proven: Windows, online, the sound of the borrowed shots; no computer player reached an avatar in the matches with the zips (it was seen with the builds before).
 - **Genestealer Cults and Death Korps of Krieg** (#45, #57) are tied to no release: each comes out with the version that is current when it is finished. The Cults play whole matches
-  since 2027-01-01 with stand-in models, their own are being made (#128 to #135). Plans: [genestealer-cults-plan.md](genestealer-cults-plan.md),
+  since 2027-01-01 with stand-in models, with their own voices, abilities, icons and colour schemes (#134); their own models are being made (#128 to #135). Plans: [genestealer-cults-plan.md](genestealer-cults-plan.md),
   [krieg-plan.md](krieg-plan.md) (approved 2027-01-01, tasks #137 to #142, starts after the Cult; nothing built).
 - **Own art in place of the borrowed unit models** (tasks #96, #102, #109 to #119) is tied to no release: one faction at a time, Chaos Space Marines first, begun on 2027-01-01 ([own-art-plan.md](own-art-plan.md)).
 - **0.9.0: published on GitHub on 2027-01-01** as pre-releases in all 16 repos (task #95), on the owner's word after he played it on `mars`. He uploads to Nexus himself, one faction at a time, from the set with the plugin inside each zip. Plugin `eaa497f`

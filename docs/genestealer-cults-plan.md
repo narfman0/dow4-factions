@@ -1,6 +1,6 @@
 # Plan: Genestealer Cults as a lobby faction
 
-Status 2027-01-01: **stage 1 is done: the faction is in the lobby and plays whole matches, with models of our other packs standing in** ([section 9](#9-stage-1-playable-with-stand-ins)).
+Status 2027-01-01: **stage 1 is done: the faction is in the lobby and plays whole matches, with models of our other packs standing in** ([section 9](#9-stage-1-playable-with-stand-ins)). **Stage 7 is done too: voices, abilities, icons, badge, colours** ([section 11](#11-stage-7-voices-abilities-icons-colours-134)).
 **Stage 2 is done: the look is approved, Neophyte and Acolyte are our own and in the pack** ([section 10](#10-stage-2-the-two-pilots-of-our-own-129)).
 Approved by the owner on 2026-12-30; on 2027-01-01 he changed one thing: **all models are our own, made from our own descriptions, no print kits**. What "done" means:
 [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
@@ -105,7 +105,8 @@ history (2026-12-30).
 ## 5. What has to be made
 
 - **Buildings, 17 models**: a mining colony of our own, headquarters as a drill rig with a hidden shrine, three production buildings, workshop, pumps, listening posts.
-- **Voices:** Purestrains and Patriarch take the Tyranids' `genestealer` and `broodlord` sets. The people get generated voices as in the Votann pack: about 10 sets of 40 lines.
+- **Voices** (done, section 11): the people speak with generated voices as in the Votann pack. Purestrains and Patriarch have sounds of their own, not the Tyranids' sets: those come from Retribution and could not go into
+  a download.
 - **Icons, HUD, badge:** the approved shared style; own word in the meter (`make_hud.py`).
 
 ## 6. Stages
@@ -118,7 +119,7 @@ history (2026-12-30).
 | 4. Vehicles | #131 | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
 | 5. Commanders | #132 | Primus, Magus, Abominant, Patriarch | film, plus each one's fall |
 | 6. Buildings | #133 | three as a style test, then the rest | owner's yes to the style; seen in a base |
-| 7. Voices, abilities, icons, colours | #134 | sections 3 and 5 | a match plays the lines and uses the abilities |
+| 7. Voices, abilities, icons, colours | #134, **done** | sections 3 and 5 | a match plays the lines and uses the abilities |
 | 8. Finish | #135 | simulator, README pictures, zip | zip tested from the lobby on a stock map |
 
 The own Genestealer and Broodlord are made for the Tyranids first (#126). The pack stays playable at every commit.
@@ -164,7 +165,7 @@ Taken as settled by earlier decisions: public repo from the start, the agent sta
 
 - The Magus and the Clamavus do not call the Orks' green jaws. The Magus throws the Space Marine Librarian's lightning, the Clamavus has his Hailer already now (15 % less damage, 30 % slower, 25 m, 8 s).
 - Ork research and commander abilities that raise the Waaagh from damage dealt do nothing for Fervour: the research is off the menu, the abilities lose that part.
-- Left for stage 7 (#134): the other ambush abilities, voices, icons, badge, colour schemes. Until then the donor's voices and icons are heard and seen.
+- The other ambush abilities, voices, icons, badge and colour schemes came with stage 7, section 11.
 - **Nothing needed a plugin change.** Left out because it would need one: a squad of two Ridgerunners.
 
 **For the art tasks:** a finished model goes to `out/models/<name>.tyrm` of the pack under the name in section 3; from then on `art/standins.py` uses it instead of the stand-in. The working checkout on `ai` is
@@ -198,3 +199,38 @@ Runs `gsc2-film1` (on `mars`, all of it, paint a little paler than now) and `gsc
 
 **For the next figures:** `"skin": "one"` in the figure file keeps cloth and bare skin in one piece (armour: closed pieces, as the Chaos Marine); `clips_claw.py` is the clip table for arms that go their own ways;
 `film_two.sh` films two squads in one match. Film in the hall map: at night, but without grass.
+
+## 11. Stage 7, voices, abilities, icons, colours (#134)
+
+2027-01-01, pack commit `cf9fc0f`. Runs on the published plugin 0.9.0 as it is (checksum `5233813c...`); nothing needed a plugin change.
+
+| Part | What is there |
+|---|---|
+| Voices | 550 lines of our own in 14 sets: Neophytes, mining lasers, Acolytes, Brood Brothers, Aberrants, Jackals, vehicles, Charge Carriers, Biophagus, Clamavus, Magus, Primus, the announcer (the Magus' voice) and the buildings (the Clamavus over loudspeakers). Abominant speaks as the Aberrants, Metamorphs as the Acolytes, Ridgerunners as the Jackals. Spoken by Qwen3-TTS from written descriptions |
+| Creatures | Purestrains and Patriarch, 45 sounds each, computed by `voices/creatures.py`: no recording, no other game |
+| Abilities | new: From Below (Acolytes, 45 m, every 40 s), Fresh Converts (Neophytes), Battle Serum (Biophagus, +15 % damage, 25 m, 10 s, every 45 s), Mass Hypnosis (Magus, -35 % damage, 30 m, 10 s, every 50 s), Unseen Approach (Patriarch, 45 m, every 45 s, bought from level 1 on in the place of the Beastboss' Bomb Squigs) |
+| Icons | 79 pictures for 104 places; `icon_check`: upgrades, research, stratagems and abilities all our own, open are only the ten buildings, whose cards come with their models (#133) |
+| Badge | three claw marks through a hazard triangle in a drill crown, `art/badge.py` |
+| Colours | Night Shift (the default, as the models are painted), Deep Vein, Violet Dawn, Red Lantern, Cold Store, Green Lung, Blue Collar, Salt Pan |
+
+**Seen in the game**, runs in `out/runs/` on `ai`:
+
+| What | Result | Run |
+|---|---|---|
+| Computer player, 174 s of play, the squads set down beside Orks | uses From Below 20 times, Fresh Converts 17, the Magus' storm 10, the Metamorphs' leap 9, demolition charges 8, Battle Serum 7, Brood Fury 6, Mass Hypnosis 4, the Hailer 4; 46 lines played from 9 sets; 0 plugin faults | `gsc7-ai` |
+| Player's orders (`tests/abilities.sh`) | all five new abilities, storm, Hailer, Brood Fury, leap, charge, two stratagems; a Neophyte squad shot down from 12 to 11 is 12 again 44 s later; panels and tooltips show our names, texts and icons; seven Neophyte squads and more stand in different schemes; 22 lines played from 6 sets | `gsc7-abi2` |
+| Army Painter | the Cult is listed with its badge, scheme Night Shift and Red Lantern on the own Neophyte, a changed scheme can be saved and chosen | `gsc7-painter2` |
+| Lines | a speech recogniser understood 549 of 550 word for word; the other is heard as "All ships, fall back" | `speak.py report` |
+
+The matches ran with stand-ins and the two own pilots, on the tables of that commit before its last rebase; 24 lines were spoken again and one icon (the mortar) drawn again afterwards. Test sheets: `~/.cache/dow4-build/gsc7/pictures/`.
+
+**Not proven:** nobody has listened to the voices or the creature sounds, they were judged by pitch, loudness and the recogniser; the sets of the lasers, Aberrants, vehicles, Charge Carriers and Biophagus were loaded or asked for, but none of
+their lines was played in these two matches; the computer player buying Unseen Approach; the badge in the lobby row (seen in the Army Painter's list and in the match's corner); what the abilities do to the balance (stage 8, all numbers are first guesses).
+
+**To know:**
+
+- **A squad under Battle Serum or Brood Fury burns in tall golden flames.** That is the game's own sign for a buff, the same for every faction; with many squads close together it covers them. `"hideEffects": ["Buff"]` in `pack.json` should take it
+  off (not tried), but then nothing shows who has the buff.
+- Neophytes and Acolytes have six places in the wargear row, drawn a little smaller.
+- The sound files are not in git: they lie in `out/audio` of the working checkout, their raw takes in `~/.cache/gsc/voices`. `voices/speak.py` makes them again, but not the same to the bit.
+- `art/standins.py` left out the `.paint` files until now, so stand-ins could not change their colours and the Army Painter did not offer the Cult.
