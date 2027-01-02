@@ -3,7 +3,9 @@
 Pose P, in units of the figure's height: p pelvis offset, tr {bone: turn} for pelvis spine chest neck head; f{l,r} (ankle place, foot turn, knee direction); gun (grip place as if
 the chest stood at rest, muzzle direction, top direction, share of the world 0..1: 0 = moves with the chest, 1 = keeps its direction in the world) ; free {l,r}: 0 = hand on the
 weapon .. 1 = arm hangs as arm{l,r} (upper arm direction, forearm direction) says; loose: (turn, place) of a weapon that has left the hand; close: how near to the trunk a free
-arm may come (.22 for broad armour); arm3: turns of upper arm, forearm and hand of a third arm (uarm3, farm3, hand3) against the chest."""
+arm may come (.22 for broad armour); arm3, arm4: turns of upper arm, forearm and hand of a third and fourth arm (uarm3, farm3, hand3) against the chest; reach {l,r,3,4}:
+(wrist place in the world, direction the elbow goes, turn of the hand or None), for an arm that leans on the ground or strikes at a place; extra {bone: turn}: joints beyond the body
+(tail, jaw, a beast on the shoulder) against the bone they hang on, else they just go with it; over: arms that go up over the head."""
 import math
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -24,17 +26,23 @@ def limb(root, tgt, l1, l2, hint):
 class Rig:
     def __init__(s, J, body, barrel, top, front):
         s.J = {k: (V(h), V(t)) for k, (h, t, p) in J.items()}; s.par = {k: p for k, (h, t, p) in J.items()}; s.names = list(J); s.over = {}; s.front = V(front); s.grip = s.J["gun"][0]
-        s.G0 = frame(V(barrel), V(top)); s.barrel = s.G0.col[0].copy(); s.top = s.G0.col[1].copy(); P, W = [], []
+        s.G0 = frame(V(barrel), V(top)); s.barrel = s.G0.col[0].copy(); s.top = s.G0.col[1].copy(); P, W, C = [], [], []
         gi = {g.index: g.name for g in body.vertex_groups}; vs = body.data.vertices; step = max(1, len(vs) // 5000)
         for v in (vs[i] for i in range(0, len(vs), step)):
-            w = {gi[g.group]: g.weight for g in v.groups if g.weight > .02}; P.append(tuple(v.co)); W.append(w)
-        s.P = A(P); s.W = np.array([[w.get(k, 0) for k in s.names] for w in W]); s.W /= s.W.sum(1, keepdims=True); own = s.W.argmax(1); s.own = np.array(s.names)[own]
+            w = {gi[g.group]: g.weight for g in v.groups if g.weight > .02}; C.append(w.pop("_cloth", 0) > 0); P.append(tuple(v.co)); W.append(w)
+        s.P = A(P); s.W = np.array([[w.get(k, 0) for k in s.names] for w in W]); s.W /= s.W.sum(1, keepdims=True); own = s.W.argmax(1); s.own = np.where(C, "cloth", np.array(s.names, dtype=object)[own])
         s.ln = {k: (t - h).length for k, (h, t) in s.J.items()}
 
     def turn(s, par, b, new): return (par @ (s.J[b][1] - s.J[b][0])).rotation_difference(new).to_matrix() @ par
+    def raised(s, c, b, new):
+        """the same for an upper arm, by way of straight ahead: a hanging arm that goes up over the head has no one shortest turn, and it rolled by half a circle within a frame"""
+        a = c @ V((0, -1, 0)); return a.rotation_difference(new).to_matrix() @ s.turn(c, b, a)
     def low(s, M, *bones):
         """lowest place of the skin of these bones"""
         sel = np.isin(s.own, bones); R = A([M3(M[k][0]) for k in s.names]); T = A([M[k][1] - M[k][0] @ s.J[k][0] for k in s.names]); w = s.W[sel]; return float((np.einsum("nk,kj,nj->n", w, R[:, 2], s.P[sel]) + w @ T[:, 2]).min())
+    def skin(s, M):
+        """all measured places of the skin in this pose"""
+        R = A([M3(M[k][0]) for k in s.names]); T = A([M[k][1] - M[k][0] @ s.J[k][0] for k in s.names]); return np.einsum("nk,kij,nj->ni", s.W, R, s.P) + s.W @ T
     def foot_low(s, side, r):
         q = s.P[s.own == "foot" + side] - A(s.J["foot" + side][0]); return float((q @ M3(r)[2]).min())
 
@@ -66,20 +74,32 @@ class Rig:
             hm, w = s.calm(name, d, best[1], best[2], grips[d], tip - hr, axes[d], base, best[4])
             el, w2 = limb(sh, w, l1, l2, hint)
             if free < .5: s.miss(name, "arm" + d, fr, w2 - w)
-            u = s.turn(c, "uarm" + d, el - sh); f = s.turn(u, "farm" + d, w2 - el)
-            tw = f.inverted() @ hm; q = tw.to_quaternion(); ax = (J["farm" + d][1] - J["farm" + d][0]).normalized(); t = 2 * math.atan2(V((q.x, q.y, q.z)).dot(ax), q.w); t = (t + math.pi) % (2 * math.pi) - math.pi; f = f @ Matrix.Rotation(t * .6, 3, ax); u = u @ Matrix.Rotation(t * .15, 3, (J["uarm" + d][1] - J["uarm" + d][0]).normalized())
+            u = s.raised(c, "uarm" + d, (el - sh).normalized()) if P.get("over") else s.turn(c, "uarm" + d, el - sh); f = s.turn(u, "farm" + d, w2 - el)
+            tw = f.inverted() @ hm; q = tw.to_quaternion(); ax = (J["farm" + d][1] - J["farm" + d][0]).normalized(); t = 2 * math.atan2(V((q.x, q.y, q.z)).dot(ax), q.w); t = (t + math.pi) % (2 * math.pi) - math.pi
+            if P.get("over") and name:          # the wrist does not jump from one side round to the other
+                a = s.last.get((name, d, "wrist"), t); t = a + (t - a + math.pi) % (2 * math.pi) - math.pi; t = t - 2 * math.pi if t > 4.2 else t + 2 * math.pi if t < -4.2 else t; s.last[name, d, "wrist"] = t
+            f = f @ Matrix.Rotation(t * .6, 3, ax); u = u @ Matrix.Rotation(t * .15, 3, (J["uarm" + d][1] - J["uarm" + d][0]).normalized())
             if free > 0:          # let go: the arm swings over to the way the motion carries it
-                ua, fa = (s.clear(V(x).normalized(), c, k, P.get("close", .22)) for x in P["arm" + d]); r = up_[d]; l3, l5 = P.get("lift", (3, 5)); ua, fa = (ua + V((0, 0, r * l3))).normalized(), (fa + V((0, 0, r * l5))).normalized()
-                u_ = s.turn(c, "uarm" + d, ua); f_ = Matrix.Rotation(math.radians(P.get("roll", {}).get(d, 0)), 3, fa) @ s.turn(u_, "farm" + d, fa); u, f, hm = mix(u, u_, free), mix(f, f_, free), mix(hm, f_, free); el = sh + u @ (J["farm" + d][0] - J["uarm" + d][0]); w2 = el + f @ (J["hand" + d][0] - J["farm" + d][0])
+                got = P.get("reach", {}).get(d)
+                if got: el_, w_ = limb(sh, V(got[0]), l1, l2, V(got[1])); P["arm" + d] = (el_ - sh, w_ - el_); s.miss(name, "reach" + d, fr, w_ - V(got[0]))
+                ua, fa = (s.clear(V(x).normalized(), c, k, -9 if got else P.get("close", .22)) for x in P["arm" + d]); r = up_[d]; l3, l5 = P.get("lift", (3, 5)); ua, fa = (ua + V((0, 0, r * l3))).normalized(), (fa + V((0, 0, r * l5))).normalized()
+                u_ = (s.raised if P.get("over") else s.turn)(c, "uarm" + d, ua); f_ = Matrix.Rotation(math.radians(P.get("roll", {}).get(d, 0)), 3, fa) @ s.turn(u_, "farm" + d, fa); u, f, hm = mix(u, u_, free), mix(f, f_, free), mix(hm, got[2] if got and got[2] else f_, free); el = sh + u @ (J["farm" + d][0] - J["uarm" + d][0]); w2 = el + f @ (J["hand" + d][0] - J["farm" + d][0])
             s.bend.setdefault((name, d), []).append((round(math.degrees((f.inverted() @ hm).to_quaternion().angle)), fr)); M["uarm" + d] = (u, sh); M["farm" + d] = (f, el); M["hand" + d] = (hm, w2); M["pad" + d] = (c @ mix(I3, c.inverted() @ u, .45), sh)
         hr = M["handr"]; M["gun"] = (R, hr[1] + hr[0] @ (s.grip - J["handr"][0])) if P["free"]["r"] == 0 else (hr[0], hr[1] + hr[0] @ (s.grip - J["handr"][0]))
         if P["free"]["r"] > 0 and P["free"]["r"] < 1: M["gun"] = (mix(R, hr[0], P["free"]["r"]), M["gun"][1])
-        if "uarm3" in J:
-            way = [c @ r @ (J[b][1] - J[b][0]).normalized() for b, r in zip(("uarm3", "farm3", "hand3"), P.get("arm3", (I3, I3, I3)))]
+        for b in s.names:
+            if b not in M and b[:-1] not in ("uarm", "farm", "hand"): p = s.par[b]; M[b] = (M[p][0] @ P.get("extra", {}).get(b, I3), at(p, J[b][0]))
+        for e in "34":
+            if "uarm" + e in J: M.update({x + e: M["chest"] for x in ("uarm", "farm", "hand")})          # so that every joint is there when the skin is measured
+        for e in "34":
+            if "uarm" + e not in J: continue
+            arm = tuple(x + e for x in ("uarm", "farm", "hand")); way = [c @ r @ (J[b][1] - J[b][0]).normalized() for b, r in zip(arm, P.get("arm" + e, (I3, I3, I3)))]; got = P.get("reach", {}).get(e)
+            if got: x = at("chest", J[arm[0]][0]); el_, w_ = limb(x, V(got[0]), s.ln[arm[0]], s.ln[arm[1]], V(got[1])); way[:2] = [(el_ - x).normalized(), (w_ - el_).normalized()]
+            if got and got[2]: way[2] = got[2] @ (J[arm[2]][1] - J[arm[2]][0]).normalized()
             for _ in range(12):          # it does not go through the floor either
-                x = at("chest", J["uarm3"][0])
-                for b, d in zip(("uarm3", "farm3", "hand3"), way): r = s.turn(c, b, d); M[b] = (r, x); x = x + r @ (J[b][1] - J[b][0])
-                if not name or s.low(M, "uarm3", "farm3", "hand3") > -.004: break
+                x = at("chest", J[arm[0]][0])
+                for b, d in zip(arm, way): r = s.turn(c, b, d); M[b] = (r, x); x = x + r @ (J[b][1] - J[b][0])
+                if not name or s.low(M, *arm) > -.004: break
                 way = [(d + V((0, 0, h))).normalized() for d, h in zip(way, (.12, .2, .25))]
         if P.get("loose"): M["gun"] = (P["loose"][0], V(P["loose"][1]))
         if name and deep < 5 and max(P["free"].values()) > 0:          # a falling arm must not go through the floor

@@ -53,6 +53,8 @@ def poses(name, c):
         raw = raw[:L]; q = c.get("stride", 1) * FIG.get("stride", 1)
         for P in raw:
             for s in "lr": P["f" + s][0].y = P["hips"].y * 0 + P["f" + s][0].y * q
+        for P in raw:          # "heel": how much of the lift of the feet stays, for legs under a long robe
+            for s in "lr": z0 = JJ["foot" + s][0].z; P["f" + s][0].z = z0 + (P["f" + s][0].z - z0) * c.get("heel", 1)
         c["speed"] = -step.y * q; out = raw + [raw[0]]
     else:
         lo, hi = c["frames"]; yaw = c.get("yaw", 0)
@@ -135,12 +137,13 @@ def own_arms(c, P, f, n):
     """a fighter whose arms go their own ways, the weapon fixed in the right fist. "armr", "arml": [(frame, share)], share of the way the arm is held at rest, 0 = as in the motion;
     "leadr", "leadl": [(frame, (upper arm direction, forearm direction, share))], a blow led by hand, seen from the way the chest faces;
     "rolll": [(frame, degrees)] forearm and hand turned about the forearm; "arm3": [(frame, (upper arm pitch, yaw, forearm pitch, yaw, hand pitch))] on top of a slow sway"""
-    P["free"] = {"l": 1., "r": 1.}; P["close"] = c.get("close", .05); P["lift"] = c.get("lift", (3, 5)); P["roll"] = {d: float(curve(c["roll" + d], f)[0]) for d in "lr" if c.get("roll" + d)}; ch = P["tr"]["chest"]
+    P["free"] = {d: 1. if c["free"] is True or d in c["free"] else P["free"][d] for d in "lr"}; P["close"] = c.get("close", .05); P["lift"] = c.get("lift", (3, 5)); P["roll"] = {d: float(curve(c["roll" + d], f)[0]) for d in "lr" if c.get("roll" + d)}; ch = P["tr"]["chest"]
     for d in "lr":
         k = float(curve(c["arm" + d], f)[0]) if c.get("arm" + d) else 0.
         if k > 0: P["arm" + d] = tuple((V(x).normalized() * (1 - k) + ch @ (JJ[b + d][1] - JJ[b + d][0]).normalized() * k).normalized() for x, b in zip(P["arm" + d], ("uarm", "farm")))
         if c.get("lead" + d):
             v = curve(c["lead" + d], f); y = ch @ V((0, -1, 0)); y = rot(math.degrees(math.atan2(y.x, -y.y)), "Z"); P["arm" + d] = tuple((V(x).normalized() * (1 - v[6]) + y @ V(u).normalized() * v[6]).normalized() for x, u in zip(P["arm" + d], (v[:3], v[3:6])))
+    P["extra"] = {b: E(*curve(v, f)) for b, v in c.get("extra", {}).items() if b in JJ}
     if "uarm3" in JJ:
         a, b, e, g, h = curve(c["arm3"], f) if c.get("arm3") else (0,) * 5; w = 2 * math.pi * f / max(n - 1, 1) * c.get("sways", 1); q = c.get("sway", 1)
         for x in c.get("shots", []): k = math.exp(-(f - x) / 1.6) if f >= x else 0; e, h = e + 5 * k, h + 11 * k
@@ -149,7 +152,7 @@ def own_arms(c, P, f, n):
 
 def finish(name, c, PP):
     """weapon, look, shots, sinking, letting go; then solve every frame"""
-    n = len(PP); M, rel = [], c.get("release"); R_.last.clear(); calm(PP, "cycle" in c or bool(c.get("loop")))
+    n = len(PP); M, rel = [], c.get("release"); R_.last.clear(); [P.__setitem__("over", c.get("over")) for P in PP]; calm(PP, "cycle" in c or bool(c.get("loop")))
     for f, P in enumerate(PP):
         P["p"] = P["hips"] - V((0, 0, S * .96)) + V((0, 0, c.get("sink", 0) + (FIG.get("sink", 0) if "cycle" in c else 0))); P["elbow"] = CL.ELBOW; P["gun"] = table(c, f); P["heading"] = I3; P["knees"] = c.get("knees"); P["free"] = {"l": 0., "r": 0.}; tr = P["tr"]
         if c.get("upright"): u = c["upright"]; u = float(curve(u, f)[0]) if isinstance(u, list) else u; h = tr["pelvis"].to_euler("ZXY"); y = rot(math.degrees(h.z), "Z"); tr.update({b: mix(tr[b], y, u * q) for b, q in (("pelvis", 1), ("spine", 1), ("chest", .9), ("neck", .8), ("head", .6))})          # generated soldiers stoop
@@ -176,6 +179,33 @@ def finish(name, c, PP):
     print("PART", name, n, "frames, lifted at most %.3f" % need.max(), "weapon hand bent at most", max(R_.bend.get((name, "r"), [(0, 0)])), "other", max(R_.bend.get((name, "l"), [(0, 0)]))); return M
 
 
+def made(name, c):
+    """a clip written out by hand for a body no generated motion fits (clips_beast.py): c["make"](rig, frame) gives whole poses; "lie": [(frame, share)], how far the body rests on the ground"""
+    n = c["frames"]; PP = [dict(dict(gun=[JJ["gun"][0], R_.barrel, R_.top, 0.], elbow=CL.ELBOW, free={"l": 1., "r": 1.}, lift=(.6, 1.), close=-9), **c["make"](R_, f)) for f in range(n)]; R_.last.clear(); M = []
+    for f, P in enumerate(PP):
+        lie = float(curve(c["lie"], f)[0]) if c.get("lie") else 0.; m = R_.solve(P, name, f)
+        if lie > 0:          # the whole beast comes down until what hangs lowest touches
+            z = min(R_.low(m, b) for b in JJ if b in R_.own); m = {b: (r, h - V((0, 0, z * lie))) for b, (r, h) in m.items()}
+        M.append(m)
+    if c.get("lie"):          # a body on the ground tips until its weight lies as low as it can, as far as 40 degrees; "sink": what may go into the ground (spikes)
+        q = R_.skin(M[-1]); mid = q[~np.isin(R_.own, ["farml", "handl", "farmr", "handr", "farm3", "hand3", "farm4", "hand4"])].mean(0); q = q - mid; sink = c.get("sink", 0.); best = (9e9, 0., 0.); tilt = lambda a, b: np.array(Matrix.Rotation(math.radians(a), 3, "X") @ Matrix.Rotation(math.radians(b), 3, "Y"))
+        over = lambda a, b: -float(np.partition(q @ tilt(a, b)[2], int(len(q) * sink))[int(len(q) * sink)])
+        x, step = [0., 0.], 8.
+        while step > .4:
+            to = min((over(x[0] + i * step, x[1] + j * step), x[0] + i * step, x[1] + j * step) for i in (-1, 0, 1) for j in (-1, 0, 1) if max(abs(x[0] + i * step), abs(x[1] + j * step)) <= 40)
+            if to[1:] == tuple(x): step /= 2
+            x = list(to[1:])
+        print("PART   settles by", [round(v, 1) for v in x], "weight at %.3f, was %.3f" % (over(*x), over(0, 0)))
+        for f, m in enumerate(M):
+            k = float(curve(c["lie"], f)[0]) ** 2; t = Matrix.Rotation(math.radians(x[0] * k), 3, "X") @ Matrix.Rotation(math.radians(x[1] * k), 3, "Y"); p = V(R_.skin(m).mean(0)); m = {b: (t @ r, p + t @ (h - p)) for b, (r, h) in m.items()}
+            z = float(np.quantile(R_.skin(m)[:, 2], sink)); M[f] = {b: (r, h - V((0, 0, z * (k if z > 0 else 1)))) for b, (r, h) in m.items()}
+    if c.get("lie"): ease(M, c.get("ease", 6)); z = [max(0, -float(np.quantile(R_.skin(m)[:, 2], sink))) for m in M]; M = [{b: (r, h + V((0, 0, max(z[max(0, f - 2):f + 3])))) for b, (r, h) in m.items()} for f, m in enumerate(M)]
+    if c.get("lie"): print("PART   lies on", sorted((round(R_.low(M[-1], b), 3), b) for b in JJ if b in R_.own)[:9], "trunk", [round(R_.low(M[-1], b), 3) for b in ("pelvis", "spine", "chest", "head")])
+    if c.get("closed"): M[-1] = M[0]
+    if "way" in c: c["speed"] = c["way"]
+    print("PART", name, n, "frames by hand"); return M
+
+
 def drop(c, M, f0):
     """the weapon flies from the hand and comes to rest on its side"""
     r, h = M[f0]["gun"]; r0, h0 = M[f0 - 1]["gun"]; mid = (JJ["gun"][0] + JJ["gun"][1]) / 2 - JJ["gun"][0]; x = h + r @ mid; v = (x - (h0 + r0 @ mid)) * .5; v = V((max(-.006, min(.006, v.x)), max(-.006, min(.006, v.y)), min(v.z, .004))) + V(c["throw"]); g = 9.81 / METRES / 900; flat = .036; m = r @ R_.barrel; m = V((m.x, m.y, 0)).normalized() if V((m.x, m.y)).length > .2 else V((-.8, -.6, 0)); best = None
@@ -189,9 +219,10 @@ def drop(c, M, f0):
         if FIG.get("skin") == "one": M[f]["gun"] = (q, x - q @ mid + V((0, 0, max(0, -.004 - R_.low(M[f], "gun")))))          # a long magazine
 
 
+if hasattr(CL, "choose"): CL.choose(JJ)
 C = {k: dict(v) for k, v in CL.CLIPS.items() if not only or k in only[0]}; arm.animation_data_create(); names = R_.names
 for nme, c in C.items():
-    MM = finish(nme, c, poses(nme, c)); act = bpy.data.actions.new(nme); arm.animation_data.action = act; last = {}
+    MM = made(nme, c) if "make" in c else finish(nme, c, poses(nme, c)); act = bpy.data.actions.new(nme); arm.animation_data.action = act; last = {}
     for fr, M in enumerate(MM):
         pose = {b: Matrix.Translation(h) @ (r @ REST[b].to_3x3()).to_4x4() for b, (r, h) in M.items()}
         for b in names:

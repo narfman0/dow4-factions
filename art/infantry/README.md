@@ -23,6 +23,11 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - **Cloth and bare skin** (`"skin": "one"`, `skin.py`; first: Neophyte, Acolyte): the body stays one closed mesh, the parts only say which bone a place follows, borders are blended along the surface.
 - **Free arms, a third arm** (`clips_claw.py`, `"clips"` in the figure file) and things in other hands (`"props"`). `legs` draws out the short legs generated figures have, `detail` takes triangles from the head, `hold` and `stride` fit the shared motions to another build.
 - `film_two.sh`: two squads of a new faction in one match, where there is no old model to stand beside.
+- **Commanders and beasts** (first: the five of the Genestealer Cults). `clips_run.py`: a run written by hand, for units faster than a generated jog (4 m/s); both feet leave the ground, `way` sets the speed.
+  `clips_beast.py`: whole clips written by hand for bodies no generated motion fits (on all fours, four arms and a tail); a fallen body tips over until its weight lies lowest (`"lie"` in `anim.py`).
+  `clips_primus.py` pistol and blade, `clips_magus.py` staff and open hand, `clips_abominant.py` two-handed hammer.
+- **Coat or robe** (`"cloth"` in the figure file): no bones of its own, the cloth below the belt follows the thighs.
+- `film_heroes.sh`: figures that fight alone, one after the other. `turns.py`: joints that flip within a frame; run it before every film.
 - `build.py`, `rig.py`, `anim.py`, `coat.py`, the cards, the switch and the film script as they are.
 
 Per figure stays: brief and pictures, two models, the list of parts, a look at every clip.
@@ -42,3 +47,7 @@ Per figure stays: brief and pictures, two models, the list of parts, a look at e
 - Both squads in one picture, doing the same at the same moment, say more than two films one after the other.
 - One picture with three views (front, back, from above) keeps a design the same in all of them and costs a third. Ask for the 3D render and the stance first and the figure after them: an edit of a finished picture
   changes surface and small parts, but never the stance. Name what must not be there (emblems on the gun, second heads): a winged badge came back in every edit.
+- An arm that goes up over the head has no one shortest turn from hanging: it rolled by half a circle in one frame. `"over": True` in the clip takes the way by straight ahead. The same fault in a weapon table:
+  directions between two keys go straight, so they must not point opposite ways in neighbouring keys.
+- The unit's real speed decides the run clip, so look it up first (`speed` in `units.json` times the donor's `MotionSpeed`). Generated runs are made for 3 to 4 m/s, commanders go 6 to 8.
+- A wide robe stands up like a tent when its wearer falls forward. Let him fall on his back.

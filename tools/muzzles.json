@@ -277,6 +277,8 @@
  "drawn": {
   "genestealer-cults/neophyte": ["infantry"],
   "genestealer-cults/acolyte": ["infantry"],
+  "genestealer-cults/primus": ["infantry"],
+  "genestealer-cults/magus": ["infantry"],
   "custodes/custodian_guard": ["infantry"],
   "custodes/guard_vexilla": ["infantry"],
   "custodes/guard_pyrithite": ["infantry"],
@@ -396,6 +398,8 @@
  "models": {
   "genestealer-cults/neophyte": {"eff_*": "gun"},
   "genestealer-cults/acolyte": {"eff_*": "hand3"},
+  "genestealer-cults/primus": {"eff_*": "gun"},
+  "genestealer-cults/magus": {"eff_*": "handl"},
   "custodes/custodian_guard": {"*": "grey_knight_hallebarde!1.15,2.04,1.33"},
   "custodes/guard_vexilla": {"*": "grey_knight_hallebarde!1,2.05,2.9"},
   "custodes/guard_pyrithite": {"*": "grey_knight_hallebarde!1.1,2.15,1.98"},

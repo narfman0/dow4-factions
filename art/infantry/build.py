@@ -42,7 +42,7 @@ def stand(ms):
         o.data.vertices.foreach_set("co", warp(q).astype(np.float32).ravel()); o.data.update()
 high = load(FIG["body"], FIG["yaw"])[0]; high.name = "high"; stand([high]); print("PART sculpt", len(high.data.polygons))
 parts = load(FIG["parts"], FIG["yaw"]); stand(parts); num = lambda o: int("".join(c for c in o.name.split(".")[0].split("_")[-1] if c.isdigit()) or 0); parts = {num(o): o for o in parts}; low = {}
-left = set(parts) - {n for g in FIG["bones"].values() for n in g} - {int(n) for n in FIG.get("mix", {})}; assert not left, ("parts without a bone", left)
+left = set(parts) - {n for g in FIG["bones"].values() for n in g} - {int(n) for n in FIG.get("mix", {})} - set(FIG.get("cloth", {}).get("parts", [])); assert not left, ("parts without a bone", left)
 if ONE: import skin; low["skin"] = (skin.body(high, parts, FIG, warp), 1)
 for bone, ns in ({} if ONE else FIG["bones"]).items():
     bm = bmesh.new()
@@ -71,7 +71,9 @@ def put(w, name):
     m = Vector(w["points"]).normalized(); up = Vector(w["top"]); up = (up - m * up.dot(m)).normalized(); R = Matrix((-m, up.cross(-m), up)).transposed()      # the file's +X is the butt, +Z the top
     fist = Vector(warp(w["fist"])); place = lambda p: fist + R @ ((Vector(p) - Vector(w["grip"])) * k); gun.data.transform(Matrix.Translation(fist) @ R.to_4x4() @ Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(w["grip"]) - Vector(mid)))
     g = gun.copy(); g.data = gun.data.copy(); g.name = name; sc.collection.objects.link(g); apply(g, "WELD", merge_threshold=1e-5); apply(g, "DECIMATE", ratio=w["triangles"] / len(g.data.polygons)); return gun, g, place, m, up
-w = FIG["weapon"]; gun, g, place, m, up = put(w, "gun"); low["gun"] = (g, 0); grip, muzzle, front = place(w["grip"]), place(w["muzzle"]), place(w["front"]); J["gun"] = (tuple(grip), tuple(muzzle), w["hand"]); more = []
+more = []
+if "weapon" in FIG: w = FIG["weapon"]; gun, g, place, m, up = put(w, "gun"); low["gun"] = (g, 0); grip, muzzle, front = place(w["grip"]), place(w["muzzle"]), place(w["front"]); J["gun"] = (tuple(grip), tuple(muzzle), w["hand"]); more.append(gun)
+else: m, up = Vector((0, -1, 0)), Vector((0, 0, 1)); grip = Vector(J["handr"][0]); muzzle = front = grip + m * .05; J["gun"] = (tuple(grip), tuple(muzzle), "handr")          # claws only: an empty joint, so that solver and tables stay the same
 for w in FIG.get("props", []): h, g, place, _, _ = put(w, "prop_" + w["hand"]); low[w["hand"]] = (g, 0); more.append(h); print("PART muzzle of", w["glb"], "on", w["hand"], [round(x, 4) for x in place(w["muzzle"])])
 
 # skeleton
@@ -103,7 +105,7 @@ print("PART triangles", len(L.data.polygons), "places", len(L.data.vertices))
 # pictures: each from the sculpt right above the low surface; what lies inside a joint finds nothing and stays dark
 sc.render.engine = "CYCLES"; sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.view_settings.view_transform = "Standard"
 mat = bpy.data.materials.new(NAME); mat.use_nodes = True; L.data.materials.append(mat); nt = mat.node_tree; pb = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); src = []
-for o in (high, gun, *more):
+for o in (high, *more):
     t = o.data.materials[0].node_tree; bs = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED"); out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL"); col = bs.inputs["Base Color"].links[0].from_node; mr = bs.inputs["Roughness"].links[0].from_node
     mr = mr if mr.type == "TEX_IMAGE" else next(l.from_node for i in mr.inputs for l in i.links); src.append((t, bs, out, {"base": col, "orm": mr}, t.nodes.new("ShaderNodeEmission")))
 def bake(name, kind, data, **k):
@@ -111,9 +113,9 @@ def bake(name, kind, data, **k):
     for t, bs, out, pics, em in src:
         if name in pics: t.links.new(pics[name].outputs["Color"], em.inputs["Color"]); t.links.new(em.outputs[0], out.inputs["Surface"])
         else: t.links.new(bs.outputs[0], out.inputs["Surface"])
-    if kind != "AO": [o.select_set(True) for o in (high, gun, *more)]
+    if kind != "AO": [o.select_set(True) for o in (high, *more)]
     L.select_set(True); bpy.context.view_layer.objects.active = L; bpy.ops.object.bake(type=kind, use_selected_to_active=kind != "AO", cage_extrusion=.006, max_ray_distance=.014, use_clear=True, **k); return i, n
-ci, cn = bake("base", "EMIT", False); mi, mn = bake("orm", "EMIT", True); ni, nn = bake("normal", "NORMAL", True); [setattr(o, "hide_render", True) for o in (high, gun, *more)]; sc.cycles.samples = 16 if FAST else 64; ai, an = bake("ao", "AO", True)
+ci, cn = bake("base", "EMIT", False); mi, mn = bake("orm", "EMIT", True); ni, nn = bake("normal", "NORMAL", True); [setattr(o, "hide_render", True) for o in (high, *more)]; sc.cycles.samples = 16 if FAST else 64; ai, an = bake("ao", "AO", True)
 A = lambda i: np.array(i.pixels[:], np.float32).reshape(RES, RES, 4); c, mr, ao = A(ci), A(mi), A(ai)[..., 0]; np.savez_compressed(os.path.join(W, "build", "raw.npz"), base=c[..., :3], orm=mr[..., :3], ao=ao)
 exec(open(os.path.join(H, "coat.py")).read()); orm = np.ones_like(mr); c[..., :3], orm[..., :3], zone = coat(c[..., :3], mr[..., :3], ao, FIG["coat"])
 z = np.ones_like(c); z[..., :3] = zone; zi = bpy.data.images.new(f"{NAME}_zone", RES, RES); zi.colorspace_settings.name = "Non-Color"
@@ -122,6 +124,6 @@ os.makedirs(os.path.join(W, "build", "textures"), exist_ok=True)
 for i, n in ((ci, "base"), (mi, "orm"), (ni, "normal"), (zi, "zone")): i.filepath_raw = os.path.join(W, "build", "textures", n + ".png"); i.file_format = "PNG"; i.save(); i.pack()
 nt.links.new(cn.outputs[0], pb.inputs["Base Color"]); sep = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(mn.outputs[0], sep.inputs[0]); nt.links.new(sep.outputs[1], pb.inputs["Roughness"]); nt.links.new(sep.outputs[2], pb.inputs["Metallic"]); nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(nn.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], pb.inputs["Normal"])
 gs = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree"); gs.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat"); gn = nt.nodes.new("ShaderNodeGroup"); gn.node_tree = gs; nt.links.new(sep.outputs[0], gn.inputs[0]); nt.nodes.remove(an)
-for o in (high, gun, *more): bpy.data.objects.remove(o)
+for o in (high, *more): bpy.data.objects.remove(o)
 L.parent = arm; md = L.modifiers.new("Armature", "ARMATURE"); md.object = arm; sc["muzzle"] = list(muzzle); sc["barrel"] = list(m); sc["top"] = list(up); sc["front"] = list(front); sc["joints"] = json.dumps(J); bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(W, "build", "body.blend")); p = c[..., :3][A(ci)[..., 3] > .5].mean(1) * 255; print("PART colour 5/50/95 %", np.percentile(p, (5, 50, 95)).round(), "army colours", zone.reshape(-1, 3).mean(0).round(3))
