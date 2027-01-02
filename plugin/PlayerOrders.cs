@@ -89,6 +89,7 @@ namespace DoW4Factions
     ///   screen n name seconds                (what the game's camera sees, without the HUD, at normal speed: debug/uf_n_name_ms.rgbz; tools/effect_film.py)
     ///   turns name seconds [pictures]        (log only: how each pack building shown stands in every frame, debug/turns_&lt;name&gt;.tsv, and the player's screen in so many frames; TurnWatch.cs)
     ///   stillroot on | off                   (pack models made from now on: drawn relative to a joint that never moves, or as up to 0.7.0 to their first one; Overlay.Skin)
+    ///   bodies keep | old                    (pack soldiers and bodies made from now on: out of reach of bullet holes and scorch marks, or as up to 0.9.0 painted over by them; Felled.Layers)
     ///   measured                             (until "frames", "turns" or "screen" is through)
     ///   own off | shots | on                 (the pack's own effects, effects.json, for models made from now on: before "load")
     ///   own table x                          (effects_x.json of the pack in place of its effects.json)
@@ -650,6 +651,9 @@ namespace DoW4Factions
 
                 case "stillroot":
                     return () => Overlay.StillRoot = w[2] == "on";
+
+                case "bodies":
+                    return () => Felled.KeepColour = w[2] == "keep";
 
                 case "turns":
                     return () => TurnWatch.Start(w[2], Num(w[3]), w.Length > 4 ? (int)Num(w[4]) : 0);

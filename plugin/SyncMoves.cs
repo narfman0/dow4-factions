@@ -175,7 +175,7 @@ namespace DoW4Factions
         }
 
         internal static string Status() =>
-            $"sync moves {Shown} own {OwnShown} waits {Waits} ({WaitFrames} frames, longest {LongestWait}) faults {_faults} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {Felled.PieceCount}) fell on the corpse object {Felled.Fell} (bodies {Felled.Bodies}, {Felled.Early} of them before their entity was gone; no body {Felled.Bodiless}; not seen {Felled.Unseen}; heroes down {Felled.Downed}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} mirrored {MirroredShown}, effects {EffectsMirrored}, frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
+            $"sync moves {Shown} own {OwnShown} waits {Waits} ({WaitFrames} frames, longest {LongestWait}) faults {_faults} deaths {Deaths} (corpses stopped {CorpsesStopped}, fragments {FragmentsStopped}, limbs {LimbsStopped}, debris {Felled.PieceCount}) fell on the corpse object {Felled.Fell} (bodies {Felled.Bodies}, {Felled.Early} of them before their entity was gone; no body {Felled.Bodiless}; not seen {Felled.Unseen}; out of the ground's layer {Felled.Relayered}; heroes down {Felled.Downed}) rigs {Rigs.Count} (travel taken off up to {Travel():0.0} m) clips {Baked.Count} mirrored {MirroredShown}, effects {EffectsMirrored}, frames {FramesBaked} ({(FramesBaked > 0 ? _bakeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / FramesBaked : 0):0.00} ms each)";
 
         static float Travel()
         {

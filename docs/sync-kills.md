@@ -154,6 +154,34 @@ The view only: nothing of this reaches the simulation. Not seen: a pack on Mecha
 
 Test: `tools/fall_test.sh`, read with `tools/fall_read.py`; `[Test] FallAtOnce=false HidePieces=false` is the old way.
 
+### The fallen turned grey where bullets hit the ground (2027-01-02)
+
+![up to 0.9.0, now, and the game's own Skitarii](img/dead-colours.jpg)
+
+Seen on Tau in the tests of the 0.9.0 zips. It is not the colours that were lost: **the marks of shots on the ground were painted over the body.** Bullet holes, craters and scorch marks are
+decals. Each has a rendering layer and covers everything in that layer, ground or not. The ones shots leave are in layer 1 (109 of 138 in the game's decal set **[data]**), and so are the ground and
+all corpse objects (`cha_*_corpse*`) the game drops for Space Marines, Orks, Mechanicus and guardsmen. The bodies of its living soldiers and vehicles are in layer 512, out of their reach.
+
+- A pack model took the layer of the first part of whatever object it was made on. On a corpse object that is 1, and mostly on a living soldier too, because the first part there is the effect of
+  his arrival (`Spawn_SPM_Base 1, main 66048`; the upper 16 bits are the outline's) **[log]**. Felled by order nobody shoots, so there are no marks: that is why those kept their colour.
+- Now a pack soldier, vehicle or fallen body is in layer 512 (`Felled.Layers`, `Felled.Body`). Buildings stay as they were.
+- All packs share this code, so the fault was not only the Tau's (log: Guard and Sisters too). It shows most on light armour.
+- **The game's own Skitarii do not turn grey:** shot dead on the same ground they lie there in their red (film). Their corpse object is in layer 1 as well, but only for about a second; the body
+  the game leaves after that is in layer 2 **[data]**. Guard Cadians are the game's own figures and also stay as they are; the Guard's pack models (Kasrkin) had the fault.
+
+| Run (plugin) | What | Result |
+|---|---|---|
+| `greydead-tau` (`9984eba2...`) | Fire Warriors shot dead by three squads of Shoota Boys, first the old way, then the new on the same spot | old: one wholly grey, others partly, layer 65537 (1); new: all in ochre and black amid more bullet holes than before, layer 66048 (512) |
+| `greydead-sob` (`9984eba2...`) | Sisters, on Space Marine rules | the same layers, old and new; white armour, hard to tell apart on film |
+| `greydead-gua3` (`3ca139bd...`) | Kasrkin | old: a body with grey legs; new: green. They fall on an empty object (`Debug_VFX_Empty`), not a corpse; the build before missed that |
+| `greydead-tau2` (`3ca139bd...`, the final code) | Fire Warriors again | 40 fell, 40 bodies, those of the new way all in layer 512; 0 plugin faults |
+
+Not filmed: a pack on Ork rules (their corpse objects are in layer 1 too, and the same code runs). The view only, nothing of it reaches the simulation.
+Test: `tools/dead_colours.sh <pack id> <repo> <out> <unit>`; `[Test] BodiesKeepColour=false`, or the order `bodies old`, is the old way.
+
+**"3 of several hundred dead left no body"** (the same tests): no fault found. They are e1666 in `rel090-m2`, e2017 and e3631 in `rel090-m3`. The plugin's count has none that was on show and left no body; the
+10 of 2,135 without one in those matches died while their model was not drawn, in the fog or out of the camera's view, and there none is left on purpose. Concluded from the counters, not filmed.
+
 ## Left-handed models: the move in a mirror (2026-12-31)
 
 A model whose sword is in the other hand than the donor's strikes with its pistol or shield in paired moves (its own clips are right). For models with

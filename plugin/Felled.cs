@@ -23,6 +23,39 @@ namespace DoW4Factions
         /// <summary>[Test] EntityStays: a dead soldier's entity is taken to be there for 5 s, as it once was for five of six.</summary>
         internal static bool Stays;
 
+        /// <summary>
+        /// [Test] BodiesKeepColour: false = as up to 0.9.0, a pack model gets the rendering layer of its donor object's first part, whatever that is, and a fallen one
+        /// that of the game's corpse object. Both are often layer 1, the ground's: bullet holes, craters and scorch marks are painted on everything in it. The bodies
+        /// of the game's living soldiers and vehicles are in layer 512, which those marks leave alone.
+        /// </summary>
+        internal static bool KeepColour = true;
+        const uint Soldiers = 512, Outline = 0xFFFF0000; // (the upper half says how the outline is drawn: FlatOutline.ApplyRenderingLayerMask)
+        internal static int Relayered;
+        static readonly HashSet<string> LayersSeen = new HashSet<string>();
+
+        /// <summary>The rendering layers for a pack model on this unit's object, whose first part has these.</summary>
+        internal static uint Layers(GameObject donor, Renderer[] parts, uint first)
+        {
+            bool soldier = false;
+            foreach (var r in parts) soldier |= (r.renderingLayerMask & ~Outline) == Soldiers;
+            if (Plugin.CensusOn && LayersSeen.Count < 80 && LayersSeen.Add(donor.name))
+            {
+                var all = new List<string>();
+                foreach (var r in parts) all.Add($"{r.name} {r.renderingLayerMask}");
+                Plugin.Note($"layers of {donor.name}: {string.Join(", ", all)}");
+            }
+
+            return soldier ? Body(first) : first;
+        }
+
+        /// <summary>The same for one who falls, whatever he falls on: some donors have an empty object (Debug_VFX_Empty) in place of a corpse.</summary>
+        internal static uint Body(uint layers)
+        {
+            if (!KeepColour || (layers & ~Outline) == Soldiers) return layers;
+            Relayered++;
+            return (layers & Outline) | Soldiers;
+        }
+
         static readonly Dictionary<IntPtr, (int entity, int slot)> Corpses = new Dictionary<IntPtr, (int, int)>();
         static readonly HashSet<int> Hidden = new HashSet<int>();
         /// <summary>Early: bodies whose entity was still there when the corpse object went (up to 0.8.0 these left none).</summary>

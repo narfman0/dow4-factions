@@ -911,7 +911,7 @@ namespace DoW4Factions
                 if (r.Pointer == smr.Pointer) continue;
                 skinGo.layer = r.gameObject.layer;
                 holder.layer = r.gameObject.layer;
-                smr.renderingLayerMask = r.renderingLayerMask;
+                smr.renderingLayerMask = inst.Entity < 0 || IsBuilding(inst.Id) ? r.renderingLayerMask : Felled.Layers(go, rs.Where(x => x.Pointer != smr.Pointer).ToArray(), r.renderingLayerMask);
                 break;
             }
 
@@ -1576,9 +1576,10 @@ namespace DoW4Factions
             inst.FallPos = h.localPosition;
             inst.FallRot = h.localRotation;
             h.SetParent(null, true);
+            if (inst.Smr != null) inst.Smr.renderingLayerMask = Felled.Body(inst.Smr.renderingLayerMask);
             Falling[inst.Entity] = inst;
             Felled.Fell++;
-            if (Plugin.CensusOn && _fallNotes++ < 120) Plugin.Note($"falls {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: {(inst.Clip == null ? "no clip" : inst.Clip.Name)} on {inst.Donor.name}, {(old == null ? "no model before it" : old.Falls ? "fell already" : "from its last pose")}, entity {(EntityAlive(inst) ? "still there" : "gone")}");
+            if (Plugin.CensusOn && _fallNotes++ < 120) Plugin.Note($"falls {inst.Spec.Name} e{inst.Entity} slot {inst.Slot}: {(inst.Clip == null ? "no clip" : inst.Clip.Name)} on {inst.Donor.name}, {(old == null ? "no model before it" : old.Falls ? "fell already" : "from its last pose")}, layers {inst.Smr.renderingLayerMask}{(old?.Smr == null ? "" : $" (alive {old.Smr.renderingLayerMask})")}, entity {(EntityAlive(inst) ? "still there" : "gone")}");
         }
 
         static int _bodyNotes, _swapNotes, _fallNotes, _bodilessNotes;

@@ -73,6 +73,7 @@ namespace DoW4Factions
             Felled.On = Config.Bind("Test", "FallAtOnce", true, "Test: false = as up to 0.8.0, a killed soldier's model stands on the game's corpse object until that is gone, and sometimes leaves no body.").Value;
             Felled.Stays = Config.Bind("Test", "EntityStays", false, "Test: the entity of a killed soldier is taken to stay for 5 s, as the game does now and then: with FallAtOnce=false he then leaves no body.").Value;
             Felled.Pieces = Config.Bind("Test", "HidePieces", true, "Test: false = as up to 0.8.0, the donor's armour and weapons that fly off a killed soldier are still drawn.").Value;
+            Felled.KeepColour = Config.Bind("Test", "BodiesKeepColour", true, "Test: false = as up to 0.9.0, bullet holes and scorch marks on the ground are painted over the fallen too: they turn grey.").Value;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
             FactionList.Above = Config.Bind("Test", "FactionListAbove", true, "Test: false = a faction list never opens above its row, as in 0.4.5 to 0.5.0.").Value;
