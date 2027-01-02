@@ -137,8 +137,15 @@ def bake(name, kind, data, **k):
     if kind != "AO": [o.select_set(True) for o in (high, *more)]
     L.select_set(True); bpy.context.view_layer.objects.active = L; bpy.ops.object.bake(type=kind, use_selected_to_active=kind != "AO", cage_extrusion=.006, max_ray_distance=.014, use_clear=True, **k); return i, n
 ci, cn = bake("base", "EMIT", False); mi, mn = bake("orm", "EMIT", True); ni, nn = bake("normal", "NORMAL", True); [setattr(o, "hide_render", True) for o in (high, *more)]; sc.cycles.samples = 16 if FAST else 64; ai, an = bake("ao", "AO", True)
-A = lambda i: np.array(i.pixels[:], np.float32).reshape(RES, RES, 4); c, mr, ao = A(ci), A(mi), A(ai)[..., 0]; np.savez_compressed(os.path.join(W, "build", "raw.npz"), base=c[..., :3], orm=mr[..., :3], ao=ao)
-exec(open(os.path.join(H, "coat.py")).read()); orm = np.ones_like(mr); c[..., :3], orm[..., :3], zone = coat(c[..., :3], mr[..., :3], ao, FIG["coat"])
+A = lambda i: np.array(i.pixels[:], np.float32).reshape(RES, RES, 4); c, mr, ao = A(ci), A(mi), A(ai)[..., 0]; PM = np.zeros((RES, RES), np.uint8)
+if "part" in L.data.attributes:          # the cut part of every point of the picture, for colours that go by part ("zones" in the coat's settings); 0 = weapon, hose
+    import bmesh as _b; g = _b.new(); g.from_mesh(L.data); ly, uvl = g.verts.layers.int["part"], g.loops.layers.uv.active; at = [(np.array([l[uvl].uv[:] for l in f.loops]) * RES, max((v[ly] for v in f.verts), key=[v[ly] for v in f.verts].count)) for f in g.faces]; g.free()
+    for q, n in at:          # triangles; a point's width of margin all round
+        lo, hi = np.maximum(np.floor(q.min(0)).astype(int) - 2, 0), np.minimum(np.ceil(q.max(0)).astype(int) + 3, RES); X, Y = np.meshgrid(np.arange(lo[0], hi[0]) + .5, np.arange(lo[1], hi[1]) + .5); inside = np.ones(X.shape, bool); s_ = np.sign((q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[1, 1] - q[0, 1]) * (q[2, 0] - q[0, 0])) or 1
+        for i in range(3): a_, b_ = q[i], q[(i + 1) % 3]; e_ = b_ - a_; inside &= s_ * (e_[0] * (Y - a_[1]) - e_[1] * (X - a_[0])) / max(np.hypot(*e_), 1e-9) > -1.5
+        t_ = PM[lo[1]:hi[1], lo[0]:hi[0]]; t_[inside] = n
+np.savez_compressed(os.path.join(W, "build", "raw.npz"), base=c[..., :3], orm=mr[..., :3], ao=ao, part=PM)
+exec(open(os.path.join(H, "coat.py")).read()); orm = np.ones_like(mr); c[..., :3], orm[..., :3], zone = coat(c[..., :3], mr[..., :3], ao, {**FIG["coat"], "_part": PM})
 z = np.ones_like(c); z[..., :3] = zone; zi = bpy.data.images.new(f"{NAME}_zone", RES, RES); zi.colorspace_settings.name = "Non-Color"
 for i, p in ((ci, c), (mi, orm), (zi, z)): i.pixels.foreach_set(p.ravel()); i.update()
 os.makedirs(os.path.join(W, "build", "textures"), exist_ok=True)

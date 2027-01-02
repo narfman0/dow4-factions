@@ -24,6 +24,9 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - **Free arms, a third arm** (`clips_claw.py`, `"clips"` in the figure file) and things in other hands (`"props"`). `legs` draws out the short legs generated figures have, `detail` takes triangles from the head, `hold` and `stride` fit the shared motions to another build.
 - **Parts to bones** (`parts.py`, `"soft"`): proposes for every cut part the bone or bones it follows and paints a check picture; `"fixed"` in the figure file is your word and wins. Look at every picture: packs, belts and coat tails go wrong.
 - **Clip tables**: `clips_hands.py` (something different in each hand), `clips_hammer.py` (long weapon held round its shaft, `"around": "shaft"`), `clips_preach.py` (microphone, one arm speaks), `clips_leap.py` (take-off, flight, landing for `jump`).
+- **Colours by part** (`"style": "trench"`, `coat.py`; first: the Death Korps trooper): `cloth` and `steel` list cut parts, leather and brass on them are found by colour. `clips_trench.py`: aimed shots from the shoulder with a long rifle.
+- **A long coat** needs a slit up the back before anything else, else it stretches between the legs in every run. Cut a thin wedge from hem to belt out of the sculpt and close its edges; then `cloth` lets each half follow its thigh.
+- Riders: [../cavalry](../cavalry/README.md).
 - **Hanging things** (`"chains"`: whip, cape), **hoses** between two bones (`"hose"`, pack to gun) and mirrored bodies (`"mirror"`), all in the figure file.
 - `parade.py` + `parade_sheet.py`: several figures side by side in Blender through all their clips. `film_squads.sh`: any number of squads one after the other in one match, kinds gun, melee, leap, cast, bomb and duel (close combat only, for the paired moves).
 - `film_two.sh`: two squads of a new faction in one match, where there is no old model to stand beside.

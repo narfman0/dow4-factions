@@ -69,5 +69,6 @@ def body(high, parts, FIG, warp, J=None):
     for j, b in enumerate(bones):
         v = np.round(w[:, j] * 64).astype(int); vg = o.vertex_groups.new(name=b)
         for l in np.unique(v[v > 0]): vg.add(np.nonzero(v == l)[0].tolist(), l / 64, "REPLACE")
+    o.data.attributes.new("part", "INT", "POINT").data.foreach_set("value", own.astype(np.int32) + 1)          # which cut part every place belongs to, for the army colours (build.py)
     if cl: o.vertex_groups.new(name="_cloth").add(np.nonzero(on)[0].tolist(), 1, "REPLACE")          # no bone: tells the solver that this may be pressed into the ground
     print("PART skin:", len(o.data.polygons), "triangles; places per bone", {b: int((w[:, j] > .5).sum()) for b, j in ix.items()}); return o
