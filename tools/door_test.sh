@@ -65,10 +65,10 @@ show)
 ways)
   ID=$(packid "$1" id) LOBBY=1:$(packid "$1" id) MAP=DesertWasteland_DeepDesert_mp_4P_01 X=-150 Y=40
   way() { local b=$1 u; shift; [[ " ${HOUSE:-$b} " == *" $b "* ]] || return 0; o look -146 46; o raise bdg_${ID}_$b $X $Y 1 225; o wait 60; o exits 400
-    for u in "$@"; do o grant 9000 3000; o produce 1:unit_${ID}_$u; o due unit_${ID}_$u 0.3; o film "$b-$u" 9 $X,$Y 56 33 250 3; o wait 200; done; o raze bdg_${ID}_$b; o wait 300; }
+    for u in "$@"; do [ -z "${HEROES:-}" ] || { o heroes; o unit unit_${ID}_$u; }; o grant 9000 3000; o produce 1:unit_${ID}_$u; o due unit_${ID}_$u 0.3; o film "$b-$u" 9 $X,$Y 56 33 250 3; o wait 200; done; o raze bdg_${ID}_$b; o wait 300; }
   way production2_s2 outrider_standard_default dreadnoughtrdm_onsgatling_default gladiator_reaper_default repulsorexec_plasmainci_default
   way production3_s2 bladeguard_default eradic_meltarifle_default terminator_stormbolter_default dreadnoughtrdm_onsgatling_default
-  way hq_s1 infiltrat_boltcarbine_default ${HEROES:-high_kahl} ;;
+  way hq_s1 ${HEROES:-infiltrat_boltcarbine_default high_kahl} ;;
 still)
   a=ork b=adm c=spm h=spm
   for r in "$@"; do

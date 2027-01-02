@@ -150,6 +150,8 @@ Last match on the merged state: `votb-final`, plugin f2fc220b, commit 94199f9. T
 |---|---|
 | Forge: Pioneer, Steeljack, Sagitaur, Hekaton | all four come out through the open gate (`votb-ways3`); the Hekaton again after the gate was made faster: leaves fully aside before its nose is there, no contact with the frame (`votb-usual`) |
 | Armoury: four units; Hearthhold: squad and High Kâhl | gate open before the first one is there, shut behind the last (`votb-ways4`, `votb-ways6`) |
+| Hearthhold: Trailmaster, its largest and fastest unit (speed 16) | the leaves are aside when his front wheel reaches the sill, 0.75 s after they start; nothing touches (`votb-trail`, plugin f2fc220b). A faster unit would need a faster gate |
+| Hearthhold: Grimnyr, Einhyr Champion, Iron-master | not filmed: on foot, slower than the Trailmaster. A match sells only the commander chosen in the lobby; for a test, list him first under `heroes` in a copy of `pack.json` |
 | Saved while the tank stands on the lift behind the shut gate, loaded | the gate waits, opens, shuts behind it (`votb-lift`) |
 | Forge at work: looked away and back; saved and loaded | lights, steam and progress lamps as before (`votb-making`) |
 | Forge half built: given up, destroyed, saved and loaded | falls as it stands, or goes on where it was (`votb-odd2`) |
