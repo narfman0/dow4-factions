@@ -21,7 +21,7 @@ They are to be replaced by models of our own. Counted on 2027-01-01 from the pac
 - The miniature look: near-black coat, thin cold edge highlights, dark panel lines, aged gold borders, a little sculpted ornament, light grime. **[owner]** 2027-01-01, for the Chaos vehicles.
 - At the size of a tank in a match, a remake with grime alone is hard to tell from the old Chaos tank; the miniature look is a clear gain on Predator and Vindicator, smaller on the Rhino, little on the Leman Russ **[Blender]**.
 - The dark paint does not turn too black in the game's light: seen on the darkest map, see "Step 2".
-- A squad made the first way holds up in a match, seen on three maps, "Step 1" below. Whether it is good enough is the owner's to say **[open]**.
+- A squad made the first way holds up in a match, seen on three maps, "Step 1" below. The technique is proven, the design was turned down.
 
 ## Rules
 
@@ -66,6 +66,17 @@ How it is made, what the next figures can take over and what was learned: [art/i
   the snow map from the first take on (two of the three takes were on maps too dark to judge by); a fourth fall.
 - The next figure with a two-handed gun needs no new motions: about 100 credits plus textures.
 
+**[owner]** 2027-01-01, evening: no to this design. "Need more distinct chaos stuff and detail, more grimdark." A clean, upright, symmetrical marine in black and gold is not Chaos; a pair of horns more would not cure it.
+
+Second design, started the same evening: pictures first, nothing modelled until he has chosen.
+
+- Three descriptions of our own ([words](../art/infantry/design/chaos_marine)): A the trophy bearer (stakes with impaled helmets, flayed hide), B the gnawed one (flesh bursting out of the armour), C the iron apostle (iron star,
+  banner rags, tall horns). One picture each with front, back and the view from above, then one sheet beside both present figures, with the bare outlines at the size of the game's camera (a man is 57 to 85 pixels high at 1920 x 1080).
+- Seen on the sheet: what stands above the backpack makes the outline (stakes, star, rags); a swollen arm or shoulder is only a lump from there; horns vanish against the backpack unless they rise above it;
+  rust on black sinks into dark ground, so edges and gold have to be lighter than in the picture.
+- Proposed: A for the men, C's star on one man in the squad, B's maw on one. A pack gives each of the game's models one model of ours today, so different men in one squad need a small change of the plugin **[open]**, not tried.
+- Cost so far: no Tripo credits; nine pictures, 1.26 dollars.
+
 ## Step 2: the Chaos vehicles in the miniature look
 
 Predator, Vindicator, Rhino, Land Raider, Dreadnought, and the Dreadnought with the plasma cannon it can buy (not on the list, but the upgrade would have brought the old model back).
@@ -93,7 +104,7 @@ How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section.
 
 | Step | What | State on 2027-01-01 |
 |---|---|---|
-| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | finished, seen in three matches, switch works; film and sheet are with the owner, his yes is missing |
+| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; the design was turned down, three new ones wait for the owner's choice |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | finished and seen in matches; film and sheet wait for the owner's yes |
 | 3 | Defiler | after the yes to 2 |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |
