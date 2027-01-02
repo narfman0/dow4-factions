@@ -26,7 +26,9 @@ case $MODE in
   lobby|codes)
     OUT=$1; shift; L=(${LANGS:-$ALL})
     export EXTRA="{$SIX, \"fast\": false, \"start\": false, \"holdLobby\": $((${#L[@]} * 5 + 20)), \"seconds\": 5, \"maxSeconds\": 400}"
-    [ $MODE = lobby ] || set -- PretendOnline=private "$@"
+    if [ $MODE = codes ]; then   # no art: then it may go to the other machine too, and the Tyranids, who need theirs, stay out
+      export NOART=1; exec tools/box_away.sh tau "$OUT" LobbySlots=1:dke,2:tau,3:vot,4:dae "LangTour=$(IFS=,; echo "${L[*]}")" PretendOnline=private "$@"
+    fi
     exec tools/box_away.sh tyr "$OUT" "LobbySlots=1:tyr,2:tau,3:vot,4:dke,6:dae" "LangTour=$(IFS=,; echo "${L[*]}")" "$@" ;;
   texts)
     ID=$1 OUT=$2; shift 2; duel $ID; S=40; o texts en; export SECS=120 MAXREAL=500 EXTRA="{$SIX}" ;;
