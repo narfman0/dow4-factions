@@ -634,9 +634,11 @@ class Kit:
         S, bm = self.S, self.bm
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        seal = bm.faces.layers.int.get("sealed")                # cut open by a tunnel (stagekit.py): turned the right way before that, and no longer to be told from outside
+        free = [f for f in bm.faces if not (seal and f[seal])]
+        bmesh.ops.recalc_face_normals(bm, faces=free)
+        self._turn_out(bm, free)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-        self._turn_out(bm)
         me = bpy.data.meshes.new(self.model)
         bm.to_mesh(me)
         ob = bpy.data.objects.new(self.model, me)
@@ -685,11 +687,11 @@ class Kit:
         print(f"WROTE {glb} ({os.path.getsize(glb) / 1e6:.1f} MB, {'final' if FINAL else 'fast'}), {time.time() - self.t0:.0f} s", "GATES FAILED" if bad else "gates ok")
 
     @staticmethod
-    def _turn_out(bm):
+    def _turn_out(bm, faces=None):
         """recalc_face_normals guesses wrong on folded or thin-tipped closed parts; they bake black. The volume tells."""
         seen, n = set(), 0
         bm.faces.ensure_lookup_table()
-        for f0 in bm.faces:
+        for f0 in (bm.faces if faces is None else faces):
             if f0 in seen:
                 continue
             part, todo = [], [f0]

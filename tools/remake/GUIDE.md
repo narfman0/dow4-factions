@@ -83,6 +83,21 @@ kit.py is shared by eight workers: do NOT edit it. Missing helpers go in your co
   swing off it in the idle clip; no gate notices.
 - A ring profile in `K.revolve` needs its first point again at the end as well as `caps=False`.
 
+## Going up, at work, doors: a layer over finished recipes (`stagekit.py`)
+
+For buildings that are finished already. The recipes stay as they are; the pack's common file ends with `from <pack>_stage import Kit`, and that `Kit(StageKit)` has one
+method per building (`prepare()` calls it from `finish()`). Worked examples: `art/buildings/{eldar,dke,tau}_stage.py` in the packs.
+
+- **Going up** needs nothing: the standing solids are sorted into pieces from the ground upwards, what shines (`LIT`) comes last. `STYLE` = `grow`, `blades` or `panels`.
+  `K.group(name, at=(a, b), way=...)` keeps solids together, `K.arrive[mover] = (from, a, b)` lets one fly in. A gun platform that hangs on its old joints grows as a whole.
+- **At work:** `with K.stowed(name, home)` builds parts that lie shrunk at `home`, `K.show(clip, name, (second, {size, at, turn}), ...)` brings them out. `K.spin` turns a part of them.
+  `K.progress(points, normal, build)` = lamps that come on with the progress of `make`.
+- **Way out:** `K.tunnel(x, y, z)` cuts the building, `K.hall(...)` lines the hole, `K.door(...)` makes a leaf. `K.place(M)`, first in the method, turns or moves the building when its front
+  does not face the exit. Measure first where the units are seen: `tools/stage_test.sh ways <out dir> <pack repo>`.
+- Into the pack: `tools/remake/install_staged.py <pack repo> [model ...]`; into a match: `tools/stage_test.sh film | rest | many | replay`.
+- **Trap:** the plugin (0.9.0, `Doors.cs`) lays only joints that move or turn in the `door` clip; one that only changes its size never shows. `K.show` nudges it by 4 mm.
+- **Trap:** units walk with x mirrored between Blender and `effects.json`: a gate at x = 3 in the recipe has its lamp at -3. Look at one door in a match before doing the rest.
+
 ## Rules
 
 - Write only under `~/workspace/dow4-<race>/out/remake/`. Nothing there is ever committed: no git commands. Do not touch

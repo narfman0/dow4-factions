@@ -73,7 +73,7 @@ cam.location = (lo + hi) / 2 - Vector((0, 0, size * .05)) + d * size * 1.95
 cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
 jobs = []
 if what in ("all", "build"):
-    jobs += [(f"b{k:03d}", [("build", k / 100)]) for k in (0, 8, 16, 24, 32, 40, 48, 56, 64, 70, 76, 82, 88, 92, 96, 100)]
+    jobs += [(f"b{k:03d}", [("build", k / 100)]) for k in map(int, os.environ.get("AT", "0,8,16,24,32,40,48,56,64,70,76,82,88,92,96,100").split(","))]
 if what in ("all", "work"):
     jobs += [("w0_idle", []), ("w1_make10", [("work", .1), ("make", .1)]), ("w2_make50", [("work", .5), ("make", .5)]), ("w3_make95", [("work", .9), ("make", .95)]),
              ("w4_study0", [("study", .1)]), ("w5_study", [("study", .5)]), ("w6_door", [("door", 1)]), ("w7_build100", [("build", 1)])]
