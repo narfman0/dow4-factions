@@ -9,8 +9,10 @@ NAME=$1 ZIP=$2 REQ=$3; shift 3
 BOX=${DOW4_BOX:-$HOME/dow4-test/box1}; G=$BOX/game/DawnOfWar4; B=$G/BepInEx; O=$HOME/dow4-test/runs/$NAME
 MODS=${DOW4_MODS:-$HOME/workspace/dow4-mods}
 . "$(dirname "$0")/box_wait.sh"; box_wait || exit 3
-S=$(pgrep -u "$USER" -x steam | tail -1 || true)
-if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
+# DIRECT=1: no Steam, the game's exe without Valve's wrapper (dow4-mods tools/boxrun.sh)
+S=; [ -n "${DIRECT:-}" ] || S=$(pgrep -u "$USER" -x steam | tail -1 || true)
+if [ -n "${DIRECT:-}" ]; then :
+elif [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
 elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then echo "an online Steam runs here: not started"; exit 3; fi
 clean() { clear_factions "$B/plugins"; rm -rf "$G/READ ME FIRST.txt" "$B/plugins/DoW4Factions" "$B/config/narfman0.dow4.factions.cfg"; }
 trap 'clean; kill $BOX_MARK 2>/dev/null' EXIT; trap 'exit 143' TERM INT HUP      # a copy left behind would run in place of the next test's

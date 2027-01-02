@@ -15,6 +15,8 @@
 #
 # The other machine's name: env DOW4_AWAY, else ~/.config/dow4/game-host. No name = always here.
 # It needs: the same game build, the sandbox (dow4-mods tools/sandbox.sh setup), steam-wrap.sh as the game's launch option.
+# env DIRECT=1: without Steam, on either machine (dow4-mods tools/boxrun.sh). The usual way for a worker's run. After a game update it ends with
+# "no dump of game build" until dow4-mods tools/unwrap_dow4.py knows the new build: run without DIRECT until then.
 # env RELEASE_ZIP="<file> [<file> ...]" RELEASE_REQ=<AutoPlay json>: release_test.sh with these zips, unpacked in this order, instead of boxmatch.sh; the
 # key=value go to it. All 15 factions at once are gigabytes: DOW4_BOX=~/dow4-test/box1 keeps such a run here.
 # env AWAY_PLACES=1: only one run at a time there (default 2).
@@ -69,7 +71,7 @@ if [ "${1:-}" = --status ]; then
   done
   box_line; exit 0
 fi
-[ $# -ge 2 ] || { sed -n '2,24p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,26p' "$0"; exit 2; }
 ID=$1; OUT=$(realpath -m "$2"); shift 2; NAME=$(basename "$OUT")
 # boxmatch.sh finds the pack and checks the arguments
 if [ -z "${RELEASE_ZIP:-}" ] || [ -z "${PACKS:-}" ]; then

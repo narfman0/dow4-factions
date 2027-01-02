@@ -137,8 +137,10 @@ launch() (
   log "$name: waiting for the sandbox"
   # shellcheck source=box_wait.sh
   . "$ROOT/tools/box_wait.sh"; box_wait || die "$name: the sandbox did not come free"
-  S=$(pgrep -u "$USER" -x steam | tail -1 || true)
-  if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
+  # DIRECT=1: no Steam (dow4-mods tools/boxrun.sh)
+  S=; [ -n "${DIRECT:-}" ] || S=$(pgrep -u "$USER" -x steam | tail -1 || true)
+  if [ -n "${DIRECT:-}" ]; then :
+  elif [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
   elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then die "a Steam with a network runs on this machine: close it, then run again"; fi
 
   log "$name: installing (packs: ${packs:-none})"

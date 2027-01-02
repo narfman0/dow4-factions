@@ -35,6 +35,7 @@ esac
 mkdir -p "$OUT"
 # shellcheck source=box_wait.sh
 . "$ROOT/tools/box_wait.sh"; box_wait
+unset DIRECT      # the online lobby has not been tried without Steam
 S=$(pgrep -u "$USER" -x steam | tail -1 || true)
 if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
 elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then echo "a Steam with a network runs on this machine: close it first" >&2; exit 3; fi
