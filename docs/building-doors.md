@@ -117,7 +117,7 @@ it. It covers what is drawn (steam, sparks, lamps), not the joints, which the pl
 
 Runs: `tools/work_test.sh film | odd | light | many | replay`; films side by side: `tools/film_beside.py`.
 
-## The other twelve Votann buildings (#77, after 0.9.0)
+## The other twelve Votann buildings (#77, in 0.9.1)
 
 All thirteen go up piece by piece now. The Forge, the Armoury and the Hearthhold have a gate, and show what they make as the Muster Hall does; the others show an upgrade or
 research in cyan.

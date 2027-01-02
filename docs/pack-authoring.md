@@ -530,7 +530,7 @@ config turns it off.
 model's upright axis and the `pitch` joints under it tilt. `arc` is how far it may turn to each side (left out = all the
 way round; a target outside the arc leaves the gun at its front), `left` / `right` another limit on that side, so that a side gun
 does not swing into its own hull, `down` how far the `pitch` joints may tilt down (30 when left out), so that a long barrel stays out of its own
-deck (these three: in the plugin after 0.9.0, 0.9.0 itself ignores them), `front` where the gun looks in its zero pose, for one
+deck (these three since 0.9.1; 0.9.0 ignores them), `front` where the gun looks in its zero pose, for one
 modelled backwards. The zero pose is the start of the first `fire` clip, else of the first `idle` clip, else the bind
 pose. A model without a `fire` clip gets a short recoil with every attack. `tools/aim_check.py <pack repo>` poses the
 built models and says which guns do not look ahead there; with `Census=true` the log has one `aim check` line per model
