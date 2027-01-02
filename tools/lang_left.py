@@ -46,6 +46,8 @@ def main():
             lang = os.path.basename(f)[6:11]
             game = text_check.read_texts(dump.replace("texts.tsv", f"texts-{lang}.tsv"))
             n, said, packs = collections.Counter(), [], {}
+            f_en = os.path.join(run, "factions", "texts_en.tsv")
+            english_shown = {k: t for _, k, t in rows(f_en)} if os.path.isfile(f_en) else {}
             for pid, key, text in rows(f):
                 if pid not in packs:
                     s = lang_check.Source(os.path.abspath(repos[pid]), en)
@@ -57,6 +59,9 @@ def main():
                 n["read"] += 1
                 donor = key.replace(f"_{pid}_", f"_{s.pack.word}_")
                 flat = lang_check.flat
+                if key == donor and key in en and english_shown.get(key) == flat(en[key]).replace("\\t", " ") and (key in s.borrowed or key.lower() in names):
+                    n["stock"] += 1   # a stock slot of the donor's is in the match: its units keep the game's texts, in English too
+                    continue
                 want = None
                 if key.lower() in names:
                     want = own.get(names[key.lower()][1])
@@ -71,11 +76,13 @@ def main():
                     what = "donor"
                 elif want and flat(want).replace("\\t", " ") != text:
                     what = "other"
+                if what == "other" and text == flat(own.get(english_shown.get(key)) or "").replace("\\t", " "):
+                    what = None   # a name by prefix goes before a borrowed text, in every language
                 if what:
                     n[what] += 1
                     said.append(f"    {what} {pid} {key} | {text[:150]}")
             bad += n["English"] + n["donor"]
-            print(f"{os.path.basename(run)} {lang}: {n['read']} texts of {', '.join(packs)}; English {n['English']}, donor {n['donor']}, other {n['other']}")
+            print(f"{os.path.basename(run)} {lang}: {n['read']} texts of {', '.join(packs)}; English {n['English']}, donor {n['donor']}, other {n['other']} (left out: {n['stock']} of a stock slot)")
             if "--list" in sys.argv:
                 print("\n".join(said))
     return 1 if bad else 0

@@ -30,17 +30,49 @@ namespace DoW4Factions
         {
             var s = Service;
             s.SetLanguage(s.CurrentSpeechLanguage?.LanguageId ?? "en-GB", code);
+            _rebuild = true;
             Plugin.Note($"language test: {code} asked for, the game says {s.CurrentTextLanguage?.LanguageId}, second choice {s.FallbackTextLanguage?.LanguageId}");
         }
 
+        /// <summary>The setting holds the language's display name, not its code.</summary>
         internal static void Setting(string code)
         {
+            string name = null;
+            var known = new List<string>();
+            var langs = Service.AvailableTextLanguages;
+            for (int i = 0; i < langs.Count; i++)
+            {
+                var l = langs[i];
+                known.Add(l.LanguageId + "=" + l.LanguageDisplayName);
+                if (l.LanguageId == code) name = l.LanguageDisplayName;
+            }
+
             var all = Service.SettingsService;
             var s = all.GetSetting("text_language");
             var was = s.Value;
-            s.Value = code;
+            s.Value = name ?? code;
             all.Apply(false, false);
-            Plugin.Note($"language test: setting text_language {was} -> {all.GetSetting("text_language").Value}, the game says {Service.CurrentTextLanguage?.LanguageId}");
+            var now = Service.CurrentTextLanguage?.LanguageId;
+            _rebuild = true;
+            Plugin.Note($"language test: setting text_language {was} -> {s.Value}, the game says {now}{(now == code ? "" : ": NOT " + code + "; it knows " + string.Join(", ", known))}");
+        }
+
+        static bool _rebuild;
+
+        /// <summary>PlayerOrders with "lang": the game makes a production button's name once and keeps it through a change of language, stock units' too.
+        /// For pictures in several languages out of one battle the buttons are thrown away after each change.</summary>
+        internal static void Install(HarmonyLib.Harmony h)
+        {
+            if (PlayerOrders.Script.Contains(" lang"))
+                h.Patch(HarmonyLib.AccessTools.Method(typeof(KingArt.UI.DataBindingItems.InGameHud.ProductionModuleViewModel), "RefreshProductionOptions"),
+                    prefix: new HarmonyLib.HarmonyMethod(typeof(LangTest), nameof(Rebuild)));
+        }
+
+        public static void Rebuild(KingArt.UI.DataBindingItems.InGameHud.ProductionModuleViewModel __instance)
+        {
+            if (!_rebuild || __instance.ProductionUnits.Count == 0) return;
+            _rebuild = false;
+            __instance.ProductionUnits.Clear();
         }
 
         /// <summary>Main thread, in the menus.</summary>

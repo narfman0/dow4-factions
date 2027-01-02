@@ -360,6 +360,7 @@ namespace DoW4Factions
             DeathTest.Install(h);
             TwoHeroes.Install(h);
             SelectShots.Install(h);
+            LangTest.Install(h);
             PanelRow.Install(h);
             Arena.Install(h);
             Units.Install(h);
