@@ -34,6 +34,10 @@ class Rig:
         s.P = A(P); s.W = np.array([[w.get(k, 0) for k in s.names] for w in W]); s.W /= s.W.sum(1, keepdims=True); own = s.W.argmax(1); s.own = np.where(C, "cloth", np.array(s.names, dtype=object)[own])
         s.ln = {k: (t - h).length for k, (h, t) in s.J.items()}
 
+    def wrist(s, d, deg):
+        """the fist bent in the plane of the forearm and the handle it closes round (at rest the handle runs forwards): + the blade goes back over the forearm, - towards the line of the arm"""
+        u = (s.J["farm" + d][1] - s.J["farm" + d][0]).normalized(); return Matrix.Rotation(math.radians(deg), 3, u.cross(V((0, -1, 0))).normalized())
+
     def turn(s, par, b, new): return (par @ (s.J[b][1] - s.J[b][0])).rotation_difference(new).to_matrix() @ par
     def raised(s, c, b, new):
         """the same for an upper arm, by way of straight ahead: a hanging arm that goes up over the head has no one shortest turn, and it rolled by half a circle within a frame"""
@@ -85,7 +89,7 @@ class Rig:
                 got = P.get("reach", {}).get(d)
                 if got: el_, w_ = limb(sh, V(got[0]), l1, l2, V(got[1])); P["arm" + d] = (el_ - sh, w_ - el_); s.miss(name, "reach" + d, fr, w_ - V(got[0]))
                 ua, fa = (s.clear(V(x).normalized(), c, k, -9 if got else P.get("close", .22)) for x in P["arm" + d]); r = up_[d]; l3, l5 = P.get("lift", (3, 5)); ua, fa = (ua + V((0, 0, r * l3))).normalized(), (fa + V((0, 0, r * l5))).normalized()
-                u_ = (s.raised if P.get("over") else s.turn)(c, "uarm" + d, ua); f_ = Matrix.Rotation(math.radians(P.get("roll", {}).get(d, 0)), 3, fa) @ s.turn(u_, "farm" + d, fa); u, f, hm = mix(u, u_, free), mix(f, f_, free), mix(hm, got[2] if got and got[2] else f_, free); el = sh + u @ (J["farm" + d][0] - J["uarm" + d][0]); w2 = el + f @ (J["hand" + d][0] - J["farm" + d][0])
+                u_ = (s.raised if P.get("over") else s.turn)(c, "uarm" + d, ua); f_ = Matrix.Rotation(math.radians(P.get("roll", {}).get(d, 0)), 3, fa) @ s.turn(u_, "farm" + d, fa); u, f, hm = mix(u, u_, free), mix(f, f_, free), mix(hm, got[2] if got and got[2] else f_ @ s.wrist(d, P["wrist"][d]) if P.get("wrist", {}).get(d) else f_, free); el = sh + u @ (J["farm" + d][0] - J["uarm" + d][0]); w2 = el + f @ (J["hand" + d][0] - J["farm" + d][0])
             s.bend.setdefault((name, d), []).append((round(math.degrees((f.inverted() @ hm).to_quaternion().angle)), fr)); M["uarm" + d] = (u, sh); M["farm" + d] = (f, el); M["hand" + d] = (hm, w2); M["pad" + d] = (c @ mix(I3, c.inverted() @ u, .45), sh)
         hr = M["handr"]; M["gun"] = (R, hr[1] + hr[0] @ (s.grip - J["handr"][0])) if P["free"]["r"] == 0 else (hr[0], hr[1] + hr[0] @ (s.grip - J["handr"][0]))
         if P["free"]["r"] > 0 and P["free"]["r"] < 1: M["gun"] = (mix(R, hr[0], P["free"]["r"]), M["gun"][1])
@@ -106,7 +110,7 @@ class Rig:
         if s.par["gun"] == "hand3": M["gun"] = (M["hand3"][0], at("hand3", s.grip))          # the weapon is in the third hand
         if P.get("loose"): M["gun"] = (P["loose"][0], V(P["loose"][1]))
         if name and deep < 5 and max(P["free"].values()) > 0:          # a falling arm must not go through the floor
-            dip = {d: s.low(M, "farm" + d, "hand" + d, "uarm" + d) for d in "lr"}
+            dip = {d: s.low(M, "farm" + d, "hand" + d, "uarm" + d, *(["held" + d] if "held" + d in J and not P.get("open") else [])) for d in "lr"}
             if min(dip.values()) < -.004: return s.solve(P, name, fr, lift, {d: up_[d] - min(0, dip[d]) * 1.3 for d in "lr"}, deep + 1)
         return M
     bend = {}; last = {}

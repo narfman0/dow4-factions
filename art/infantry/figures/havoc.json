@@ -1,0 +1,24 @@
+{
+ "like": "chaos_marine", "title": "Havoc: the gun slave",
+ "_": "his squad's body with a furnace on the back that feeds the gun, a face as a shield on the right shoulder, claws on the boots; the gun hangs low at the hip, left hand on the handle on its top",
+ "clips": "clips_heavy", "triangles": 9000,
+ "drop": [8, 14, 21, 40, 49, 50, 51, 52, 61, 62, 13, 33, 9, 32, 27, 0, 44, 57, 53],
+ "weapon": {"glb": "tripo/cannon.glb", "yaw": -90, "length": 0.86, "triangles": 3000, "hand": "handr", "grip": [0.453, 0, 0.092], "front": [0.239, 0, 0.350], "muzzle": [-0.49, 0, 0.205], "fist": [-0.290, -0.082, 0.388], "points": [-0.50, -0.38, -0.78], "top": [0, -1, 0]},
+ "_hose": "two cables from the boiler to the gun, and the carrying handle on its top, which is too thin to live through the thinning",
+ "hose": [
+  {"ends": [["chest", [-0.160, 0.105, 0.625], [-0.45, 0.75, -0.50]], ["gun", [0.43, 0.030, 0.30], [0.5, 0.2, 0.9]]], "radius": 0.0150, "rings": 24, "slack": 0.55},
+  {"ends": [["chest", [-0.100, 0.145, 0.595], [-0.40, 0.75, -0.65]], ["gun", [0.43, -0.030, 0.30], [0.6, -0.2, 0.8]]], "radius": 0.0150, "rings": 24, "slack": 0.65},
+  {"ends": [["gun", [0.172, 0, 0.298], [-0.15, 0, 1]], ["gun", [0.315, 0, 0.298], [0.15, 0, 1]]], "radius": 0.0125, "rings": 9, "slack": 0.66}
+ ],
+ "attach": [
+  {"glb": "tripo/helmet.glb", "scale": 0.25, "at": [0, -0.062, 0.750], "bone": "head", "triangles": 1700,
+   "tone": [{"hue": [36, 66], "sat": 0.25, "dark": 0.25, "keep": 0.36, "light": 1.08, "tint": [1.04, 1.0, 0.9]}, {"hue": [285, 30], "sat": 0.03, "most": 0.52, "dark": 0.20, "keep": 0.25, "light": 0.80}]},
+  {"glb": "tripo/furnace.glb", "yaw": 90, "scale": 0.56, "turn": [-24, 0, 0], "at": [0, 0.190, 0.800], "bone": "chest", "triangles": 2300, "soft": true,
+   "twist": [[[-0.13, -1, 0.118], [0.075, 1, 0.46], 180]], "tone": [{"hue": [38, 66], "sat": 0.25, "dark": 0.3, "keep": 0.45, "light": 0.95, "tint": [1.04, 1.0, 0.9]}, {"hue": [4, 40], "sat": 0.72, "dark": 0.45, "light": 1.35}]},
+  {"glb": "tripo/shield.glb", "scale": 0.38, "turn": [0, 0, -75], "at": [-0.235, -0.035, 0.640], "bone": "padr", "triangles": 1500, "soft": true,
+   "_tone": "the iron face lighter than the plate behind it, else it is a black lump from the game's camera",
+   "tone": [{"box": [[-0.21, -1, -0.42], [0.21, -0.02, 0.36]], "dark": 0.10, "keep": 0.5, "light": 1.55}]},
+  {"glb": "tripo/claw.glb", "scale": 0.17, "turn": [0, 0, 5], "at": [0.155, -0.130, 0.040], "bone": "footl", "triangles": 450},
+  {"glb": "tripo/claw.glb", "scale": 0.17, "turn": [0, 0, -5], "at": [-0.155, -0.130, 0.040], "bone": "footr", "triangles": 450}
+ ]
+}

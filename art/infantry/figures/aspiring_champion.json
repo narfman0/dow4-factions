@@ -1,0 +1,21 @@
+{
+ "like": "chaos_marine", "title": "Chaos Marines' squad champion: the tusk lord",
+ "_": "his squad's body; head, back, shoulder, cloak and weapons are models of their own. Blade left and pistol right, as the clips of the old champion had it (\"leftHanded\" in mapping.json)",
+ "clips": "clips_tusk", "triangles": 9000,
+ "drop": [23, 39, 41, 8, 14, 21, 40, 49, 50, 51, 52, 61, 62, 3, 22, 56, 60],
+ "weapon": {"glb": "tripo/pistol.glb", "yaw": -90, "length": 0.33, "triangles": 900, "hand": "handr", "grip": [0.415, 0, 0.248], "front": [-0.1, 0, 0.35], "muzzle": [-0.454, 0, 0.469], "fist": [-0.290, -0.082, 0.388], "points": [-0.50, -0.38, -0.78], "top": [0, -1, 0]},
+ "props": [{"glb": "tripo/sword.glb", "yaw": -90, "length": 0.80, "triangles": 900, "hand": "handl", "own": true, "grip": [0.345, 0, 0.115], "muzzle": [-0.49, 0, 0.115], "fist": [0.290, -0.082, 0.388], "points": [0.05, -1, -0.07], "top": [-0.57, 0.34, 0.75]}],
+ "attach": [
+  {"glb": "tripo/head.glb", "scale": 0.235, "at": [0, -0.060, 0.742], "bone": "head", "triangles": 1700,
+   "_tone": "dead skin, not steel: a little warm, else the coat takes bright grey for bare metal",
+   "tone": [{"box": [[-1, -1, -0.16], [1, 1, 0.5]], "most": 0.40, "dark": 0.28, "keep": 0.6, "light": 0.88, "tint": [1.12, 0.985, 0.80]}]},
+  {"glb": "tripo/tusks.glb", "scale": 0.60, "turn": [-30, 0, 0], "at": [0, 0.240, 0.915], "bone": "chest", "triangles": 2000, "soft": true,
+   "tone": [{"hue": [10, 60], "sat": 0.08, "most": 0.55, "dark": 0.28, "keep": 0.8, "light": 1.16}]},
+  {"glb": "tripo/pad.glb", "scale": 0.27, "turn": [0, 0, 62], "at": [0.195, -0.030, 0.640], "bone": "padl", "triangles": 1400,
+   "tone": [{"box": [[-0.34, -1, -0.5], [0.30, 1, 0.5]], "hue": [345, 42], "sat": 0.06, "dark": 0.30, "keep": 0.5, "light": 1.10, "tint": [1.03, 1.0, 0.88]}]},
+  {"glb": "tripo/cloak.glb", "yaw": 90, "scale": [0.84, 0.74, 0.66], "at": [0, 0.100, 0.375], "bone": "chest", "triangles": 2600, "soft": true, "weights": {"cloth": [0.46, 0.09], "calf": [0.27, 0.10, 0.6]}},
+  {"glb": "tripo/cloth.glb", "scale": [0.66, 0.62, 0.44], "at": [0, -0.022, 0.305], "bone": "pelvis", "triangles": 1000, "soft": true, "weights": {"cloth": [0.440, 0.07]},
+   "tone": [{"box": [[-1, -1, -0.02], [-0.145, 1, 0.2]], "hue": [35, 66], "sat": 0.3, "keep": 0.34, "light": 1.12}, {"box": [[0.145, -1, -0.02], [1, 1, 0.2]], "hue": [35, 66], "sat": 0.3, "keep": 0.34, "light": 1.12},
+            {"hue": [330, 25], "sat": 0.3, "light": 1.05, "keep": 0.8}, {"box": [[-0.145, -1, -0.5], [0.145, 1, -0.02]], "hue": [26, 66], "sat": 0.3, "keep": 0.55, "light": 0.75}]}
+ ]
+}

@@ -157,8 +157,8 @@ def ease(M, f0, more=""):
 def own_arms(c, P, f, n):
     """a fighter whose arms go their own ways, the weapon fixed in the right fist. "armr", "arml": [(frame, share)], share of the way the arm is held at rest, 0 = as in the motion;
     "leadr", "leadl": [(frame, (upper arm direction, forearm direction, share))], a blow led by hand, seen from the way the chest faces;
-    "rolll": [(frame, degrees)] forearm and hand turned about the forearm; "arm3": [(frame, (upper arm pitch, yaw, forearm pitch, yaw, hand pitch))] on top of a slow sway"""
-    P["free"] = {d: 1. if c["free"] is True or d in c["free"] else P["free"][d] for d in "lr"}; P["close"] = c.get("close", .05); P["lift"] = c.get("lift", (3, 5)); P["roll"] = {d: float(curve(c["roll" + d], f)[0]) for d in "lr" if c.get("roll" + d)}; ch = P["tr"]["chest"]
+    "rolll": [(frame, degrees)] forearm and hand turned about the forearm; "wristl": [(frame, degrees)] the fist against the forearm, what it holds goes along: + cocked back, - towards the line of the arm; "arm3": [(frame, (upper arm pitch, yaw, forearm pitch, yaw, hand pitch))] on top of a slow sway"""
+    P["free"] = {d: 1. if c["free"] is True or d in c["free"] else P["free"][d] for d in "lr"}; P["close"] = c.get("close", .05); P["lift"] = c.get("lift", (3, 5)); P["roll"] = {d: float(curve(c["roll" + d], f)[0]) for d in "lr" if c.get("roll" + d)}; P["wrist"] = {d: float(curve(c["wrist" + d], f)[0]) for d in "lr" if c.get("wrist" + d)}; ch = P["tr"]["chest"]
     for d in "lr":
         k = float(curve(c["arm" + d], f)[0]) if c.get("arm" + d) else 0.
         if k > 0: P["arm" + d] = tuple((V(x).normalized() * (1 - k) + ch @ (JJ[b + d][1] - JJ[b + d][0]).normalized() * k).normalized() for x, b in zip(P["arm" + d], ("uarm", "farm")))
@@ -183,6 +183,7 @@ def finish(name, c, PP):
         for s in c.get("shots", []):
             if f >= s: k = math.exp(-(f - s) / 1.6); P["gun"][0] = P["gun"][0] - P["gun"][1] * .016 * k; P["gun"][1] = (P["gun"][1] + V((0, 0, .035 * k))).normalized(); tr["chest"] = tr["chest"] @ E(-1.6 * k, 1.2 * k); tr["head"] = tr["head"] @ E(-.8 * k)
         if c.get("tilt"): t = float(curve(c["tilt"], f)[0]); [tr.__setitem__(b, rot(t, "X") @ tr[b]) for b in tr]
+        P["open"] = c.get("release2") is not None and f >= c["release2"] - 2
         if rel: t = min(1, max(0, (f - rel[0]) / 6)); t = t * t * (3 - 2 * t); P["free"] = {"l": t, "r": min(1, max(0, (f - rel[0]) / (rel[1] - rel[0])))}
         for s in c.get("kick", []):          # the jerk of a shot in one hand
             if f >= s: k = math.exp(-(f - s) / 1.8); tr["chest"] = tr["chest"] @ E(-1.2 * k, -1.5 * k); P["recoil"] = P.get("recoil", 0) + .16 * k
@@ -199,6 +200,11 @@ def finish(name, c, PP):
         for m in M: k = min(R_.low(m, b) for b in ("calfl", "calfr", "footl", "footr", "thighl", "thighr", "farml", "farmr")); [m.__setitem__(b, (r, h - V((0, 0, min(0, k + .006))))) for b, (r, h) in m.items()]
         for m in M[:rel[1] + 1]: m["gun"] = (m["gun"][0], m["gun"][1] + V((0, 0, max(0, -R_.low(m, "gun")))))
         drop(c, M, rel[1])
+        for b in ("heldl", "heldr"):
+            if b in JJ:
+                for m in M: p = R_.par[b]; m[b] = (m[p][0], m[p][1] + m[p][0] @ (JJ[b][0] - JJ[p][0]))
+                for f in range(c["release2"]): m = M[f]; m[b] = (m[b][0], m[b][1] + V((0, 0, max(0, -R_.low(m, b)))))
+                drop(c, M, c["release2"], b)
     if FIG.get("swing"): rags(c, M)
     print("PART", name, n, "frames, lifted at most %.3f" % need.max(), "weapon hand bent at most", max(R_.bend.get((name, "r"), [(0, 0)])), "other", max(R_.bend.get((name, "l"), [(0, 0)]))); return M
 
@@ -241,17 +247,18 @@ def made(name, c):
     print("PART", name, n, "frames by hand"); return M
 
 
-def drop(c, M, f0):
-    """the weapon flies from the hand and comes to rest on its side"""
-    r, h = M[f0]["gun"]; r0, h0 = M[f0 - 1]["gun"]; mid = (JJ["gun"][0] + JJ["gun"][1]) / 2 - JJ["gun"][0]; x = h + r @ mid; v = (x - (h0 + r0 @ mid)) * .5; v = V((max(-.006, min(.006, v.x)), max(-.006, min(.006, v.y)), min(v.z, .004))) + V(c["throw"]); g = 9.81 / METRES / 900; flat = .036; m = r @ R_.barrel; m = V((m.x, m.y, 0)).normalized() if V((m.x, m.y)).length > .2 else V((-.8, -.6, 0)); best = None
-    for up in (V((0, 0, 1)), V((0, 0, -1))): q = frame(m, m.cross(up)) @ R_.G0.transposed(); ang = (q @ r.transposed()).to_quaternion().angle; best = min(best or (9, None), (min(ang, 2 * math.pi - ang), q), key=lambda t: t[0])
+def drop(c, M, f0, gun="gun"):
+    """the weapon flies from the hand and comes to rest on its side; gun = "heldl", "heldr": a thing in that hand with a joint of its own ("release2" in the clip)"""
+    held = json.loads(sc["held"]) if bpy else sc.get("held", {}); G0, barrel = (R_.G0, R_.barrel) if gun == "gun" else (frame(V(held[gun]["barrel"]), V(held[gun]["top"])), V(held[gun]["barrel"]).normalized())
+    r, h = M[f0][gun]; r0, h0 = M[f0 - 1][gun]; mid = (JJ[gun][0] + JJ[gun][1]) / 2 - JJ[gun][0]; x = h + r @ mid; v = (x - (h0 + r0 @ mid)) * .5; v = V((max(-.006, min(.006, v.x)), max(-.006, min(.006, v.y)), min(v.z, .004))) + V(c["throw" if gun == "gun" else "throw2"]); g = 9.81 / METRES / 900; flat = .036; m = r @ barrel; m = V((m.x, m.y, 0)).normalized() if V((m.x, m.y)).length > .2 else V((-.8, -.6, 0)); best = None
+    for up in (V((0, 0, 1)), V((0, 0, -1))): q = frame(m, m.cross(up)) @ G0.transposed(); ang = (q @ r.transposed()).to_quaternion().angle; best = min(best or (9, None), (min(ang, 2 * math.pi - ang), q), key=lambda t: t[0])
     t_land = None
     for f in range(f0 + 1, len(M)):
         if t_land is None: v.z -= g; x = x + v
         if t_land is None and x.z <= flat: x.z = flat; t_land = f
         if t_land is not None and f <= t_land + 6: k = 1 - (f - t_land) / 6; x = x + V((v.x, v.y, 0)) * k * .5; x.z = flat
-        fall = max(1, (t_land or f0 + 14) - f0); q = mix(r, best[1], min(1, (f - f0) / fall)); M[f]["gun"] = (q, x - q @ mid)
-        if FIG.get("skin") == "one": M[f]["gun"] = (q, x - q @ mid + V((0, 0, max(0, -.004 - R_.low(M[f], "gun")))))          # a long magazine
+        fall = max(1, (t_land or f0 + 14) - f0); q = mix(r, best[1], min(1, (f - f0) / fall)); M[f][gun] = (q, x - q @ mid)
+        if FIG.get("skin") == "one": M[f][gun] = (q, x - q @ mid + V((0, 0, max(0, -.004 - R_.low(M[f], gun)))))          # a long magazine
 
 
 def swing(c, M, loop):

@@ -45,7 +45,7 @@ def stand(ms):
         for c, s in FIG.get("smaller", []): r = np.abs((q - c[:3]) / c[3:]).max(1); t = np.clip((1.2 - r) / .2, 0, 1)[:, None]; q = q + (np.array(c[:3]) + [0, -c[4], 0] - q) * (1 - s) * t          # [[middle, half sizes], share]: smaller, towards the body
         o.data.vertices.foreach_set("co", warp(q).astype(np.float32).ravel()); o.data.update()
 def tone(o, rules):
-    """{"box": [lo, hi] (the faces whose middle lies in there, places of the file itself; none = all), "hue": [from, to], "sat": least saturation, "keep", "light", "tint"}: bone that came out as
+    """{"box": [lo, hi] (the faces whose middle lies in there, places of the file itself; none = all), "hue": [from, to], "sat": least saturation, "most": highest, "keep", "light", "tint"}: bone that came out as
     yellow as gold, flesh that came out pink"""
     t = o.data.materials[0].node_tree; im = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].links[0].from_node.image; w, h = im.size; q = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(q); q = q.reshape(h, w, 4); me = o.data; me.calc_loop_triangles()
     for r in rules:
@@ -56,7 +56,7 @@ def tone(o, rules):
             for k in np.unique(n):          # the faces' places in the picture, sampled closely
                 g = np.array([(a / k, b / k) for a in range(k + 1) for b in range(k + 1 - a)]); x = U[n == k]; x = x[:, None, 0] + (x[:, None, 1] - x[:, None, 0]) * g[None, :, :1] + (x[:, None, 2] - x[:, None, 0]) * g[None, :, 1:]; i = np.clip(x.reshape(-1, 2).astype(int), 0, (w - 1, h - 1)); m[i[:, 1], i[:, 0]] = True
             for _ in range(3): m = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
-        c = q[..., :3]; hi, lo = c.max(-1), c.min(-1); d = np.maximum(hi - lo, 1e-4); R, G, B = c[..., 0], c[..., 1], c[..., 2]; hue = np.where(hi == R, ((G - B) / d) % 6, np.where(hi == G, (B - R) / d + 2, (R - G) / d + 4)) * 60; a, b = r.get("hue", (0, 360)); near = (hue >= a) & (hue <= b) if a <= b else (hue >= a) | (hue <= b); m = m & near & (d / np.maximum(hi, 1e-3) >= r.get("sat", 0)) & (hi > r.get("dark", 0))
+        c = q[..., :3]; hi, lo = c.max(-1), c.min(-1); d = np.maximum(hi - lo, 1e-4); R, G, B = c[..., 0], c[..., 1], c[..., 2]; hue = np.where(hi == R, ((G - B) / d) % 6, np.where(hi == G, (B - R) / d + 2, (R - G) / d + 4)) * 60; a, b = r.get("hue", (0, 360)); near = (hue >= a) & (hue <= b) if a <= b else (hue >= a) | (hue <= b); m = m & near & (d / np.maximum(hi, 1e-3) >= r.get("sat", 0)) & (d / np.maximum(hi, 1e-3) <= r.get("most", 1)) & (hi > r.get("dark", 0))
         grey = (c * (.3, .59, .11)).sum(-1, keepdims=True); c[m] = np.clip((grey + (c - grey) * r.get("keep", 1)) * r.get("light", 1) * np.array(r.get("tint", (1, 1, 1))), 0, 1)[m]; print("PART   tone on", round(float(m.mean()) * 100, 1), "% of the picture")
     im.pixels.foreach_set(q.ravel()); im.update()
 def split(rules):
@@ -67,18 +67,23 @@ def split(rules):
         for x, out in ((o, True), (new, False)):
             bm = bmesh.new(); bm.from_mesh(x.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(near[v.index] for v in f.verts) == out], context="FACES"); bm.to_mesh(x.data); bm.free()
         print("PART   part", n, "split:", len(o.data.polygons), "and", len(new.data.polygons), "as", r["as"])
+def twist(o, rules):
+    """"twist": [[lo, hi, degrees]], places of the file itself: what lies in the box is turned about its upright middle (a skull that looks the wrong way)"""
+    for lo, hi, a in rules:
+        q = co(o); m = ((q > lo) & (q < hi)).all(1); c = (q[m].min(0) + q[m].max(0)) / 2; R = np.array(Matrix.Rotation(math.radians(a), 3, "Z")); q[m] = (q[m] - c) @ R.T + c; o.data.vertices.foreach_set("co", q.astype(np.float32).ravel()); o.data.update(); print("PART   turned", int(m.sum()), "places of", o.name)
 def attach(w, i):
-    """a model of its own on one bone: {"glb", "yaw", "scale": one or three, "turn": degrees about X, Y, Z, "at": where its middle goes, "bone", "triangles", "tone", "weights", "soft": a fallen body does not rest on it}"""
+    """a model of its own on one bone: {"glb", "yaw", "scale": one or three, "turn": degrees about X, Y, Z, "at": where its middle goes, "bone", "triangles", "tone", "weights", "twist", "soft": a fallen body does not rest on it}"""
     from mathutils import Euler
-    hi = load(w["glb"], w.get("yaw", -90))[0]; hi.name = "high_a%d" % i; k = w["scale"]; k = k if isinstance(k, list) else [k] * 3
+    hi = load(w["glb"], w.get("yaw", -90))[0]; hi.name = "high_a%d" % i; twist(hi, w.get("twist", [])); k = w["scale"]; k = k if isinstance(k, list) else [k] * 3
     if w.get("tone"): tone(hi, w["tone"])
     R = Euler([math.radians(x) for x in w.get("turn", (0, 0, 0))]).to_matrix(); q = (co(hi) * k) @ np.array(R).T + w["at"]; hi.data.vertices.foreach_set("co", warp(q).astype(np.float32).ravel()); hi.data.update(); lo = hi.copy(); lo.data = hi.data.copy(); lo.name = "a%d" % i; sc.collection.objects.link(lo); apply(lo, "WELD", merge_threshold=1e-5); apply(lo, "DECIMATE", ratio=min(1, w["triangles"] / len(lo.data.polygons)))
     print("PART", w["glb"], "on", w["bone"], len(lo.data.polygons), "faces, box", co(lo).min(0).round(3), co(lo).max(0).round(3)); return hi, lo
 def weigh(w, q):
-    """"weights" of an attached model, places as in the figure file. {"cloth": [height of the belt, half width]}: below the belt the left half goes with the left thigh, the right one with the right;
+    """"weights" of an attached model, places as in the figure file. {"cloth": [height of the belt, half width]}: below the belt the left half goes with the left thigh, the right one with the right; {"calf": [height where the shins begin to push it, where they do so fully, share]} for a cloak that reaches the heels;
     {"hang": [[bone, lo, hi], ...]}: what lies in the box swings on a joint of its own"""
     W_ = {w["bone"]: np.ones(len(q))}; s = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1)); g = w.get("weights", {})
     if "cloth" in g: z, half = g["cloth"]; z = warp((0, 0, z))[2]; t = s((z - q[:, 2]) / .07) * .92; l = s(.5 + q[:, 0] / (2 * half * HIGH)); W_ = {w["bone"]: 1 - t, "thighl": t * l, "thighr": t * (1 - l)}
+    if "calf" in g: top, full, most = g["calf"]; top, full = warp((0, 0, top))[2], warp((0, 0, full))[2]; c = s((top - q[:, 2]) / (top - full)) * most; W_.update({"calf" + d: W_["thigh" + d] * c for d in "lr"}); W_.update({"thigh" + d: W_["thigh" + d] * (1 - c) for d in "lr"})
     for b, lo, hi in g.get("hang", []): lo, hi = warp(lo), warp(hi); m = ((q >= lo) & (q <= hi)).all(1); t = np.where(m, s((hi[2] - q[:, 2]) / .03), 0.); W_ = {**{k: v * (1 - t) for k, v in W_.items()}, b: W_.get(b, 0) + t}
     return W_
 
@@ -118,21 +123,23 @@ def put(w, name):
 more, holds = [], {}
 if "weapon" in FIG: w = FIG["weapon"]; gun, g, place, m, up = put(w, "gun"); low["gun"] = (g, 0); grip, muzzle, front = place(w["grip"]), place(w["muzzle"]), place(w["front"]); J["gun"] = (tuple(grip), tuple(muzzle), w["hand"]); more.append(gun); holds["gun"] = place
 else: m, up = Vector((0, -1, 0)), Vector((0, 0, 1)); grip = Vector(J["handr"][0]); muzzle = front = grip + m * .05; J["gun"] = (tuple(grip), tuple(muzzle), "handr")          # claws only: an empty joint, so that solver and tables stay the same
-for w in FIG.get("props", []): h, g, place, _, _ = put(w, "prop_" + w["hand"]); low[w["hand"]] = (g, 0); more.append(h); holds[w["hand"]] = place; print("PART muzzle of", w["glb"], "on", w["hand"], [round(x, 4) for x in place(w["muzzle"])])
+HELD = {}          # "own" in a prop: it gets a joint of its own, so that stiff armour keeps its fist and a falling man can let go of it
+for w in FIG.get("props", []): h, g, place, m_, u_ = put(w, "prop_" + w["hand"]); b_ = "held" + w["hand"][-1] if w.get("own") else w["hand"]; low[b_] = (g, 0); more.append(h); holds[w["hand"]] = place; J.update({b_: (tuple(place(w["grip"])), tuple(place(w["muzzle"])), w["hand"])} if w.get("own") else {}); HELD.update({b_: dict(barrel=list(m_), top=list(u_))} if w.get("own") else {}); print("PART muzzle of", w["glb"], "on", w["hand"], [round(x, 4) for x in place(w["muzzle"])])
 
-if FIG.get("hose"):
-    """a hose between two bones, for a pack and its gun: "ends" [[bone, place, direction], ...], places in the figure, or in the gun's file when the bone is "gun" or a prop's hand. Its rings go over from one bone to the other"""
-    c = FIG["hose"]; E = []
+HOSE = {}
+for n_, c in enumerate([FIG["hose"]] if isinstance(FIG.get("hose"), dict) else FIG.get("hose", [])):
+    """a hose between two bones, for a pack and its gun: "ends" [[bone, place, direction], ...], places in the figure, or in the gun's file when the bone is "gun" or a prop's hand. Its rings go over from one bone to the other. A list = several of them"""
+    E = []; HN = "hose%d" % n_ if n_ else "hose"
     for b, p, d in c["ends"]: f = holds.get(b) if b == "gun" or c.get("in_file") == b else None; p_ = f(p) if f else Vector(warp(p)); E.append((b, p_, ((f(Vector(p) + Vector(d) * .1) - p_) if f else Vector(d)).normalized()))
     (b0, p0, d0), (b1, p1, d1) = E; L_ = (p1 - p0).length * c.get("slack", .6); K_ = [p0, p0 + d0 * L_, p1 + d1 * L_, p1]; at = lambda t: sum((K_[i] * (math.comb(3, i) * (1 - t) ** (3 - i) * t ** i) for i in range(4)), Vector()); n, k = c.get("rings", 18), 7; V_, F_, T_ = [], [], []
     for i in range(n + 1):
         t = i / n; q = at(t); u = (at(min(1, t + .02)) - at(max(0, t - .02))).normalized(); a_ = u.orthogonal().normalized(); b_ = u.cross(a_); r_ = c["radius"] * (1.12 if i % 2 else .94); V_ += [q + (a_ * math.cos(2 * math.pi * j / k) + b_ * math.sin(2 * math.pi * j / k)) * r_ for j in range(k)]; T_ += [t] * k
-    F_ = [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)]; me = bpy.data.meshes.new("hose"); me.from_pydata(V_, [], F_); g = bpy.data.objects.new("hose", me); sc.collection.objects.link(g); apply(g, "TRIANGULATE"); uv = me.uv_layers.new(name="uv")
+    F_ = [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)]; me = bpy.data.meshes.new(HN); me.from_pydata(V_, [], F_); g = bpy.data.objects.new(HN, me); sc.collection.objects.link(g); apply(g, "TRIANGULATE"); uv = me.uv_layers.new(name="uv")
     for l in me.loops: uv.data[l.index].uv = (.5, T_[l.vertex_index])
-    h = g.copy(); h.data = g.data.copy(); h.name = "high_hose"; sc.collection.objects.link(h); mt = bpy.data.materials.new("hose"); mt.use_nodes = True; h.data.materials.append(mt); bs = next(x for x in mt.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+    h = g.copy(); h.data = g.data.copy(); h.name = "high_" + HN; sc.collection.objects.link(h); mt = bpy.data.materials.new(HN); mt.use_nodes = True; h.data.materials.append(mt); bs = next(x for x in mt.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
     for s_, v0, v1 in (("Base Color", (.16, .155, .15), (.07, .068, .066)), ("Roughness", (1, .6, .1), (1, .75, .05))):
-        im = bpy.data.images.new("hose_" + s_[0], 4, 256); im.colorspace_settings.name = "sRGB" if s_[0] == "B" else "Non-Color"; px = np.ones((256, 4, 4), np.float32); px[..., :3] = np.where((np.arange(256) * (n / 2) / 256 % 1 < .5)[:, None, None], v0, v1); im.pixels.foreach_set(px.ravel()); im.update(); x = mt.node_tree.nodes.new("ShaderNodeTexImage"); x.image = im; mt.node_tree.links.new(x.outputs[0], bs.inputs[s_])
-    low["hose"] = (g, 0); more.append(h); HOSE = (b0, b1, np.array(T_))
+        im = bpy.data.images.new(HN + "_" + s_[0], 4, 256); im.colorspace_settings.name = "sRGB" if s_[0] == "B" else "Non-Color"; px = np.ones((256, 4, 4), np.float32); px[..., :3] = np.where((np.arange(256) * (n / 2) / 256 % 1 < .5)[:, None, None], v0, v1); im.pixels.foreach_set(px.ravel()); im.update(); x = mt.node_tree.nodes.new("ShaderNodeTexImage"); x.image = im; mt.node_tree.links.new(x.outputs[0], bs.inputs[s_])
+    low[HN] = (g, 0); more.append(h); HOSE[HN] = (b0, b1, np.array(T_))
 worn = {}
 for i, w in enumerate(FIG.get("attach", [])): h, g = attach(w, i); low["a%d" % i] = (g, 0); worn["a%d" % i] = w; more.append(h)
 
@@ -146,9 +153,9 @@ B = {}
 for bone, other, at, to, half in FIG.get("bends", []): B.setdefault(bone, []).append((other, warp(at), np.array(to) / np.linalg.norm(to), half))
 for b, (o, _) in low.items():
     if b == "skin": continue          # has its weights
-    if b == "hose":
-        t = HOSE[2]; t = t * t * (3 - 2 * t)
-        for n, v in ((HOSE[0], 1 - t), (HOSE[1], t)):
+    if b in HOSE:
+        b0, b1, t = HOSE[b]; t = t * t * (3 - 2 * t)
+        for n, v in ((b0, 1 - t), (b1, t)) if b0 != b1 else ((b0, 1 + t * 0),):          # both ends on one bone: a bail or a handle
             vg = o.vertex_groups.new(name=n)
             for i, x in enumerate(v): vg.add([i], float(x), "REPLACE")
         continue
@@ -201,10 +208,10 @@ for i, n in ((ci, "base"), (mi, "orm"), (ni, "normal"), (zi, "zone")): i.filepat
 nt.links.new(cn.outputs[0], pb.inputs["Base Color"]); sep = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(mn.outputs[0], sep.inputs[0]); nt.links.new(sep.outputs[1], pb.inputs["Roughness"]); nt.links.new(sep.outputs[2], pb.inputs["Metallic"]); nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(nn.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], pb.inputs["Normal"])
 gs = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree"); gs.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat"); gn = nt.nodes.new("ShaderNodeGroup"); gn.node_tree = gs; nt.links.new(sep.outputs[0], gn.inputs[0]); nt.nodes.remove(an); nt.nodes.remove(en) if en else None
 for o in (high, *more): bpy.data.objects.remove(o)
-L.parent = arm; md = L.modifiers.new("Armature", "ARMATURE"); md.object = arm; sc["muzzle"] = list(muzzle); sc["barrel"] = list(m); sc["top"] = list(up); sc["front"] = list(front); sc["joints"] = json.dumps(J); bpy.ops.outliner.orphans_purge(do_recursive=True)
+L.parent = arm; md = L.modifiers.new("Armature", "ARMATURE"); md.object = arm; sc["muzzle"] = list(muzzle); sc["barrel"] = list(m); sc["top"] = list(up); sc["front"] = list(front); sc["joints"] = json.dumps(J); sc["held"] = json.dumps(HELD); bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(W, "build", "body.blend")); gi = {g.index: g.name for g in L.vertex_groups}; gn = sorted(gi.values()); gw = np.zeros((len(L.data.vertices), len(gn)), np.float32)
 for v in L.data.vertices:
     for g in v.groups: gw[v.index, gn.index(gi[g.group])] = g.weight
 np.savez_compressed(os.path.join(W, "build", "skin.npz"), co=co(L), names=np.array(gn), weights=gw)
-json.dump(dict(joints=J, barrel=list(m), top=list(up), front=list(front), muzzle=list(muzzle)), open(os.path.join(W, "build", "rig.json"), "w")); bpy.ops.object.select_all(action="DESELECT"); L.select_set(True); arm.select_set(True); bpy.ops.export_scene.gltf(filepath=os.path.join(W, "build", "body.glb"), use_selection=True, export_yup=True, export_animations=False)
+json.dump(dict(joints=J, barrel=list(m), top=list(up), front=list(front), muzzle=list(muzzle), held=HELD), open(os.path.join(W, "build", "rig.json"), "w")); bpy.ops.object.select_all(action="DESELECT"); L.select_set(True); arm.select_set(True); bpy.ops.export_scene.gltf(filepath=os.path.join(W, "build", "body.glb"), use_selection=True, export_yup=True, export_animations=False)
 p = c[..., :3][A(ci)[..., 3] > .5].mean(1) * 255; print("PART colour 5/50/95 %", np.percentile(p, (5, 50, 95)).round(), "army colours", zone.reshape(-1, 3).mean(0).round(3))
