@@ -1,0 +1,360 @@
+{
+ "title": "Mining Sentinel",
+ "texture": 2048,
+ "coat": {
+  "style": "miner",
+  "skin": [
+   0.84,
+   0.86
+  ],
+  "plate": [
+   0.92,
+   0.96
+  ],
+  "chitin": [
+   0.25,
+   0.9
+  ],
+  "suit": [
+   0.9,
+   1.0
+  ]
+ },
+ "sculpts": {
+  "walker": {
+   "file": "walker",
+   "turn": 0,
+   "size": 5.9,
+   "triangles": 17000,
+   "near": true,
+   "bones": {
+    "cabin": [
+     3,
+     12,
+     9,
+     15,
+     25,
+     18,
+     35,
+     77,
+     2,
+     28,
+     54,
+     55,
+     11,
+     5,
+     6,
+     7,
+     14,
+     16,
+     79,
+     32,
+     36,
+     40,
+     62,
+     45,
+     20,
+     76,
+     33,
+     34
+    ],
+    "thigh_l": [
+     43,
+     44,
+     23
+    ],
+    "shank_l": [
+     38,
+     13
+    ],
+    "cannon_l": [
+     41,
+     4,
+     58,
+     59,
+     17
+    ],
+    "foot_l": [
+     31,
+     10,
+     51,
+     52
+    ],
+    "pist_l": [
+     46
+    ],
+    "thigh_r": [
+     21,
+     22,
+     49
+    ],
+    "shank_r": [
+     39,
+     42
+    ],
+    "cannon_r": [
+     0,
+     73,
+     1,
+     27,
+     56
+    ],
+    "foot_r": [
+     19,
+     8,
+     37,
+     48,
+     50
+    ],
+    "pist_r": [
+     30
+    ]
+   }
+  },
+  "laser": {
+   "file": "laser",
+   "turn": 90,
+   "size": 3.5,
+   "origin": [
+    0.035,
+    0,
+    0.31
+   ],
+   "triangles": 3000,
+   "bones": {
+    "gun": [
+     0,
+     2,
+     4,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     13,
+     14,
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  "gun": {
+   "file": "truck_gun",
+   "turn": 0,
+   "size": 4.3,
+   "origin": [
+    0,
+    0.19,
+    0.27
+   ],
+   "triangles": 2600,
+   "detail": 1.1,
+   "remap": [
+    [
+     "y",
+     [
+      -0.5,
+      -0.16,
+      0.5
+     ],
+     [
+      -0.3,
+      -0.14,
+      0.5
+     ]
+    ]
+   ],
+   "bones": {
+    "gun": [
+     0,
+     1,
+     2,
+     10
+    ]
+   },
+   "rest": null
+  }
+ },
+ "place": [
+  {
+   "s": "walker",
+   "bones": {
+    "cabin": "cabin",
+    "thigh_l": "thigh_l",
+    "shank_l": "shank_l",
+    "cannon_l": "cannon_l",
+    "foot_l": "foot_l",
+    "pist_l": "pist_l",
+    "thigh_r": "thigh_r",
+    "shank_r": "shank_r",
+    "cannon_r": "cannon_r",
+    "foot_r": "foot_r",
+    "pist_r": "pist_r"
+   }
+  },
+  {
+   "s": "laser",
+   "at": [
+    1.14,
+    0,
+    4.7
+   ],
+   "bones": {
+    "gun": "gun_l"
+   }
+  },
+  {
+   "s": "gun",
+   "at": [
+    -1.12,
+    0,
+    4.7
+   ],
+   "bones": {
+    "gun": "gun_r"
+   }
+  }
+ ],
+ "bones": {
+  "hips": [
+   null,
+   [
+    0,
+    0.17,
+    3.7
+   ]
+  ],
+  "cabin": [
+   "hips",
+   [
+    0,
+    0.17,
+    4.0
+   ]
+  ],
+  "thigh_l": [
+   "hips",
+   "walker",
+   [
+    0.2,
+    0.029,
+    0.632
+   ]
+  ],
+  "shank_l": [
+   "thigh_l",
+   "walker",
+   [
+    0.2,
+    -0.019,
+    0.4557
+   ]
+  ],
+  "cannon_l": [
+   "shank_l",
+   "walker",
+   [
+    0.2,
+    0.1137,
+    0.313
+   ]
+  ],
+  "foot_l": [
+   "cannon_l",
+   "walker",
+   [
+    0.2,
+    -0.164,
+    0.1
+   ]
+  ],
+  "thigh_r": [
+   "hips",
+   "walker",
+   [
+    -0.2,
+    0.029,
+    0.625
+   ]
+  ],
+  "shank_r": [
+   "thigh_r",
+   "walker",
+   [
+    -0.2,
+    0.0703,
+    0.45
+   ]
+  ],
+  "cannon_r": [
+   "shank_r",
+   "walker",
+   [
+    -0.2,
+    0.2534,
+    0.394
+   ]
+  ],
+  "foot_r": [
+   "cannon_r",
+   "walker",
+   [
+    -0.2,
+    0.08,
+    0.098
+   ]
+  ],
+  "pist_l": [
+   "hips",
+   "walker",
+   [
+    0.2,
+    0.075,
+    0.6
+   ]
+  ],
+  "pist_r": [
+   "hips",
+   "walker",
+   [
+    -0.1,
+    0.11,
+    0.59
+   ]
+  ],
+  "gun_l": [
+   "cabin",
+   [
+    1.14,
+    0,
+    4.7
+   ]
+  ],
+  "gun_r": [
+   "cabin",
+   [
+    -1.12,
+    0,
+    4.7
+   ]
+  ]
+ },
+ "motion": {
+  "kind": "walker",
+  "cycle": 1.1,
+  "speed": 5.5
+ },
+ "mapping": {
+  "aim": [
+   {
+    "yaw": "cabin",
+    "pitch": [
+     "gun_l",
+     "gun_r"
+    ]
+   }
+  ]
+ }
+}

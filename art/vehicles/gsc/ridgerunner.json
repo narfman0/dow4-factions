@@ -1,0 +1,282 @@
+{
+ "title": "Achilles Ridgerunner",
+ "texture": 2048,
+ "coat": {
+  "style": "miner",
+  "skin": [
+   0.84,
+   0.86
+  ],
+  "plate": [
+   0.92,
+   0.96
+  ],
+  "chitin": [
+   0.25,
+   0.9
+  ],
+  "suit": [
+   0.9,
+   1.0
+  ]
+ },
+ "sculpts": {
+  "hull": {
+   "file": "buggy_hull",
+   "turn": 90,
+   "size": 5.1,
+   "triangles": 11500
+  },
+  "wheel": {
+   "file": "wheel",
+   "turn": 90,
+   "size": [
+    1.489,
+    1.12,
+    1.12
+   ],
+   "origin": [
+    0,
+    0,
+    0.5
+   ],
+   "triangles": 800
+  },
+  "gun": {
+   "file": "buggy_gun",
+   "turn": 90,
+   "size": 3.4,
+   "origin": [
+    0.0125,
+    0,
+    0.245
+   ],
+   "triangles": 6000,
+   "detail": 1.25,
+   "drop": [
+    8
+   ],
+   "bones": {
+    "gun": [
+     1,
+     7,
+     12,
+     13,
+     15,
+     10,
+     11
+    ]
+   },
+   "rest": "turret"
+  }
+ },
+ "place": [
+  {
+   "s": "hull",
+   "at": [
+    0,
+    0,
+    0.297
+   ],
+   "bones": "hull"
+  },
+  {
+   "name": "wheel_l1",
+   "s": "wheel",
+   "at": [
+    1.479,
+    -1.904,
+    0.56
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "bones": "wheel_l1"
+  },
+  {
+   "name": "wheel_r1",
+   "s": "wheel",
+   "at": [
+    -1.479,
+    -1.904,
+    0.56
+   ],
+   "rot": [
+    0,
+    0,
+    180
+   ],
+   "bones": "wheel_r1"
+  },
+  {
+   "name": "wheel_l2",
+   "s": "wheel",
+   "at": [
+    1.479,
+    0.884,
+    0.56
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "bones": "wheel_l2"
+  },
+  {
+   "name": "wheel_r2",
+   "s": "wheel",
+   "at": [
+    -1.479,
+    0.884,
+    0.56
+   ],
+   "rot": [
+    0,
+    0,
+    180
+   ],
+   "bones": "wheel_r2"
+  },
+  {
+   "name": "wheel_l3",
+   "s": "wheel",
+   "at": [
+    1.479,
+    2.057,
+    0.56
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "bones": "wheel_l3"
+  },
+  {
+   "name": "wheel_r3",
+   "s": "wheel",
+   "at": [
+    -1.479,
+    2.057,
+    0.56
+   ],
+   "rot": [
+    0,
+    0,
+    180
+   ],
+   "bones": "wheel_r3"
+  },
+  {
+   "s": "gun",
+   "at": [
+    0,
+    1.411,
+    2.167
+   ],
+   "bones": {
+    "turret": "turret",
+    "gun": "gun"
+   }
+  }
+ ],
+ "bones": {
+  "hull": [
+   null,
+   [
+    0,
+    0,
+    0.68
+   ]
+  ],
+  "turret": [
+   "hull",
+   "gun",
+   [
+    0.0125,
+    0,
+    0.245
+   ]
+  ],
+  "gun": [
+   "turret",
+   "gun",
+   [
+    0.02,
+    0,
+    0.31
+   ]
+  ],
+  "wheel_l1": [
+   "hull",
+   [
+    1.479,
+    -1.904,
+    0.56
+   ]
+  ],
+  "wheel_r1": [
+   "hull",
+   [
+    -1.479,
+    -1.904,
+    0.56
+   ]
+  ],
+  "wheel_l2": [
+   "hull",
+   [
+    1.479,
+    0.884,
+    0.56
+   ]
+  ],
+  "wheel_r2": [
+   "hull",
+   [
+    -1.479,
+    0.884,
+    0.56
+   ]
+  ],
+  "wheel_l3": [
+   "hull",
+   [
+    1.479,
+    2.057,
+    0.56
+   ]
+  ],
+  "wheel_r3": [
+   "hull",
+   [
+    -1.479,
+    2.057,
+    0.56
+   ]
+  ]
+ },
+ "motion": {
+  "kind": "wheels",
+  "r": 0.56,
+  "speed": 8.17,
+  "turns": 7,
+  "width": 0.42,
+  "drop": 0.3,
+  "tip": 100,
+  "soft": 1.7
+ },
+ "mapping": {
+  "aim": [
+   {
+    "yaw": "turret",
+    "pitch": [
+     "gun"
+    ]
+   }
+  ]
+ }
+}

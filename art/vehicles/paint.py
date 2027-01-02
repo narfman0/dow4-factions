@@ -1,0 +1,10 @@
+"""paint.py -- <vehicle.json> <work dir>: the colours (art/infantry/coat.py, "miner") from the raw bake into the finished pictures, textures/<name>/{base,orm,normal,zone}.png; seconds, no new bake.
+"coat": see coat.py; "lift" [below, by]: rubber and gunmetal up to where the game still shows a difference (it swallows what is under 40 of 255); "steel": roughness of what is bare metal"""
+import bpy, json, os, sys
+import numpy as np
+H = os.path.dirname(os.path.abspath(__file__)); a = sys.argv[sys.argv.index("--") + 1:]; JOB = json.load(open(a[0])); W = os.path.abspath(a[1]); NAME = os.path.splitext(os.path.basename(a[0]))[0]; f = os.path.join(W, "build", "v_" + NAME + ".blend"); T = os.path.join(W, "textures", NAME); os.makedirs(T, exist_ok=True)
+bpy.ops.wm.open_mainfile(filepath=f); raw = np.load(os.path.join(W, "build", NAME + "_raw.npz")); exec(open(os.path.join(H, "..", "infantry", "coat.py")).read()); K = JOB["coat"]; rgb, orm, ao = (raw[k].astype(np.float32) for k in ("base", "orm", "ao")); base, o, zone = coat(rgb, orm, ao, K)
+under, by = K.get("lift", (.30, .10)); lum = (base * (.3, .59, .11)).sum(-1, keepdims=True); free = (1 - np.clip(zone.sum(-1, keepdims=True), 0, 1)); base = np.clip(base + free * by * np.clip(1 - lum / under, 0, 1) * (rgb.max(-1, keepdims=True) > .004), 0, 1)
+for n, p in (("base", base), ("orm", o), ("zone", zone)):
+    i = bpy.data.images.get(f"{NAME}_{n}") or bpy.data.images.new(f"{NAME}_{n}", *p.shape[:2]); q = np.ones((*p.shape[:2], 4), np.float32); q[..., :3] = p; i.pixels.foreach_set(q.ravel()); i.update(); i.filepath_raw = os.path.join(T, n + ".png"); i.file_format = "PNG"; i.save(); d = open(i.filepath_raw, "rb").read(); i.pack(data=d, data_len=len(d))
+i = bpy.data.images[f"{NAME}_normal"]; i.filepath_raw = os.path.join(T, "normal.png"); i.file_format = "PNG"; i.save(); bpy.ops.wm.save_as_mainfile(filepath=f); m = rgb.max(-1) > .004; print("PART", NAME, "colour 5/50/95 %", np.percentile(base[m].mean(1) * 255, (5, 50, 95)).round(), "army colours", zone[m].mean(0).round(3))
