@@ -405,6 +405,9 @@ gun's bones, so a shot fired in that very moment (a figure that has just come in
 
 **Decided for the night, the owner sees it in the morning:** the models go into the pack's `main` after the review, without his yes to the films (his rule for packs that are not published). Everything can be taken back.
 
+**Open, found at the very end with `turns.py` (joints that turn over within one frame, a flicker that stills do not show):** the Metamorph's whip in his run, 165 degrees at the seam of the clip, so once every stride; the Aberrant's left arm in his first blow,
+about 160 degrees at frame 10, and his right shin in the third fall, 166 degrees at frame 32. Tried without success: measuring the whip's roll from the hips instead of the forearm, and `"over": True` for the hammer blows (164 and 169 degrees afterwards); both taken back.
+
 **Known faults:** the Clamavus lies propped up on his loudspeakers when he falls on his back. In one of the three falls everybody ends sitting slumped on his heels, as the pilots do. Charge Carriers are hard to see in their own explosion.
 
 **Cost:** about 1,060 Tripo credits by the price list (it names no price for the textures of 20 models), about 2.80 dollars for 20 pictures.
