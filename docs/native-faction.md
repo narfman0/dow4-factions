@@ -116,6 +116,72 @@ Three ways to make such data, cheapest first:
    (Addressables, HDRP, Entities) so the stubs load, and materials pointing at the game's shaders (a rebuilt
    project has no working shader source; re-point at load or patch the bundle's external reference).
 
+## 4c. One unit as a real game model (trial, 2027-01-02)
+
+**It works up to close combat: the game loads, draws, animates, hides and paints a model of ours itself, with no overlay. In
+the game's paired moves, which is nearly every close fight, the model glides in its rest pose, and bodies do not stay.** No Unity editor and no Unity account
+was needed. Code: branch `real-model` (`plugin/RealModel.cs`, `spikes/real-model/`), switch `[Test] RealModel=hormagaunt`, off by
+default, in no released pack. The test model is the Tyranid Hormagaunt; its clips come from Retribution, so its bundle stays private.
+
+### How
+
+- `spikes/real-model/build.py` writes one bundle and one binary catalog (`catalog.py`) with UnityPy, in 2.4 s. The layout of every object
+  (type trees) is read from the game's own bundles; mesh, skeleton, clips and pictures are ours. Prefab components and the material start from the
+  settings of the donor's.
+- The folder goes to `Addressables/RealModel/`. The game registers the catalog at start by itself. The mod Chaos Rises (Nexus 126) also has a
+  catalog folder of its own there; only its public page and file list were looked at.
+- The plugin only points the unit's `ModelData` copy at our prefab, clips, mask and falling model. From then on it has nothing to do each frame.
+
+### What was seen
+
+| Question | Result | Run |
+|---|---|---|
+| standing, running | right, by the game's animator | `realmodel8`, `realfall` |
+| fighting | the game's fight runs to its end, but see paired moves | `realmodel8` |
+| dying | the fall plays; **the body vanishes after it**, blood stays | `realdead` |
+| paired moves | **no movement: rest pose, pushed along.** 26 noted in one fight, four filmed | `realpair` |
+| fog | four enemy squads in the fog are not drawn | `realarmy` |
+| out of view and back | there again | `realfall` |
+| saving and loading in a match | drawn after loading | `realmodel8` |
+| army colours | the game's own painter works: Bad Moons and Evil Sunz side by side | `realarmy` |
+
+Frame time, 150 Hormagaunts, RTX 5070 Ti, 1920x1080 medium, same mesh, orders and plugin build; median of three windows of 4 s, milliseconds on the main thread:
+
+| | empty map | 150 standing | 150 fighting |
+|---|---|---|---|
+| overlay (`rmperf0`) | 7.2 | 13.8 | 23.9 |
+| real model (`rmperf1c`) | 7.4 | **11.9** | **19.0** |
+| overlay, machine busier (`rmperf0b`) | 10.0 | 18.5 | 28.6 |
+| real model, machine busier (`rmperf1b`) | 8.7 | 12.2 | 17.6 |
+
+So about 2 ms less standing and 5 ms less fighting in the quiet pair. The fighting figure is flattering: bodies that vanish cost nothing. A first run
+(`rmperf1`) never reached the battle: it waited for a piece of the map's scenery before any unit existed. Cause not looked into; the two repeats were fine.
+
+### Where it stops
+
+1. **Paired moves.** Their clips belong to the donor and address the donor's joints by name hash. Our skeleton has none of those. Leaving the
+   moves out is no way: the simulation pairs fighters by tags, and a model without them ends the battle with an exception. Each skeleton needs clips of its own for the donor's list of moves.
+2. **Bodies.** What stays after a fall is a breakable object of the game's own (`_setData`), not a mesh. A plain mesh there is not drawn, and a longer
+   `AdditionalCorpseSpawnDuration` did not help. Either learn that format or keep the plugin's own bodies.
+3. **Not tried:** buildings, vehicles, heroes, shooters with muzzle points, models with wargear parts, the Army Painter's screen, online play.
+4. Painted parts come out flat: the painter lays plain colour over our picture. The mask for wear and edges (`_effectMaskTexture`) is still empty.
+
+### Traps
+
+- Every animation slot the game asks the length of needs a clip, a melee unit's `RangedAttack` too. Else `CombatLayer` throws, and the normal log does not show it: the unit is simply not there.
+- A mesh made from a stock one keeps `m_StreamData`: clear it, or the vertices are read from the stock bundle and nothing is drawn. Nothing is logged.
+- Never write a struct with references back into an Il2Cpp list (`list[i] = k`): it landed 16 bytes off and the game died at the first body. Change the objects inside it.
+- Army colours: region picture red = body part, green = kind of material (each 0 to 31, times 255/31), `_regionMaskLookup[material]` = bits of the
+  parts that have it. As archetype `ork_boy`, part 0 with material 26 takes the primary colour, part 1 with material 29 the secondary.
+
+### What converting everything would take
+
+About 630 models (600 in the 15 other packs' `out/models`, 34 Tyranid). Writing the files is minutes of computing. The work is once per kind, not per model: paired moves for each
+donor and skeleton, bodies, then buildings, vehicles and heroes, none of them tried. The overlay has to stay until the last kind is done. Tyranid bundles would have to be written on the player's machine, like the conversion today.
+
+**Recommendation: move real models to the front of #89, but in steps.** First only paired moves and bodies for this one Hormagaunt. If that
+holds, infantry, then the rest. Until then the packs keep the overlay.
+
 ## 5. What to do with it
 
 The order of work for the Tyranid faction is in its roadmap: [roadmap.md](https://github.com/narfman0/dow4-tyranids/blob/main/notes/roadmap.md). For the faction
