@@ -24,7 +24,7 @@ Late army, one of these by chance at the start of the match:
   - squad upgrades first: More Hellions, More Scourges, Sybarite
   - research first: Night Shields I, Honed Blades, Trueborn Levy, Self-Mending Hulls
   - stratagems, the first ones first: Soul Harvest, Dark Lance Barrage, Drone Swarm
-- **coven**: 1 Talos, 1 Wyches; 2 Incubi; 2 Khymerae Pack; 1 Wrack, 2 Wyches
+- **coven**: 1 Talos, 1 Wyches; 2 Incubi; 1 Alpha Khymera, 1 Khymerae Pack; 2 Khymerae Pack; 1 Wrack, 2 Wyches
   - squad upgrades first: More Incubi, Haywire Blaster, Macro-Scalpels, Heat Lance
   - research first: Honed Blades, Trueborn Levy, Night Shields I, Kabal Muster
   - stratagems, the first ones first: Soul Harvest, Dark Lance Barrage, Drone Swarm

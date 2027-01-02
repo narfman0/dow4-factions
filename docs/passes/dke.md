@@ -226,3 +226,14 @@ has a flat worn plate, so the two cannot be mixed up. I would show you the first
 
 - **Buildings:** all ten show the pack's own cards already, in the menu too.
 - **Nothing of the Orks'.** The small white symbols and the order buttons are the same for every faction of the game and stay.
+
+## Alpha Khymera on sale
+
+Listed among the units, sold by no building in any version: he stood on the Orks' Squigosaur, a campaign boss no building of the game sells. The ones in old test runs were put on the map by the test. Same story: Old One Eye in [tyr.md](tyr.md).
+
+- **A unit of his own,** `unit_dke_alpha_khymera`, on the Squighog Boyz as a squad of one (`"squad": 0.34`), not on the Deff Dread like Old One Eye: a hound has to be fast, turn at once, be alive and not end in a walker's fireball.
+  The run clip is made for 10 to 11 m/s and the donor walks 10. `unit_dke_alphasquiguniq_*` stays known for saved games.
+- **Numbers:** Wych Cult Arena, 400 requisition and 40 power, 25 s, 7 population, 32 requisition a minute, `"limit": 1`. 4,200 health, armour 5, damage x3.2, armour piercing +3. Ability: Pounce, as the Khymerae Pack. The donor's upgrades are off.
+- **Strength** (simulator, late, armies of nothing but him): +10 %, between the Khymerae Pack (-4) and the walker (+24). Whole faction: no change beyond chance.
+- **Computer player:** list `alpha` in `pack/ai.json`, mostly in the late army "coven".
+- **Not run in the game yet.** Unseen: the button in the Wych Cult Arena's menu, one hound coming out instead of three, the refusal of a second one, Pounce, his fall, a computer player buying him.

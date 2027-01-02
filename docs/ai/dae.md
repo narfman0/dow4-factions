@@ -16,7 +16,7 @@ Ork rules. The table it plays by is [`pack/ai.json`](https://github.com/narfman0
 
 Late army, one of these by chance at the start of the match:
 
-- **khorne**: 1 Blood Slaughterer, 1 Bloodletters; 2 Flesh Hounds; 2 Furies; 3 Bloodletters
+- **khorne**: 1 Blood Slaughterer, 1 Bloodletters; 2 Flesh Hounds; 1 Alpha Flesh Hound, 1 Flesh Hounds; 2 Furies; 3 Bloodletters
   - squad upgrades first: Great Skull Shot, Hellfire Lance, Daemonette Champion, Greater Summoning
   - research first: Gift of Khorne, Slaughterer Plating, Brass Skin, Gift of Nurgle
   - stratagems, the first ones first: Gaze of Terror, Daemonic Meteor, Brimstone Tide

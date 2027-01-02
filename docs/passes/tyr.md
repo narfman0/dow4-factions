@@ -240,7 +240,7 @@ README gallery and mod page listed him all the same.
 - Model, card and voice are those he had; `tools/dow2_voices.json` gives the new id his voice. Test: `tools/old_one_eye_test.sh`.
 - **Not run in the game yet** (the owner had it pushed without a test run, 2027-01-02). Checked offline only: `pack_check.py`, `lang_check.py`, `test_retribution.py`, the simulator. Unseen: the button in the Hive Cyst's menu, the refusal of a second one,
   the charge, his fall, a computer player buying him.
-- The Alpha Khymera (Dark Eldar) and the Alpha Flesh Hound (Daemons) stand on the same Squigosaur and are not for sale either.
+- The Alpha Khymera (Dark Eldar) and the Alpha Flesh Hound (Daemons) stood on the same Squigosaur and were not for sale either; they are since 2027-01-02: [dae.md](dae.md), [dke.md](dke.md).
 
 ## Up close: no picture smaller than its source (for 0.9.0, task #122)
 
