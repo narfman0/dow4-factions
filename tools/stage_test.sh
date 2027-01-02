@@ -30,14 +30,14 @@ units() {                                                                       
   tau:hq) echo datasmith_standard_default ;;
   tau:production1) echo skiranger_galvrifle_default ironstrider_cognisauto_default devilfish ;;
   tau:production2) echo sicarian_blades_default electropriest_gauntlets_default katabreach_hvyarcrifle_default kastelan_incencomb_default katadestroy_gravcannon_default ;;
-  tau:production3) echo dunecrawler_eradicbeamer_default skorpius_ferrumitecannon ;;
+  tau:production3) echo dunecrawler_eradicbeamer_default ;;
   tau:production4) echo knightcastellan_standard_default ;;
   esac; }
 makers() { case $ID in eld) echo production1 production2 production3 hq ;; dke) echo production1 production2 production3 hq ;; tau) echo production1 production2 production3 production4 hq ;; esac; }
 need() {   # one of each maker, out of the way: what the others wait for
   local b K=-222; for b in $(makers) $([ $ID = eld ] && echo researchcenter) $([ $ID = dke ] && echo workshop); do [ $b = hq ] && continue; o raise bdg_${ID}_${b}_$(tier $b) $K 130 1 $DIR; K=$((K + 24)); done; }
 gone() {   # "raze" takes the oldest: the one of need() and the one that was filmed, then need()'s again
-  local b K=-222; o raze bdg_${ID}_$1_$(tier $1); [ $1 != hq ] || return 0; o raze bdg_${ID}_$1_$(tier $1)
+  local b K=-222; o raze bdg_${ID}_$1_$(tier $1); [ $1 != hq ] || return 0; o wait 100; o raze bdg_${ID}_$1_$(tier $1); o wait 40      # one after the other is through, else both hit the same
   for b in $(makers); do [ $b != $1 ] || o raise bdg_${ID}_$1_$(tier $1) $K 130 1 $DIR; K=$((K + 24)); done; }
 crew() { case $ID in dke) for i in 1 2 3; do o spawn unit_dke_gretchin_blasta_default $((X + 22 + 3 * i)) $((Y + 26 - 3 * i)); done ;; tau) for i in 1 2; do o spawn unit_tau_datasmith_standard_default $((X + 22 + 4 * i)) $((Y + 26 - 4 * i)); done ;; esac; }   # Space Marine buildings build themselves
 view() { case $ID:$1 in *:hq) echo 84 50 250 9 ;; dke:production3|tau:production3) echo 60 36 250 5 ;; eld:production1) echo 40 24 250 4 ;; *) echo 54 32 250 4 ;; esac; }
@@ -87,7 +87,7 @@ rest)                                                                           
   C=0
   for b in $BUILT; do
     spot $b; o look $SX $((SY + 6)); o grant 20000 9000 300; [ $((C++)) -gt 1 ] || crew; o wait 20; o build con_${ID}_$b $SX $SY $DIR; o wait 2; n=${b//_/-}; o film ${n%-s1}-built 34 $SX,$SY $(near2 $b); o wait 560
-    [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; case $b in researchcenter*|workshop*) o raze bdg_${ID}_$b ;; esac; o wait 130; }       # the oldest goes first: need()'s own
+    [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; case $b in researchcenter*|workshop*) o wait 100; o raze bdg_${ID}_$b ;; esac; o wait 130; }       # the oldest goes first: need()'s own
   done
   for b in $THERE; do spot $b; o look $SX $((SY + 6)); o raise bdg_${ID}_$b $SX $SY 1 $DIR; o wait 20; n=${b//_/-}; o film ${n%-s1} 5 $SX,$SY $(near2 $b); o wait 90; [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; o wait 130; }; done ;;
 many)

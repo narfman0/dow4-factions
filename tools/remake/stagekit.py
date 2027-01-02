@@ -77,6 +77,12 @@ class StageKit(Kit):
         yield
         self._label = old
 
+    def take(self, name, verts):
+        """Gives solids that stand already to a door leaf or mover: a roof of the recipe that has to lift. verts = their corners. Before the first tunnel()."""
+        with self.on(name):
+            for v in verts:
+                v[self.lay] = self._bone
+
     # ---- what is only there at times ------------------------------------------------------------------------------------------
     @contextmanager
     def stowed(self, name, home, f=.02):
