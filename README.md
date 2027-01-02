@@ -21,9 +21,10 @@ On Linux/Proton, set `WINEDLLOVERRIDES="winhttp=n,b" %command%` in Steam’s lau
 |---|---|---|
 | [Adeptus Custodes](https://github.com/narfman0/dow4-custodes) | [Chaos Daemons](https://github.com/narfman0/dow4-daemons) | [Chaos Space Marines](https://github.com/narfman0/dow4-chaos) |
 | [Dark Eldar](https://github.com/narfman0/dow4-dark-eldar) | [Death Guard](https://github.com/narfman0/dow4-death-guard) | [Eldar](https://github.com/narfman0/dow4-eldar) |
-| [Emperor’s Children](https://github.com/narfman0/dow4-emperors-children) | [Imperial Guard](https://github.com/narfman0/dow4-guard) | [Inquisition](https://github.com/narfman0/dow4-inquisition) |
-| [Leagues of Votann](https://github.com/narfman0/dow4-votann) | [Sisters of Battle](https://github.com/narfman0/dow4-sisters) | [Tau Empire](https://github.com/narfman0/dow4-tau) |
-| [Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) | [Tyranids](https://github.com/narfman0/dow4-tyranids) | [World Eaters](https://github.com/narfman0/dow4-world-eaters) |
+| [Emperor’s Children](https://github.com/narfman0/dow4-emperors-children) | [Genestealer Cults](https://github.com/narfman0/dow4-genestealer-cults) | [Imperial Guard](https://github.com/narfman0/dow4-guard) |
+| [Inquisition](https://github.com/narfman0/dow4-inquisition) | [Leagues of Votann](https://github.com/narfman0/dow4-votann) | [Sisters of Battle](https://github.com/narfman0/dow4-sisters) |
+| [Tau Empire](https://github.com/narfman0/dow4-tau) | [Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) | [Tyranids](https://github.com/narfman0/dow4-tyranids) |
+| [World Eaters](https://github.com/narfman0/dow4-world-eaters) |  |  |
 
 ## Languages
 

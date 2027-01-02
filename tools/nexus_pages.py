@@ -142,7 +142,7 @@ def jsonc(p):
 
 
 def table(readme, title):
-    m = re.search(rf"\n## {title}\n(.*?)(?=\n## |\n\*\*|\Z)", readme, re.S)
+    m = re.search(rf"\n## {title}\n(.*?)(?=\n## |\n\*\*|\n<!-- shots|\Z)", readme, re.S)
     return [x.split("|")[1].strip() for x in m.group(1).splitlines() if x.startswith("|")][2:] if m else []
 
 
