@@ -4,6 +4,7 @@
 #   tools/stage_test.sh film <out dir> <pack repo> [building ...]      each goes up, stands idle, makes its first and its largest unit; then one upgrade or research
 #   tools/stage_test.sh rest <out dir> <pack repo> [building ...]      the buildings that make nothing, going up side by side (those that can stand anywhere), then finished in a row
 #                                                                      env NOPOST=1: without the listening post; FOES=1: enemies come to each one (do its guns still aim?); "delivery": the Orca
+#   tools/stage_test.sh study <out dir> <pack repo>                      research or an upgrade in two of the buildings that make units
 #   tools/stage_test.sh many <out dir> <pack repo> [building]          eight at work and eight doors opening: what it costs a frame (log: blink, work)
 #   tools/stage_test.sh replay <out dir> <eldar repo> <tau repo> <dark eldar repo>      all three in one battle, the first played by orders, the others by the computer:
 #                                                                      recorded with all of it drawn, replayed with OwnEffects=false: same battle? (determinism.sh)
@@ -98,6 +99,13 @@ rest)                                                                           
     [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; case $b in researchcenter*|workshop*) o wait 100; o raze bdg_${ID}_$b ;; esac; o wait 130; }       # the oldest goes first: need()'s own
   done
   for b in $THERE; do spot $b; o look $SX $((SY + 6)); o raise bdg_${ID}_$b $SX $SY 1 $DIR; o wait 20; n=${b//_/-}; o film ${n%-s1} 5 $SX,$SY $(near2 $b); o wait 90; [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; o wait 130; }; done ;;
+study)
+  # research or an upgrade in the buildings that make units: the quieter variant, then idle again when it is called off
+  case $ID in eld) L="production1_s1:upg_eld_production1_upgrade1 production2_s1:upg_eld_production2_upgrade1" ;; dke) L="production1_s1:res_dke_productionspeed_prod1_all_1" ;; tau) L="production1_s1:res_tau_production1_moremodels_upgrade1 production2_s1:res_tau_production2_moremodels_upgrade1" ;; esac
+  AT=("$X $Y" "-122 14"); i=0; for l in $L; do o raise bdg_${ID}_${l%%:*} ${AT[i]} 1 $DIR; i=$((i + 1)); done; o wait 20; need; o wait 60      # these first: an order goes to the oldest that offers it
+  i=0; for l in $L; do b=${l%%:*} w=${l#*:}; read X Y <<<"${AT[i]}"; i=$((i + 1)); o look $X $((Y + 6)); o grant 20000 9000 300
+    case $w in upg*) o upgrade bdg_${ID}_$b $w ;; *) o research $w ;; esac
+    o wait 8; near ${b%_s?}-studies 12 ${b%_s?}; o wait 220; done ;;
 many)
   MAP=HiveCity_HighStratum_mp_2p_01; b=${1:-production1}; u=$(units $b); u=unit_${ID}_${u##* }; need; o wait 60
   o look 10 175; for p in "10 175" "35 175" "10 205" "35 148" "-15 205" "-15 175" "10 148" "-15 148"; do o raise bdg_${ID}_${b}_$(tier $b) $p 1 180; done; o wait 150
@@ -111,7 +119,7 @@ ways)
     for u in $(units $b); do o grant 20000 9000 300; o produce 1:unit_${ID}_$u; o due unit_${ID}_$u 0.3; o wait 30; o shot ${b}_${u%%_*}; o wait 140; done
     gone $b; o wait 200
   done ;;
-*) echo "ways, film, rest or many, not '$WHAT'" >&2; exit 2 ;;
+*) echo "ways, film, rest, study, many or replay, not '$WHAT'" >&2; exit 2 ;;
 esac
 [ -z "${SHOW:-}" ] || { tr '|' '\n' <<<"$ORDERS"; exit 0; }
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=2400 MAXREAL=${MAXREAL:-1190} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}" PACKS="$REPO"

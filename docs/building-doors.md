@@ -172,12 +172,12 @@ when it is destroyed, and the match is over. A post is bought on a taken point w
 ## Eldar, Dark Eldar and Tau (#104)
 
 All 51 buildings (17 a pack) go up in pieces and show what they work on; headquarters and production buildings let their units out. Made 2027-01-01 to 01-02, on branch
-`buildings-4` of the three pack repos: **the looks wait for the owner's yes.** Nothing in `plugin/` was changed for it.
+`buildings-4` of the three pack repos: **the looks wait for the owner's yes.** One small change in `plugin/`, on branch `buildings-4` too ("The mark" below); the packs run without it.
 
 | | Eldar | Dark Eldar | Tau |
 |---|---|---|---|
-| Going up | wraithbone grows out of the ground, red stones and lights last | plates and blades unfold | panels slide together; the vehicle bay's ship flies in |
-| Making a unit | spirit stones circle round the building, drops of light fill up with the progress | a hooked wheel turns over violet light, smoke, lamps with the progress | drones lift off and circle, lamps with the progress |
+| Going up | wraithbone grows out of the ground, red stones and lights last | plates and blades unfold; on the Dais the crew jumps aboard last | panels slide together; the vehicle bay's ship and the Orca fly in |
+| Making a unit | spirit stones circle round the building, drops of light fill up with the progress | a hooked wheel turns over violet light, violet smoke, lamps with the progress | drones lift off and circle, lamps with the progress |
 | Upgrade or research | three stones, slower | a small wheel, slower | two drones, slower |
 | Way out | a veil of webway light fills the arch; it lies on the floor of the shut portal no longer than it takes to close | knives drop into the floor; the Skimmer Shop opens its jaws | panels sink and the barracks' dome rises; the ship lifts off; the Kroot nest opens a lobe of its shell |
 
@@ -197,6 +197,11 @@ All 51 buildings (17 a pack) go up in pieces and show what they work on; headqua
   through the barracks' roof. Look at the model file's box, not only at its height. The dome now lifts with the door (`StageKit.take`).
 - A recipe with a glowing material of its own has to name it in `LIT`, else a shining ball stands in the open before the building is round it.
 - The Ork and Mechanicus exits above were found only on full-size crops of the film: in the small pictures the units seemed to come out of the gate.
+- **What is all on its old joints swelled up as a whole** (three Eldar platforms, the Dais): there was nothing for the kit to cut into pieces. `StageKit._on_joints` now cuts each joint's own
+  solids up and hangs the pieces on that joint, so the gun still aims as one.
+- Smoke and steam stay white with `"colour"` alone: they are drawn in grey and need `greys=1`.
+- **The mark:** where the Mechanicus drop a building from orbit (`production4`, here the Mont'ka Shrine), an object `..._marker` lies there for 9 s first. The plugin took it for the
+  building: the finished shrine stood there, went away, was bombed and then built. `Overlay.cs` leaves the mark alone now; it concerns every pack on Mechanicus rules.
 - Some starts hang while the game loads Deep Desert (`Waiting for ECS SubScene`): three of this task's, one of another session's with another pack. Once two games had started on
   `mars` in the same second and both hung. Whether that is the cause is not known. Repeat the run.
 
@@ -204,20 +209,36 @@ How it is made: `tools/remake/stagekit.py`, described in `tools/remake/GUIDE.md`
 
 ### Seen in the game
 
-Plugin e6f3524e (`plugin/` as in commit 942982e), 2027-01-01 and 02; no plugin fault in any of these runs.
+2027-01-01 and 02, 1920x1080 medium. Plugin e6f3524e (`plugin/` as in commit 942982e) and, for the runs marked *, c329ca0b (`plugin/` of `main` at f19179a with the change for the mark). No plugin
+fault in any of these runs.
 
 | Run | Seen |
 |---|---|
-| `b4-film-dke`, `b4-film-dke3` | Hall of Blood, Arena, Skimmer Shop, Kabal Fortress: going up, making, Incubi, Reaver Jetbikes, Raider and slaves through the openings; the Arena after it was turned |
-| `b4-rest-dke2` | Slave Chamber, Soul Cage, Beast Pens, generator, cover, Dark Lance, Dais going up; Laboratory, gate and node finished |
-| `b4-film-eldar2` | Aspect, Support and Vaul Portal, headquarters: going up, making, War Walker, Falcon, Wraithlord and Rangers out of the veil |
-| `b4-rest-eldar2` | Webway Gate, generator, both platforms, Soul Shrine going up; lance platform, Webway Portal and node finished |
-| `b4-film-tau3` | barracks, vehicle bay and headquarters going up and making; Sky Ray under the ship that lifts off, Earth Caste worker through the gate |
-| `b4-rest-tau` | beacon, both shields, generator, turret going up; the other turrets and the node finished |
+| `b4-film-eldar4` | Aspect, Support and Vaul Portal, Webway Assembly: going up, making, Guardians, War Walker, Jetbikes, Falcon, Scorpions, Wraithlord and Rangers out of the veil; shut, nothing of the veil is left |
+| `b4-rest-eldar3` | Listening Shrine in three tiers, Webway Gate, generator, Soul Shrine going up; lance platform, Webway Portal and node finished (`b4-rest-eldar2`) |
+| `b4-guns-eldar2`* | Shuriken and Heavy Brightlance Platform go up in pieces. The two Shuriken Platforms of the start, same model, turn to the Orks and fire (log: `aim check bld_platform ... off 0 degrees`, twice); the two new ones found no target in the 6 s the Orks lived |
+| `b4-film-dke4`* | Hall of Blood, Wych Cult Arena, Skimmer Shop, Kabal Fortress: going up, making with violet smoke, Scourges, Incubi, Khymerae, Reaver Jetbikes, Wracks, Raider and slaves through the openings |
+| `b4-rest-dke3`, `-dke2` | Dark Tower in three tiers, Slave Chamber, Soul Cage, Beast Pens, generator, barricade, Dark Lance going up; Laboratory, gate and node finished |
+| `b4-dais`* | the Dais goes up in pieces, its crew jumps aboard; then it is the unit, drives and fires |
+| `b4-film-tau4`, `-tau7`* | Fire Caste Barracks: Pathfinders, and the Devilfish under the raised dome without touching it; Kroot Shaping Centre: Krootox Riders and the Broadsides through the opened lobe |
+| `b4-film-tau3` | Vehicle Beacon: Sky Ray and Hammerhead under the ship that lifts off; Cadre Headquarters |
+| `b4-rest-tau`, `-tau2`, `-tau5`* | Listening Post in three tiers, beacon, both shields, turret, generator, Mont'ka Shrine after the drop; the other turrets and the node finished |
+| `b4-orca2`* | the Orca flies in, a Drone Turret is set down under it; it is gone when that stands |
+| `b4-study-tau2`* | research in the barracks and the Shaping Centre: two drones circle slowly |
 
-Jumping frames (`b4-film-dke`, `-dke2`, `-eldar2`, every picture compared with its neighbours): none of a building; what the search finds are sparks and the test's own explosions.
+| Question | Result |
+|---|---|
+| Frame time, eight Skimmer Shops at work in view, RX 5700 XT (`b4-many-dke2`) | -0.62, +0.51, +0.70 ms a frame (limit 1 ms on average); graphics card +1.27, +1.44, +0.95 ms; the pieces themselves 0.07 ms |
+| Eight of their gates opening in the same moment | +1.36, +1.97, +0.06 ms (limit 2 ms in the busiest seconds): **inside, but without room on this older card** |
+| The same with eight Aspect Portals (`b4-many-eldar`) | +0.38 ms at work in the one quiet window, the other two windows swung by 10 ms and more and say nothing; gates +0.97, -0.28, +0.46 ms |
+| A recorded match replays the same | yes: all three packs in one battle, recorded with all of it shown, replayed with `OwnEffects = false`: 3,401 of 3,401 ticks equal (`b4-replay`, plugin e6f3524e; before the last changes to Dais, platforms, Orca and the mark, which only draw) |
+| Jumping frames (every picture compared with its neighbours) | none of a building; what the search finds are welding sparks, gunfire and the test's own explosions |
 
-<!-- results 104: veil at rest, barracks' dome, Kroot nest, listening posts, frame time, replay -->
+Films for the owner: `~/.cache/dow4-build/buildings4/films/{eldar,dark-eldar,tau}.mp4` on `ai`, about two minutes each, brightened a little (gamma 1.25), a sheet beside each.
+
+Not seen: research or an upgrade in an Eldar or Dark Eldar production building (seen on their listening posts' upgrades, same clip), army colours other than the packs' own on the new models (the shares
+were made again for all 51), an online match. Eight Tau buildings at work were not measured.
+
 
 ## For the other buildings
 
