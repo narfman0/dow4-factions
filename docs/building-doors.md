@@ -249,26 +249,27 @@ recipes (`tools/remake/GUIDE.md`, last section). The Custodes wear the Inquisiti
 ### State on 2027-01-02
 
 Construction of the halls, headquarters and small buildings, frame time (Inquisition) and the game's camera: plugin 4ed87ee7, commit 07ddfb2. The other runs: plugin c5e8297e, before the rebase;
-`Doors.cs`, `Stages.cs` and `Work.cs` are the same in both. No plugin fault in any run.
+`Doors.cs`, `Stages.cs` and `Work.cs` are the same in both. Runs named `b5g-`: plugin 99f8cc2e, commit ed2f2a3, rebased on `main` after the Chaos buildings. No plugin fault in any run.
 
 | | Sisters | Inquisition | Custodes |
 |---|---|---|---|
 | Halls, headquarters, research building, redeployment, turrets going up | `b5f-sob-builds` | `b5f-inq-builds` | `b5f-cus-builds` |
-| Node and generator going up | `b5-sob-points2` | `b5-inq-points` | `b5-cus-points` |
-| Listening post going up, raised twice | `b5-sob-post` | `b5-inq-post` | `b5-cus-post` |
-| At work, and every unit of the four gates coming out | `b5-sob-ways2` | `b5-inq-ways2` | `b5-cus-ways` |
+| Node and generator going up, with the masonry | `b5g-sob-points` | `b5g-inq-points` | `b5-cus-points` (before the masonry) |
+| Listening post going up, its upgrades ordered | `b5g-sob-post` | `b5-inq-post` | `b5-cus-post` |
+| At work, and every unit of the four gates coming out | `b5-sob-ways2` | `b5-inq-ways2`; jetbikes, Dreadnought and tanks again in `b5g-inq-ways` | `b5-cus-ways` |
 | Largest unit of the tank hall | Incarcerator, clear | Land Raider, clear | Coronus Grav-Carrier, clear |
 
 | Measured | Result |
 |---|---|
-| Eight barracks at work in view, a frame on average | Sisters +0.13 and +0.32 ms, Inquisition -0.07 to +0.10 ms; graphics card +0.25 to +0.63 ms (limit 1 ms) |
-| Their gates opening, a frame on average | Sisters -0.17 to +0.27 ms, Inquisition +0.04 to +0.28 ms; graphics card up to +0.39 ms, one sample of the Inquisition +1.62 ms (limit 2 ms) |
+| Eight barracks at work in view, a frame on average | Sisters +0.13 and +0.32 ms, Inquisition -0.07 to +0.10 ms, Custodes -0.24 to +0.06 ms (`b5g-cus-many`); graphics card -0.16 to +0.63 ms (limit 1 ms) |
+| Their gates opening, a frame on average | Sisters -0.17 to +0.27 ms, Inquisition +0.04 to +0.28 ms; graphics card up to +0.39 ms, one sample of the Inquisition +1.62 ms; Custodes at most +0.90 ms, graphics card +0.74 ms (limit 2 ms) |
 | A recorded match replays the same | yes: Inquisition, barracks built, upgraded and at work, recorded with all of it shown, replayed with `OwnEffects = false`: 1,701 of 1,701 ticks equal (`b5-inq-replay`) |
 | Frames that jump away and back | none of a building. Two in `b5f-inq-usual`, where the whole picture shakes under a dropship |
 | The game's own camera | `b5f-inq-usual`: lit windows, red lamps, smoke, the gate and the Land Raider are easy to read |
 
-Not seen: the power node of the Inquisition after its heights were corrected (the same model was seen in the Custodes' gold, `b5-cus-points`); the jetbikes of the Inquisition on their way out after the heights were corrected (those frames were lost); the Custodes' frame time and replay (the same models and clips as the
-Inquisition's, with statues); node, generator and posts with the lighter masonry; a multiplayer battle.
+The Custodes' buildings burn nothing: light while they work, no smoke, so the log counts 0 effects there.
+
+Not seen: a replay of the Custodes (the same models and clips as the Inquisition's, with statues); their node, generator and post with the lighter masonry; a multiplayer battle.
 
 Films, one a pack: `~/.cache/dow4-build/bld5/{sisters,inquisition,custodes}-buildings.mp4` on `ai`, brightened (gamma 1.35), construction at four times the speed. The parts with work and gates are
 older than the masonry. Three runs on `mars` hung while loading the map (`the match did not start within 5 minutes`), as runs of other tasks with other builds did; they were repeated.
