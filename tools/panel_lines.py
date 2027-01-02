@@ -155,8 +155,10 @@ class Units:
         k = f"{donor}_{what}"
         if not self.texts.get(k):
             return None
-        mine = have.get("borrowed", {}).get(k)
-        return text_check.reword(self.pack.words, self.texts[k]), mine[1] if mine else game.get(k, self.texts[k]), k
+        mine, was = have.get("borrowed", {}).get(k), self.texts[k]
+        english = text_check.reword(self.pack.words, was)
+        # without a translation: English where the pack has other words in it than the game (Lang.Borrowed)
+        return english, mine[1] if mine else english if english != was else game.get(k, was), k
 
 
 def game_texts(lang):
@@ -198,7 +200,7 @@ def main():
     dump = text_check.default_texts()
     texts = text_check.read_texts(dump) if dump else {}
     packs = [(r, Units(os.path.abspath(r), texts)) for r in args]
-    for lang in langs or ["en-GB"] + lang_check.LANGS:
+    for lang in langs or [lang_check.ENGLISH] + lang_check.LANGS:
         game, n = game_texts(lang), 0
         for repo, u in packs:
             f = os.path.join(repo, "pack", "lang", lang + ".json")

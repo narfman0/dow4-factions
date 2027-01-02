@@ -800,6 +800,17 @@ def test_check(tmp, repo, root):
         im.paste((90, 90, 90, 255), (192, 0, 384, 384))      # from the middle of the picture on
         im.save(cut)
         check("panel_lines: a line's room ends where the picture begins", abs(pl.room(cut, 0, "de-DE") - (pl.PICTURE - pl.LEFT + pl.SIZE / 2)) < 3, pl.room(cut, 0, "de-DE"))
+        # English the pack has other words in than the game: those words are what the panel shows, in every language without a translation
+        u = object.__new__(pl.Units)
+        u.pack, u.texts, u.all = text_check_pack(tmp), {"unit_spm_a_description": "Free at maximum Supply"}, [("unit_tst_a", "unit_spm_a", cut)]
+        game = {"unit_spm_a_description": "Kostenlos bei vollem Nachschub"}
+        shown = [pl.measure(u, lang, {}, game)[0][3:5] for lang in ("en-GB", "de-DE")]
+        check("panel_lines: a text with exchanged words is measured with them", shown == [("Free at maximum Zeal",) * 2] * 2, shown)
+        import lang_check as lc
+        s = type("S", (), {"id": "tst", "units": u})
+        u.art, u.texts = tmp, {"unit_spm_a_description": "Short\nGood versus absolutely everybody"}
+        found = lc.check([s], lc.ENGLISH)
+        check("lang_check: English lines behind the picture are found", [(f[0], f[2], f[4]) for f in found] == [(False, "behind the picture", "Good versus absolutely everybody")], found)
     import panel_places
     one = lambda tag, pre=None, *o: [tag, "Single", pre, False, list(o)]  # noqa: E731
     slots = {"unit_ork_boyz_default": [one("weapon", None, "upg_ork_gun"), ["nob", "Loadout", None, False, ["upg_ork_nob"]], one("more", None, "upg_ork_more"),
@@ -2002,6 +2013,17 @@ def test_words(tmp):
     except SystemExit as e:
         said = str(e.code)
     check("package_pack stops at the donor's words", said.startswith("2 texts") and "bdg_spm_c_description" in said, said)
+
+
+def text_check_pack(tmp):
+    """a pack that says "Zeal" where its donor says "Supply\""""
+    import text_check
+    repo = os.path.join(tmp, "zeal", "dow4-x")
+    os.makedirs(os.path.join(repo, "pack"))
+    for name, d in (("pack.json", {"id": "tst", "name": "Test", "donor": "SpaceMarine"}), ("names.json", {"words": [["Supply", "Zeal"]]})):
+        with open(os.path.join(repo, "pack", name), "w") as f:
+            json.dump(d, f)
+    return text_check.Pack(repo)
 
 
 def test_languages(tmp):

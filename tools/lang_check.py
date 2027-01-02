@@ -19,6 +19,7 @@ Files: pack/lang/<code>.json, and plugin/lang/<code>.json ("plugin" in place of 
 Errors (exit code 1, nothing is packed): a file that is no JSON, a translation whose numbers, {...}, $...$, <...> or line breaks are not those of the English.
 Warnings: missing, stale and unused texts, one English text with two translations, a term of the glossary (tools/lang/<code>.json) that is not used, a name longer
 than the game's own ones, a sentence left in English, a line of the unit panel that runs behind the unit's picture (needs the pictures, out/cards).
+Of the English (en-GB) only that last thing is looked at.
 
 Glossary: {"terms": {English term: translation, or [translation, other words that are right too]}}. One per language, for all packs; inflected words are
 recognised. --glossary adds the names that come up inside other texts, with the translation they have by themselves.
@@ -38,6 +39,7 @@ import text_check
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+ENGLISH = "en-GB"      # the texts themselves: of these only the unit panel's lines are looked at
 LANGS = ["de-DE", "es-ES", "fr-FR", "it-IT", "ja-JP", "ko-KR", "pl-PL", "pt-BR", "ru-RU", "tr-TR", "zh-CN", "zh-TW"]
 ASIAN = {"ja-JP", "ko-KR", "zh-CN", "zh-TW"}
 # A name may be as wide as the widest the game itself has in that place and language (East Asian letters count double): unit or building, other names, role.
@@ -192,8 +194,20 @@ def make_glossary(sources, lang):
     print(f"tools/lang/{lang}.json: {len(have)} terms")
 
 
+def behind(s, lang, have):
+    """the lines, names and roles of a pack's units that run behind the unit's picture, as check() gives them: each once, where it is worst"""
+    over = {}
+    for heads in (False, True) if s.units and s.units.art and panel_lines.Image else ():
+        for px, uid, row, _, line, _, _ in panel_lines.measure(s.units, lang, have, game_texts(lang), heads):
+            if px > 0 and px > over.get(line, (0,))[0]:
+                over[line] = (px, uid, row if heads else f"line {row + 1}")
+    return [(False, s.id, "behind the picture", f"{uid} {row}, {px:.0f} pixels", line) for line, (px, uid, row) in over.items()]
+
+
 def check(sources, lang, memory=None):
     """-> [(error?, pack, what, where, text)]. memory: {English: {translation: [pack]}}, filled"""
+    if lang == ENGLISH:
+        return [f for s in sources for f in behind(s, lang, {})]
     found, terms, memory = [], glossary(lang), {} if memory is None else memory
     pats = [(t, re.compile(r"(?<!\w)" + re.escape(t) + r"s?(?!\w)"), vs) for t, vs in sorted(terms.items(), key=lambda x: -len(x[0]))]
     for s in sources:
@@ -213,13 +227,8 @@ def check(sources, lang, memory=None):
             found += [(False, s.id, "missing", k, e) for k, e in s.borrowed.items() if k not in borrowed]
             found += [(False, s.id, "unused", "borrowed", k) for k in borrowed if k not in known]
             found += [(False, s.id, "stale", k, known[k]) for k, v in borrowed.items() if k in known and v[0] != code(known[k])]
-        if s.units and s.units.art and panel_lines.Image and have:
-            over = {}
-            for heads in (False, True):
-                for px, uid, row, _, line, _, _ in panel_lines.measure(s.units, lang, have, game_texts(lang), heads):
-                    if px > 0 and px > over.get(line, (0,))[0]:
-                        over[line] = (px, uid, row if heads else f"line {row + 1}")
-            found += [(False, s.id, "behind the picture", f"{uid} {row}, {px:.0f} pixels", line) for line, (px, uid, row) in over.items()]
+        if have:
+            found += behind(s, lang, have)
         for _, english, text, where in pairs:
             if english is None or where == "?" or (where in borrowed and borrowed[where][0] != code(english)):
                 continue
@@ -442,7 +451,9 @@ def main():
     blind = [s.id for s in sources if s.units and not (s.units.art and panel_lines.Image)]
     if blind:
         print(f"no pictures of the units here (out/cards/cut, and Pillow to read them): whether lines run behind them is not looked at: {' '.join(blind)}")
-    langs = opt["--lang"].split(",") if "--lang" in opt else LANGS
+    langs = opt["--lang"].split(",") if "--lang" in opt else LANGS if {"--todo", "--all", "--put", "--glossary"} & set(opt) else [ENGLISH] + LANGS
+    if ENGLISH in langs and {"--todo", "--all", "--put", "--glossary"} & set(opt):
+        sys.exit("English is what the packs are written in: names.json, not a language file")
     bad = 0
     for lang in langs:
         rows = everything(sources, lang, "--put" in opt) if {"--todo", "--all", "--put"} & set(opt) else []
@@ -474,7 +485,8 @@ def main():
         found = check(sources, lang)
         n = collections.Counter("error" if f[0] else re.sub(' ".*', "", f[2]) for f in found)
         have = sum(len(s.read(lang).get("own", {})) + len(s.read(lang).get("borrowed", {})) for s in sources)
-        print(f"{lang}: {have} translations in {len(sources)} files" + "".join(f", {v} {k}" for k, v in sorted(n.items())) + ("" if found else ", nothing to say"))
+        print((f"{lang}: the units' lines of {sum(s.id not in blind and s.id != 'plugin' for s in sources)} packs" if lang == ENGLISH else
+               f"{lang}: {have} translations in {len(sources)} files") + "".join(f", {v} {k}" for k, v in sorted(n.items())) + ("" if found else ", nothing to say"))
         bad += n["error"]
         for err, who, what, where, text in found:
             if err or "--list" in opt:

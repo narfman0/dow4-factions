@@ -134,20 +134,27 @@ def check_texts(repos, dump):
 
 
 def check_languages(repos, dump):
-    """stops at a translation that must not be shown (numbers, {0}, tags); what is missing or stale is only said: the player reads English there"""
+    """stops at a translation that must not be shown (numbers, {0}, tags); what is missing or stale is only said: the player reads English there.
+    So is a line that runs behind the unit's picture, in English too"""
     texts = text_check.read_texts(dump) if dump else None
     sources = [lang_check.Source(os.path.realpath(r), texts) for r in repos]
-    bad, short = [], []
+    bad, short, covered, seen = [], [], [], {lang_check.ENGLISH: lang_check.check(sources, lang_check.ENGLISH)}
     for lang in lang_check.LANGS:
-        found = lang_check.check(sources, lang)
+        found = seen[lang] = lang_check.check(sources, lang)
         bad += [f"  {lang} {who} {what}: {where} | {text[:120]!r}" for err, who, what, where, text in found if err]
         for kind in ("missing", "stale"):
             n = sum(f[2] == kind for f in found)
             if n:
                 short.append(f"{lang} {n} {kind}")
+    for lang in [lang_check.ENGLISH] + lang_check.LANGS:
+        n = sum(f[2] == "behind the picture" for f in seen[lang])
+        if n:
+            covered.append(f"{lang} {n}")
     if bad:
         sys.exit("\n".join([f"{len(bad)} translations are broken (tools/lang_check.py --list):"] + bad))
     print(f"translations of {len(repos)} packs, {len(lang_check.LANGS)} languages: " + ("; WARNING, shown in English: ".join(["none broken"] + ([", ".join(short)] if short else []))))
+    if covered:
+        print("WARNING, lines behind the unit's picture (tools/lang_check.py --list): " + ", ".join(covered))
 
 
 def split_files(repo, files):
