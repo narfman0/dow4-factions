@@ -222,7 +222,8 @@ Runs `gsc2-film1` (on `mars`, all of it, paint a little paler than now) and `gsc
 | Army Painter | the Cult is listed with its badge, scheme Night Shift and Red Lantern on the own Neophyte, a changed scheme can be saved and chosen. This run had our own build of `eaa497f` (checksum `bbba7a88...`), not the published file | `gsc7-painter2` |
 | Lines | a speech recogniser understood 549 of 550 word for word; the other is heard as "All ships, fall back" | `speak.py report` |
 
-The matches ran with stand-ins and the two own pilots, on the tables of that commit before its last rebase; 103 of the 550 lines were spoken again and one icon (the mortar) drawn again afterwards, so those takes have not been in a match. Test sheets: `~/.cache/dow4-build/gsc7/pictures/`.
+The matches ran with stand-ins and the two own pilots, on the tables of that commit before its last rebase; 13 of the 550 lines were spoken again (announcer 4, Primus 3, Clamavus 2, Aberrants, Jackals, Magus and Charge Carriers one each)
+and one icon (the mortar) drawn again afterwards, so these have not been in a match. The creature sounds are the ones the matches had. Test sheets: `~/.cache/dow4-build/gsc7/pictures/`.
 
 **Not proven:** the scheme Cold Store has not been picked out in a picture; nobody has listened to the voices or the creature sounds, they were judged by pitch, loudness and the recogniser; the sets of the lasers, Aberrants, vehicles, Charge Carriers and Biophagus were loaded or asked for, but none of
 their lines was played in these two matches; the computer player buying Unseen Approach; the badge in the lobby row (seen in the Army Painter's list and in the match's corner); what the abilities do to the balance (stage 8, all numbers are first guesses).
@@ -233,4 +234,6 @@ their lines was played in these two matches; the computer player buying Unseen A
   off (not tried), but then nothing shows who has the buff.
 - Neophytes and Acolytes have six places in the wargear row, drawn a little smaller.
 - The sound files are not in git: they lie in `out/audio` of the working checkout, their raw takes in `~/.cache/gsc/voices`. `voices/speak.py` makes them again, but not the same to the bit.
+- **The meter's pictures are not in git either.** Without `out/hud/gsc` the meter shows the Orks' WAAAGH! in place of FERVOUR. They are made in the working checkout since 2027-01-01 (44 pictures, `pack_check` 0 meter problems); in any
+  other checkout, and after a change of the badge, run `~/.cache/unitypy-venv/bin/python tools/make_hud.py <pack repo>` before packing (#135).
 - `art/standins.py` left out the `.paint` files until now, so stand-ins could not change their colours and the Army Painter did not offer the Cult.
