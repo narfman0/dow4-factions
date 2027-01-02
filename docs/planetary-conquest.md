@@ -39,7 +39,7 @@ The bridge, for tests only:
 | 1 | It finds factions only through ModKit's files, and only with ModKit installed. We have neither | seen | us or the author |
 | 2 | It takes added factions with the numbers 6 to 9 only. Ours are 10 to 30. Its second armies are "number + 10", so 16 would be read as 6: raising the limit alone is not enough | read | the author, beyond four |
 | 3 | It drops a faction whose units are not loaded when its screen opens. Ours are made at battle start | read; worked when made earlier | us |
-| 4 | Making them early stops the menu for 4.7 s per faction (4.76 and 4.67 s, Sisters) | seen | us |
+| 4 | Making them early stops the menu: 4.76 and 4.67 s for one faction (Sisters). In our battle logs each further faction adds about 0.3 s; not measured in the menu | seen | us |
 | 5 | Saved campaigns keep the number. The pack's name is stored but not compared on loading, so another faction on that number would take its place | read | us (fixed numbers), better the author |
 | 6 | The map shows the donor: the Canoness is a red Space Marine captain. Squads have generic icons, the capital has no building or icon | seen | us, by hooks into the mod; better with the author |
 | 7 | One commander only, called "Commander" in the list; our other heroes are not found | seen | us or the author |
@@ -47,29 +47,16 @@ The bridge, for tests only:
 | 9 | Regions held by our factions get no turrets in battle | read | the author |
 | 10 | In battle our slot carries the donor's faction, the mod looks for the campaign's. With one enemy it falls back to that one. With a third army, and for remembered enemy bases and some rival bonuses, it can miss | read | us or the author |
 
-## Proposals
+## Direction
 
-**A. Bridge in our plugin, up to four factions (recommended).** Active only when Planetary Conquest is installed.
-The player picks up to four packs in our settings; they get the numbers 6 to 9, stored so that they never change. The plugin hands the
-mod each faction's description, written from the pack's own names and prices, and makes the units when the Conquest screen opens.
-Solves 1, 3 and 5, and 7 in part; 2 stays at four, 4 becomes a wait of about 19 s for four factions (reckoned) behind a notice.
+Changed on 2027-01-02, after a closer look. The first version of this page recommended a bridge that feeds the mod ModKit descriptions. **That is dropped**: it
+stays at four factions and ties us to another mod's file format. Planned instead, not built:
 
-- Do not ship an empty `DoW4.ModKit.dll`: it would get in the way of the real one. The mod has a public method that takes a description
-  (`Factions.Add`). It has to be called before the mod reads its settings and saves, so the load order is the first thing to try.
-- ModKit packs use the same four numbers; taken ones must be left alone.
-- Online play has not been looked at. Making units early must not change their order between players.
-
-**B. Our looks on the map, after A.** Cards, commander figure and capital (6). It hooks into the mod's private code, so an update of the mod can break it;
-each hook has to switch itself off when it does not fit.
-
-**C. Ask the author.** Small changes there are worth more than hooks here:
-
-1. a call for other mods to register a faction, without ModKit;
-2. faction ids as text, or a bigger step than 10 for second armies, so that more than four fit;
-3. compare the pack's name when a campaign is loaded;
-4. let a faction bring its commanders, icons, capital, turrets, wargear and upgrades.
-
-An earlier idea, one of our factions wearing a stock army's place, is no longer needed: A gives real extra armies for similar work.
+- Our plugin lists its factions in memory, in plain .NET types, for any campaign mod to read. No ModKit file, no DLL to share.
+- A faction is known by a text id that never changes. The lobby number is asked for when a battle starts and is never saved.
+- Units are made only for the factions in a campaign.
+- Planetary Conquest needs changes of its own for this (2, 3, 5 and 10), so it depends on its author.
+- Co-op campaigns come later. Units made in the menu can put online matches out of sync until a restart; that has to be solved first.
 
 ## Open
 
