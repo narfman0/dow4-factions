@@ -83,13 +83,12 @@ points)
   o capture "$S#1" $P2; o wait 60; o film built-tap 20 "${P2/ /,}" 34 19 250 4; o wait 360
   o build con_vot_powergenerator_s1 2.6 -96.3 0; o wait 2; o film built-generator 16 2.6,-96.3 32 18 250 3; o wait 300 ;;
 post)
-  MAP=DesertWasteland_DeepDesert_mp_4P_01      # a requisition point taken, its post raised to the 2nd and 3rd tier (not the point at -61.6 95.3: squads set down beside it do not take it)
+  MAP=DesertWasteland_DeepDesert_mp_4P_01      # a requisition point taken, the post bought on it (an upgrade of the point), then its 2nd and 3rd tier
   S=unit_vot_intercessor_boltrifle_default R="-114.7 -24.8"
-  o grant 9000 3000; for p in "-112 -18" "-118 -18" "-114 -14"; do o spawn $S $p; done; o look $R; o wait 10
-  o capture "$S#1" $R; o capture "$S#2" $R; o wait 60; o film built-post 30 "${R/ /,}" 32 18 250 3; o wait 500
-  o raise bdg_vot_listeningpost_s1 $X $Y 1 $DIR
-  for h in production1_s2 production2_s2 production3_s2; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); [ $K != -162 ] || K=-90; done; o wait 30; o shot post; o look $L; o wait 20; o shot raised
-  for t in 1 2; do o grant 9000 3000; o upgrade bdg_vot_listeningpost_s$t upg_vot_listeningpost_upgrade$t; o wait 4; near post-tier$((t + 1)) 20 32 18 4; o wait 360; done ;;
+  for h in production1_s2 production2_s2 production3_s2; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); [ $K != -162 ] || K=-90; done
+  o grant 9000 3000; for p in "-112 -18" "-118 -18"; do o spawn $S $p; done; o look $R; o wait 10; o capture "$S#1" $R; o capture "$S#2" $R; o wait 200
+  o grant 9000 3000; o upgrade bdg_com_requisition_s1 upg_vot_listeningpost; o film built-post 14 "${R/ /,}" 32 18 250 3; o wait 260
+  for t in 1 2; do o grant 9000 3000; o upgrade bdg_vot_listeningpost_s$t upg_vot_listeningpost_upgrade$t; o wait 4; o film post-tier$((t + 1)) 30 "${R/ /,}" 32 18 250 4; o wait 500; done ;;
 making)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
   o look $L; o raise ${B}_s2 $X $Y 1 $DIR; o wait 60; o grant 9000 3000; o produce 1:$SQUAD 2; o wait 60; near making 6; o wait 130; o look 60 -300; o wait 100; o look $L; o wait 12; o shot make_back; o save x; o wait 40; o load x; o wait 10; o look $L; near made 12; o wait 40; o shot make_loaded; o wait 260 ;;
