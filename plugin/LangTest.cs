@@ -89,6 +89,9 @@ namespace DoW4Factions
                 {
                     if (_next <= 0f) _next = now + Before;
                     if (now < _next) return;
+                    var ui = ServiceLocator.GetService<KingArt.Ui.Public.Services.IPopUpManager>();
+                    if (ui != null && ui.HasOpenPopUp()) ui.Hide(true);   // the sandbox always has the game's telemetry question open
+                    Texts("en");
                     _at = 0;
                     Begin(now);
                     return;

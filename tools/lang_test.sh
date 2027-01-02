@@ -28,7 +28,7 @@ case $MODE in
     export EXTRA="{$SIX, \"fast\": false, \"start\": false, \"holdLobby\": $((${#L[@]} * 6 + 20)), \"seconds\": 5, \"maxSeconds\": 400}"
     # no art: then it may go to the other machine too, and the Tyranids, who need theirs, stay out
     export NOART=1; [ $MODE = lobby ] || set -- PretendOnline=private "$@"
-    exec tools/box_away.sh tau "$OUT" LobbySlots=1:dke,2:tau,3:vot,4:dae "LangTour=$(IFS=,; echo "${L[*]}")" "$@" ;;
+    exec tools/box_away.sh tau "$OUT" LobbySlots=1:dke,2:gua,3:csm,4:dae "LangTour=$(IFS=,; echo "${L[*]}")" "$@" ;;
   texts)
     ID=$1 OUT=$2; shift 2; duel $ID; S=40; o texts en; export SECS=120 MAXREAL=500 EXTRA="{$SIX}" ;;
   battle)
