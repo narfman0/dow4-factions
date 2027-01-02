@@ -1,7 +1,7 @@
 # Dirt on finished models of our own
 
 For a model that is finished but too clean: new pictures, and nothing else. Mesh, skeleton, clips, size and barrels stay as they are, byte by byte; both scripts check that and stop otherwise. First used for the trucks, Sentinels,
-Aberrant and Hypermorph of the Genestealer Cults ([plan](../../docs/genestealer-cults-plan.md), section 16).
+Aberrant and Hypermorph of the Genestealer Cults ([plan](../../docs/genestealer-cults-plan.md), section 17).
 
 | Step | What | With |
 |---|---|---|

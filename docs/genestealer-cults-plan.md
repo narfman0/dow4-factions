@@ -449,3 +449,35 @@ README and gallery showed him, no building sold him: he stood on the Orks' Squig
 - **Strength** (simulator, late, armies of nothing but him): +14 %, beside the Metamorphs (+16) and under the Mining Sentinel (+29). Whole faction: no change beyond chance.
 - **Computer player:** list `hypermorph` in `pack/ai.json`, mostly in the late armies "uprising" and "deepmine".
 - **Not run in the game yet.** Unseen: the button in the Brood Nest's menu, one of him coming out instead of three, the refusal of a second one, the charge, his fall, a computer player buying him.
+
+## 17. Dirtier trucks, Sentinels, Aberrant and Hypermorph (#153)
+
+2027-01-02. The owner on the finished models: the trucks and the Sentinel look too clean, the Aberrant is too lilac. Seven models got new pictures: Goliath Truck, Rockgrinder, Ridgerunner, both Mining Sentinels, Aberrant, Hypermorph.
+Made by script from what was there, without Blender, Tripo or a picture generator: [art/surface](../art/surface/README.md), settings in the `"wear"` block of each model's file.
+
+| | What is new |
+|---|---|
+| Vehicles | caked mud and splashes from the ground up, on wheels and drum all the way round; dust on what faces up; soot at exhausts and barrel ends; rust and grime out of the gaps and down the walls; paint gone along the edges and in flakes; the Cult's sign as a worn stencil and claw marks torn into the plates |
+| Aberrant, Hypermorph | grey, sallow skin with violet bruises, scars (some stitched), blemishes, dirty hands and feet; stained trousers, duller chitin, dried blood on the Aberrant's hammer |
+
+**Only pictures changed.** `to_pack.py` compares each new `.tyrm` with the one before: same length, and the bytes that differ lie in one stretch no longer than its pictures; mesh, skeleton and clips are the same. Nothing in the pack's `pack/` folder changed.
+Seven cards and their cut-outs are drawn again; no lobby picture shows one of these models.
+
+**Seen in the game,** plugin of 0.9.0 (`5233813c...`):
+
+| What | Run |
+|---|---|
+| all seven drive, walk and stand beside the pilots; Aberrants and Hypermorph beside their old selves, in melee; 0 plugin faults, 0 errors naming the pack | `gsc153-film2`, the final pictures |
+| schemes Red Lantern, Blue Collar, Cold Store in the Army Painter's view | `gsc153-painter1`, **the version before** (a little less dirt, same army shares by the same rule); the final pictures in all eight schemes only in the offline viewer |
+
+**Measured against the praised ones** (pilots, promethium pump, in one picture): a first version dulled the paint as well, and the trucks turned brown beside the orange of the buildings. Now the paint is a little stronger than before and the dirt lies on top.
+
+**After the first film** (`gsc153-film1`) the trucks got more dirt and the Aberrant a darker, cooler skin: the game's light shows paint brighter than the viewer does.
+
+**Repeatable:** Aberrant and Mining Sentinel made again from a clean checkout are the same byte for byte.
+
+**Not proven:** the final pictures in the other seven schemes in the game; a whole match with them (only pictures differ from the models the matches were played with). The film ran on 0.9.0, the zip carries 0.9.1.
+
+**To do after landing (#135):** build the Rockgrinder's building site again (`art/buildings/site_vehicle.py` in the pack), it holds the old pictures of the Rockgrinder.
+
+**For the owner:** `~/workspace/dow4-own-art/gsc/show/`: `worn_film.mp4` (108 s), `worn_game.jpg` (before and after from the game), `worn.jpg` (all seven from two sides).
