@@ -12,7 +12,7 @@ Tabletop profiles: 40k 11th edition data. General rules for our own models: [own
 - **Cost of the whole faction in own models, these two included:** 4 to 6 % of a week, about 2,500 to 2,900 credits plus textures, five approvals. The first guess of 8 % was too high.
 - **Recommended:** the whole faction, changed over in one release, right after the Chaos Space Marines and before the four legions.
 
-**Question for the owner:** only the two units, or the whole faction, and when? Section 7 compares the ways.
+**Decided by the owner, 2027-01-02:** the whole faction in own models, after Chaos (way B in section 7). Nothing is built before the Chaos Space Marines have changed over; the design pictures come to him first.
 
 ## 2. What the trial showed
 
@@ -148,7 +148,7 @@ So pilots are dear and the figures after them cheap. That is why 0.4 % a figure 
 
 - **Range 4 to 6 %:** a design turned down costs about half a per cent.
 - **Credits:** figures about 70 each, a weapon 30, a motion 20, machines about 560 together, a fifth on top for second tries: 2,500 to 2,900, plus about 45 textures, which the price list does not name.
-- **Real money:** about 45 pictures on the picture service's key, some 6 dollars; its limit is 10 a month.
+- **Real money:** about 45 pictures on the picture service's key, some 6 dollars; its limit is 20 a month for all sessions together (since 2027-01-02).
 - **Time:** the Cult's cards took 4 to 10 hours each, waiting for the test machines and reviews included. That makes about 28 hours here one after the other, two to three nights with two batches side by side.
 - **From the Chaos squad (#96):** the way of making infantry is settled since the yes of 2027-01-02, different men in one squad and the dirt pass too. Nothing here has to wait for more of it.
 
