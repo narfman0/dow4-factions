@@ -427,6 +427,14 @@ namespace DoW4Factions
                 return;
             }
 
+            if (IsBuilding(id) && go.name.Contains("_marker"))
+            {
+                // the mark on the ground where a building is about to be dropped (Adeptus Mechanicus production4, 9 s): with our model on it the finished
+                // building stood there, went away, and only then was built. The game's own mark stays.
+                Rejected[ptr] = (entity, _now + 2f);
+                return;
+            }
+
             var collapse = IsBuilding(id) && go.name.Contains("destruction") ? go.GetComponent<Assets.Code.Gameplay.Structures.StructureVisualWreck>() : null;
             if (ReferenceEquals(spec, Mapping.None) || (collapse != null && spec.Die.Length > 0)) // (one that dies by a clip of its own lies there already)
             {
