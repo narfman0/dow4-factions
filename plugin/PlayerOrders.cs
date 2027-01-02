@@ -962,9 +962,14 @@ namespace DoW4Factions
                     if (!cs.TryGetConstructionOptionByIdentifier(Me, w[2], out var opt) || opt == null) { why = "no such construction option"; return null; }
                     if (Short(opt.BuildCost, out why)) return null;
                     var id = opt.ModelId;
-                    int builder = -1;                      // the one whose last building order is longest ago: a new order makes a builder leave the site he was sent to
+                    int builder = -1;                      // the nearest who got no other site in the last 40 s: a new order makes a builder leave the one he was sent to
+                    float best = float.MaxValue;
                     foreach (int e in SimRead.Units(1))
-                        if (CanBuild(e, id) && (builder < 0 || SentAt(e) < SentAt(builder))) builder = e;
+                    {
+                        if (!CanBuild(e, id)) continue;
+                        float far = SimRead.Far(e, Num(w[3]), Num(w[4])) + (Sent.TryGetValue(e, out int t) && _tick - t < 640 ? 2e9f : 0f);
+                        if (builder < 0 || far < best) (builder, best) = (e, far);
+                    }
                     // Space Marine buildings come by themselves, without a builder
                     bool alone = builder < 0 && KingArt.Data.StructureData.TryGetData(opt.StructureIdentifier, out var plan) && plan?.SimulationData?.CanConstructByItself == true;
                     if (builder < 0 && !alone) { why = "nobody can build it"; return null; }
@@ -1272,7 +1277,6 @@ namespace DoW4Factions
         }
 
         static readonly Dictionary<int, int> Sent = new();      // builder -> tick of his last "build"
-        static int SentAt(int builder) => Sent.TryGetValue(builder, out int t) ? t : -1;
 
         static bool CanBuild(int unit, KingArt.BattleLib.Construction.ConstructionOptionId id)
         {

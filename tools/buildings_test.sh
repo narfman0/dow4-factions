@@ -60,7 +60,7 @@ hall() {                                                                # one bu
 group() {                                                               # several at once: group <name> <seconds> <distance height aim> <id>...
   local n=$1 t=$2 cam=$3 k=0 at i; shift 3
   X=-150 Y=40 HEAD=250; o look $X $((Y + 4)); for i in "$@"; do rich; done; for i in "$@"; do o site "$(con $i)"; done; near "$n" $t $cam       # (the film first: a small one stands within seconds)
-  for i in "$@"; do at=$((X - STEP * ($# - 1) / 2 + STEP * k)); o build "$(con $i)" $at $((Y - STEP * ($# - 1) / 2 + STEP * k)) $DIR; k=$((k + 1)); done
+  for i in "$@"; do at=$((X - STEP * ($# - 1) / 2 + STEP * k)); o build "$(con $i)" $at $((Y - STEP * ($# - 1) / 2 + STEP * k)) $DIR; [ "$ORK" = 0 ] || o wait 6; k=$((k + 1)); done      # (the wait: two builders sent in one frame, only the second goes)
   o wait $((t * 16 + 60))
 }
 crew() { [ "$ORK" = 0 ] || for i in 1 2 3; do o spawn $(u gretchin_blasta_default) $((X + 20 + 4 * i)) $((Y + 24 - 4 * i)); done; }    # Ork rules: a builder for each, one leaves his site when he is sent to the next
@@ -107,7 +107,7 @@ replay)
   exec tools/determinism.sh "$OUT" ;;
 *) sed -n '2,11p' "$0"; exit 2 ;;
 esac
-export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=3000 MAXREAL=${MAXREAL:-1100} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}" PACKS=$REPO
+export DIRECT=${DIRECT-1} FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=3000 MAXREAL=${MAXREAL:-1100} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}" PACKS=$REPO
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
 [ -z "${SHOW:-}" ] || { tr '|' '\n' <<<"$ORDERS"; exit 0; }
 exec tools/box_away.sh $ID "$OUT" LobbySlots=1:$ID HumanPlayer=true Census=true "PlayerOrders=$ORDERS" "$@"
