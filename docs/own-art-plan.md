@@ -79,7 +79,7 @@ Second design, started the same evening: pictures first, nothing modelled until 
 
 **[owner]** 2027-01-01, late evening: yes to the mix. A for the men with horns as tall as C's, one man with C's star and banner rags, one with B's maw.
 
-Built in the night to 2027-01-02, on the branches `squadmates` of dow4-factions and dow4-chaos until 0.9.1 is out; **waits for the owner's yes**:
+Built in the night to 2027-01-02, switched off in the pack. **[owner]** 2027-01-02, morning: approved, and the other Chaos infantry is made this way; the maw darker first, no candy pink. Done the same morning:
 
 - Three men, each on the same new body: 16,600, 18,200 and 18,000 triangles (the game's infantry has 15,000 to 17,000), one 2K texture each. Hunched stand and a run of their own, the other clips from the first figure.
 - **Different men in one squad work**, proven in two matches: `"oneEach"` in `mapping.json`, `plugin/Squadmates.cs`. One man of every squad wears each of the models named, the others the squad's. Only drawn.
@@ -87,7 +87,10 @@ Built in the night to 2027-01-02, on the branches `squadmates` of dow4-factions 
 - **In the game** (one match, `ownart2-film`, plugin `d2f4fe96`, 22 to 24 pictures a second, no plugin fault): standing, running, shooting, hand to hand with the game's paired moves, falling, old and new squad side by side.
   Star, rags and stakes are seen from the player's camera. After the film only the thin cloth's surface and the card were mended; models' shape and clips are those of the film.
 - The run was made for 5.5 m/s, the squad's real speed, so it no longer plays too fast.
-- Left: the leader with the sword is still the old figure; the fall of the man with the maw is on no film; cost in a full match not measured.
+- The maw is now bruised, dirty raw flesh: `"raw"` in the coat (`coat.py`), three colours laid by the painted light and shade, old blood in the folds. Nothing else of the three men changed, compared point by point.
+  Seen in a match on the merged code (`ownart3-maw`, plugin `310955f0`; that run was ended by the machine's memory guard after the melee, not by a fault of the game or the plugin). The fall of the man with the maw is still on no match film, only in the drawn one.
+- Left: the leader with the sword is still the old figure; cost in a full match not measured.
+- The figure scripts of the Cult, the Death Korps and this squad are one set again. Checked by building a figure of each side anew: the Death Korps trooper's bake is the same to the last number, the man with the star the same model.
 - The switch now also adds models the pack does not have: on changes nine files, off gives all back byte for byte.
 - Took about 320 Tripo credits by the public price table (eight models 240, parts 40, two motions 40) plus textures, which it does not price; four pictures, 0.56 dollars. With the first design 560 of 800.
   Another man for this squad: one or two small models, 30 to 60 credits, and no new clips.
@@ -140,10 +143,10 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
 
 | Step | What | State on 2027-01-01 |
 |---|---|---|
-| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; first design turned down; the second, a squad of three different men, has been in a match and waits for the owner's yes |
+| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; first design turned down; the second, a squad of three different men, is approved by the owner; switched off until step 7 |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | done: approved by the owner, stored, plugin change on `main`; switched off until step 7 |
 | 3 | Defiler | first designs turned down; a new one with four legs and bound souls drafted, waits for the owner's yes; then skeleton and clips |
-| 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |
+| 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | can start: 1 is approved |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
 | 8 to 11 | World Eaters (4 more models), Death Guard (9), Thousand Sons (8), Emperor's Children (7), each built and switched over by itself | after 7 |
 | 12 | The other factions, one at a time | order **[open]** |

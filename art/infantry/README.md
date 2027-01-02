@@ -32,7 +32,8 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - `parade.py` + `parade_sheet.py`: several figures side by side in Blender through all their clips. `film_squads.sh`: any number of squads one after the other in one match, kinds gun, melee, leap, cast, bomb and duel (close combat only, for the paired moves).
 - **Several men to a squad**: a figure file with `"like": "chaos_marine"` is that figure with other parts; `"drop"` takes parts of the body away, `"attach"` puts models of their own on a bone (helmet, rack of
   stakes, shoulder, loin cloth), `"swing"` lets rags hang and lag behind. In the pack: `"oneEach"` ([pack-authoring](../../docs/pack-authoring.md)). Each further man costs one or two small models and a bake, no clips.
-- **Hunched brute** (`clips_brute.py`): prowling stand and a run for 5.5 m/s, the rest from `clips_rifle.py`. Worn black armour: `"style": "traitor"` in `"coat"`.
+- **Hunched brute** (`clips_brute.py`): prowling stand and a run for 5.5 m/s, the rest from `clips_rifle.py`. Worn black armour: `"style": "traitor"` in `"coat"`;
+  `"raw": [dark, middle, light]` paints living flesh that came out pink as bruised and dirty. In a `"like"` file `"coat"` only adds to that of the first figure.
 - `film_two.sh`: two squads of a new faction in one match, where there is no old model to stand beside.
 - **Commanders and beasts** (first: the five of the Genestealer Cults). `clips_run.py`: a run written by hand, for units faster than a generated jog (4 m/s); both feet leave the ground, `way` sets the speed.
   `clips_beast.py`: whole clips written by hand for bodies no generated motion fits (on all fours, four arms and a tail); a fallen body tips over until its weight lies lowest (`"lie"` in `anim.py`).
