@@ -14,11 +14,13 @@
 #   tools/work_test.sh points | post <out> <votann repo>  a Seam Tap and a Core Generator beside it | the Prospect Marker taken, raised twice
 #   tools/work_test.sh sites <out dir> <votann repo>    eight building sites at once: what their sparks cost a frame (log: blink), and the joints (log: work, stages)
 #   tools/work_test.sh replay <out dir> <votann repo>   a hall built, making and upgraded, recorded with all of it drawn and replayed with OwnEffects=false: same battle? (determinism.sh)
+# Any pack on Space Marine rules can stand in the Votann's place: the ids in the orders take the pack's own.
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,18p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,19p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
+ID=$(/usr/bin/python3 -c "import json,re,sys;print(json.loads(re.sub(r'^\s*//.*$','',open(sys.argv[1]+'/pack/pack.json').read(),flags=re.M))['id'])" "$1")
 N=100 ORDERS= SHOT_N=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
 B=bdg_vot_production1 CON=con_vot_production1_s1 SQUAD=unit_vot_intercessor_boltrifle_default WALKER=unit_vot_invictor_incendium_default UP=upg_vot_production1_upgrade1
@@ -57,12 +59,14 @@ builds)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
   o look 60 -300; for h in production1_s2 production2_s2 production3_s2 researchcenter_s1 powergenerator_s1; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); [ $K != -162 ] || K=-90; done; o wait 60      # (what the others need; not on the headquarters at -142,123)
   far() { case $1 in hq) D="66 38 250 7" ;; production*|redep*) D="54 31 250 4" ;; research*) D="52 30 250 6" ;; turretsmall) D="22 13 250 1" ;; *) D="32 18 250 3" ;; esac; }
-  for h in ${HOUSE:-production2 production3 hq researchcenter redeployment turretlarge turretsmall}; do
+  for h in ${HOUSE:-production2 production3 researchcenter redeployment turretlarge turretsmall hq}; do         # (the headquarters last: "raze" takes the oldest, the player's own)
     far $h; FAR=$D; s=${h}_s1; c=$s; case $h in turret*) s=${h}_base_s1; c=$s ;; esac
     o look $L; o grant 9000 3000; o site con_vot_$c; o build con_vot_$c $X $Y $DIR; o wait 2; near "built-$h" ${BUILT:-26}; o wait 560
     o grant 9000 3000; o list; case $h in
-      production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8; o wait 260; s=${h}_s2 ;;
-    esac; o raze bdg_vot_$s; o wait 260
+      production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8; o wait 260; s=${h}_s2; o raze bdg_vot_$s; o wait 30 ;;             # (the one raised at the start, then this one; a new one for what needs it)
+      researchcenter) o raze bdg_vot_$s; o wait 30 ;;      # (without the wait both orders hit the same building, and the next one goes up inside this one)
+      hq) continue ;;
+    esac; o raze bdg_vot_$s; o wait 260; case $s in *_s2|researchcenter*) o raise bdg_vot_$s -210 130 1 $DIR; o wait 20 ;; esac
   done ;;
 guns)
   MAP=DesertWasteland_DeepDesert_mp_4P_01      # the Sentry Gun and the Bulwark Emplacement fire at squads to one side, then to the other
@@ -115,19 +119,19 @@ sites)
   o look 10 175; P="10,175 34,175 10,202 34,148 -14,202 -14,175 10,148 -14,148"
   for p in $P; do o grant 9000 3000; o build $CON ${p/,/ } 180; done; o wait 30; o blink sites-1 12; o wait 4; o measured; o shot sites; o slots; o wait 500; o slots ;;
 replay)
-  OUT=$(realpath -m "$OUT"); V=$(realpath "$1"); P=$OUT/installed/packs/vot
+  OUT=$(realpath -m "$OUT"); V=$(realpath "$1"); P=$OUT/installed/packs/$ID
   mkdir -p "$P/models"; cp build/DoW4Factions/{DoW4Factions,NVorbis}.dll "$OUT/installed/"
-  rsync -a "$V/pack/" "$P/"; cp "$V"/out/models/bld_{barracks,machine_shrine,hall,hq}.* "$P/models/"                             # determinism.sh itself leaves the models out, and then nothing is drawn
-  export STEPS=H TICKS=1700 MAP=DesertWasteland_DeepDesert_mp_4P_01 DONORS="SpaceMarine AdeptusMechanicus Ork" PACK1=vot PACK2=tau PACK3=dke EXTRA=tyr PICTURE="1280x720 medium"
+  rsync -a "$V/pack/" "$P/"; cp "$V"/out/models/bld_* "$P/models/"                             # determinism.sh itself leaves the models out, and then nothing is drawn
+  export STEPS=H TICKS=1700 MAP=DesertWasteland_DeepDesert_mp_4P_01 DONORS="SpaceMarine AdeptusMechanicus Ork" PACK1=$ID PACK2=tau PACK3=dke EXTRA=tyr PICTURE="1280x720 medium"
   export GRANT="20 grant 9000 3000" REC="Census=true" REP="General.OwnEffects=false" NEED="StartConstruction StartProduction StartUpgrade" DONE="build produce upgrade"
   export ORDERS="30 look $L|40 build $CON $X $Y $DIR|420 produce $SQUAD 2|1000 upgrade ${B}_s1 $UP|1250 produce $WALKER"
   if [ "${HOUSE:-production1}" != production1 ]; then                # larger buildings and tanks take longer
     export TICKS=3000 GRANT="20 grant 20000 9000" ORDERS="30 look $L|40 build $CON $X $Y $DIR|800 upgrade ${B}_s1 $UP|1500 produce 1:$SQUAD|2200 produce 1:$WALKER"
   fi
-  exec tools/determinism.sh "$OUT" ;;
+  ORDERS=${ORDERS//_vot_/_${ID}_}; exec tools/determinism.sh "$OUT" ;;
 *) echo "film, odd, light, lift, making, tables, builds, points, post, guns, usual, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}"     # at the lowest effects quality there are no effects
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
 PACKS=$(realpath "$1"); export PACKS; shift
-exec tools/box_away.sh vot "$OUT" LobbySlots=1:vot HumanPlayer=true Census=true "PlayerOrders=$ORDERS" "$@"
+exec tools/box_away.sh "$ID" "$OUT" LobbySlots=1:$ID HumanPlayer=true Census=true "PlayerOrders=${ORDERS//_vot_/_${ID}_}" "$@"

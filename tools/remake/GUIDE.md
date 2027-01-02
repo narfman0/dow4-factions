@@ -118,3 +118,23 @@ ornament, light grime. Plan and state: `docs/own-art-plan.md`. The recipes are i
   Depths up to about 5 cm are mounts sunk in on purpose. Its depth is a rough figure: judge the named angle in a picture.
 - The remake has the old hull's scale: `pack_models.py` writes the old height into the runtime file, so a pack's `height` number keeps its meaning and masts or trophies do not shrink the hull.
 - The lines a model needs in `pack/mapping.json` wait in `recipes/<race>/mapping.json` until the faction is switched over.
+
+## Construction, work and a gate for a building that is finished (`addstages.py`)
+
+`build.sh` makes a building from its recipe; `addstages.sh` runs the same recipe and adds the movement before the unwrap, so that the recipe itself is not touched and the finished, idle
+building looks as it did. What is added stands in the pack, `art/buildings/stages.py`: `MODELS = {model: (its height in the mapping, function of a Stager S)}`. Examples: dow4-sisters,
+dow4-inquisition.
+
+    tools/remake/addstages_batch.sh draft|final <log> <pack repo>:<model>[:heading[:build|work|all|no]] ...     draft = plain colours, a minute a building; final 4 to 7 minutes
+    tools/remake/addstages_install.py <pack repo> [model ...]                                                    model, army colours, "stages", "work" (from art/buildings/fx.py)
+
+- **One Blender for the whole list.** With ten workers on the machine every start waited up to twenty minutes for its slot; the same list in one start took a minute a building.
+- `S.gate` cuts the opening and takes what stands in it, frame and steps included, as the leaves: shut, nothing shows. `S.hatches` does it with a piece of roof, for a unit taller than
+  the building. `S.panes` puts light behind the glass that is there. `S.done` splits all the rest into pieces by height and side.
+- What is not there in the idle building (scaffold, masts, dark panes) has the size 0.001 in the idle clip. A joint without a key in a clip stands at its full size there:
+  `addstages_install.py` takes such joints out of the stage clips, or the scaffold comes back while something is made.
+- An outline with two corners on one spot cuts nothing: the gate stayed shut while the roof opened, and the sheet hid it. The build now stops when next to nothing was taken.
+- Corners may only be merged within one joint. Otherwise a leaf and the wall behind it share a corner and the wall is torn along when the gate opens.
+- The size in the game is the mapping's height over the height of the **old** model. Lamps added on a roof do not change it, and a building made larger (Inquisition, tank hall) needs no new number.
+- The core of a building bakes black, because it stands right behind the finished walls. `addstages_install.py` gives it masonry first (`addstages_light.py`, one to two minutes a building; for a whole
+  pack run that with four at once before it). Only texels that nobody can see of the finished building change.

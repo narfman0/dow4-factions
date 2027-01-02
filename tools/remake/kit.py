@@ -632,11 +632,14 @@ class Kit:
     # ---- the end ------------------------------------------------------------------------------------------------------
     def finish(self, tris=(3000, 45000), box_tol=.06):
         S, bm = self.S, self.bm
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-        bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-        self._turn_out(bm)
+        if getattr(self, "clean", False):                       # addstages.py did this already, and has cut and moved parts since
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        else:
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+            bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+            self._turn_out(bm)
         me = bpy.data.meshes.new(self.model)
         bm.to_mesh(me)
         ob = bpy.data.objects.new(self.model, me)

@@ -30,6 +30,8 @@ namespace DoW4Factions
         {
             /// <summary>How far it is, 0 to 1; below 0 = nothing of the kind.</summary>
             public float Make, Study;
+            /// <summary>Seconds until what it makes is finished, by how far it got since the last look.</summary>
+            public float Left;
         }
 
         sealed class Look
@@ -108,7 +110,8 @@ namespace DoW4Factions
                         continue;
                     }
 
-                    var n = new State { Make = Makes.TryGetValue(e, out float at) ? at : -1f, Study = Studies(e) };
+                    var n = new State { Make = Makes.TryGetValue(e, out float at) ? at : -1f, Study = Studies(e), Left = float.MaxValue };
+                    if (Now.TryGetValue(e, out var old) && old.Make >= 0f && n.Make > old.Make) n.Left = (1f - n.Make) / (n.Make - old.Make) * Every / 16f;
                     if (Plugin.CensusOn && (!Now.TryGetValue(e, out var was) || was.Make < 0f != n.Make < 0f || was.Study < 0f != n.Study < 0f))
                         Notes.Enqueue(FormattableString.Invariant($"work, tick {Battle.Instance.CurrentTick}: {SimRead.Name(e)} makes {n.Make:0.00}, studies {n.Study:0.00} (below 0 = nothing)"));
                     Now[e] = n;
@@ -122,6 +125,9 @@ namespace DoW4Factions
             _simTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             _looks++;
         }
+
+        /// <summary>Simulation thread: seconds until the building has finished what it makes (Doors.cs).</summary>
+        internal static float Left(int e) => Now.TryGetValue(e, out var s) ? s.Left : float.MaxValue;
 
         static float Studies(int e)
         {

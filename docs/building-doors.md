@@ -227,6 +227,52 @@ about two seconds later. The Thunderhawk that brings vehicles (`deploy_spm_thund
 - On Ork rules one builder leaves his site when he is sent to the next, and of two builders sent in the same frame only the second goes: the film of the whole Daemon pack first lacked half the buildings. `build` now sends the
   nearest free builder, `buildings_test.sh` brings three and waits 6 ticks between two orders.
 
+## Sisters of Battle, Inquisition, Custodes (#105, for the version after 0.9.1)
+
+The owner said yes to the looks on 2027-01-02. The buildings were finished already; `tools/remake/addstages.py` adds the movement to them without touching their
+recipes (`tools/remake/GUIDE.md`, last section). The Custodes wear the Inquisition's buildings in gold: `art/buildings/make.sh` in their repository makes them again from the Inquisition's.
+
+| | Sisters | Inquisition and Custodes |
+|---|---|---|
+| Going up | scaffold, the walls in pieces | the walls in pieces, floodlight masts |
+| At work | light behind the windows, candles and censers, incense | light behind the windows, control desks and red warning lamps at the gate |
+| Gates | convent, mechanised bay, reliquary, headquarters | barracks (with a piece of roof), tank hall, hall, headquarters |
+
+- `"stages": {"early": 0.5}`: the gate begins to open so many seconds **before** the unit is finished, for a gate close to where units are first seen. It needs a clip for `make` or `work`; it reads the
+  progress only, like `Work.cs`.
+- The tank hall is larger than it was, for the Land Raider (12.2 m wide, 6.3 m high, standing on the game's floor at 2.5 m).
+- **Heights count from z = 0 of the model**, which the game puts on the ground. Several foundations reach metres below it. Counted from the lowest point, lamps were half buried and a gate too low.
+- **The bake turns a building's core black**, because it stands right behind the finished walls, and during construction one looked at a black slab. `tools/remake/addstages_light.py` gives the
+  texels nobody can see of the finished building (looked at from 43 sides) rough masonry. What one can see stays: 3 of 374,000 pixels of the headquarters differ. `addstages_install.py` calls it.
+- In a test, `raze` twice in one tick hits the same building twice. The next one then goes up inside the one still standing; `work_test.sh builds` waits in between now.
+
+### State on 2027-01-02
+
+Construction of the halls, headquarters and small buildings, frame time (Inquisition) and the game's camera: plugin 4ed87ee7, commit 07ddfb2. The other runs: plugin c5e8297e, before the rebase;
+`Doors.cs`, `Stages.cs` and `Work.cs` are the same in both. No plugin fault in any run.
+
+| | Sisters | Inquisition | Custodes |
+|---|---|---|---|
+| Halls, headquarters, research building, redeployment, turrets going up | `b5f-sob-builds` | `b5f-inq-builds` | `b5f-cus-builds` |
+| Node and generator going up | `b5-sob-points2` | `b5-inq-points` | `b5-cus-points` |
+| Listening post going up, raised twice | `b5-sob-post` | `b5-inq-post` | `b5-cus-post` |
+| At work, and every unit of the four gates coming out | `b5-sob-ways2` | `b5-inq-ways2` | `b5-cus-ways` |
+| Largest unit of the tank hall | Incarcerator, clear | Land Raider, clear | Coronus Grav-Carrier, clear |
+
+| Measured | Result |
+|---|---|
+| Eight barracks at work in view, a frame on average | Sisters +0.13 and +0.32 ms, Inquisition -0.07 to +0.10 ms; graphics card +0.25 to +0.63 ms (limit 1 ms) |
+| Their gates opening, a frame on average | Sisters -0.17 to +0.27 ms, Inquisition +0.04 to +0.28 ms; graphics card up to +0.39 ms, one sample of the Inquisition +1.62 ms (limit 2 ms) |
+| A recorded match replays the same | yes: Inquisition, barracks built, upgraded and at work, recorded with all of it shown, replayed with `OwnEffects = false`: 1,701 of 1,701 ticks equal (`b5-inq-replay`) |
+| Frames that jump away and back | none of a building. Two in `b5f-inq-usual`, where the whole picture shakes under a dropship |
+| The game's own camera | `b5f-inq-usual`: lit windows, red lamps, smoke, the gate and the Land Raider are easy to read |
+
+Not seen: the power node of the Inquisition after its heights were corrected (the same model was seen in the Custodes' gold, `b5-cus-points`); the jetbikes of the Inquisition on their way out after the heights were corrected (those frames were lost); the Custodes' frame time and replay (the same models and clips as the
+Inquisition's, with statues); node, generator and posts with the lighter masonry; a multiplayer battle.
+
+Films, one a pack: `~/.cache/dow4-build/bld5/{sisters,inquisition,custodes}-buildings.mp4` on `ai`, brightened (gamma 1.35), construction at four times the speed. The parts with work and gates are
+older than the masonry. Three runs on `mars` hung while loading the map (`the match did not start within 5 minutes`), as runs of other tasks with other builds did; they were repeated.
+
 ## For the other buildings
 
 - **Armoury (Space Marine rules, `production2`):** the tank comes up on a lift in the middle first. Solved with `"lift"`, see "A vehicle that comes up on a lift" above; the hall has to hold

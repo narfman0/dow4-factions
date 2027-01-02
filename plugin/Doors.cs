@@ -12,9 +12,11 @@ namespace DoW4Factions
     /// <summary>
     /// A building whose door opens for what it has made. mapping.json:
     ///
-    ///   "stages": { "door": clip, "lift": seconds }     door: from shut (first frame) to open (last); closing is the same clip backwards
+    ///   "stages": { "door": clip, "lift": seconds, "early": seconds }     door: from shut (first frame) to open (last); closing is the same clip backwards
     ///        lift: where the game lifts a vehicle up in the middle of the building first (a clip of the unit's own, 2.5 to 5 s, in which it stands on
     ///        the spot), the door stays shut until only so many seconds of that are left. Without it the door opens at once
+    ///        early: the door begins to open so many seconds before the unit is finished: for a gate close to where the units are seen first, or a roof that has
+    ///        to be out of the way of a tall walker. Needs a clip for "make" or "work", since Work.cs reads the progress
     ///
     /// The game lets every new squad and vehicle start in the middle of its building and walk out along a route of the donor's (StructureTransitSystem,
     /// "TransitPath" and "ExitPosition" of the structure). Our closed models stood in the way: soldiers walked through the gate. The door is open as long as
@@ -26,8 +28,10 @@ namespace DoW4Factions
     internal static class Doors
     {
         const int Every = 2;            // ticks between two looks: 1/8 s
+        const int Hold = 20;            // ticks a door opened early stays open for a unit that is not on its way yet
 
-        static readonly ConcurrentDictionary<int, float> Asked = new ConcurrentDictionary<int, float>();      // and its "lift", below 0 = none
+        static readonly ConcurrentDictionary<int, (float lift, float early)> Asked = new ConcurrentDictionary<int, (float, float)>();      // "lift" below 0 = none
+        static readonly Dictionary<int, int> Early = new Dictionary<int, int>();                              // building -> tick at which it was opened early
         static readonly ConcurrentDictionary<int, bool> Open = new ConcurrentDictionary<int, bool>();
         static readonly ConcurrentDictionary<int, bool> Lifts = new ConcurrentDictionary<int, bool>();
         static readonly ConcurrentQueue<string> Notes = new ConcurrentQueue<string>();
@@ -59,6 +63,7 @@ namespace DoW4Factions
         internal static void Reset()
         {
             Asked.Clear();
+            lock (Early) Early.Clear();
             Open.Clear();
             Lifts.Clear();
             Ways.Clear();
@@ -75,7 +80,7 @@ namespace DoW4Factions
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
-                foreach (var (e, lift) in Asked)
+                foreach (var (e, (lift, early)) in Asked)
                 {
                     bool there = SimRead.Alive(e);
                     bool open = there && Battle.StructureTransitSystem.HasStructureOngoingTransit(e);
@@ -85,6 +90,14 @@ namespace DoW4Factions
                         Lifts[e] = up;
                         open &= !up;
                     }
+
+                    if (there && !open && early > 0f)
+                        lock (Early)
+                        {
+                            int now = Battle.Instance.CurrentTick;
+                            if (Work.Left(e) <= early) Early[e] = now;
+                            open = Early.TryGetValue(e, out int t) && now >= t && now - t < Hold;
+                        }
 
                     if (Plugin.CensusOn && open != (Open.TryGetValue(e, out bool was) && was)) Notes.Enqueue($"doors, tick {Battle.Instance.CurrentTick}: {(there ? SimRead.Name(e) : "#" + e)} {(open ? "opens" : "shuts")}");
                     Open[e] = open;
@@ -211,7 +224,7 @@ namespace DoW4Factions
             var name = inst.Spec.Stages?.Door;
             if (name == null || inst.Collapse != null || inst.BuildStart >= 0f || !inst.M.Clips.TryGetValue(name, out var c) || c == null || c.Frames < 2) return false;
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            Asked.TryAdd(inst.Entity, inst.Spec.Stages.Lift);
+            Asked.TryAdd(inst.Entity, (inst.Spec.Stages.Lift, inst.Spec.Stages.Early));
             float want = Open.TryGetValue(inst.Entity, out bool open) && open ? 1f : 0f, now = Overlay.Now;
             // not posed for a while (out of view, in fog): it is found as it has to be by now
             float part = Shown.TryGetValue(inst.Entity, out var s) && now - s.at < 0.5f ? Mathf.MoveTowards(s.part, want, (now - s.at) / Math.Max(0.1f, c.Length)) : want;

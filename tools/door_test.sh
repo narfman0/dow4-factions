@@ -5,7 +5,7 @@
 #   tools/door_test.sh door <out dir> <votann repo>    the first door (Hearthkyn hall): squads, walkers, stage 1 and 2, many of them at work (frame time)
 #   tools/door_test.sh show <out dir> <votann repo>    the same hall for a film to look at: brighter map, gate towards the camera, squads in
 #                                                      a row, a walker, out of view and back
-#   tools/door_test.sh ways <out dir> <repo>           every unit of a pack on SpaceMarine rules (HOUSE="production2_s2 ..." for some buildings only) on its way out of its own building: place and height (log: exits, drawn), one film each
+#   tools/door_test.sh ways <out dir> <repo>           every unit of a pack on SpaceMarine rules (HOUSE="production2_s2 ..." for some buildings only) on its way out of its own building: place and height (log: exits, drawn), one film each, and one of every building at work
 #                                                      WAYS="production1_s1:choppaboy_choppa_default,stormboy_choppa_default hq_s1:..." for a pack on other rules
 #   tools/door_test.sh still <out dir> <repo> ...      one pack on SpaceMarine or Ork rules (slot 1) and/or one on AdeptusMechanicus (slot 2):
 #                                                      does a building stand still while it makes a squad? Every frame filmed and logged, the player's screen too, drawn as up to 0.7.0 (old) and now (new): tools/still_check.py <out dir>
@@ -65,12 +65,14 @@ show)
   o produce $SQUAD; o due $SQUAD 0.3; o look 60 -300; o wait 160; o look $L; o wait 10; o shot back_shut; o wait 60 ;;
 ways)
   ID=$(packid "$1" id) LOBBY=1:$(packid "$1" id) MAP=DesertWasteland_DeepDesert_mp_4P_01 X=-150 Y=40
-  way() { local b=$1 u; shift; [[ " ${HOUSE:-$b} " == *" $b "* ]] || return 0; o look -146 46; o raise bdg_${ID}_$b $X $Y 1 225; o wait 60; o exits 400
-    for u in "$@"; do [ -z "${HEROES:-}" ] || { o heroes; o unit unit_${ID}_$u; }; o grant 9000 3000; o produce 1:unit_${ID}_$u; o due unit_${ID}_$u 0.3; o film "$b-$u" 9 $X,$Y 56 33 250 3; o wait 200; done; o raze bdg_${ID}_$b; o wait 300; }
+  way() { local b=$1 u busy=1; shift; [[ " ${HOUSE:-$b} " == *" $b "* ]] || return 0; o look -146 46; o raise bdg_${ID}_$b $X $Y 1 225; o wait 60; o exits 400
+    for u in "$@"; do [ -z "${HEROES:-}" ] || { o heroes; o unit unit_${ID}_$u; }; o grant 9000 3000; o produce 1:unit_${ID}_$u; [ -z "$busy" ] || { o wait 50; o film "$b-work" 5 $X,$Y 56 33 250 3; busy=; }; o due unit_${ID}_$u 1.2; o film "$b-$u" 8 $X,$Y 56 33 250 3; o wait 200; done; o raze bdg_${ID}_$b; o wait 300; }
   if [ -n "${WAYS:-}" ]; then for w in $WAYS; do IFS=, read -ra U <<<"${w#*:}"; way "${w%%:*}" "${U[@]}"; done; else
+  way production1_s2 intercessor_boltrifle_default invictor_incendium_default
   way production2_s2 outrider_standard_default dreadnoughtrdm_onsgatling_default gladiator_reaper_default repulsorexec_plasmainci_default
   way production3_s2 bladeguard_default eradic_meltarifle_default terminator_stormbolter_default dreadnoughtrdm_onsgatling_default
-  way hq_s1 ${HEROES:-infiltrat_boltcarbine_default high_kahl}; fi ;;
+  [ "$ID" != vot ] || : "${HEROES:=high_kahl}"
+  way hq_s1 infiltrat_boltcarbine_default ${HEROES:-}; fi ;;
 still)
   a=ork b=adm c=spm h=spm
   for r in "$@"; do

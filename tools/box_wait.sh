@@ -67,7 +67,7 @@ box_first_small() {   # as box_first any, but runs that want a big PICTURE do no
     [ "$t" = "$BOX_TICKET" ] && return 0
     [ -e "$t" ] && ! flock -n "$t" true 2>/dev/null || continue
     p=${t##*/}; p=${p#*.}
-    case "$(tr '\0' '\n' < "/proc/${p%%.*}/environ" 2>/dev/null | sed -n 's/^PICTURE=//p')" in ''|*low) return 1 ;; esac
+    case "$( { tr '\0' '\n' < "/proc/${p%%.*}/environ"; } 2>/dev/null | sed -n 's/^PICTURE=//p' || true)" in ''|*low) return 1 ;; esac
   done
   return 1
 }
