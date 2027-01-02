@@ -4,6 +4,7 @@
 model=prefix: that model's OLD figure stays too, as <model>_old, on the donor models named so: two squads that fight alike, old and new, in one match.
     test_pack.py ../dow4-chaos ~/.cache/dow4-build/own-art/dow4-csm chaos_marine=spm_intercessor_stalkerbolt
 
+ONLY="<model> ..." (environment): only these are switched on; without it all of the list, and all have to be finished.
 LONG=<donor unit> (environment): these squads have five times the health and do 0.4 of the damage, so that a fight lasts long enough for a film."""
 import json, os, re, shutil, subprocess, sys
 H = os.path.dirname(os.path.abspath(__file__)); repo, copy = (os.path.realpath(os.path.expanduser(x)) for x in sys.argv[1:3]); keep = [x.split("=") for x in sys.argv[3:]]
@@ -14,7 +15,7 @@ open(os.path.join(copy, ".test-pack"), "w").close(); main = os.path.join(repo, "
 for d in ("models", "cards", "audio"): shutil.copytree(os.path.join(main, d), os.path.join(copy, "out", d), copy_function=lambda a, b: os.symlink(os.path.realpath(a), b))
 shutil.copytree(os.path.join(main, "own"), os.path.join(copy, "out", "own"))
 load = lambda: json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(copy, "pack", "mapping.json"), encoding="utf-8").read(), flags=re.M)); old = load()["models"]
-subprocess.run([sys.executable, os.path.join(H, "..", "..", "tools", "own_art.py"), copy, "on"], check=True)
+subprocess.run([sys.executable, os.path.join(H, "..", "..", "tools", "own_art.py"), copy, "on", *os.environ.get("ONLY", "").split()], check=True)
 if keep:
     d = load()
     for m, key in keep:

@@ -6,6 +6,7 @@ def coat(rgb, orm, ao, k):
     if k.get("style") == "miner": return miner(rgb, orm, ao, k)
     if k.get("style") == "trench": return trench(rgb, orm, ao, k)
     if k.get("style") == "traitor": return traitor(rgb, orm, ao, k)
+    if k.get("style") == "iron": return iron(rgb, orm, ao, k)
     s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); hi, lo = rgb.max(-1), rgb.min(-1); r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]; warm = r - b
     gold = s(.10, .20, warm) * s(.14, .26, r) * s(1.02, 1.12, r / np.maximum(g, .01)) * s(1.9, 1.5, r / np.maximum(g, .01)) * s(1.25, 1.55, r / np.maximum(b, .01)); dark = s(.05, .0, warm); plate = dark * s(.62, .40, hi)
     grey = (rgb * (.3, .59, .11)).sum(-1, keepdims=True); flat = (grey + (rgb - grey) * k["keep"]) * np.array(k.get("tint", (1, 1, 1)), np.float32); lifted = k["floor"] + flat * k["lift"] * (1 - .35 * s(.25, .6, grey)); edge = s(.26, .46, grey); lifted = lifted * (1 - edge) + (grey + (rgb - grey) * .7) * edge; out = rgb + (np.clip(lifted, 0, 1) - rgb) * dark[..., None]
@@ -63,3 +64,27 @@ def traitor(rgb, orm, ao, k):
     out = out * (1 - k["shade"] + k["shade"] * ao[..., None] ** .8); metal = np.clip(orm[..., 2], 0, .6) * (1 - plate) * (1 - flesh) * (1 - red) * (1 - raw) * (1 - gold) + .5 * gold + .25 * steel
     o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.clip(orm[..., 1], .42, 1) * (1 - plate) + np.clip(.56 + .25 * brown, 0, 1) * plate; o[..., 1] = o[..., 1] * (1 - gold) + .42 * gold; o[..., 2] = np.clip(metal, 0, .7); o[..., 1] = np.maximum(o[..., 1], .8 * red); o[..., 1] = o[..., 1] * (1 - raw) + .50 * raw
     empty = (hi < .004)[..., None]; zone = np.stack([plate * (1 - .45 * brown), np.zeros_like(plate), gold], -1); return np.clip(np.where(empty, .02, out), 0, 1), o, zone * ~empty
+
+
+def iron(rgb, orm, ao, k):
+    """A daemon engine: everything that is neither fire nor gold becomes neutral black iron with bare worn edges, dark grooves and rust; pale bronze becomes old gold; red to yellow becomes flesh of embers that glows (k["_glow"], the brighter
+    the more). k["_edge"] = curvature (0.5 flat, more = ridge). k["iron"] = (floor, share of the painted light kept), "ridge" how bright an edge, "rust" 0..1, "gold" its colour, "glow" its strength. Army: iron = primary, gold = trim, fire nobody's; k["_part"] (piece of each dot) with k["army"] = {piece name: share}: limbs, blades and gun can stay black iron under any army."""
+    import numpy as np
+    s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); hi, lo = rgb.max(-1), rgb.min(-1); d = np.maximum(hi - lo, 1e-4); r, g, b = (rgb[..., i] for i in range(3)); sat = d / np.maximum(hi, 1e-3); empty = hi < .004
+    def soft(a, n):          # a mean over n pixels, empty ones left out
+        def box(x):
+            for ax in (0, 1): c = np.cumsum(np.concatenate([np.zeros_like(np.take(x, [0], ax)), np.pad(x, [(n // 2, n - n // 2 - 1) if i == ax else (0, 0) for i in (0, 1)], "edge")], ax), ax, np.float64); x = (np.take(c, range(n, c.shape[ax]), ax) - np.take(c, range(c.shape[ax] - n), ax)) / n
+            return x
+        return box(a * ~empty) / np.maximum(box((~empty).astype(float)), 1e-3)
+    fire = s(.42, .58, sat) * s(.22, .34, r) * s(1.45, 1.9, r / np.maximum(b, .01)) * s(1.3, 1.5, r / np.maximum(g, .01) + .45 * s(.7, .9, r)); gold = s(.05, .10, r - b) * s(.28, .42, r) * s(1.0, 1.06, r / np.maximum(g, .01)) * s(1.55, 1.38, r / np.maximum(g, .01)) * (1 - fire)
+    grey = (rgb * (.3, .59, .11)).sum(-1); near = soft(grey, 9); line = np.clip((grey / np.maximum(near, .02) - 1) * 1.2, -.5, .6); e = k["_edge"] if k.get("_edge") is not None else np.full(grey.shape, .5); ridge = s(.535, .60, e); groove = s(.485, .42, e); shade = .45 + .55 * ao ** .8
+    # worn metal and rust in patches: two sizes of noise, the same every time
+    R = np.random.default_rng(110); n = grey.shape[0]
+    def noise(c): q = R.random((c + 1, c + 1)); x = np.linspace(0, c, n, endpoint=False); i = x.astype(int); t = x - i; t = t * t * (3 - 2 * t); a = q[i] * (1 - t[:, None]) + q[i + 1] * t[:, None]; return a[:, i] * (1 - t) + a[:, i + 1] * t
+    patch = .5 * noise(24) + .3 * noise(70) + .2 * noise(190); f0, keep = k["iron"]; L = (f0 + keep * np.minimum(grey, .62)) * (1 + line) * (1 - .55 * groove) * shade * (.82 + .36 * patch); wear = ridge * (.45 + .55 * s(.38, .6, patch)); L = L + k["ridge"] * wear
+    steel = L[..., None] * np.array((1.0, .975, .95), np.float32); rust = k["rust"] * s(.50, .68, patch) * (1 - ridge) * (.5 + .5 * groove); steel = steel + (L[..., None] * np.array((1.75, .92, .55), np.float32) - steel) * rust[..., None]
+    lit = np.clip(.55 + (grey - soft(grey, 25)) * 2.2, .25, 1.1) * (1 - .6 * groove) * (.55 + .45 * shade) + .35 * ridge; brass = lit[..., None] * np.array(k["gold"], np.float32); dull = (.15 + .6 * s(.45, .62, 1 - patch)) * (1 - .8 * s(.38, .5, sat)); brass = brass + (lit[..., None] * np.array((.36, .30, .20), np.float32) - brass) * dull[..., None]
+    heat = np.clip(.75 * s(.1, .75, g) + .35 * s(.35, .95, r) + .40 * groove + .30 * s(.75, .2, ao) - .16 * ridge - .22 * s(.52, .68, patch), 0, 1); stops = np.array([(.26, .03, .015), (.78, .11, .03), (1, .40, .06), (1, .78, .30)], np.float32); i = np.clip(heat * 3, 0, 2.999); j = i.astype(int); t = (i - j)[..., None]; ember = (stops[j] * (1 - t) + stops[j + 1] * t) * (.62 + .38 * shade[..., None]) * (1 + .8 * line[..., None])
+    out = steel + (brass - steel) * gold[..., None]; out = out + (ember - out) * fire[..., None]; k["_glow"] = np.clip(fire * (.22 + .9 * heat ** 1.5) * k.get("glow", 1), 0, 1) * ~empty
+    o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.clip(.80 - .22 * wear + .12 * rust - .30 * gold * (1 - dull) + .1 * fire, .42, .95); o[..., 2] = np.clip(.30 * wear + .55 * gold, 0, .7) * (1 - fire)          # paint, not metal: black metal mirrors the sky and is grey in the game
+    army = k["_army"] if k.get("_army") is not None else 1.; zone = np.stack([army * (1 - gold) * (1 - fire) * (1 - .8 * wear) * (1 - .7 * rust) * s(.15, .45, patch + .25 * (1 - groove)), np.zeros_like(gold), gold], -1) * ~empty[..., None]; return np.clip(np.where(empty[..., None], .02, out), 0, 1).astype(np.float32), o, zone.astype(np.float32)

@@ -125,7 +125,7 @@ How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section.
 
 ## Step 3: the Defiler
 
-How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Design only so far; nothing is rigged, in a pack or seen in a match.
+How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Built, seen in a match, switched off in the pack; **[open]** the owner's yes to film and sheet.
 
 - The owner's yes to the vehicles (2027-01-01) came with a word on the infantry that holds here too: more distinct Chaos, more detail, more grimdark. So three descriptions of our own, a picture and a Tripo draft of each, on one sheet beside today's model **[Blender]**:
   A the iron star (eight-pointed star, daemon head with the cannon in its mouth), B the soul furnace (fire cage with screaming faces, broken chimneys, chains), C the trophy reaper (tusks, stakes, skull cages).
@@ -136,9 +136,17 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
 - Third round (2027-01-02), from the picture "the prisoner" of the second: iron skull with its eyes plated over, burning souls that force their way out of the jaw and the torn hull, a flat armoured hull with
   a turret on a ring, four walking legs, two claws. One Tripo draft, looked at from eight sides **[Blender]**: four legs and two claws, all free of the hull; turret, hull and souls follow the picture.
 - Seen at the size of the game's camera: the souls are the brightest thing on it and can be told from the front edge and one flank; the iron without worn edges and gold is close to the dark ground.
-- To be put right in the build: pale bluish paint, lumpy belly, plain rear, small red eyes of the beast on the gun, light claws. **[open]** the owner's yes to this design.
+- To be put right in the build: pale bluish paint, lumpy belly, plain rear, small red eyes of the beast on the gun, light claws. **[owner]** 2027-01-02, morning: yes, build it; with more aged gold and torn plates, a turret less like an old tank's, heavier feet, no red eyes on the gun's beast.
 - Cost of the third round: two pictures, 0.28 dollars; one Tripo draft, about 30 credits by the price table plus textures.
 - Cost of the first round: three pictures, 0.42 dollars; 90 Tripo credits by the public price table, plus textures, which the table does not give.
+- **Built (2027-01-02).** His changes went in as edits of the picture, then a new sculpt; the rear is a sculpt of its own (furnace door, iron star, broken exhausts). 37,800 triangles, 30 bones, nine clips of our own:
+  two ways of standing, walk, right claw, left claw, rearing up, one shot, two deaths. The souls have bones of their own and never rest. Nothing of the borrowed model, skeleton or clips is in it.
+- **Seen in a match** (`defiler-film3`, plugin `3373652290b5`, code 95cfd68, without a window on `mars`, beside today's model): stands, walks, fires, strikes with both claws, rears up, falls, unit panel with its own picture, the version with the flamer, colours of two
+  other legions. No plugin fault. All four aim checks 0 degrees off, shots start at most 0.07 m from the barrel's end. The units of the film had 25 times the health and hit weakly, so that the fight lasts; no number of the pack is changed.
+- Turret all round: **[Blender]** only, free of legs and hull with the gun level, and it brushes a front knee at 60 degrees to either side with the gun 12 degrees down (the pack allows 9). In the match it turned up to 38 degrees.
+- First match: black metal mirrors the sky and came out grey on snow; now it is painted as paint, not metal. Legion colours lie on hull, turret and thighs only; legs, claws and gun stay black iron.
+- Not seen: on dark ground, among many units, with the other own Chaos models. The souls go on glowing on the wreck.
+- In the pack: lines in `art/own-art.json`, off. Cost: three pictures, 0.42 dollars; two Tripo models and one cutting into parts.
 
 ## Step 4: the Chaos infantry
 
@@ -159,7 +167,7 @@ Design only, 2027-01-02. Nothing is modelled, in a pack or seen in a match. Word
 |---|---|---|
 | 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; first design turned down; the second, a squad of three different men, is approved by the owner; switched off until step 7 |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | done: approved by the owner, stored, plugin change on `main`; switched off until step 7 |
-| 3 | Defiler | first designs turned down; a new one with four legs and bound souls drafted, waits for the owner's yes; then skeleton and clips |
+| 3 | Defiler | built with its own skeleton and clips, seen in a match, switched off; waits for the owner's yes to film and sheet |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | infantry: designs drawn, wait for the owner's choice; the others can start: 1 is approved |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
 | 8 to 11 | World Eaters (4 more models), Death Guard (9), Thousand Sons (8), Emperor's Children (7), each built and switched over by itself | after 7 |

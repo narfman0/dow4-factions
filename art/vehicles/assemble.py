@@ -6,6 +6,10 @@ the file says which parts hang on which bone, each bone gets a closed piece. Pla
       bones {piece: [parts]} ("rest": piece for all others, each goes to the nearest listed part's piece when "near"), drop [parts], drop_disc [[x, z, radius, half width]] (wheels of a whole bike),
       remap [[axis, [from ...], [to ...]]] (before the turn: shorter barrels), teeth [r0, gain, from x, to x] (drum: what stands out further than r0 from the long axis)
   place: [{name, s, at [metres], rot [degrees], k, bones {piece: bone} or bone}]
+      cut [[part, new number, [x, y, z], [direction]]]: a part sawn in two, what lies in that direction gets the new number
+  press: [[placement, piece, axis, sign, from, keep, {axis: [least, most]}]]: after the bake, what lies beyond "from" (metres, along sign) keeps only that share of its distance: flat belly, flat rear
+  move: {placement: {piece: [x, y, z]}} metres, after the bake;  neck: [placement, piece, top, depth, [x, y], share]: what lies under "top" goes down by depth and in to that share, a collar for a raised turret
+  edges: true: a picture of ridges (light) and grooves (dark) too, for paint.py
   bones: {name: [parent, [x, y, z]]} or [parent, placement name, [x, y, z in the sculpt]];  bends: [[placement, piece, other bone, [x, y, z in the sculpt], [direction after the turn], half width in metres]]"""
 import bpy, bmesh, json, math, os, sys
 import numpy as np
@@ -62,6 +66,12 @@ for n, s in S.items():
             for p, o in P.items():
                 q = co(o)
                 if np.hypot(q[:, 0] - x, q[:, 2] - z).max() < r and abs(q[:, 1]).max() < w: drop.add(p)
+        for p, new, at, to in d.get("cut", []):
+            at, to = Vector(at), Vector(to).normalized()
+            for n_, sign in ((new, 1), (p, -1)):
+                bm = bmesh.new(); bm.from_mesh(P[p].data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=at, plane_no=to * sign, clear_inner=True)
+                if sign == 1: o = P[p].copy(); o.data = P[p].data.copy(); sc.collection.objects.link(o); P[new] = o
+                bm.to_mesh(P[n_].data); bm.free()
         mids = {p: co(o)[:: max(1, len(o.data.vertices) // 300)] for p, o in P.items()}
         for p in P:
             if p in drop or p in where: continue
@@ -82,7 +92,7 @@ for n, s in S.items():
 allp = [(n, b, o) for n, ps in low.items() for b, o in ps.items()]
 for n, b, o in allp:
     for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
-    o.data.materials.clear(); o.data.uv_layers.new(name="uv"); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.002); bpy.ops.object.mode_set(mode="OBJECT"); o.data.shade_smooth()
+    o.data.materials.clear(); o.data.uv_layers.new(name="uv"); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=JOB.get("uv_angle", 1.15), island_margin=.002); bpy.ops.object.mode_set(mode="OBJECT"); o.data.shade_smooth()
     me = o.data; uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].uv.foreach_get("vector", uv); t = uv.reshape(-1, 3, 2); e1, e2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; au = abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum() / 2; me.uv_layers[0].uv.foreach_set("vector", uv * math.sqrt(area(o) / au) * o["detail"] * .05)
 far = {}; k = 0
 for n in low: far[n] = Vector((60 * k, 0, 0)); k += 1
@@ -105,13 +115,21 @@ for o in high.values():
 def bake(name, kind, data):
     i = bpy.data.images.new(f"{NAME}_{name}", RES, RES); i.colorspace_settings.name = "Non-Color" if data else "sRGB"; n = nt.nodes.new("ShaderNodeTexImage"); n.image = i; nt.nodes.active = n; bpy.ops.object.select_all(action="DESELECT")
     for t, bs, out, pics, em in src:
-        if name in pics: t.links.new(pics[name].outputs["Color"], em.inputs["Color"]); t.links.new(em.outputs[0], out.inputs["Surface"])
+        if name in pics: t.links.new(pics[name].outputs["Pointiness" if name == "edge" else "Color"], em.inputs["Color"]); t.links.new(em.outputs[0], out.inputs["Surface"])
         else: t.links.new(bs.outputs[0], out.inputs["Surface"])
     if kind != "AO": [o.select_set(True) for o in high.values()]
     r = JOB.get("ray", .05); L.select_set(True); bpy.context.view_layer.objects.active = L; bpy.ops.object.bake(type=kind, use_selected_to_active=kind != "AO", cage_extrusion=r, max_ray_distance=r * 2.4, use_clear=True); return i, n
-ci, cn = bake("base", "EMIT", False); mi, mn = bake("orm", "EMIT", True); ni, nn = bake("normal", "NORMAL", True); [setattr(o, "hide_render", True) for o in high.values()]; sc.cycles.samples = 16 if FAST else 64
+if JOB.get("edges"):          # curvature of the fine sculpt: lines at the edges, dark in the grooves
+    for t, bs, out, pics, em in src: g = t.nodes.new("ShaderNodeNewGeometry"); pics["edge"] = g
+ci, cn = bake("base", "EMIT", False); mi, mn = bake("orm", "EMIT", True); ei, en = bake("edge", "EMIT", True) if JOB.get("edges") else (None, None); ni, nn = bake("normal", "NORMAL", True); [setattr(o, "hide_render", True) for o in high.values()]; sc.cycles.samples = 16 if FAST else 64
 w = bpy.data.worlds.new("w"); sc.world = w; w.light_settings.distance = JOB.get("ao", 1.5); ai, an = bake("ao", "AO", True)
-A = lambda i: np.array(i.pixels[:], np.float32).reshape(RES, RES, 4); c, mr, ao = A(ci), A(mi), A(ai)[..., 0]; np.savez_compressed(os.path.join(B, NAME + "_raw.npz"), base=c[..., :3], orm=mr[..., :3], ao=ao)
+pi = pn_ = None
+if ei:          # which piece a dot belongs to, for paint.py
+    pi = bpy.data.images.new(NAME + "_part", RES, RES, float_buffer=True); pi.colorspace_settings.name = "Non-Color"; pn_ = nt.nodes.new("ShaderNodeTexImage"); pn_.image = pi; nt.nodes.active = pn_; at, em = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeEmission"); at.attribute_name = "pid"; nt.links.new(at.outputs["Fac"], em.inputs["Color"]); out_ = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"); nt.links.new(em.outputs[0], out_.inputs["Surface"])
+    bpy.ops.object.select_all(action="DESELECT"); L.select_set(True); bpy.context.view_layer.objects.active = L; sc.cycles.samples = 1; bpy.ops.object.bake(type="EMIT", use_selected_to_active=False, use_clear=True); nt.links.new(pb.outputs[0], out_.inputs["Surface"]); nt.nodes.remove(em); nt.nodes.remove(at)
+A = lambda i: np.array(i.pixels[:], np.float32).reshape(RES, RES, 4); c, mr, ao = A(ci), A(mi), A(ai)[..., 0]; np.savez_compressed(os.path.join(B, NAME + "_raw.npz"), base=c[..., :3], orm=mr[..., :3], ao=ao, **({"edge": A(ei)[..., 0], "part": A(pi)[..., 0].round().astype(np.int16), "parts": np.array([f"{n}:{b}" for n, ps in low.items() for b in ps])} if ei else {}))
+if ei:
+    for i, n in ((ei, en), (pi, pn_)): nt.nodes.remove(n); bpy.data.images.remove(i)
 for o in high.values(): bpy.data.objects.remove(o)
 nt.nodes.remove(an); bpy.data.images.remove(ai); zi = bpy.data.images.new(f"{NAME}_zone", RES, RES); zi.colorspace_settings.name = "Non-Color"; zi.use_fake_user = True
 nt.links.new(cn.outputs[0], pb.inputs["Base Color"]); sep = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(mn.outputs[0], sep.inputs[0]); nt.links.new(sep.outputs[1], pb.inputs["Roughness"]); nt.links.new(sep.outputs[2], pb.inputs["Metallic"]); nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(nn.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], pb.inputs["Normal"])
@@ -131,9 +149,22 @@ for p in JOB["place"]:
         if n != p["s"]: continue
         bone = p["bones"] if isinstance(p["bones"], str) else p["bones"].get(b, p["bones"].get("*"))
         if bone is None: continue
-        x = o.copy(); x.data = o.data.copy(); sc.collection.objects.link(x); x.data.transform(M[nm_][0]); g = {bone: np.ones(len(x.data.vertices))}; q = co(x)
+        x = o.copy(); x.data = o.data.copy(); sc.collection.objects.link(x); x.data.transform(M[nm_][0]); g = {bone: np.ones(len(x.data.vertices))}; q = co(x); q0 = q.copy()
         for pn, pb_, other, at, to, half in JOB.get("bends", []):
             if pn == nm_ and pb_ == b: to = np.array(to, float); t = np.clip(((q - np.array(where(pn, at))) @ (to / np.linalg.norm(to)) + half) / (2 * half), 0, 1); t = t * t * (3 - 2 * t); g[other] = g.get(other, 0) + g[bone] * t; g[bone] = g[bone] * (1 - t)
+        for pn, pb_, ax, sign, frm, keep, box in JOB.get("press", []):
+            if pn == nm_ and pb_ == b: i = "xyz".index(ax); m = q[:, i] * sign > frm * sign; [m.__iand__((q0[:, "xyz".index(k)] >= lo) & (q0[:, "xyz".index(k)] <= hi)) for k, (lo, hi) in box.items()]; q[m, i] = frm + (q[m, i] - frm) * keep
+        for pn, pb_, top, depth, mid, k in JOB.get("neck", []):
+            if pn == nm_ and pb_ == b: m = q[:, 2] < top; q[m, 2] -= depth; q[m, :2] = np.array(mid) + (q[m, :2] - np.array(mid)) * k
+        q = q + np.array(JOB.get("move", {}).get(nm_, {}).get(b, (0, 0, 0)), float)
+        if not np.array_equal(q, q0): put(x, q)
+        if any(nm_ == c[0] and b == c[1] for c in JOB.get("neck", [])):
+            top = next(c[2] for c in JOB["neck"] if c[:2] == [nm_, b]); lay = x.data.uv_layers[0].uv; uv = np.empty(len(lay) * 2, np.float32); lay.foreach_get("vector", uv); uv = uv.reshape(-1, 2); tri = lambda p: uv[list(p.loop_indices)]; grow = lambda t: abs(np.cross(t[1] - t[0], t[2] - t[0]))
+            def plain(t): px = c[tuple((np.clip((np.concatenate([t, [t.mean(0)]]) * RES).astype(int), 0, RES - 1)[:, ::-1]).T)][:, :3]; return px.max() < .34 and (px[:, 0] - px[:, 2]).max() < .03
+            side = [pl for pl in x.data.polygons if 0 < sum(q0[v, 2] < top for v in pl.vertices) < 3]; T3 = next(t for t in sorted((tri(pl) for pl in x.data.polygons), key=lambda t: -grow(t)) if plain(t))
+            T3 = T3.copy()
+            for pl in side: uv[list(pl.loop_indices)] = T3
+            lay.foreach_set("vector", uv.ravel())
         for bn, v in g.items():
             vg = x.vertex_groups.new(name=bn); v = np.round(v * 32).astype(int)
             for l in np.unique(v[v > 0]): vg.add(np.nonzero(v == l)[0].tolist(), l / 32, "REPLACE")

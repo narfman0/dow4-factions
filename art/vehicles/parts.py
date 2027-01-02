@@ -13,7 +13,11 @@ num = lambda o: int("".join(c for c in o.name.split(".")[0].split("_")[-1] if c.
 for i, o in enumerate(ms):
     q = (co(o) - mid) * k; o.data.vertices.foreach_set("co", q.astype(np.float32).ravel()); o.data.update(); o.name = f"p{i}"; o.data.materials.clear(); o.color = (*colorsys.hsv_to_rgb((i * .381966) % 1, .35 + .6 * ((i * 7) % 5) / 5, .95), 1); info[i] = [len(o.data.polygons), q.min(0).round(3).tolist(), q.max(0).round(3).tolist()]
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a[1])); R = 1100; S = 1.06; H = (hi - lo)[2] * k / 2
-sc.render.engine = "BLENDER_WORKBENCH"; sh = sc.display.shading; sh.color_type = "OBJECT"; sh.light = "STUDIO"; sh.show_cavity = True; sc.render.resolution_x = sc.render.resolution_y = R; c = bpy.data.cameras.new("c"); c.type = "ORTHO"; c.ortho_scale = S; cam = bpy.data.objects.new("c", c); sc.collection.objects.link(cam); sc.camera = cam; dg = bpy.context.evaluated_depsgraph_get(); L = {}
+sc.render.engine = "CYCLES"; sc.cycles.samples = 12; sc.cycles.use_denoising = False; sc.view_settings.view_transform = "Standard"; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.75, .75, .75, 1)
+m = bpy.data.materials.new("flat"); m.use_nodes = True; ob = m.node_tree.nodes.new("ShaderNodeObjectInfo"); m.node_tree.links.new(ob.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"]); m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1
+for o in ms: o.data.materials.append(m)
+l = bpy.data.lights.new("s", "SUN"); l.energy = 2; x = bpy.data.objects.new("s", l); x.rotation_euler = (.8, .1, .6); sc.collection.objects.link(x)
+sc.render.resolution_x = sc.render.resolution_y = R; c = bpy.data.cameras.new("c"); c.type = "ORTHO"; c.ortho_scale = S; cam = bpy.data.objects.new("c", c); sc.collection.objects.link(cam); sc.camera = cam; dg = bpy.context.evaluated_depsgraph_get(); L = {}
 for n, d, up in (("front", (0, -1, 0), (0, 0, 1)), ("left", (1, 0, 0), (0, 0, 1)), ("right", (-1, 0, 0), (0, 0, 1)), ("top", (0, 0, 1), (0, 1, 0))):
     d, up = Vector(d), Vector(up); r = up.cross(d); at = Vector((0, 0, H)) + d * 3; cam.matrix_world = Matrix.Translation(at) @ Matrix((r, up, d)).transposed().to_4x4(); sc.render.filepath = f"{a[2]}_{n}.png"; bpy.ops.render.render(write_still=True); hit = {}
     for u in range(140):
