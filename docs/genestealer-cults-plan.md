@@ -313,12 +313,13 @@ clips. The Broodlord hangs on Retribution's skeleton and clips, which would have
 |---|---|
 | `gsc5-film51` | all five side by side, standing and running; Primus, Magus, Hypermorph and Patriarch each alone: run, stand, shoot, fight, fall. The Abominant ran after an enemy on his own and died before his scenes |
 | `gsc5-film1` | the same for Primus, Magus, Abominant and Hypermorph. Since then the Magus has a livelier cast and another fall |
+| `gsc5-last` | pack commit `9dae9ce` (branch `commanders`, buildings included) with the published plugin 0.9.0 (`5233813c...`): all five set down, headquarters, icon, cannon and habitat of our own loaded beside them, cards in the unit bar and panels right |
 
 Two more runs failed by the machine (`gsc5-film2`: the sandbox's display went; `gsc5-film4`: Steam refused the start) and one, `gsc5-film3`, by the unexplained hang at the match start that `gscb-film4` had as well.
 
 Film: `~/workspace/dow4-own-art/gsc/show/commanders.mp4` (2:03, lightened a little), sheet `commanders.jpg` there. Shots start at the pistol and at the Magus' open hand (log lines `barrel ends`). `sync_check`: all hold together in the game's paired moves.
 
-**Not proven:** the pack with commanders and buildings together in one match (only `pack_check`, clean); commanders in the other seven colour schemes; the game's cards, portrait and lobby pictures on screen (made, looked at as files);
+**Not proven:** a whole match played with them, by the AI or to the end; commanders in the other seven colour schemes; their lobby pictures on screen (made, looked at as files);
 bought weapons of the donor commanders, which our figures do not show; that the paired moves use the Primus' blade arm: the donor's moves are not mirrored for him, which would need the plugin.
 
 **Cost:** 580 Tripo credits by the price list plus the textures of eight models; about 2.50 dollars for eight pictures.
