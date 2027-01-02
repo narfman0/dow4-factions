@@ -258,7 +258,7 @@ def flat_blade(w, M, f0, over=26):
 
 def drop(c, M, f0, gun="gun"):
     """the weapon flies from the hand and comes to rest on its side; gun = "heldl", "heldr": a thing in that hand with a joint of its own ("release2" in the clip)"""
-    held = json.loads(sc["held"]) if bpy else sc.get("held", {}); G0, barrel = (R_.G0, R_.barrel) if gun == "gun" else (frame(V(held[gun]["barrel"]), V(held[gun]["top"])), V(held[gun]["barrel"]).normalized())
+    held = json.loads(sc.get("held", "{}")) if bpy else sc.get("held", {}); G0, barrel = (R_.G0, R_.barrel) if gun == "gun" else (frame(V(held[gun]["barrel"]), V(held[gun]["top"])), V(held[gun]["barrel"]).normalized())
     r, h = M[f0][gun]; r0, h0 = M[f0 - 1][gun]; mid = (JJ[gun][0] + JJ[gun][1]) / 2 - JJ[gun][0]; x = h + r @ mid; v = (x - (h0 + r0 @ mid)) * .5; v = V((max(-.006, min(.006, v.x)), max(-.006, min(.006, v.y)), min(v.z, .004))) + V(c["throw" if gun == "gun" else "throw2"]); g = 9.81 / METRES / 900; flat = .036; m = r @ barrel; m = V((m.x, m.y, 0)).normalized() if V((m.x, m.y)).length > .2 else V((-.8, -.6, 0)); best = None
     for up in (V((0, 0, 1)), V((0, 0, -1))): q = frame(m, m.cross(up)) @ G0.transposed(); ang = (q @ r.transposed()).to_quaternion().angle; best = min(best or (9, None), (min(ang, 2 * math.pi - ang), q), key=lambda t: t[0])
     t_land = None
