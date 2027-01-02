@@ -47,7 +47,8 @@ case $MODE in
       [ "${TIPS:-1}" = 0 ] || S=24 o tips ${l}_hq ProductionOptionsGrid
       S=30 o select "$B"; o shot ${l}_builder
       [ "${TIPS:-1}" = 0 ] || S=24 o tips ${l}_builder StrategemAbilitiesContainer
-      S=110 o menu "$Q" ${l}_squad
+      S=30 o select "$Q"; o shot ${l}_squad   # not "menu": its picture comes later, in the next language's letters
+      [ "${TIPS:-1}" = 0 ] || S=24 o tips ${l}_squad PRIMARY_UpgradeSlotsSection
       o texts "$l"
     done
     S=50 o langsetting en-GB; S=30 o select bdg_${ID}_hq_s1; o shot en_hq; o texts en
