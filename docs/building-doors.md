@@ -248,14 +248,15 @@ recipes (`tools/remake/GUIDE.md`, last section). The Custodes wear the Inquisiti
 ### State on 2027-01-02
 
 Construction of the halls, headquarters and small buildings, frame time (Inquisition) and the game's camera: plugin 4ed87ee7, commit 07ddfb2. The other runs: plugin c5e8297e, before the rebase;
-`Doors.cs`, `Stages.cs` and `Work.cs` are the same in both. Runs named `b5g-`: plugin 99f8cc2e, commit ed2f2a3, rebased on `main` after the Chaos buildings. No plugin fault in any run.
+`Doors.cs`, `Stages.cs` and `Work.cs` are the same in both. Runs named `b5g-`: plugin 99f8cc2e, commit ed2f2a3, rebased on `main` after the Chaos buildings. Runs named `b5h-`: plugin 07677853, commit 7f39b0f, `main` with the drop pods (#158).
+No plugin fault in any run.
 
 | | Sisters | Inquisition | Custodes |
 |---|---|---|---|
 | Halls, headquarters, research building, redeployment, turrets going up | `b5f-sob-builds` | `b5f-inq-builds` | `b5f-cus-builds` |
-| Node and generator going up, with the masonry | `b5g-sob-points` | `b5g-inq-points` | `b5-cus-points` (before the masonry) |
-| Listening post going up, its upgrades ordered | `b5g-sob-post` | `b5-inq-post` | `b5-cus-post` |
-| Second and third tier of the post going up (within 4 s, some 40 s after the order), research at work, the small turret and its missiles | `b5g-sob-tiers` | `b5g-inq-tiers` | not filmed; one post model for all tiers, the Inquisition's in gold |
+| Node and generator going up, with the masonry | `b5g-sob-points` | `b5g-inq-points` | `b5h-cus-points` |
+| Listening post going up, its upgrades ordered | `b5g-sob-post` | `b5-inq-post` | `b5h-cus-points` |
+| Second and third tier of the post going up (within 4 s, some 40 s after the order), research at work, the small turret and its missiles | `b5g-sob-tiers`; the turret's candles during the upgrade `b5h-sob-turret` | `b5g-inq-tiers` | `b5h-cus-points`; one post model for all tiers, the Inquisition's in gold |
 | At work, and every unit of the four gates coming out | `b5-sob-ways2` | `b5-inq-ways2`; jetbikes, Dreadnought and tanks again in `b5g-inq-ways` | `b5-cus-ways` |
 | Largest unit of the tank hall | Incarcerator, clear | Land Raider, clear | Coronus Grav-Carrier, clear |
 
@@ -267,12 +268,15 @@ Construction of the halls, headquarters and small buildings, frame time (Inquisi
 | Frames that jump away and back | none of a building. Two in `b5f-inq-usual`, where the whole picture shakes under a dropship |
 | The game's own camera | `b5f-inq-usual`: lit windows, red lamps, smoke, the gate and the Land Raider are easy to read |
 
+**The Sisters' small turret** showed nothing during its upgrade until the review of 2027-01-02 found it. It has a candle bank now, as the large one: lit from the order to the finished missiles (14.5 s), then out
+(`b5h-sob-turret`). Close up it is plain to see; with the game's own camera the flames are a few bright pixels.
+
 The Custodes' buildings burn nothing: light while they work, no smoke, so the log counts 0 effects there.
 
-Not seen: a replay of the Custodes (the same models and clips as the Inquisition's, with statues); their node, generator and post with the lighter masonry; a multiplayer battle.
+Not seen: a replay of the Custodes (the same models and clips as the Inquisition's, with statues); a multiplayer battle.
 
 Films, one a pack: `~/.cache/dow4-build/bld5/{sisters,inquisition,custodes}-buildings.mp4` on `ai`, brightened (gamma 1.35), construction at four times the speed. The parts with work and gates are
-older than the masonry. Three runs on `mars` hung while loading the map (`the match did not start within 5 minutes`), as runs of other tasks with other builds did; they were repeated.
+older than the masonry, the Custodes' post too: `b5h-cus-points.mp4` beside them shows it as it is now, `b5h-sob-turret.mp4` the Sisters' turret. Three runs on `mars` hung while loading the map (`the match did not start within 5 minutes`), as runs of other tasks with other builds did; they were repeated.
 
 ## Drop pods (#158, for the version after 0.9.1)
 

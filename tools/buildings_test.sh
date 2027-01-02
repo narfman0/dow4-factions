@@ -3,7 +3,8 @@
 #   tools/buildings_test.sh halls <out dir> <pack repo>     one after the other, close: built, a squad, the largest unit (HOUSE="production1 hq" for some only)
 #   tools/buildings_test.sh rest <out dir> <pack repo>      the buildings that make nothing, in two groups; the research; power node and post taken and raised; the small turret's missiles
 #   tools/buildings_test.sh pack <out dir> <pack repo>      the short film of a whole pack: halls together, their largest units, headquarters, the others, post
-#   tools/buildings_test.sh points <out dir> <pack repo>    only power node, post with its tiers going up, research close, the small turret and its missiles
+#   tools/buildings_test.sh points <out dir> <pack repo>    only power node, post with its tiers going up, research close, generator, the small turret and its missiles
+#   tools/buildings_test.sh turret <out dir> <pack repo>    Space Marine rules: only the small turret going up and its upgrade to missiles, from start to end; that again with the game's own camera
 #   tools/buildings_test.sh drop <out dir> <pack repo>      Space Marine rules: a squad out of the reserve by drop pod, and the small turret's upgrade to missiles
 #   tools/buildings_test.sh pod <out dir> <pack repo>       Space Marine rules: three drop pods, each filmed from the sky to the shut pod, every 1/60 s a picture; the log counts the frames that show the game's own (donor watch: pod)
 #   tools/buildings_test.sh many <out dir> <pack repo>      eight buildings (HOUSE) at work and eight opening: what it costs a frame (log: blink, work)
@@ -11,7 +12,7 @@
 # Films: tools/stage_film.py <out dir> <film.mp4>. The Votann have a script of their own with more cases (work_test.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,15p' "$0"; exit 2; }
 WHAT=$1 OUT=$(realpath -m "$2") REPO=$(realpath "$3"); shift 3
 read -r ID ORK HERO < <(python3 - "$REPO/pack/pack.json" <<'P'
 import json, re, sys
@@ -90,7 +91,9 @@ rest)
   STEP=18; X=-150 Y=40; crew; group others-built 34 "76 48 4" $GROUP1; study 76 48 4; clear $GROUP1; [ -z "$NODE" ] || bare; group guns-built 26 "52 33 3" $GROUP2; [ -z "$NODE" ] || { X=-141 Y=49; missiles; } ;;
 points)
   taken; before; post; X=-66 Y=130; o look $X $((Y + 4)); study 46 30 4
-  [ -z "$NODE" ] || { X=-150 Y=40; bare; group turret-built 14 "24 15 2" turretsmall_base_s1; missiles; } ;;
+  [ -z "$NODE" ] || { X=-150 Y=40; bare; group generator-built 16 "32 18 3" powergenerator_s1; clear powergenerator_s1; group turret-built 14 "24 15 2" turretsmall_base_s1; missiles; } ;;
+turret) before; X=-150 Y=40; o look $X $((Y + 4)); bare; group turret-built 14 "24 15 2" turretsmall_base_s1; missiles
+  rich; o raise "$(b turretsmall_base_s1)" -128 40 1 $DIR; o look -128 44; o wait 40; o upgrade "$(b turretsmall_base_s1)" upg_${ID}_turretsmall_twinlastalon; o screen 1 usual-upgrade 18; o wait 330 ;;
 pack)
   taken 12; before; post; STEP=22; X=-150 Y=40; crew; group halls-built 38 "96 64 4" production1_s1 production2_s1 production3_s1
   for h in production1 production2 production3; do rich; [ "$ORK" = 1 ] || o upgrade "$(b ${h}_s1)" upg_${ID}_${h}_upgrade1; done; o wait 10; [ "$ORK" = 1 ] || near halls-upgrade 6 96 64 4; o wait 420
@@ -122,7 +125,7 @@ replay)
     export ORDERS="80 look $X $((Y + 4))|100 deploy $Q* $X $Y|300 deploy $Q* -126 40"; exec tools/determinism.sh "$OUT"; }
   export ORDERS="30 look -146 46|40 build $(con production1_s1) $X $Y $DIR|700 produce 1:$(u $SQUAD) 2|1900 produce 1:$(u $SQUAD)"
   exec tools/determinism.sh "$OUT" ;;
-*) sed -n '2,13p' "$0"; exit 2 ;;
+*) sed -n '2,15p' "$0"; exit 2 ;;
 esac
 export DIRECT=${DIRECT-1} FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=3000 MAXREAL=${MAXREAL:-1100} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}" PACKS=$REPO
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
