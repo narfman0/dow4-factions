@@ -134,7 +134,10 @@ Fourteen models on top of the two pilots, all from our own words (Tripo, HD), in
 - **Three leaders and the squad leader never fall forward:** there long coats and the cloak stood up like a tent. They have the other two falls.
 - The Commissar takes none of the army's colours: his leather is black in every scheme. That is meant.
 - **Credits:** 870 by the list and the charge for 21 textures (21 models, six of them cut into parts); with the pilots 1,100 and 25 textures. No motion was bought.
-RUNS
+- **Trench mud (the owner's yes, 2027-01-02):** the pack draws all sixteen figures, the pilots too, with mud, soot and worn steel (`art/surface/`). Meshes and clips are the same. Seen on snow by day: the dried mud does not glare. Seen in the colours of the 143rd, the 261st and the Winter Front.
+- **Seen in matches** on plugin 0.9.0 (`5233813c`, 0 plugin faults in every run), all on `Iceland_FrozenTombs_mp_4p_01` but the panels: `krieg4-squads14`, `krieg4-heroes4`, `krieg4-squads24`, `krieg4-rest1` (standing, walking, shooting, close combat, falls, still with the clean surface), `krieg4-last2` (mud, colours, the riders' falls), `krieg4-falls1` (falls with nothing in the way, the grenade launchers), `krieg4-panels1` (unit panels). Squad and Platoon showed a Cadian in the panel; since `unit_adm_skivanguard*` and `unit_adm_skiranger*` stand in `mapping.json` they show the trooper.
+- **Not tried:** a whole match against the AI with these figures, and frame times with many of them (a gun team has about 23,000 triangles).
+- `krieg4-last1` never left the lobby ("the match did not start within 5 minutes"); the same run a second time started. Cause not found.
 
 ## 6. Stages, time and credits
 
