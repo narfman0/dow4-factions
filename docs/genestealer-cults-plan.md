@@ -115,7 +115,7 @@ history (2026-12-30).
 |---|---|---|---|
 | 1. Playable | #128, **done** | repo, tables, names, Fervour, HUD; stand-ins from our other packs | AI match won, commander fielded, the Truck carries |
 | 2. Pilots | #129, **done** | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
-| 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
+| 3. Infantry | #130, made and tested, section 15 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
 | 4. Vehicles | #131, made, filmed and in the pack's `main` (66b70f3) since the review (section 14); the owner has not seen them yet | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
 | 5. Commanders | #132, made and filmed, in the pack's `main` since the review (`9dae9ce`); the owner has not seen them yet | Primus, Magus, Abominant with his Hypermorph, Patriarch | film, plus each one's fall |
 | 6. Buildings | #133, **done** (section 12) | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
@@ -364,3 +364,51 @@ Film: `~/workspace/dow4-own-art/gsc/show/vehicles.mp4` (2:37; smaller: `vehicles
 - The `state` lines of the log stop after eight changes per unit. A state that is missing there is no proof that it did not come.
 
 **Cost:** 670 Tripo credits by the price list plus the textures of 13 models; about 2.50 dollars for 18 pictures.
+
+## 15. Stage 3, the other infantry (#130)
+
+2027-01-01. Eleven figures of our own, from the descriptions in [genestealer-cults-look.md](genestealer-cults-look.md): no print kit, no borrowed model, nothing of the Orks' skeletons or clips. They run on the published plugin 0.9.0 as it is
+(checksum `5233813c...`). Settings of each: `art/infantry/figures/<name>.json`.
+
+| Model | Triangles, bones, clips | Height | In his hands | Own clips (`art/infantry/`) |
+|---|---|---|---|---|
+| `neophyte_leader` | 15,597, 19, 10 | 2.25 | autopistol, mining pick | `clips_hands.py` |
+| `neophyte_stubber` | 15,900, 20, 11 | 2.23 | heavy stubber (body of the Neophyte) | the Neophyte's |
+| `neophyte_laser` | 15,707, 20, 11 | 2.54 | mining laser with a hose to his pack | the Neophyte's |
+| `acolyte_leader` | 15,599, 22, 9 | 2.6 | saw, pistol in the third hand | the Acolyte's |
+| `acolyte_flamer` | 17,008, 23, 9 | 2.5 | knife, hand flamer in the third hand, tank and hose (body of the Acolyte) | the Acolyte's |
+| `brood_brother` | 14,999, 18, 11 | 1.9 | rivet gun | the Neophyte's |
+| `metamorph` | 14,299, 25, 12 | 2.51 | bone blade, whip of four bones, pistol in the third hand | `clips_leap.py`: take-off, flight, landing |
+| `aberrant` | 15,000, 18, 8 | 2.8 | mining hammer in both hands | `clips_hammer.py` |
+| `biophagus` | 14,800, 19, 10 | 2.4 | syringe gun | `clips_hands.py`, Battle Serum |
+| `clamavus` | 14,199, 21, 10 | 2.7 | microphone; cape of cables that swings | `clips_preach.py`, Hailer |
+| `charge_carrier` | 13,999, 18, 10 | 2.4 | detonator | `clips_hands.py` |
+
+**Seen in the game**, runs in `out/runs/` on `ai`, all with 0 plugin faults; what is not made yet was stood in for:
+
+| What | Result | Run |
+|---|---|---|
+| Neophyte leader, stubber, mining lasers, Brood Brothers | stand, walk, shoot, fight hand to hand, fall | `gsc3-2a`, `gsc3-4e` |
+| Acolyte leader, hand flamers, Metamorphs, Aberrants | the same; the Metamorphs leap with their own clips, 2 s in the air, down at 0.00 m above the ground | `gsc3-2b`, `gsc3-3d` |
+| Biophagus, Clamavus, Charge Carriers | the same; both abilities with their own clip; a Charge Carrier goes off | `gsc3-2c`, `gsc3-3d` |
+| The game's paired moves | in the log for ten of the eleven, as striker or victim. Watched close up: mining laser, stubber, leaders, hand flamer, Brood Brothers, Biophagus, Metamorph, Clamavus. The Charge Carrier has none, he blows up | `SyncFilm` pictures of these runs |
+| Shots from their own barrels | all that hit the table start at most centimetres off on average: lasers 652, Brood Brothers 375, Metamorphs 55, leaders 24 and 22, stubber 21, Biophagus 8 (0.27 m on average), flamer 4 | `gsc3-4e`, `gsc3-m1` |
+| Whole match, computer players | won after 125 s of play; the computer player buys Acolytes, lasers, Brood Brothers, Metamorphs by itself | `gsc3-m1` |
+| Pack commit `86c57b7`, this stage together with buildings, commanders and vehicles: 41 of the 42 models our own, only the Purestrain stood in for | won after 141 s of play, 0 plugin faults, 0 error lines naming a `_gsc_` id; the computer player also fields Aberrants, Metamorphs, Brood Brothers | `gsc3-6m` |
+| `sync_check` | 13 figures, none torn in a paired move | |
+| The falls of Neophyte leader, Metamorph and Clamavus, made again after the other runs (pick, whip and cape stood up in the air) | lie down; 0 plugin faults, no error line naming a `_gsc_` id; the seventeen buildings were in this pack too. The other eight figures are unchanged since the runs above | `gsc3-5f` |
+
+**The 12 stray Neophyte shots of section 10:** 4 of 50, 10 of 8,187 and 34 of 3,416 in the newest matches, and a few of the Metamorphs and stubbers. Read in the code, not proven by a test: the plugin gives a figure its own barrel in the frame after the game has looked up the
+gun's bones, so a shot fired in that very moment (a figure that has just come into view) still starts at the Ork gun's place. A cure would be a plugin change, so it is left as it is.
+
+**Not proven:** paired moves of the Aberrant close up (they are in the log, and in the film from a few metres away); frame time at normal speed: the test matches run five times as fast and fall to 7 to 10 pictures a second in the big fights, with these models as with the stand-ins before them (`gsc1-match2`) and with other packs; the Neophyte's rifle blow in a match; saving; nobody has played with them by hand.
+
+**Decided for the night, the owner sees it in the morning:** the models go into the pack's `main` after the review, without his yes to the films (his rule for packs that are not published). Everything can be taken back.
+
+**Known faults:** the Clamavus lies propped up on his loudspeakers when he falls on his back. In one of the three falls everybody ends sitting slumped on his heels, as the pilots do. Charge Carriers are hard to see in their own explosion.
+
+**Cost:** about 1,060 Tripo credits by the price list (it names no price for the textures of 20 models), about 2.80 dollars for 20 pictures.
+
+**To know:** the shared tools can do more now (list in `art/infantry/README.md`): parts that run over several joints, hoses, hanging things, weapons held round a shaft, `film_squads.sh` for any number of squads in one match. The scripts were merged with those of the
+commanders: Primus, Magus, Patriarch, Clamavus, Metamorph and the Acolyte with the flamer, built again with the merged scripts, are the same to the last number (mesh, weights, clips); so was the Chaos Marine before the merge. After it he could not
+be checked, his source files were being replaced by a new design.
