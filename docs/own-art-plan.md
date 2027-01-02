@@ -112,9 +112,14 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
   A the iron star (eight-pointed star, daemon head with the cannon in its mouth), B the soul furnace (fire cage with screaming faces, broken chimneys, chains), C the trophy reaper (tusks, stakes, skull cages).
 - All three drafts came out with six free legs, two claws, a turret and a flame nozzle. The drafts follow their pictures closely.
 - Seen at the size of the game's camera: the fire is the strongest mark on dark ground, the star the clearest outline; C's stakes thin out and its tusks make it an elephant.
-- Proposed: D, B's body with A's turret and star, put together roughly from the two drafts. **[open]** the owner's choice.
-- To be put right in the build: claws as bright as chrome, bluish armour, the hard cuts of the mix.
-- Cost so far: three pictures, 0.42 dollars; 90 Tripo credits by the public price table, plus textures, which the table does not give.
+- Proposed then: D, B's body with A's turret and star, put together roughly from the two drafts.
+- **A to D turned down by the owner (2027-01-01):** lost its grimdark identity, four legs instead of six, a living soul bound to it. Nothing is built from them.
+- Third round (2027-01-02), from the picture "the prisoner" of the second: iron skull with its eyes plated over, burning souls that force their way out of the jaw and the torn hull, a flat armoured hull with
+  a turret on a ring, four walking legs, two claws. One Tripo draft, looked at from eight sides **[Blender]**: four legs and two claws, all free of the hull; turret, hull and souls follow the picture.
+- Seen at the size of the game's camera: the souls are the brightest thing on it and can be told from the front edge and one flank; the iron without worn edges and gold is close to the dark ground.
+- To be put right in the build: pale bluish paint, lumpy belly, plain rear, small red eyes of the beast on the gun, light claws. **[open]** the owner's yes to this design.
+- Cost of the third round: two pictures, 0.28 dollars; one Tripo draft, about 30 credits by the price table plus textures.
+- Cost of the first round: three pictures, 0.42 dollars; 90 Tripo credits by the public price table, plus textures, which the table does not give.
 
 ## Steps
 
@@ -122,7 +127,7 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
 |---|---|---|
 | 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; the design was turned down, three new ones wait for the owner's choice |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | done: approved by the owner, stored, plugin change on `main`; switched off until step 7 |
-| 3 | Defiler | three designs and a mix drafted, wait for the owner's choice; then skeleton and clips |
+| 3 | Defiler | first designs turned down; a new one with four legs and bound souls drafted, waits for the owner's yes; then skeleton and clips |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
 | 8 to 11 | World Eaters (4 more models), Death Guard (9), Thousand Sons (8), Emperor's Children (7), each built and switched over by itself | after 7 |

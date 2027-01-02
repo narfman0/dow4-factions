@@ -1,4 +1,4 @@
-"""now.py -- <glb> <clip> <out prefix> <yaw>: 3/4 front, 3/4 back, game camera, on clear ground, 140 px/m-ish"""
+"""views.py -- <glb> <clip> <out prefix> <yaw>: 3/4 front, 3/4 back, game camera, both sides, ahead, behind, top, on clear ground, 140 px/m-ish"""
 import bpy,sys,math
 import numpy as np
 from mathutils import Vector
@@ -20,5 +20,5 @@ w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; b=w.node_tree.nodes['B
 for rx,rz,e in ((50,40+yaw,3),(60,-70+yaw,1.5),(55,180+yaw,1.5)):
     l=bpy.data.lights.new('s','SUN'); l.energy=e; q=bpy.data.objects.new('s',l); q.rotation_euler=(math.radians(rx),0,math.radians(rz)); sc.collection.objects.link(q)
 c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=14*k; c.clip_end=10000*k; cam=bpy.data.objects.new('c',c); sc.collection.objects.link(cam); sc.camera=cam
-for n,az,el in (('front',-35,15),('back',145,15),('above',-30,45),('side',90,0)):
+for n,az,el in (('front',-35,15),('back',145,15),('above',-30,45),('side',90,0),('left',-90,12),('ahead',0,8),('behind',180,20),('top',0,89)):
     x,e=math.radians(az+yaw),math.radians(el); d=Vector((math.sin(x)*math.cos(e),-math.cos(x)*math.cos(e),math.sin(e))); cam.location=mid+d*50*k; cam.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); sc.render.filepath=f'{o}_{n}.png'; bpy.ops.render.render(write_still=True); print('PART',n)

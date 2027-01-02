@@ -1,9 +1,9 @@
 """cut.py: the three views of each design sheet, freed from the blue ground -> cut/<name>_<main|back|above>.png (clear) and cut/<name>_main_white.png for the generator"""
-import numpy as np, os
+import numpy as np, os, sys
 from PIL import Image
 from scipy import ndimage as nd
 os.makedirs('cut',exist_ok=True)
-for f in ('a_star','b_furnace','c_impaler'):
+for f in sys.argv[1:] or ('a_star','b_furnace','c_impaler'):
     q=np.asarray(Image.open(f+'.png').convert('RGB')).astype(float); H,W,_=q.shape; bg=nd.gaussian_filter(q[:,8:20].mean(1),(30,0))[:,None,:]
     lum=q.sum(2)+1; tint=np.abs(q/lum[...,None]-bg/bg.sum(2,keepdims=True)).sum(2); like=(tint<.05)&(lum>.72*bg.sum(2)); like|=np.abs(q-bg).sum(2)<50; like|=(tint<.075)&(lum>.4*bg.sum(2))&(q[...,2]-q[...,0]>18)
     lab,n=nd.label(like); size=np.bincount(lab.ravel()); edge=set(np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]])))
