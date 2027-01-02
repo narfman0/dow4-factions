@@ -140,6 +140,19 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
 - Cost of the third round: two pictures, 0.28 dollars; one Tripo draft, about 30 credits by the price table plus textures.
 - Cost of the first round: three pictures, 0.42 dollars; 90 Tripo credits by the public price table, plus textures, which the table does not give.
 
+## Step 4: the Chaos infantry
+
+Design only, 2027-01-02. Nothing is modelled, in a pack or seen in a match. Words: [art/infantry/design/chaos_infantry](../art/infantry/design/chaos_infantry).
+
+- Eight figures: squad champion (two designs, A the tusks, B the blades), Havoc, Berzerker and champion, Noise Marine and champion, Plague Marine, Cultist. A picture each from the front, from behind and from above, all at one scale beside the approved squad man and beside today's models.
+- The pictures of the armoured figures were drawn with our own approved Chaos Marine picture as input. Drawn from words alone, the Berzerker and the Noise Marine came out as clean toy soldiers, and brass trumpets looked like a marching band; both were thrown away.
+- Seen on the sheet: at the size of the game's camera every armoured figure has an outline of its own, made by what stands above the backpack. The Cultist is small and thin, his wheel and rags carry him. All are dark; the colour of their god is hardly seen from there.
+- The squad champion leads three squads: Chaos Marines, Havocs and Cultists. Berzerker and champion are also needed with jump packs.
+- Planned: champion, Havoc, Berzerkers and Noise figures on the approved body with heads, backs and weapons of their own; Plague Marine and Cultist get bodies of their own. Not tried.
+- To be put right in the build: barrels in the jaw of the Havoc's cannon; the Berzerker's crest without the frame that looks like a known emblem; eyes less bright; gold and edges lighter.
+- Cost so far: 14 pictures, 1.96 dollars, no Tripo credits. Estimate for all eight: about 1,350 credits by the public price table, textures not in it.
+- **[open]** the owner's choice of designs.
+
 ## Steps
 
 | Step | What | State on 2027-01-01 |
@@ -147,7 +160,7 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
 | 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; first design turned down; the second, a squad of three different men, is approved by the owner; switched off until step 7 |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | done: approved by the owner, stored, plugin change on `main`; switched off until step 7 |
 | 3 | Defiler | first designs turned down; a new one with four legs and bound souls drafted, waits for the owner's yes; then skeleton and clips |
-| 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | can start: 1 is approved |
+| 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | infantry: designs drawn, wait for the owner's choice; the others can start: 1 is approved |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
 | 8 to 11 | World Eaters (4 more models), Death Guard (9), Thousand Sons (8), Emperor's Children (7), each built and switched over by itself | after 7 |
 | 12 | The other factions, one at a time | order **[open]**; the Sisters are sized in [sisters-abbess-plan.md](sisters-abbess-plan.md) |

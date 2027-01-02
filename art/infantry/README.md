@@ -5,7 +5,7 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 
 | Step | What | With |
 |---|---|---|
-| 0 | Two or three clearly different descriptions, a picture each, one sheet with the bare outlines at the size of the game's camera; the owner chooses | `design/` (`draw.py`, `today.py`, `sheet.py`) |
+| 0 | Two or three clearly different descriptions, a picture each, one sheet with the bare outlines at the size of the game's camera; the owner chooses | `design/` (`draw.py`, `today.py`, `sheet.py`; `lineup.py`: many figures at once, without Blender). Sister figures of an approved one: `draw.py --edit <its picture>`, from words alone they came out clean and toy-like |
 | 1 | Written brief, one picture from it. Then the figure **without its weapon**, fists half open, nothing that hangs loose; the weapon as a picture of its own, from the side | any picture generator; no pictures of miniatures, other games or the present models |
 | 2 | Two models (HD v3.5, PBR, delight), the figure also cut into parts (`segment_model`, detailed) | Tripo: `tripo/body.glb`, `gun.glb`, `seg.glb` |
 | 3 | `figures/<model>.json`: which part hangs on which bone, where he bends, where the weapon is held, colours | look at the numbered parts |
