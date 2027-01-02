@@ -1,6 +1,6 @@
 # Plan: Death Korps of Krieg as a lobby faction
 
-Status 2027-01-01: **approved by the owner (section 9). 2027-01-02: the two pilots, trooper and Death Rider, are built and filmed in a match (stage 2, section 5a); no repository yet, stage 1 and the rest are open.**
+Status 2027-01-02: **approved by the owner (section 9). Stage 1 is done: the faction plays whole matches on the unchanged 0.9.0 plugin, with the Guard's models in field grey and the game's Cadians standing in ([section 10](#10-stage-1-playable-with-stand-ins-137)); its repository is local only, nothing is published. Stage 2: the two pilots, trooper and Death Rider, are built and filmed in a match (section 5a). The rest is open.**
 Tasks: Vikunja #57 (the faction), #136 (this plan), #137 to #140 (stages 1 to 6), #141 (Sentinels and Rogal Dorn in Krieg colours), #142 (finish); section 6 says which does what. What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
 Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy of the Imperial Guard pack (`dow4-guard`, `4bbdbad`), lobby value 14
@@ -182,3 +182,38 @@ green; the README says so. The repaint comes with a later plugin version, on his
 3. **Sentinels and Rogal Dorn:** Cadian green in the first release. About 15:55, on hearing that the repaint changes the plugin: *"oh oh i see, a factions plugin change? then lets hold off so we can keep it 0.9.0"*. That replaces the sentence on the repaint above; the repaint is #141, on hold.
 
 Nothing is open.
+
+## 10. Stage 1, playable with stand-ins (#137)
+
+2027-01-02. Repository `~/workspace/krieg/dow4-krieg` on `ryza`, local, no remote. Every run used the released 0.9.0 plugin (`5233813c...`, the same checksum as the DLL in the 0.9.0 zip).
+
+**What is there:** the Guard pack (47bf12a) as id `dkk` with the names, numbers and abilities of sections 2 and 3, the eight schemes of section 4, and a list of the 17 figures the
+pack waits for (`art/models.json`). `art/from_guard.py` makes the 36 models out of the Guard's: colours moved to the 143rd, the white 8 of the 8th Cadian taken off tanks and
+buildings, the olive green no army colour covers turned grey.
+
+**Proven in the game** (`out/runs/`, 0 plugin faults in every run)
+
+| What | Evidence |
+|---|---|
+| Match won by a computer player | `dkk-duel-1`: Krieg (very hard) against Orks (easy), headquarters destroyed, `win` after 733 s of game time |
+| Commander fielded | the Krieg Marshal in `dkk-duel-1` and `dkk-match-1`, used his orders 15 times in each |
+| Longer match, three against three | `dkk-match-1`: 38 minutes of game time, **not decided**; 8 kinds of unit, Engineers and Company Commander among them |
+| Computer players use the new abilities | Hold the Trench 39 and 9 times, Over the Top 10, Replacements all the time, Gas Shells 1, Atonement 3 |
+| The values | `dkk-abilities-1`: Hold the Trench 0.65 of the damage and speed 4.95 to 1.98; Over the Top 0.75 and 4.25 to 5.53; Atonement 1.15 of the damage taken. `dkk-colours-2`: Gas Shells armour 7 to 5, the same blow does 0.60 instead of 0.44 |
+| Combat Engineers on sale | bought in the Barracks for 130 requisition and 10 power, six men |
+| Colours | `dkk-colours-2`: buildings in the standard scheme, tank and Grenadiers in all eight |
+
+**Chosen on the way**
+
+- **Combat Engineers are the Space Marines' flamer squad**, the plan's second choice: six men, 182 health each, damage x1.5. The Cadian flamer group was tried in the simulator only,
+  not in the game. It reaches 14 m instead of 30, and with three times its health the army was 7 % below the stock factions; even five times was 3 % below.
+- **Strength:** simulator -2 % against the four stock factions, the Guard -1 % with the same settings. That is inside the 2 % of section 3.
+- The computer player has the Guard's build order with Engineers added. A build order of its own belongs to the finish (#142).
+
+**Not proven, or not right yet**
+
+- The 25 % more damage of Atonement and the 15 % less of Gas Shells were not read back, only the other half of each.
+- The stand-ins still speak the Guard's lines, those about Cadia included. The Earthshaker Carriage is the Plasma Emplacement under its name.
+- Sentinels and Rogal Dorn are Cadian green, as decided.
+- **Without Steam a finished match may not end the run:** in `dkk-duel-1` the game declared the win, but the result screen never opened and the run went on to its time limit
+  (`owndata3` shows the same). The cause is not found. `tools/match_summary.py` now recognises such an end.
