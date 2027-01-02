@@ -1,5 +1,7 @@
 # Plan: Genestealer Cults as a lobby faction
 
+Status 2027-01-02: **all stages are done, the zip 0.9.1 is ready and waits for the owner's word** ([section 18](#18-stage-8-matches-balance-texts-zip-135)). Earlier:
+
 Status 2027-01-01: **stage 1 is done: the faction is in the lobby and plays whole matches, with models of our other packs standing in** ([section 9](#9-stage-1-playable-with-stand-ins)). **Stage 7 is done too: voices, abilities, icons, badge, colours** ([section 11](#11-stage-7-voices-abilities-icons-colours-134)).
 **Stage 2 is done: the look is approved, Neophyte and Acolyte are our own and in the pack** ([section 10](#10-stage-2-the-two-pilots-of-our-own-129)).
 Approved by the owner on 2026-12-30; on 2027-01-01 he changed one thing: **all models are our own, made from our own descriptions, no print kits**. What "done" means:
