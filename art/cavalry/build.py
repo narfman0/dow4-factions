@@ -110,7 +110,7 @@ bpy.ops.object.mode_set(mode="OBJECT"); bpy.ops.object.select_all(action="DESELE
 for o in low.values():
     for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
     o.data.materials.clear(); o.select_set(True)
-bpy.context.view_layer.objects.active = low["horse"]; bpy.ops.object.join(); L = bpy.context.object; L.name = NAME; L.data.uv_layers.new(name="uv"); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0012, area_weight=.3); bpy.ops.object.mode_set(mode="OBJECT"); L.data.shade_smooth(); bpy.ops.object.shade_auto_smooth(angle=.8)
+bpy.context.view_layer.objects.active = low["horse"]; bpy.ops.object.join(); L = bpy.context.object; L.name = NAME; L.data.uv_layers.new(name="uv"); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0012, area_weight=.3); bpy.ops.object.mode_set(mode="OBJECT"); L.data.shade_smooth(); sys.path.insert(1, I); import layout; layout.better(L.data, FIG["texture"]); bpy.ops.object.shade_auto_smooth(angle=.8)
 for x in list(L.modifiers): bpy.ops.object.modifier_apply(modifier=x.name)
 print("PART triangles", len(L.data.polygons), "places", len(L.data.vertices))
 # pictures, as in art/infantry/build.py

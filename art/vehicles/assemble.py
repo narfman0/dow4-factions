@@ -90,10 +90,12 @@ for n, b, o in allp: o["n"], o["b"] = n, b; me = o.data; at = me.attributes.new(
 for n, h in high.items(): h.data.transform(Matrix.Translation(far[n]))
 bpy.ops.object.select_all(action="DESELECT")
 for _, _, o in allp: o.select_set(True)
+DETAIL = np.array([o["detail"] for _, _, o in allp])
 bpy.context.view_layer.objects.active = allp[0][2]; bpy.ops.object.join(); L = bpy.context.object; L.name = "low"
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); sc.tool_settings.use_uv_select_sync = True; bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="ADD", margin=.0016); bpy.ops.object.mode_set(mode="OBJECT"); bpy.ops.object.shade_auto_smooth(angle=.75)
 for x in list(L.modifiers): bpy.ops.object.modifier_apply(modifier=x.name)
 print("PART pieces", {f"{n}:{b}": int((np.array([d.value for d in L.data.attributes["pid"].data]) == i).sum()) for i, (n, b) in enumerate([(n, b) for n, ps in low.items() for b in ps])})
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "infantry")); import layout; layout.better(L.data, JOB.get("texture", 2048), DETAIL[[d.value for d in L.data.attributes["pid"].data]])
 # pictures
 sc.render.engine = "CYCLES"; sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.view_settings.view_transform = "Standard"; mat = bpy.data.materials.new(NAME); mat.use_nodes = True; L.data.materials.append(mat); nt = mat.node_tree; pb = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); src = []; done = set()
 for o in high.values():

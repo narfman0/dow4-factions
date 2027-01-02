@@ -69,5 +69,8 @@ Per figure stays: brief and pictures, two models, the list of parts, a look at e
 - `anim.py` prints the fastest turns of every clip; over 45 degrees look at it.
 - What stands up from the back has to lean backwards by as much as the man stoops. Upright in the rest pose, the stakes of a man bent by 35 degrees pointed straight at the player's camera, and the outline was a
   lump. Check the outline in the standing clip from the camera's height (`reel.py`), not in the rest pose.
-- A detailed sculpt falls into 2,500 islands when it is unwrapped; Blender's own unwrap left half of the picture empty around them. xatlas (`build.py` says how to install it) fills 77 %.
+- The layout of the picture (UV): `layout.py` tries Blender's own and xatlas in every build (here, `../cavalry`, `../vehicles`) and keeps the one that gives the model more dots; the line `PART   layout` in the log says which. Measured 2027-01-02, dots per length: Patriarch x1.55, Commissar x1.39,
+  Death Rider x1.36, Jackal x1.30, Trooper x1.19, Goliath Truck about even. Ragged grey patches where the bake hit beside the edge of a scrap mostly go too. Mesh, skeleton and clips stay the same to the last digit. Finished models get it when they are baked again for another reason.
+- Tripo's "smart low poly" with "smart UV" instead of our own thinning, tried on the Krieg trooper (55 credits by the price list, 16,214 triangles, baked): clean shape, 106 pieces that fill 78 % of the sheet, x1.21 against xatlas on the same mesh. On our skeleton it bends no better:
+  elbows a little smoother, knees and shoulders stretch more, and the coat tears open at the hip in the bayonet thrust. So not the default; worth another look for stiff things (weapons, guns on wheels, props) that nothing bends.
 - A wide robe stands up like a tent when its wearer falls forward. Let him fall on his back.

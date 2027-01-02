@@ -165,18 +165,7 @@ for o, _ in low.values():
     o.data.materials.clear(); o.select_set(True)
 bpy.context.view_layer.objects.active = low["skin" if ONE else "chest"][0]; bpy.ops.object.join(); L = bpy.context.object; L.name = NAME; L.data.uv_layers.new(name="uv")
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0015, area_weight=.3); bpy.ops.object.mode_set(mode="OBJECT"); L.data.shade_smooth()
-def unwrap(where):
-    """xatlas instead of Blender's own: a detailed sculpt falls into thousands of islands, and Blender leaves half of the picture empty around them"""
-    sys.path.insert(0, where); import xatlas
-    me = L.data; n = len(me.polygons); f = np.empty(n * 3, np.int32); me.polygons.foreach_get("vertices", f); f = f.reshape(-1, 3); q = co(L); area = np.linalg.norm(np.cross(q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]]), axis=1).sum() / 2; size, k = 2048, .97
-    for _ in range(40):
-        a = xatlas.Atlas(); a.add_mesh(q.astype(np.float32), f.astype(np.uint32)); p = xatlas.PackOptions(); p.resolution = size; p.padding = 3; p.texels_per_unit = (size * size * k / area) ** .5; a.generate(xatlas.ChartOptions(), p); print("PART   unwrap", a.chart_count, "islands,", a.width, "x", a.height, "pictures", a.atlas_count, "used %.2f" % a.utilization, flush=True)
-        if a.atlas_count == 1 and max(a.width, a.height) <= size: break
-        k *= .93
-    else: raise SystemExit("PART unwrap: does not fit into one picture")
-    _, idx, uv = a[0]; assert len(idx) == n; me.uv_layers[0].data.foreach_set("uv", (uv[idx.ravel()] * (a.width / size, a.height / size)).astype(np.float32).ravel())
-XA = os.path.expanduser("~/.cache/dow4-build/own-art/xatlas")          # uv pip install --python-version 3.13 --target <there> --no-deps --only-binary :all: xatlas
-if os.path.isdir(XA) and not ONE: unwrap(XA)
+import layout; layout.better(L.data, FIG["texture"])          # Blender's layout or xatlas, whichever gives him more picture
 bpy.ops.object.shade_auto_smooth(angle=.8)
 for x in list(L.modifiers): bpy.ops.object.modifier_apply(modifier=x.name)
 print("PART triangles", len(L.data.polygons), "places", len(L.data.vertices))
