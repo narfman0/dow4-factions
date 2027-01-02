@@ -177,7 +177,7 @@ when it is destroyed, and the match is over. A post is bought on a taken point w
 - **Headquarters:** commanders and the first squads come out there; the Space Marine exit is 22.6 m from the middle.
 - Where a building has no wall at the exit (Daemon altar), an opening in the steps or an effect may suit it better than a door.
 
-- **Made for the Genestealer Cults on Ork rules** (#133, pack repository, branch `buildings-anim` until the owner's yes: `art/buildings`, `tests/buildings.sh`): all four halls and the bomb squig hut. What was learnt there: the tank of `production3` starts at
+- **Made for the Genestealer Cults on Ork rules** (#133, pack repository, on `main` since the owner's yes of 2027-01-01: `art/buildings`, `tests/buildings.sh`): all four halls and the bomb squig hut. What was learnt there: the tank of `production3` starts at
   the middle on the floor and is at the gate after two seconds, so a gate that opens at the start fits. The squig hut counts its waiting squigs as on their way out: its gate stays open. **A stage clip
   must hold only the joints it moves:** Blender's exporter writes every joint into every clip, the plugin lays all that are not at rest, and `make` then held the breathing growth still and squashed what
   `work` had brought out. `only_own` in the pack's `art/install_buildings.py` throws them out.

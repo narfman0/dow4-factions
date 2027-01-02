@@ -118,7 +118,7 @@ history (2026-12-30).
 | 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
 | 4. Vehicles | #131 | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
 | 5. Commanders | #132 | Primus, Magus, Abominant, Patriarch | film, plus each one's fall |
-| 6. Buildings | #133, made and tested; on branch `buildings-anim` of the pack, **merge waits for his yes to the films** | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
+| 6. Buildings | #133, **done** (section 12) | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
 | 7. Voices, abilities, icons, colours | #134, **done** | sections 3 and 5 | a match plays the lines and uses the abilities |
 | 8. Finish | #135 | simulator, README pictures, zip | zip tested from the lobby on a stock map |
 
@@ -240,7 +240,7 @@ their lines was played in these two matches; the computer player buying Unseen A
 
 ## 12. Stage 6, the buildings (#133)
 
-2027-01-01. All 17 are made and animated, and in the pack on its branch `buildings-anim`; not on its `main` before he has said yes to the films. The owner said yes to the style of the first three ("Genestealer Cult buildings are great, make sure to animate them, especially the pulsating purple
+2027-01-01. All 17 are made and animated, **approved by the owner** on the review sheet and both films, the violet included, and on the pack's `main` since then (commit `388bacf`; `gscb-match1` ran with its tables, stand-ins in place of the units still to be made). Nothing is released. Before that he had said yes to the style of the first three ("Genestealer Cult buildings are great, make sure to animate them, especially the pulsating purple
 and doors opening for units that are created"). Scripted in Blender: no Tripo credits, no model of anybody else. Recipes, and how to build, install and test them: `art/buildings/README.md` in the pack
 repository. Everything is pack data and model clips, nothing needed a plugin change.
 
@@ -279,7 +279,10 @@ repository. Everything is pack data and model clips, nothing needed a plugin cha
 
 Films: `~/workspace/dow4-own-art/gsc/show/buildings-hq-habitat.mp4` and `buildings-nest-yard-store.mp4`; all 17 in one picture: `buildings-all.jpg` there.
 
-**Not proven:**
+**Where the models are:** not in git. In use: `out/` of the pack's working checkout (model, army colours, card and cut-out each; the 17 models and colours are the files `gscb-match1` ran with). Kept: asset server, `cooked/dow4_mods/genestealer-cults/<model>/2027-01-01/`,
+what they share (recipes, films, sheets) in `buildings/2027-01-01/` there; all 494 files compared by checksum.
+
+**Not proven** (goes to stage 8, #135):
 
 - Run `gscb-film4` on `mars` never got past loading the map ("the match did not start within 5 minutes"). The same orders ran through on `ai` in `gscb-film5` with the rebased pack. Cause not found.
 - Saving and loading while one is being built or works (the plugin's part was tested with the Votann hall).
