@@ -150,7 +150,7 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | can start: 1 is approved |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
 | 8 to 11 | World Eaters (4 more models), Death Guard (9), Thousand Sons (8), Emperor's Children (7), each built and switched over by itself | after 7 |
-| 12 | The other factions, one at a time | order **[open]** |
+| 12 | The other factions, one at a time | order **[open]**; the Sisters are sized in [sisters-abbess-plan.md](sisters-abbess-plan.md) |
 
 15 of the Chaos Space Marines' 19 figures are also used by the four legions.
 
