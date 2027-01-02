@@ -36,7 +36,8 @@ established form in a language are our own choice; the least certain ones are th
 | Lobby codes with and without `pack/lang/`, in German and in Japanese (four packs, offline) | the same |
 | Language changed through the game's setting during a battle | the texts follow |
 
-- **Only checked by machine in a battle:** Spanish, French, Italian, Polish and Brazilian Portuguese. They were seen in the lobby.
+- French and Polish were seen in a battle with the T'au on the commit that was handed over (`f23fb86`).
+- **Not seen in a battle:** Spanish, Italian and Brazilian Portuguese. They were seen in the lobby.
 - **Not seen:** a real online match between two languages; the Army Painter's own screen; most of the long descriptions (read back as text, not looked at).
 - **The game keeps some labels through a change of language:** the production buttons of a running battle and the faction boxes of an open lobby, for its
   own factions too. They are right in the next battle or lobby. The tests renew them for their pictures; the plugin does not for players.
