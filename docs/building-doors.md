@@ -169,11 +169,45 @@ For test scripts: the basic Forge (`_s1`) takes an order for a Sagitaur and neve
 when it is destroyed, and the match is over. A post is bought on a taken point with the stock id (`upgrade bdg_com_requisition_s1 upg_spm_listeningpost`). On
 `DeepDesert_mp_4P` slot 2 is an ally of slot 1.
 
+## Chaos, the four legions and the Daemons (#103, after 0.9.1)
+
+Fifteen Chaos buildings (Chaos Space Marines, World Eaters, Death Guard, Thousand Sons and Emperor's Children use the same ones, each in its own army colours **and with fire of its own colour**) and eleven of
+the Daemons. All go up piece by piece and glow while something is studied; those that make units also show it and open. No plugin code was changed for them.
+
+| Building | How it opens | Largest unit it was built for |
+|---|---|---|
+| Chaos headquarters | the front splits down the middle like jaws: roof halves tip out over the bastions, gable halves swing aside | a Daemon Primarch, 10.9 m high, 10 m wide with wings: nothing may stay over his head |
+| Chaos temple (`production1`) | turned round, so that the summoning pad lies in front; its star door and floor part in two jaws, a ramp leads out | a walker, 9.4 m wide, 8.2 m high |
+| Chaos machine pit (`production2`) | the eight arrows of the star fold down into the forge, an iron grating carries the vehicle that comes up; the deck is as high as the game's own floor (2.5 m), with a ramp; spire and clamps stand at the back left now | Land Raider, 12 by 13.8 m |
+| Chaos daemon pit (`production3`) | a cleft in the front of the mound, two floor leaves tip up, the wheel hangs over it on two posts | Dreadnought, 5.3 m wide, 6.5 m high |
+| Daemon headquarters | the floating gate sinks to the ground, the slabs of meat become a walkway; units step out of the swirl | Bloodthirster, 8 m |
+| Daemon lesser portal (`production1`) | the tiers sink, the pool floods over them, a stair leads out | 3.3 m high |
+| Daemon pit of horns (`production2`) | the horns bend aside, the maw opens | 3.5 m wide |
+| Daemon warp gate (`production3`) | an upright tear between the halves of the arch | Slaughterer, 9 m |
+| Daemon gateway (`gorkanaut`) | is gone the moment it is finished (it becomes the Brass Scorpion): its construction is the show | |
+| Daemon obelisks (`squighut`) | a small rift in the ground between the rows | 1 m |
+
+### Made with
+
+- `tools/remake/staged.py` (class `SKit`, for recipes of any race): `pieces`, `rise`, `grow`, `put`, `lamps` for going up; `pane`, `rift`, `bar`, `fires` for work. It also works for guns that aim. Worked example at the
+  end of `art/buildings/bld_circle.py` in dow4-chaos. `tools/remake/stage.sh` builds a recipe and draws all stages, `stages.py` measures the finished building now and no longer the sunken first frame.
+- `art/buildings/points.json` in dow4-chaos and dow4-daemons says where smoke, fume and light go, in the model's own units; `tools/remake/stage_tables.py` writes `"stages"` and the `"work"` effects of all six packs from it.
+- `pack/paint.json`: `"fire": [[forge], [heart]]` = the colours that `tools/remake_colours.py` gives the fire in a legion's copy; `"work": {"fire": "#rrggbb", "set": "vapour"}` = light and fume, and vapour in place of welding sparks.
+- `tools/buildings_test.sh halls | rest | pack | many | replay <out> <pack repo>`: the films and measurements for any pack on Space Marine or Ork rules.
+
+**What was learnt:**
+
+- **The Ork workshop cuts a hole into the ground** (`ork_production3_environmentmask`, `FloorCutout`: 7.57 by 13 m, 6 m deep), for its lift. On the Daemons' gate it always showed as a lit pit, later as a dark one. A model on
+  these rules needs a floor of its own over it: the gate has one of stone and brass now. Of the ten Ork buildings only this one has such a hole.
+- The unit's own floor is fixed (see the heights in `door_test.sh ways`): a deck or ramp has to be built to it, not the other way round.
+- A building card is rendered from the finished building (`render_portraits.py`); without that a model without an idle clip was photographed in the first frame of its construction.
+- On Ork rules with two headquarters the units came out of the new one.
+
 ## For the other buildings
 
 - **Armoury (Space Marine rules, `production2`):** the tank comes up on a lift in the middle first. Solved with `"lift"`, see "A vehicle that comes up on a lift" above; the hall has to hold
   the largest vehicle of the pack.
-- **Ork workshop (`production3`; Daemons on Ork rules):** vehicles come up out of the floor too.
+- **Ork workshop (`production3`; Daemons on Ork rules):** vehicles come up out of the floor too, through a hole in the ground that the model has to cover (Daemons, above).
 - **Headquarters:** commanders and the first squads come out there; the Space Marine exit is 22.6 m from the middle.
 - Where a building has no wall at the exit (Daemon altar), an opening in the steps or an effect may suit it better than a door.
 

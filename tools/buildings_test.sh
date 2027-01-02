@@ -30,7 +30,7 @@ if [ "$ORK" = 1 ]; then
     production3) T=640 CAM="54 34 5" SQUAD=deffdread_bigshoota_default BIG=gunwagon_kannon_default ;;
     squighut) T=420 CAM="40 26 3" SQUAD= BIG=bombsquig_standard_default ;;
     hq) T=900 CAM="80 48 9" SQUAD=choppaboy_choppa_default BIG=bloodthirster ;; esac; }
-  GROUP1="workshop_s1 powergenerator_s1 banner_s1" GROUP2="mekgun gorkanaut_s1 cover_s1" STUDY=res_${ID}_boost_meleedamage_1 POST=ork NODE=
+  GROUP1="powergenerator_s1 workshop_s1 banner_s1" GROUP2="mekgun gorkanaut_s1 squighut_s1" STUDY=res_${ID}_boost_meleedamage_1 POST=ork NODE=
 else
   HALLS="production1 production2 production3 hq"
   data() { case $1 in
@@ -38,7 +38,7 @@ else
     production2) T=620 CAM="54 34 4" SQUAD=gladiator_reaper_default BIG=repulsorexec_plasmainci_default ;;
     production3) T=620 CAM="50 32 4" SQUAD=terminator_stormbolter_default BIG=dreadnoughtrdm_onsgatling_default ;;
     hq) T=900 CAM="72 44 7" SQUAD=infiltrat_boltcarbine_default BIG=${HERO#unit_${ID}_} ;; esac; }
-  GROUP1="researchcenter_s1 redeployment_s1 powergenerator_s1" GROUP2="turretlarge_base_s1 turretsmall_base_s1" STUDY=res_${ID}_resistance_meleedamage_1 POST=spm NODE=1
+  GROUP1="redeployment_s1 researchcenter_s1 powergenerator_s1" GROUP2="turretlarge_base_s1 turretsmall_base_s1" STUDY=res_${ID}_resistance_meleedamage_1 POST=spm NODE=1
 fi
 X=-150 Y=40 DIR=225 HEAD=250 STEP=18
 near() { o film "$1" "$2" $X,$Y $3 $4 $HEAD $5; }                       # name seconds distance height aim
@@ -58,8 +58,9 @@ hall() {                                                                # one bu
 }
 group() {                                                               # several at once: group <name> <seconds> <distance height aim> <id>...
   local n=$1 t=$2 cam=$3 k=0 at i; shift 3
-  X=-150 Y=40 HEAD=250; o look $X $((Y + 4)); for i in "$@"; do rich; rich; o site "$(con $i)"; at=$((X - STEP * ($# - 1) / 2 + STEP * k)); o build "$(con $i)" $at $((Y - STEP * ($# - 1) / 2 + STEP * k)) $DIR; k=$((k + 1)); done
-  o wait 2; near "$n" $t $cam; o wait $((t * 16 + 60))
+  X=-150 Y=40 HEAD=250; o look $X $((Y + 4)); for i in "$@"; do rich; done; for i in "$@"; do o site "$(con $i)"; done; near "$n" $t $cam       # (the film first: a small one stands within seconds)
+  for i in "$@"; do at=$((X - STEP * ($# - 1) / 2 + STEP * k)); o build "$(con $i)" $at $((Y - STEP * ($# - 1) / 2 + STEP * k)) $DIR; k=$((k + 1)); done
+  o wait $((t * 16 + 60))
 }
 clear() { local i; for i in "$@"; do o raze "$(b $i)"; done; o wait 220; }
 R="-114.7 -24.8" P="13.1 -82.9" Q=$(u $([ "$ORK" = 1 ] && echo choppaboy_choppa_default || echo intercessor_boltrifle_default))
@@ -77,7 +78,7 @@ case $WHAT in
 halls) before; for h in ${HOUSE:-$HALLS}; do hall $h; done ;;
 rest)
   taken; before; post; o raze "$(b $([ "$ORK" = 1 ] && echo workshop || echo researchcenter)_s1)"; o wait 120
-  STEP=18; group others-built 34 "84 54 4" $GROUP1; study 84 54 4; clear $GROUP1; group guns-built 26 "60 38 3" $GROUP2 ;;
+  STEP=18; group others-built 34 "76 48 4" $GROUP1; study 76 48 4; clear $GROUP1; group guns-built 26 "52 33 3" $GROUP2 ;;
 pack)
   taken 12; before; post 12; STEP=22; group halls-built 38 "96 64 4" production1_s1 production2_s1 production3_s1
   for h in production1 production2 production3; do rich; [ "$ORK" = 1 ] || o upgrade "$(b ${h}_s1)" upg_${ID}_${h}_upgrade1; done; o wait 10; [ "$ORK" = 1 ] || near halls-upgrade 6 96 64 4; o wait 420
@@ -85,7 +86,7 @@ pack)
   data hq; X=-90 Y=108; o look $X $((Y + 4)); rich; rich; o build "$(con hq_s1)" $X $Y $DIR; o wait 2; near hq-built 36 $CAM; o wait 500
   rich; o produce "1:$(u $BIG)"; o due "$(u $BIG)" 5; near hq-at-work 13 $CAM; o wait 220
   for h in production1 production2 production3; do o raze "$(b ${h}_s$([ "$ORK" = 1 ] && echo 1 || echo 2))#2"; done; o wait 240
-  STEP=18; group others-built 34 "84 54 4" $GROUP1; study 84 54 4; clear $GROUP1; group guns-built 24 "60 38 3" $GROUP2 ;;
+  STEP=18; group others-built 34 "76 48 4" $GROUP1; study 76 48 4; clear $GROUP1; group guns-built 24 "52 33 3" $GROUP2 ;;
 many)
   MAP=HiveCity_HighStratum_mp_2p_01; h=${HOUSE:-production1}; data $h; W=$(u $BIG); B=$(b ${h}_s$([ "$ORK" = 1 ] || [ $h = hq ] && echo 1 || echo 2))
   o look 10 175; for p in "10 175" "36 175" "10 205" "36 148" "-16 205" "-16 175" "10 148" "-16 148"; do o raise $B $p 1 180; done; o wait 150

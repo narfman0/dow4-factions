@@ -207,6 +207,11 @@ for name, spec in mapping['models'].items():
     objs = list(sc.objects)
     arm = next((o for o in objs if o.type == 'ARMATURE'), None)
     idle = spec.get('_cardClip') or (spec.get('idle') or [None])[0]      # an altar is shown full, with its lights
+    if arm is not None and spec.get('stages'):                            # the reader leaves the last clip's first frame, for "build" an empty site: the finished building first
+        if arm.animation_data:
+            arm.animation_data.action = None
+        for b in arm.pose.bones:
+            b.matrix_basis.identity()
     if arm is not None and idle and idle in bpy.data.actions:
         act = bpy.data.actions[idle]
         arm.animation_data_create()
