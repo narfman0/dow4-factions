@@ -206,8 +206,7 @@ flashes and a few slow frames of a busy machine; the strongest ones were looked 
 
 **Replay:** a battle with all of it drawn, replayed with `OwnEffects=false`, is the same over 3001 ticks (`b3-csm-replay1`).
 
-**Open, and older than this work:** a drop pod on Space Marine rules falls and opens as the game's own red one (`deploy_spm_droppod`, no pack has a model for it) and turns into the pack's own, here the Dreadclaw,
-about two seconds later. The Thunderhawk that brings vehicles (`deploy_spm_thunderhawk_delivery`) has no model of ours either. Not seen: a multiplayer battle.
+**Drop pods** fell as the game's own red one until #158: next section. **Open:** the Thunderhawk that brings vehicles (`deploy_spm_thunderhawk_delivery`) has no model of ours. Not seen: a multiplayer battle.
 
 ### Made with
 
@@ -274,6 +273,31 @@ Not seen: a replay of the Custodes (the same models and clips as the Inquisition
 
 Films, one a pack: `~/.cache/dow4-build/bld5/{sisters,inquisition,custodes}-buildings.mp4` on `ai`, brightened (gamma 1.35), construction at four times the speed. The parts with work and gates are
 older than the masonry. Three runs on `mars` hung while loading the map (`the match did not start within 5 minutes`), as runs of other tasks with other builds did; they were repeated.
+
+## Drop pods (#158, for the version after 0.9.1)
+
+**Why the pod was the game's own for two seconds:** it is two objects, one after the other. `deploy_spm_droppod` falls (58 m in 0.17 s), opens (0.55 to 0.9 s) and lets the squad out (0.85 s); after 2.35 s
+it is taken away and the building `bdg_..._droppod_..._s1` stands there, finished. Every pack named a model for the building only. The plugin had seen the falling one from its first picture and found no model for it.
+The falling one has the same id in every pack.
+
+**Pack side**, `mapping.json`: the model also gets the key `"deploy_spm_droppod*"`, and on the model stands how it comes down:
+
+- `"drop": {"clip": "build", "at": [[0.17, 0.158], [0.25, 0.2], [0.6, 0.44], [0.95, 0.65], [2.6, 0.67], [3.9, 1]]}`: by seconds since it came into sight, how much of the clip is shown. Before the first point: that pose,
+  in the air. It goes on over the change of objects.
+- `"drop": {"ground": true, "at": [[0.1, 0], [0.75, 1]]}`: nothing falls and no smoke of the game's is drawn, it opens where a pod would land. Without a clip it grows to its size between the first point and the last.
+
+**Plugin**, `plugin/Pods.cs`: the model hangs on the joint that carries the game's pod (`root_JNT`), so it comes down the same way, into the game's own dust and flying stones, which stay. Its clock is the game's own for that object.
+Pods are loaded as a battle starts: a model is otherwise loaded when it is first seen, and that took longer than the fall. Looks only. `[Test] PodFalls=false` = as before.
+
+| Packs | What is seen now |
+|---|---|
+| Chaos Space Marines, World Eaters, Death Guard, Thousand Sons, Emperor's Children | the Dreadclaw falls with its claws spread, lands on its belly, the claws lift it, the armour folds down over the fire inside while the squad gets out, and shuts again. Its clip `build` had been made for this (#103) and was never shown: the game sets the pod down finished |
+| Eldar | the webway portal opens on the ground in 0.65 s; nothing falls. Once it has a clip of its own for going up (#104), name that in `"drop"` |
+| Sisters, Inquisition, Custodes, Votann | no pod of their own: the game's, from the sky to the end. `tools/pack_check.py` (2e) names a pack that has only half a pod |
+
+Test: `tools/buildings_test.sh pod <out> <pack repo>` (three pods, two of them with every 1/60 s as a picture; the log counts the frames in which the game's own was drawn: `donor watch: pod`), `POD=1 tools/buildings_test.sh replay`.
+
+@@SEEN@@
 
 ## For the other buildings
 

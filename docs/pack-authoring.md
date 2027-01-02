@@ -586,6 +586,7 @@ blowing up under a creature's body (`plugin/Stages.cs`).
 `"door": clip` opens a building for what it has made and shuts it again. `"work": clip` = a loop while it makes a unit, `"make": clip` = shown by how far that unit is,
 `"study": clip` = a loop while it is upgraded or researches, `"pace": [4, 0.4]` = the speed of its idle clip meanwhile (making, studying). Sparks, steam and light
 for the same moments: `"work"` in `effects.json`. All of it: [docs/building-doors.md](building-doors.md).
+`"drop"` on a drop pod's model, with the key `"deploy_spm_droppod*"` beside `"bdg_<id>_droppod*"`: it comes down from the sky as the pack's own (plugin after 0.9.1); same page, "Drop pods".
 
 `"oneEach": ["chaos_marine_star", "chaos_marine_maw"]` in the lines of a model makes the men of a squad differ (plugin after 0.9.1): one man of every squad wears each of the models named, the others the
 model itself. Those models have entries of their own under `"models"`, with clips and height, and no donor unit. Who wears what stays with the man, also when he was out of view. Only drawn, the simulation knows nothing of it.

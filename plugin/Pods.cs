@@ -77,7 +77,31 @@ namespace DoW4Factions
 
         static readonly List<Landing> Landings = new List<Landing>();
 
-        internal static void Reset() => Landings.Clear();
+        static bool _loaded;
+
+        internal static void Reset()
+        {
+            Landings.Clear();
+            _loaded = false;
+        }
+
+        /// <summary>The pods of the packs that play are loaded as a battle starts: a model is usually loaded when it is first seen, which takes longer than a pod falls.</summary>
+        internal static void Load()
+        {
+            if (_loaded || !On || !Packs.AnySlots) return;
+            _loaded = true;
+            foreach (var p in Packs.All)
+            {
+                if (p.Slots.Count == 0) continue;
+                foreach (var s in new List<ModelSpec>(p.Map.Models.Values))
+                {
+                    if (s.Drop == null) continue;
+                    var at = System.Diagnostics.Stopwatch.StartNew();
+                    var m = p.Map.Loaded(s.Name);
+                    Plugin.Note($"pod: {p.Id}/{s.Name} {(m == null ? "is not built" : $"ready in {at.ElapsedMilliseconds} ms")}");
+                }
+            }
+        }
 
         /// <summary>The object that falls, not the building that stands there afterwards.</summary>
         internal static bool Falls(Instance inst) => IsFalling(inst.Id) && inst.Spec.Drop != null;

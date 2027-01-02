@@ -626,6 +626,7 @@ namespace DoW4Factions
             }
 
             long t0 = Stopwatch.GetTimestamp();
+            Pods.Load();
             TickWrecks();
             TickRemains();
             // new models arrive through the ModelInstance hooks; looking through the whole scene takes 45 to 105 ms, so that is done at the start of a battle only

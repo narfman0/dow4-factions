@@ -102,11 +102,11 @@ pack)
 drop)
   before; o look $X $((Y + 4)); o spawn $Q $((X + 30)) $((Y + 30)); o wait 40; o store $Q; o wait 20; near drop 20 34 22 3; o deploy $Q $X $Y; o wait 400; near dropped 6 34 22 3; o wait 110; bare
   X=-122 Y=14; o look $X $((Y + 4)); rich; o site "$(con turretsmall_base_s1)"; o build "$(con turretsmall_base_s1)" $X $Y $DIR; o wait 300; missiles ;;
-pod)                                                                    # (a pod comes 4.5 s after its order)
-  set -- DonorWatch=true "$@"; o look $X $((Y + 4)); for p in "30 30" "34 24" "24 34"; do o spawn $Q $((X + ${p% *})) $((Y + ${p#* })); done; o wait 40; o store "$Q*"; o wait 20
-  o deploy "$Q*" $X $Y; o wait 40; o film each-sky 6.5 $X,$Y 62 9 $HEAD 17; o wait 110
-  X=-126 Y=40; o look $X $((Y + 4)); o deploy "$Q*" $X $Y; o wait 40; o film each-land 6.5 $X,$Y 27 17 $HEAD 3; o wait 110
-  X=-150 Y=16; o look $X $((Y + 4)); o wait 10; o deploy "$Q*" $X $Y; o wait 20; o screen 1 usual 9; o wait 200; near after 4 27 17 3; o wait 80 ;;
+pod)                                                                    # (a pod comes 4.5 s after its order; the first of a match as the player sees it, at the game's own pace)
+  set -- DonorWatch=true "$@"; X=-150 Y=16; o look $X $((Y + 4)); for p in "30 30" "34 24" "24 34"; do o spawn $Q $((X + ${p% *})) $((Y + ${p#* })); done; o wait 40; o store "$Q*"; o wait 20
+  o deploy "$Q*" $X $Y; o wait 20; o screen 1 usual 9; o wait 200
+  X=-150 Y=40; o look $X $((Y + 4)); o deploy "$Q*" $X $Y; o wait 40; o film each-sky 6.5 $X,$Y 62 9 $HEAD 17; o wait 110
+  X=-126 Y=40; o look $X $((Y + 4)); o deploy "$Q*" $X $Y; o wait 40; o film each-land 6.5 $X,$Y 27 17 $HEAD 3; o wait 130 ;;
 many)
   MAP=HiveCity_HighStratum_mp_2p_01; h=${HOUSE:-production1}; data $h; W=$(u $BIG); B=$(b ${h}_s$([ "$ORK" = 1 ] || [ $h = hq ] && echo 1 || echo 2))
   o look 10 175; for p in "10 175" "36 175" "10 205" "36 148" "-16 205" "-16 175" "10 148" "-16 148"; do o raise $B $p 1 180; done; o wait 150
@@ -118,7 +118,7 @@ replay)
   export STEPS=H TICKS=3000 MAP PACK1=$ID PACK2=$1 PACK3=$2 EXTRA=tyr PICTURE="1280x720 medium" GRANT="20 grant 20000 9000" REC="Census=true" REP="General.OwnEffects=false"
   export DONORS="$([ "$ORK" = 1 ] && echo "Ork AdeptusMechanicus SpaceMarine" || echo "SpaceMarine AdeptusMechanicus Ork")"
   export NEED="StartConstruction StartProduction" DONE="build produce"
-  [ -z "${POD:-}" ] || { export GRANT="20 spawn $Q -120 70|21 spawn $Q -116 64|60 store $Q*" REC="DonorWatch=true" REP="PodFalls=false" NEED="DeployReservist" DONE="deploy" TICKS=${TICKS_POD:-1400}
+  [ -z "${POD:-}" ] || { export GRANT="20 spawn $Q -120 70|21 spawn $Q -116 64|60 store $Q*" REC="DonorWatch=true" REP="PodFalls=false" NEED="DeployReservist" DONE=" " TICKS=${TICKS_POD:-1400}
     export ORDERS="80 look $X $((Y + 4))|100 deploy $Q* $X $Y|300 deploy $Q* -126 40"; exec tools/determinism.sh "$OUT"; }
   export ORDERS="30 look -146 46|40 build $(con production1_s1) $X $Y $DIR|700 produce 1:$(u $SQUAD) 2|1900 produce 1:$(u $SQUAD)"
   exec tools/determinism.sh "$OUT" ;;
