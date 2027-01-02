@@ -237,6 +237,7 @@ namespace DoW4Factions
                         {
                             // from the pack, not from the game's helper: calling FactionExtensions here killed the game
                             var sub = pack.Subfaction;
+                            if (RealModel.Schemes.TryGetValue(id, out var real)) { s.ModelVariantScheme = s.SubFactionOverride = real; Plugin.Note($"real model: slot {id} is painted as {real}, set scheme was '{s.SetSchemeIdentifier}'"); }
                             if (!string.IsNullOrEmpty(sub))
                             {
                                 if (string.IsNullOrEmpty(s.ModelVariantScheme)) s.ModelVariantScheme = sub;

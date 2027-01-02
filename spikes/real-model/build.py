@@ -201,15 +201,34 @@ def main(near_f, far_f, out):
         t["image data"] = raw; return b.add("tex/" + tag, tex0, b.ap, t)
     mats = {}
     region, effect, data0 = flat("region", (0, 0, 0, 0)), flat("effect", (0, 0, 0, 0)), flat("meshdata", (128, 128, 128, 255))
+    # ARMY=1: where the scheme's colours go. Red = part of the body, green = kind of material (each 0..31), the lookup = which parts have a material.
+    # For the archetype ork_boy the game paints part 0, material 26 in the primary colour and part 1, material 29 in the secondary one; 31/31 stays as it is.
+    def regions(tag, file, dds):
+        from PIL import Image; import io, gzip
+        pic = np.asarray(Image.open(io.BytesIO(dds)).convert("RGB").resize((256, 256)), float)
+        if file.endswith(".paint"): sh = Image.open(io.BytesIO(gzip.open(file).read()[8:])).convert("RGB")
+        else:
+            sh = Image.open(file).convert("RGB"); c = np.asarray(Image.open(file.replace("share.png", "color.png")).convert("RGB").resize((256, 256)), float)
+            if np.abs(c[::-1] - pic).mean() < np.abs(c - pic).mean(): sh = sh.transpose(Image.FLIP_TOP_BOTTOM)
+        h = np.asarray(sh.resize((1024, 1024)), float); o = np.zeros((1024, 1024, 4), np.uint8); o[...] = (255, 255, 0, 255); k = h.max(-1) > 40
+        o[k & (h[..., 0] >= h[..., 1])] = (0, round(26 * 255 / 31), 0, 255); o[k & (h[..., 1] > h[..., 0])] = (round(255 / 31), round(29 * 255 / 31), 0, 255)
+        t = tex0.read_typetree(); ids = next(x for x in b.ap.objects.values() if x.type.name == "Texture2D" and x.read_typetree()["m_Name"].endswith("_APid")).read_typetree()
+        t.update(m_Name=tag + "_region", m_Width=1024, m_Height=1024, m_CompleteImageSize=o.size, m_TextureFormat=4, m_MipCount=1, m_ColorSpace=0, m_TextureSettings={**ids["m_TextureSettings"], "m_FilterMode": 0},
+                 m_StreamData={"offset": 0, "size": 0, "path": ""}, m_MipmapLimitGroupName="")
+        t["image data"] = o.tobytes(); return b.add("tex/region_" + tag, tex0, b.ap, t)
+    army = os.environ.get("ARMY") == "1"; lookup = [0] * 32
+    if army: lookup[26], lookup[29], lookup[31] = 1, 2, -(1 << 31)
+    shares = {"near": os.path.expanduser("~/.local/share/dow4-nids/hormagaunt~near/share.png"), "far": sys.argv[2].replace(".tyrm", ".paint")}
     for tag, m in (("near", near), ("far", far)):
+        reg = regions(tag, shares[tag], m["tex"][0][1]) if army else region
         col = tex(tag + "_color", m["tex"][0][1], True); nor, msk = (tex(tag + n, m["tex"][i][1], False) for n, i in zip(("_normal", "_mask"), m["maps"][0]))
         mt = mat0.read_typetree(); mt["m_Name"] = "hormagaunt_" + tag
         for k, v in mt["m_SavedProperties"]["m_TexEnvs"]:
             v["m_Texture"] = P({"_BaseColorMap": col, "_NormalMap": nor, "_MaskMap": msk}[k]) if k in ("_BaseColorMap", "_NormalMap", "_MaskMap") else v["m_Texture"]
         mi = mats[tag] = b.add("material/" + tag, mat0, b.ap, mt)
-        d = ap0.read_typetree(); d.update(m_Name="hormagaunt_" + tag, _effectMaskTexture=P(effect), _regionMaskTexture=P(region), _meshDataTexture=P(data0), _regionMaskLookup=[0] * 32, _material=P(mi), _mesh=P(made[tag][1]))
+        d = ap0.read_typetree(); d.update(m_Name="hormagaunt_" + tag, _effectMaskTexture=P(effect), _regionMaskTexture=P(reg), _meshDataTexture=P(data0), _regionMaskLookup=lookup, _material=P(mi), _mesh=P(made[tag][1]))
         i = b.add("painter/" + tag, ap0, b.ap, d)
-        b.expose(f"{NAME}/hormagaunt_{tag}.asset", i, guid("painter/" + tag), "paint", [P(x) for x in (i, mi, col, nor, msk, region, effect, data0, made[tag][1])] +
+        b.expose(f"{NAME}/hormagaunt_{tag}.asset", i, guid("painter/" + tag), "paint", [P(x) for x in (i, mi, col, nor, msk, reg, effect, data0, made[tag][1])] +
                  [P(ap0.read_typetree()["m_Script"]["m_PathID"], 1), P(mt["m_Shader"]["m_PathID"], 2)] + [P(v["m_Texture"]["m_PathID"], 2) for _, v in mt["m_SavedProperties"]["m_TexEnvs"] if v["m_Texture"]["m_FileID"] == 2])
 
     # ---- prefabs

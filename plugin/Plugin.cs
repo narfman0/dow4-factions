@@ -203,6 +203,7 @@ namespace DoW4Factions
             GroupShot.Models = Split(Config.Bind("Test", "GroupShot", "", "Test: model names (comma-separated). One picture of these models of the spawn slot together, from several headings: debug/group_*.png.").Value);
             GroupShot.ReadSizes(Config.Bind("Test", "GroupShotHeights", "", "Test: name:model=metres,model=metres|name:...: GroupShot takes its pictures once with each of these heights, from one camera.").Value);
             RealModel.Wanted = Config.Bind("Test", "RealModel", "", "Trial: units whose model id holds this text get a model, skeleton and clips of ours that the game loads, draws and animates itself (Addressables/RealModel, docs/native-faction.md).").Value.Trim();
+            foreach (var kv in Split(Config.Bind("Test", "RealScheme", "", "Trial: slot:scheme pairs (1:goffs): a colour scheme of the donor faction that the game's own painter gives the slot.").Value)) { var q = kv.Split(':'); if (q.Length == 2 && int.TryParse(q[0], out var n)) RealModel.Schemes[n] = q[1].Trim(); }
             Mapping.StockLook = Config.Bind("Test", "StockLook", "", "Test: units whose model id holds this text keep the game's own look (an extra unit of a pack copy, as a yardstick in a picture).").Value;
             GroupShot.Distance = Config.Bind("Test", "GroupShotDistance", 1f, "Test: how far the GroupShot camera stands, 1 = the group fills the picture.").Value;
             GroupShot.Pitch = Config.Bind("Test", "GroupShotPitch", 16f, "Test: degrees the GroupShot camera looks down.").Value;

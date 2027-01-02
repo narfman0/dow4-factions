@@ -17,6 +17,7 @@ namespace DoW4Factions
     internal static class RealModel
     {
         internal static string Wanted = "";
+        internal static readonly Dictionary<int, string> Schemes = new Dictionary<int, string>();
         internal static readonly List<string> Made = new List<string>();
 
         /// <summary>The key of an asset in our catalog, as build.py makes it.</summary>
