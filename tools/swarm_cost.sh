@@ -7,6 +7,6 @@ cd "$(dirname "$0")/.."
 [ $# -ge 2 ] || { sed -n '2,4p' "$0"; exit 2; }
 PACKS=$(realpath "$1") OUT=$2; shift 2; export PACKS
 A=(); while [ $# -gt 0 ] && [ "$1" != -- ]; do A+=("$1"); shift; done; [ $# = 0 ] || shift
-export SLOT=1 FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=3600 MAXREAL=${MAXREAL:-3000} SHOT=3000 PICTURE="${PICTURE:-1920x1080 medium}"
+export STRONG=1 SLOT=1 FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=3600 MAXREAL=${MAXREAL:-3000} SHOT=3000 PICTURE="${PICTURE:-1920x1080 medium}"
 export EXTRA='{"untilFinished": false, "scenario": "HiveCity_HighStratum_mp_2p_01", "difficulty": {"1": 0, "2": 0}}'
 exec tools/box_away.sh tyr "$OUT" LobbySlots=1:tyr HumanPlayer=true "PlayerOrders=$(/usr/bin/python3 tools/swarm_cost.py orders "${A[@]}")" "$@"

@@ -3,6 +3,8 @@
 # dow4-away: Steam without a network, one boxmatch.sh in the sandbox there, Steam closed again. Its output is <name>.away.log,
 # its exit code <name>.rc, written last. 91 = the user of the machine opened Steam or a game (or another session's test did, or
 # ~/.config/dow4/no-games or a cancel came): the test stops at once. 92 = Steam did not start.
+# env HELPER=1: a machine that nobody plays on (box_away.sh): only the no-games file and a cancel end the run early, and 94 = heatguard there
+# (~/dow4-test/heatguard.sh, a line in heatguard.log each time) closed the test because the graphics card was too hot: no result.
 # Only our own Steam is ever closed, and not while somebody's game runs inside it.
 # env SLOT_AWAY=2: the second place, for a run beside the first: service dow4-away2, folder away2, sandbox box2. Both use one Steam;
 # the run that ends last closes it.   box_away_run.sh --clean: put away what a killed run of this place left.
@@ -19,8 +21,9 @@ other_game() {   # somebody else's game: any other one that Steam started, or th
 his_steam() {   # a Steam with the machine's normal network is not ours
   local p me; me=$(readlink /proc/self/ns/net)
   for p in $(pgrep -u "$USER" -x steam); do [ "$(readlink "/proc/$p/ns/net")" = "$me" ] && return 0; done; return 1; }
+hot() { cat "$HOME/dow4-test/heatguard.log" 2>/dev/null | wc -l; }
 wanted() {   # why we have to go; nothing = stay
-  if his_steam; then echo "Steam was opened"; elif other_game; then echo "a game was started"
+  if [ -z "${HELPER:-}" ] && his_steam; then echo "Steam was opened"; elif [ -z "${HELPER:-}" ] && other_game; then echo "a game was started"
   elif [ -e ~/.config/dow4/no-games ]; then echo "~/.config/dow4/no-games is there"; elif [ -e "$W/cancel" ]; then echo "cancelled from the other side"; fi; }
 leave() {   # our game and our name first, then Steam, if nobody else needs it. One at a time: a run that starts now waits for the lock
   stop_game; rm -f "$RUN/$UNIT.pid" "$RUN/$UNIT.shared" "$RUN/$UNIT.big"
@@ -45,9 +48,10 @@ finish() {
   local rc=$?
   trap - EXIT; [ -z "$WATCH" ] || kill "$WATCH" 2>/dev/null; leave
   [ ! -s "$YIELD" ] || { rc=91; echo "stopped: $(cat "$YIELD")"; }
+  [ -z "${HELPER:-}" ] || [ "$(hot)" = "$HOT" ] || { rc=94; echo "stopped by heatguard: $(tail -1 "$HOME/dow4-test/heatguard.log")"; }
   echo $rc > "$RC"
 }
-trap finish EXIT; trap 'exit 143' TERM INT HUP
+HOT=$(hot); trap finish EXIT; trap 'exit 143' TERM INT HUP
 why=$(wanted); [ -z "$why" ] || { echo "$why" > "$YIELD"; exit 91; }      # since box_away.sh looked, files were copied
 # Steam gets a scope of its own (the waiter in leave() too): inside this service it would keep the service's name taken while the other test still plays
 # DIRECT=1: no Steam at all for this run (dow4-mods tools/unwrap_dow4.py, boxrun.sh DIRECT=1)
