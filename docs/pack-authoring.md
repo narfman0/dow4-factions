@@ -791,6 +791,7 @@ A game saved before there were transports loads as before; in it nobody boards.
 - [docs/native-faction.md](native-faction.md): what a faction needs to stand on its own instead of riding a
   donor. Checked in game: a resource class of our own runs inside the simulation; a new resource type and a new
   faction tag type do not. Plus how the game loads data, and the probe plugin in `spikes/native`.
+- [docs/planetary-conquest.md](planetary-conquest.md): the conquest map mod (Nexus 49) beside this plugin: what was tested, what is missing
 - [docs/modkit.md](modkit.md): what DoW4 ModKit already covers, feature by feature, and what it did on
   the current game build.
 - [docs/ai/](ai/README.md): the computer player's build orders, one page per faction, with what was measured.
