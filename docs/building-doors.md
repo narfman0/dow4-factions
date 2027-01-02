@@ -256,6 +256,7 @@ Construction of the halls, headquarters and small buildings, frame time (Inquisi
 | Halls, headquarters, research building, redeployment, turrets going up | `b5f-sob-builds` | `b5f-inq-builds` | `b5f-cus-builds` |
 | Node and generator going up, with the masonry | `b5g-sob-points` | `b5g-inq-points` | `b5-cus-points` (before the masonry) |
 | Listening post going up, its upgrades ordered | `b5g-sob-post` | `b5-inq-post` | `b5-cus-post` |
+| Second and third tier of the post going up (within 4 s, some 40 s after the order), research at work, the small turret and its missiles | `b5g-sob-tiers` | `b5g-inq-tiers` | not filmed; one post model for all tiers, the Inquisition's in gold |
 | At work, and every unit of the four gates coming out | `b5-sob-ways2` | `b5-inq-ways2`; jetbikes, Dreadnought and tanks again in `b5g-inq-ways` | `b5-cus-ways` |
 | Largest unit of the tank hall | Incarcerator, clear | Land Raider, clear | Coronus Grav-Carrier, clear |
 
