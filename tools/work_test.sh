@@ -8,13 +8,14 @@
 #   tools/work_test.sh tables <out dir> <votann repo>   a squad made under each pack/effects_<a-e>.json, if there are any: for choosing effects
 #   tools/work_test.sh many <out dir> <votann repo>     eight halls at work, and eight gates opening: what the effects cost a frame (log: blink, work)
 #   tools/work_test.sh builds <out dir> <votann repo>   every building that can stand anywhere, one after the other: built (HOUSE="production2 hq ..." for some of them only), then an
-#                                                       upgrade or research of its own; then a post, a tap and a generator on points of the map (capture), and the post's next tiers
+#                                                       upgrade or research of its own
+#   tools/work_test.sh points <out dir> <votann repo>   the Prospect Marker taken and raised twice, a Seam Tap, a Core Generator beside it
 #   tools/work_test.sh sites <out dir> <votann repo>    eight building sites at once: what their sparks cost a frame (log: blink), and the joints (log: work, stages)
 #   tools/work_test.sh replay <out dir> <votann repo>   a hall built, making and upgraded, recorded with all of it drawn and replayed with OwnEffects=false: same battle? (determinism.sh)
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,15p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,16p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
 N=100 ORDERS= SHOT_N=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
@@ -52,7 +53,7 @@ light)
 builds)
   FAR=
   MAP=DesertWasteland_DeepDesert_mp_4P_01
-  o look 60 -300; for h in production1_s2 production2_s2 production3_s2 researchcenter_s1 powergenerator_s1; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); done; o wait 60      # (what the others need)
+  o look 60 -300; for h in production1_s2 production2_s2 production3_s2 researchcenter_s1 powergenerator_s1; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); [ $K != -162 ] || K=-90; done; o wait 60      # (what the others need; not on the headquarters at -142,123)
   far() { case $1 in hq) D="66 38 250 7" ;; production*|redep*) D="54 31 250 4" ;; research*) D="52 30 250 6" ;; turretsmall) D="22 13 250 1" ;; *) D="32 18 250 3" ;; esac; }
   for h in ${HOUSE:-production2 production3 hq researchcenter redeployment turretlarge turretsmall}; do
     far $h; FAR=$D; s=${h}_s1; c=$s; case $h in turret*) s=${h}_base_s1; c=$s ;; esac
@@ -61,6 +62,14 @@ builds)
       production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8; o wait 260; s=${h}_s2 ;;
     esac; o raze bdg_vot_$s; o wait 260
   done ;;
+points)
+  MAP=DesertWasteland_DeepDesert_mp_4P_01      # a requisition point near the headquarters taken, its post raised to the 2nd and 3rd tier; a power node taken, a generator beside it
+  S=unit_vot_intercessor_boltrifle_default R="-61.6 95.3" N="13.1 -82.9"
+  for h in production1_s2 production2_s2 production3_s2; do o raise bdg_vot_$h $((${K:=-210})) 130 1 $DIR; K=$((K + 24)); [ $K != -162 ] || K=-90; done; o wait 30
+  o grant 9000 3000; o spawn $S -70 88; o look $R; o wait 20; o capture $S $R; o film built-post 26 "${R/ /,}" 32 18 250 3; o wait 420
+  for t in 1 2; do o grant 9000 3000; o upgrade bdg_vot_listeningpost_s$t upg_vot_listeningpost_upgrade$t; o wait 4; o film post-tier$((t + 1)) 16 "${R/ /,}" 32 18 250 4; o wait 300; done
+  o spawn $S 5 -75; o look $N; o wait 20; o capture "$S#2" $N; o film built-tap 26 "${N/ /,}" 34 19 250 4; o wait 420
+  o grant 9000 3000; for g in 2.6,-96.3 -0.3,-72.5 26.5,-93.4; do o build con_vot_powergenerator_s1 ${g/,/ } 0; done; o wait 2; o film built-generator 26 "${N/ /,}" 44 25 250 4; o wait 500 ;;
 making)
   MAP=DesertWasteland_DeepDesert_mp_4P_01
   o look $L; o raise ${B}_s2 $X $Y 1 $DIR; o wait 60; o grant 9000 3000; o produce 1:$SQUAD 2; o wait 60; near making 6; o wait 130; o look 60 -300; o wait 100; o look $L; o wait 12; o shot make_back; o save x; o wait 40; o load x; o wait 10; o look $L; near made 12; o wait 40; o shot make_loaded; o wait 260 ;;
@@ -97,7 +106,7 @@ replay)
     export TICKS=3000 GRANT="20 grant 20000 9000" ORDERS="30 look $L|40 build $CON $X $Y $DIR|800 upgrade ${B}_s1 $UP|1500 produce 1:$SQUAD|2200 produce 1:$WALKER"
   fi
   exec tools/determinism.sh "$OUT" ;;
-*) echo "film, odd, light, lift, making, tables, builds, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
+*) echo "film, odd, light, lift, making, tables, builds, points, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}"     # at the lowest effects quality there are no effects
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
