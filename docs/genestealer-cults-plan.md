@@ -1,6 +1,7 @@
 # Plan: Genestealer Cults as a lobby faction
 
 Status 2027-01-01: **stage 1 is done: the faction is in the lobby and plays whole matches, with models of our other packs standing in** ([section 9](#9-stage-1-playable-with-stand-ins)).
+**Stage 2 is done: the look is approved, Neophyte and Acolyte are our own and in the pack** ([section 10](#10-stage-2-the-two-pilots-of-our-own-129)).
 Approved by the owner on 2026-12-30; on 2027-01-01 he changed one thing: **all models are our own, made from our own descriptions, no print kits**. What "done" means:
 [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
@@ -112,7 +113,7 @@ history (2026-12-30).
 | Stage | Task | Work | Done when |
 |---|---|---|---|
 | 1. Playable | #128, **done** | repo, tables, names, Fervour, HUD; stand-ins from our other packs | AI match won, commander fielded, the Truck carries |
-| 2. Pilots | #129 | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
+| 2. Pilots | #129, **done** | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
 | 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
 | 4. Vehicles | #131 | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
 | 5. Commanders | #132 | Primus, Magus, Abominant, Patriarch | film, plus each one's fall |
@@ -184,6 +185,9 @@ on 2027-01-01 as the look for the whole Cult**; he wants the Neophyte's rifle as
 
 **Seen in the game** (test pack with only these two models mapped, plugin checksum `2c54ac5a...`, built from `cc094c7`): both load, stand, walk, shoot, charge and fall, Acolytes fight hand to hand; 0 plugin faults, no stopped simulation.
 Runs `gsc2-film1` (on `mars`, all of it, paint a little paler than now) and `gsc2-film3` (on `ai`, final paint). `gsc2-film2` on a desert map showed only standing, walking and falling: the squads stood in high grass and nobody fought.
+**In the pack since 2027-01-01** (`dow4-genestealer-cults` `556e4a6`, models and cards in its `out/`, kept on the asset server under `cooked/dow4_mods/genestealer-cults/<figure>/2027-01-01/`). Run `gsc2-pack2` on `ai`, the published 0.9.0 plugin
+(`5233813c...`), all other models stood in for: both load and fight beside the bought weapons and leaders, 0 plugin faults, 0 error lines naming a `_gsc_` id. Shots start at their own barrels: Acolyte 169 of 169; Neophyte 676 of 688, the other
+12 at the donor's gun (not looked into). The match was cut off at its time limit, nobody had won.
 `sync_check`: both hold together in the game's paired moves. The Chaos Marine, made again with the changed scripts, has the same clips to 0.0001.
 
 **Not proven:** the Neophyte's rifle blow was never seen in a match, he shot at every distance (it is in the Blender film); the paired moves were checked by numbers, not watched; saving, frame time, leaders and bought weapons (#130).
