@@ -440,6 +440,7 @@ namespace DoW4Factions
                 return;
             }
 
+            spec = Squadmates.Of(pack, spec, entity);
             if (vpc == null) vpc = go.GetComponent<VisualPuppetController>();
             var inst = Create(go, info, vpc, spec, id, slot, entity, collapse);
             if (inst != null)
@@ -1618,6 +1619,7 @@ namespace DoW4Factions
             while (Destroyed.TryDequeue(out _)) { }
             CodiMoves.Clear();
             Rejected.Clear();
+            Squadmates.Clear();
             RecentDeaths.Clear();
             Waiting.Clear();
             ParkedCount = 0;

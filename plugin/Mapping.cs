@@ -34,6 +34,7 @@ namespace DoW4Factions
         public string[] Jump = Array.Empty<string>();  // jump troops: off the ground, up, down, landing; or one clip for all of it (Jumps.cs)
         public AimPart[] Aim = Array.Empty<AimPart>(); // guns that follow the target ("aim")
         public MuzzleSpot[] Muzzle = Array.Empty<MuzzleSpot>(); // the ends of its barrels, by the donor's effect bone ("muzzle")
+        public string[] OneEach = Array.Empty<string>();        // other models, each worn by one man of every squad ("oneEach", Squadmates.cs)
         /// <summary>The nine colour numbers the model was converted in ("paintedIn"), 0..1, when they are not those of the pack's first scheme; else null.</summary>
         public float[] PaintedIn;
         /// <summary>"stages" and "cast" (Stages.cs); null for nearly every model.</summary>
@@ -154,6 +155,7 @@ namespace DoW4Factions
             Arr(v, "fire", ref s.Fire);
             Arr(v, "die", ref s.Die);
             Arr(v, "jump", ref s.Jump);
+            Arr(v, "oneEach", ref s.OneEach);
             // "aim": [{"yaw": joint, "arc": degrees to each side ("left" / "right": another limit on that side, so that a side gun does not swing into its own hull), "pitch": [joints], "down": how far they may tilt down (30), so that a long barrel stays out of its own deck, "front": 180 for a gun modelled backwards}, ...]
             if (v.TryGetProperty("aim", out var aim))
             {
@@ -224,6 +226,7 @@ namespace DoW4Factions
                 o.PaintedIn = null;                   // and other colours
                 o.Jump = Array.Empty<string>();       // and other clips
                 o.Levels = null;                      // and other levels
+                o.OneEach = Array.Empty<string>();    // and other men beside it
                 var json = Path.ChangeExtension(path, ".json");
                 try
                 {

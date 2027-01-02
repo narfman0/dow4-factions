@@ -7,7 +7,8 @@
     own_art.py <pack repo> off                    the old pack again, byte for byte
 
 The list is <repo>/art/own-art.json, in git: {"on": false, "models": {model: {"mapping": {the lines for pack/mapping.json}}}}. No pack file reads it: while it is off,
-nothing in pack/ and nothing in a zip is different. "on" keeps the old lines in the list ("was") and the old files in out/own/.before/, so that "off" puts exactly those back.
+nothing in pack/ and nothing in a zip is different. A model the pack does not have yet (another man of a squad, "oneEach" in docs/pack-authoring.md) is added as a new entry and
+taken out again ("added" in the list while it is on). "on" keeps the old lines in the list ("was") and the old files in out/own/.before/, so that "off" puts exactly those back.
 tools/pack_models.py and tools/pack_paint.py leave a figure alone that is switched on. Tests and films: a copy or a worktree of the pack with the switch on, never the live one.
 <work dir> holds a folder per model as art/infantry makes it: <model>/<model>.glb and <model>/build/textures/zone.png. Needs a python with numpy and Pillow.
 """
@@ -33,7 +34,7 @@ def listed(repo):
 def switched_on(repo):
     """Names of the figures of ours that stand in the pack at the moment."""
     d = listed(repo)
-    return set(d.get("was", {})) if d.get("on") else set()
+    return {*d.get("was", {}), *d.get("added", {})} if d.get("on") else set()
 
 
 def save(repo, d):
@@ -42,27 +43,38 @@ def save(repo, d):
 
 
 def entry(text, model):
-    """(start, end) of a model's lines in the text of mapping.json: from the brace after its name to the one that closes it"""
+    """(start, end) of a model's lines in the text of mapping.json: from the brace after its name to the one that closes it; None when there is no such model"""
     at = re.search(r'"models"\s*:\s*\{', text).end()
     m = re.compile(r'"%s"\s*:\s*(?=\{)' % re.escape(model)).search(text, at)
     if not m:
-        sys.exit(f"{model}: no such model in pack/mapping.json")
+        return None
     return m.end(), m.end() + json.JSONDecoder().raw_decode(text[m.end():])[1]
 
 
-def rewrite(repo, lines):
+def rewrite(repo, lines, added=()):
+    """puts these lines in; returns what stood there before, and the new entries it had to add. added: entries to take out again"""
     path = os.path.join(repo, "pack", "mapping.json")
     with open(path, encoding="utf-8", newline="") as f:
         text = f.read()
-    was = {}
+    was, fresh = {}, {}
+    for piece in added:
+        if text.count(piece) != 1:
+            sys.exit("pack/mapping.json: an entry that the switch added has been changed by hand, nothing done: " + piece[:60])
+        text = text.replace(piece, "")
     for model, new in lines.items():
-        a, b = entry(text, model)
+        found = entry(text, model)
+        if not found:
+            at = re.search(r'"models"\s*:\s*\{', text).end()
+            fresh[model] = f'\n    "{model}": {new},'
+            text = text[:at] + fresh[model] + text[at:]
+            continue
+        a, b = found
         was[model] = text[a:b]
         text = text[:a] + new + text[b:]
     json.loads(re.sub(r"^\s*//.*$", "", text, flags=re.M))
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
-    return was
+    return was, fresh
 
 
 def ready(repo, model):
@@ -114,7 +126,7 @@ def turn(repo, on, names):
         lacking = [m for m in names if not ready(repo, m)]
         if lacking:
             sys.exit("not finished, nothing changed: " + ", ".join(lacking))
-        was = rewrite(repo, {m: json.dumps(d["models"][m]["mapping"], ensure_ascii=False, indent=2).replace("\n", "\n    ") for m in names})
+        was, fresh = rewrite(repo, {m: json.dumps(d["models"][m]["mapping"], ensure_ascii=False, indent=2).replace("\n", "\n    ") for m in names})
         for m in names:
             for f in FILES:
                 f = f.format(m)
@@ -126,11 +138,13 @@ def turn(repo, on, names):
                     os.rename(live, old)          # the file itself, or the link of a worktree
                 shutil.copy2(new, live)
         d["on"], d["was"] = True, was
+        if fresh:
+            d["added"] = fresh
     else:
         if not d.get("on"):
             sys.exit("already off")
-        rewrite(repo, d["was"])
-        for m in d["was"]:
+        rewrite(repo, d["was"], d.get("added", {}).values())
+        for m in [*d["was"], *d.get("added", {})]:
             for f in FILES:
                 f = f.format(m)
                 live, old = os.path.join(repo, "out", f), os.path.join(before, f)
@@ -141,6 +155,7 @@ def turn(repo, on, names):
         shutil.rmtree(before, ignore_errors=True)
         d["on"] = False
         del d["was"]
+        d.pop("added", None)
     save(repo, d)
 
 
@@ -156,7 +171,7 @@ def main():
     d = listed(repo)
     print(os.path.basename(repo) + ": figures of our own are " + ("ON" if d.get("on") else "off"))
     for m in d["models"]:
-        print(f"  {m:20} {'in the pack' if m in d.get('was', {}) else 'finished, waits' if ready(repo, m) else 'not built here'}")
+        print(f"  {m:20} {'in the pack' if m in switched_on(repo) else 'finished, waits' if ready(repo, m) else 'not built here'}")
 
 
 if __name__ == "__main__":

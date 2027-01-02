@@ -1,15 +1,25 @@
 """Clips for a figure from build.py -> <work dir>/<figure>.glb:  blender -b --factory-startup -P anim.py -- <figure.json> <work dir> [--only=a,b] [--glb]
+Without Blender, in seconds: ve-gl/bin/python anim.py <figure.json> <work dir> [--only=a,b] --glb (glview.py says how to make that environment); it writes the clips into a copy of
+build/body.glb. Blender is only needed for rigged.blend.
 
 Trunk and legs come from generated motions (motion.py), scaled to the figure's legs, feet held by inverse kinematics; the weapon is led by the tables in clips_rifle.py and both
 hands follow it. Falls let go of it. Prints what does not reach, what goes under the floor and how fast the run clip walks (for "moveSpeed")."""
-import bpy, copy, json, math, os, sys
+import copy, json, math, os, sys
+try: import bpy
+except ImportError: bpy = None
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import importlib, motion as MO, rig as RG
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import importlib, figure, motion as MO, rig as RG
 from rig import V, I3, E, mix, rot, curve, frame, A
-a = sys.argv[sys.argv.index("--") + 1:]; FIG = json.load(open(a[0])); CL = importlib.import_module(FIG.get("clips", "clips_rifle")); W = os.path.abspath(a[1]); NAME = os.path.splitext(os.path.basename(a[0]))[0]; only = [x[7:].split(",") for x in a if x.startswith("--only=")]
-bpy.ops.wm.open_mainfile(filepath=os.path.join(W, "build", "body.blend")); sc = bpy.context.scene; sc.render.fps = 30; arm = next(o for o in sc.objects if o.type == "ARMATURE"); body = next(o for o in sc.objects if o.type == "MESH")
-J = json.loads(sc["joints"]); R_ = RG.Rig(J, body, sc["barrel"], sc["top"], sc["front"], FIG.get("weapon", {}).get("around") == "shaft"); JJ = R_.J; REST = {b.name: b.matrix_local.copy() for b in arm.data.bones}; MOT = {}
+a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]; FIG = figure.read(a[0]); CL = importlib.import_module(FIG.get("clips", "clips_rifle")); W = os.path.abspath(a[1]); NAME = os.path.splitext(os.path.basename(a[0]))[0]; only = [x[7:].split(",") for x in a if x.startswith("--only=")]
+if bpy:
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(W, "build", "body.blend")); sc = bpy.context.scene; sc.render.fps = 30; arm = next(o for o in sc.objects if o.type == "ARMATURE"); body = next(o for o in sc.objects if o.type == "MESH"); J = json.loads(sc["joints"])
+    REST = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+else:
+    import glclips
+    if "--coat" in a: glclips.repaint(W, FIG["coat"])          # only the colours again
+    sc, body = glclips.load(W); J = sc["joints"]
+R_ = RG.Rig(J, body, sc["barrel"], sc["top"], sc["front"], FIG.get("weapon", {}).get("around") == "shaft"); JJ = R_.J; MOT = {}
 LEG = JJ["thighl"][0].z - JJ["footl"][0].z; S = LEG / .854; METRES = FIG.get("metres", 2.6); TRUNK = {"pelvis": "Hips", "spine": "Spine2", "chest": "Chest", "neck": "Neck1", "head": "Head"}; SIDE = {"l": "Left", "r": "Right"}
 
 
@@ -188,7 +198,19 @@ def finish(name, c, PP):
         for m in M: k = min(R_.low(m, b) for b in ("calfl", "calfr", "footl", "footr", "thighl", "thighr", "farml", "farmr")); [m.__setitem__(b, (r, h - V((0, 0, min(0, k + .006))))) for b, (r, h) in m.items()]
         for m in M[:rel[1] + 1]: m["gun"] = (m["gun"][0], m["gun"][1] + V((0, 0, max(0, -R_.low(m, "gun")))))
         drop(c, M, rel[1])
+    if FIG.get("swing"): rags(c, M)
     print("PART", name, n, "frames, lifted at most %.3f" % need.max(), "weapon hand bent at most", max(R_.bend.get((name, "r"), [(0, 0)])), "other", max(R_.bend.get((name, "l"), [(0, 0)]))); return M
+
+
+def rags(c, M):
+    """rags on a pole hang down, lag behind and blow back in a run: a weight on a string for every joint in "swing" """
+    loop = "cycle" in c or bool(c.get("loop")); n = len(M); g = V((0, 0, -9.81 / METRES / 900)); air = V((0, c.get("speed", 0), 0))
+    for b in FIG["swing"]:
+        L = (JJ[b][1] - JJ[b][0]).length; rest = (JJ[b][1] - JJ[b][0]).normalized(); p = R_.par[b]; x = M[0][b][1] + V((0, 0, -L)); v = V((0, 0, 0))
+        for f in [k for _ in range(4) for k in range(n - 1)] + list(range(n)) if loop else [0] * 90 + list(range(n)):
+            top = M[f][b][1]; R = M[f][p][0]; v = v + g; v = v + (air - v) * .07; y = x + v; d = R.inverted() @ (y - top).normalized(); d.y = max(d.y, -.28); d.x = max(-.45, min(.45, d.x)); d = (R @ d.normalized()).normalized(); y = top + d * L
+            if y.z < .012: q = V((d.x, d.y, 0)); q = q.normalized() if q.length > .05 else V((0, 1, 0)); h = max(-1, min(1, (.012 - top.z) / L)); y = top + q * L * math.sqrt(1 - h * h) + V((0, 0, h * L))
+            v = (y - x) * .985; x = y; M[f][b] = (R_.turn(R, b, y - top), top)
 
 
 def made(name, c):
@@ -259,10 +281,12 @@ def swing(c, M, loop):
 
 
 if hasattr(CL, "choose"): CL.choose(JJ)
-C = {k: {**v, **FIG.get("clips_over", {}).get(k, {})} for k, v in CL.CLIPS.items() if not only or k in only[0]}; arm.animation_data_create(); names = R_.names
+C = {k: {**v, **FIG.get("clips_over", {}).get(k, {})} for k, v in CL.CLIPS.items() if not only or k in only[0]}; names = R_.names; DONE = {}
+if bpy: arm.animation_data_create()
 for nme, c in C.items():
-    MM = made(nme, c) if "make" in c else finish(nme, c, poses(nme, c)); swing(c, MM, "cycle" in c or bool(c.get("loop"))); act = bpy.data.actions.new(nme); arm.animation_data.action = act; last = {}
-    for fr, M in enumerate(MM):
+    MM = made(nme, c) if "make" in c else finish(nme, c, poses(nme, c)); swing(c, MM, "cycle" in c or bool(c.get("loop"))); DONE[nme] = MM; last = {}
+    if bpy: act = bpy.data.actions.new(nme); arm.animation_data.action = act
+    for fr, M in enumerate(MM if bpy else []):
         pose = {b: Matrix.Translation(h) @ (r @ REST[b].to_3x3()).to_4x4() for b, (r, h) in M.items()}
         for b in names:
             pb = arm.pose.bones[b]; p = R_.par[b]; m = ((pose[p] @ REST[p].inverted() @ REST[b]) if p else REST[b]).inverted() @ pose[b]; pb.rotation_mode = "QUATERNION"; q = m.to_quaternion()
@@ -270,8 +294,10 @@ for nme, c in C.items():
             last[b] = q.copy(); pb.location = m.to_translation(); pb.rotation_quaternion = q; pb.keyframe_insert("location", frame=fr); pb.keyframe_insert("rotation_quaternion", frame=fr)
     loc = lambda M, b: (M[R_.par[b]][0].inverted() @ M[b][0] if R_.par[b] else M[b][0]).to_quaternion(); jump = lambda b: max((round(math.degrees(2 * math.acos(min(1, abs(loc(MM[f], b).dot(loc(MM[f + 1], b))))))), f) for f in range(len(MM) - 1)); print("PART   fastest turns in a frame", sorted(((*jump(b), b) for b in names), reverse=True)[:4])
     lows = [(round(R_.low(M, b), 3), f, b) for f, M in enumerate(MM) for b in names if b in R_.own]; print("PART   lowest place", min(lows), *(["run clip walks %.2f m/s at %.2f m" % (c["speed"] * 30 * METRES, METRES)] if "speed" in c else []))
+    if not bpy: continue
     act.use_fake_user = True; t = arm.animation_data.nla_tracks.new(); t.name = nme; t.strips.new(nme, 0, act); t.mute = True; arm.animation_data.action = None
 print("PART out of reach (times, worst):", {k: (len(v), max(v)) for k, v in R_.over.items()})
+if not bpy: glclips.write(W, NAME, J, DONE) if "--glb" in a else None; sys.exit()
 for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(W, "build", "rigged.blend"))
 if "--glb" in a:

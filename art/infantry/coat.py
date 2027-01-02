@@ -5,6 +5,7 @@ def coat(rgb, orm, ao, k):
     import numpy as np
     if k.get("style") == "miner": return miner(rgb, orm, ao, k)
     if k.get("style") == "trench": return trench(rgb, orm, ao, k)
+    if k.get("style") == "traitor": return traitor(rgb, orm, ao, k)
     s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); hi, lo = rgb.max(-1), rgb.min(-1); r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]; warm = r - b
     gold = s(.10, .20, warm) * s(.14, .26, r) * s(1.02, 1.12, r / np.maximum(g, .01)) * s(1.9, 1.5, r / np.maximum(g, .01)) * s(1.25, 1.55, r / np.maximum(b, .01)); dark = s(.05, .0, warm); plate = dark * s(.62, .40, hi)
     grey = (rgb * (.3, .59, .11)).sum(-1, keepdims=True); flat = (grey + (rgb - grey) * k["keep"]) * np.array(k.get("tint", (1, 1, 1)), np.float32); lifted = k["floor"] + flat * k["lift"] * (1 - .35 * s(.25, .6, grey)); edge = s(.26, .46, grey); lifted = lifted * (1 - edge) + (grey + (rgb - grey) * .7) * edge; out = rgb + (np.clip(lifted, 0, 1) - rgb) * dark[..., None]
@@ -38,3 +39,20 @@ def trench(rgb, orm, ao, k):
         keep, light, tint = (*k.get(n, (1, 1)), (1, 1, 1))[:3]; grey = (out * (.3, .59, .11)).sum(-1, keepdims=True); out = out + (np.clip((grey + (out - grey) * keep) * light * np.array(tint, np.float32), 0, 1) - out) * m[..., None]
     out = out * (1 - brass[..., None]) + np.clip(out * k.get("brass", 1.25), 0, 1) * brass[..., None]; out = out * (.70 + .30 * ao[..., None] ** .7); o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.clip(orm[..., 1], .45, 1) * (1 - cloth) + .88 * cloth; o[..., 2] = np.clip(orm[..., 2], 0, .75) * (1 - cloth); o[..., 2] = np.minimum(o[..., 2], 1 - steel * (1 - k.get("steel_metal", .35)))
     empty = hi < .004; zone = np.stack([cloth, steel, brass], -1) * ~empty[..., None]; return np.clip(np.where(empty[..., None], .02, out), 0, 1), o, zone
+
+
+def traitor(rgb, orm, ao, k):
+    """Old armour, black worn to steel with rust on it: everything dark is plate = the army's primary colour, less so where it has rusted; tarnished gold = trim; hide, flesh, bone, cloth, blood and bright
+    steel keep their own colours. "rust": share of the brown that stays, "lift": brightness of the plates, "gold", "flesh", "red": factors, "shade": how deep the folds are painted;
+    "wear": how bright the raised edges are scratched (from the baked curvature)"""
+    import numpy as np
+    s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); hi, lo = rgb.max(-1), rgb.min(-1); r, g, b = (rgb[..., i] for i in range(3)); rg, rb = r / np.maximum(g, .012), r / np.maximum(b, .012); F = lambda n: np.array(k.get(n, (1, 1, 1)), np.float32)
+    gold = s(.27, .38, r) * s(1.06, 1.14, rg) * s(1.62, 1.46, rg) * s(1.50, 1.72, rb); red = s(1.75, 2.15, rg) * s(.12, .2, r); flesh = s(.42, .56, r) * s(1.15, 1.25, rg) * s(1.75, 1.55, rg) * (1 - gold) * (1 - red)
+    plate = s(.44, .30, hi) * (1 - gold) * (1 - red); brown = s(.03, .09, r - b); grey = (rgb * (.3, .59, .11)).sum(-1, keepdims=True); own = grey + (rgb - grey) * (k["keep"] + (k["rust"] - k["keep"]) * brown[..., None]); dark = (k["floor"] + own * k["lift"]) * F("tint")
+    out = rgb + (dark - rgb) * plate[..., None]; steel = s(.34, .5, hi) * s(.10, .04, r - b); out = out * (1 + (k.get("steel", 1) - 1) * steel[..., None])
+    if k.get("edge") is not None and k.get("wear"):
+        e = k["edge"]; on = hi > .004; a, z = np.percentile(e[on], (55, 97)); e = s(.25, 1.1, (e - a) / max(z - a, 1e-4)) * np.clip(plate + .5 * gold, 0, 1); e = e * np.clip(.45 + 2.2 * (grey[..., 0] - .08), .35, 1); out = out + (np.array((.56, .54, .51), np.float32) - out) * (e * k["wear"] * (1 - .6 * gold))[..., None]; steel = np.maximum(steel, e * k["wear"])
+    for m, n in ((gold, "gold"), (flesh, "flesh"), (red, "red")): out = out * (1 - m[..., None]) + rgb * F(n) * m[..., None]
+    out = out * (1 - k["shade"] + k["shade"] * ao[..., None] ** .8); metal = np.clip(orm[..., 2], 0, .6) * (1 - plate) * (1 - flesh) * (1 - red) * (1 - gold) + .5 * gold + .25 * steel
+    o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.clip(orm[..., 1], .42, 1) * (1 - plate) + np.clip(.56 + .25 * brown, 0, 1) * plate; o[..., 1] = o[..., 1] * (1 - gold) + .42 * gold; o[..., 2] = np.clip(metal, 0, .7)
+    empty = (hi < .004)[..., None]; zone = np.stack([plate * (1 - .45 * brown), np.zeros_like(plate), gold], -1); return np.clip(np.where(empty, .02, out), 0, 1), o, zone * ~empty

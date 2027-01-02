@@ -1,0 +1,16 @@
+{
+ "like": "chaos_marine", "title": "Chaos Space Marine, the one whose shoulder has grown a maw",
+ "triangles": 10000,
+ "drop": [23, 39, 41, 8, 14, 21, 40, 49, 50, 51, 52, 61, 62, 3, 22, 56, 60],
+ "attach": [
+  {"glb": "tripo/head_b.glb", "scale": 0.323, "at": [0, -0.055, 0.750], "bone": "head", "triangles": 1500,
+   "tone": [{"hue": [38, 66], "sat": 0.3, "dark": 0.3, "keep": 0.45, "light": 1.15}]},
+  {"glb": "tripo/maw.glb", "scale": 0.30, "turn": [0, 0, -25], "at": [0.190, -0.025, 0.665], "bone": "padl", "triangles": 1700,
+   "tone": [{"hue": [275, 350], "sat": 0.12, "keep": 0.62, "light": 0.88, "tint": [1.14, 0.88, 0.80]}, {"box": [[0.0, -1, -0.45], [1, 1, 0.55]], "hue": [32, 66], "sat": 0.3, "dark": 0.45, "keep": 0.45, "light": 1.12}]},
+  {"glb": "tripo/rack.glb", "scale": 0.58, "turn": [12, 0, 0], "at": [0, 0.100, 0.880], "bone": "chest", "triangles": 1700, "soft": true,
+   "tone": [{"hue": [38, 66], "sat": 0.35, "dark": 0.2, "keep": 0.34, "light": 1.12, "tint": [1.04, 1.0, 0.9]}]},
+  {"glb": "tripo/cloth.glb", "scale": [0.66, 0.62, 0.44], "at": [0, -0.022, 0.305], "bone": "pelvis", "triangles": 1200, "soft": true, "weights": {"cloth": [0.440, 0.07]},
+   "tone": [{"box": [[-1, -1, -0.02], [-0.145, 1, 0.2]], "hue": [35, 66], "sat": 0.3, "keep": 0.34, "light": 1.12}, {"box": [[0.145, -1, -0.02], [1, 1, 0.2]], "hue": [35, 66], "sat": 0.3, "keep": 0.34, "light": 1.12},
+            {"hue": [330, 25], "sat": 0.3, "light": 1.7, "keep": 1.0}]}
+ ]
+}
