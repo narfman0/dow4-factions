@@ -150,7 +150,7 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Built
 
 ## Step 4: the Chaos infantry
 
-Design only, 2027-01-02. Nothing is modelled, in a pack or seen in a match. Words: [art/infantry/design/chaos_infantry](../art/infantry/design/chaos_infantry).
+Three batches. Batch 1 (squad champion, Havoc) is built and seen in a match, switched off; **[open]** the owner's yes to its film and sheet. The other six figures are designs only. Words: [art/infantry/design/chaos_infantry](../art/infantry/design/chaos_infantry).
 
 - Eight figures: squad champion (two designs, A the tusks, B the blades), Havoc, Berzerker and champion, Noise Marine and champion, Plague Marine, Cultist. A picture each from the front, from behind and from above, all at one scale beside the approved squad man and beside today's models.
 - The pictures of the armoured figures were drawn with our own approved Chaos Marine picture as input. Drawn from words alone, the Berzerker and the Noise Marine came out as clean toy soldiers, and brass trumpets looked like a marching band; both were thrown away.
@@ -159,7 +159,22 @@ Design only, 2027-01-02. Nothing is modelled, in a pack or seen in a match. Word
 - Planned: champion, Havoc, Berzerkers and Noise figures on the approved body with heads, backs and weapons of their own; Plague Marine and Cultist get bodies of their own. Not tried.
 - To be put right in the build: barrels in the jaw of the Havoc's cannon; the Berzerker's crest without the frame that looks like a known emblem; eyes less bright; gold and edges lighter.
 - Cost so far: 14 pictures, 1.96 dollars, no Tripo credits. Estimate for all eight: about 1,350 credits by the public price table, textures not in it.
-- **[open]** the owner's choice of designs.
+- **[owner]** 2027-01-02, yes to all: champion A (the tusks), the others as drawn; the warband's worn black and gold, only a little of the god's colour; three different Cultists; a jump pack of our own for the Berzerkers; up to 1,600 Tripo credits;
+  20 dollars a month for pictures. Film and sheet after each of the three batches.
+
+**Batch 1, built 2027-01-02: squad champion and Havoc.**
+
+- Both stand on the approved squad's body, with twelve new models for heads, backs, shoulders, cloak and weapons (`figures/aspiring_champion.json`, `figures/havoc.json`). 19,500 and 19,200 triangles, one 2K texture each.
+  The champion has 11 clips (three blows with the blade in his left hand), the Havoc 10 (he rams and swings the gun). Nothing of the borrowed models is in them.
+- **Seen in two matches without a window** (`ownart4-b1`, `ownart4-b1f`, plugin `374df23a`), old and new squads side by side: standing, running, shooting, hand to hand with the game's paired moves, falling; the champion with the Chaos Marines and with the Havocs.
+  No plugin fault in either. The squads had five times the health and hit weakly, so that the fight lasts; no number of the pack is changed.
+- **Shots start at the end of their own barrels** (`MuzzleCheck`, 0.00 m off for the champion, the Havoc and all three men of the squad; the hidden donor's gun is 0.7 to 2.0 m away). The squad's three models got these lines too, they had none.
+- Without the game: the paired moves swing the champion's blade hand with all five donors he stands for (`blade_check.py`), and neither figure's skin tears in them (`sync_check.py`).
+- Repaired from the design: barrels in the jaw of the cannon, lighter gold and edges, dull eyes. The helmet's first sculpt had an open top, so it was drawn and made again.
+- Sizes: the squad's scale (2.6 m per unit), the champion 5 % larger. Much broader than today's figures, as the squad is.
+- Seen on the film: the tusks are told at once from the men's stakes. The Havoc's gun hangs low and dark, so it says less from afar than today's gun on the shoulder; the two stacks make his outline.
+- Not seen: the champion leading Cultists, the four legions' colours on these two, dark ground, a full match.
+- Cost: 7 pictures, 0.98 dollars; about 360 Tripo credits by the public price table (twelve models), textures not in it. Motions: none new, three came from the Cult's figures.
 
 ## Steps
 
@@ -168,7 +183,7 @@ Design only, 2027-01-02. Nothing is modelled, in a pack or seen in a match. Word
 | 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; first design turned down; the second, a squad of three different men, is approved by the owner; switched off until step 7 |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | done: approved by the owner, stored, plugin change on `main`; switched off until step 7 |
 | 3 | Defiler | built with its own skeleton and clips, seen in a match, switched off; waits for the owner's yes to film and sheet |
-| 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | infantry: designs drawn, wait for the owner's choice; the others can start: 1 is approved |
+| 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | infantry: designs approved; champion and Havoc built, seen in a match, switched off, wait for the owner's yes; six figures to build. The others can start: 1 is approved |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
 | 8 to 11 | World Eaters (4 more models), Death Guard (9), Thousand Sons (8), Emperor's Children (7), each built and switched over by itself | after 7 |
 | 12 | The other factions, one at a time | order **[open]**; the Sisters are sized in [sisters-abbess-plan.md](sisters-abbess-plan.md) |

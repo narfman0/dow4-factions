@@ -31,6 +31,11 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - Riders: [../cavalry](../cavalry/README.md).
 - **Hanging things** (`"chains"`: whip, cape), **hoses** between two bones (`"hose"`, pack to gun) and mirrored bodies (`"mirror"`), all in the figure file.
 - `parade.py` + `parade_sheet.py`: several figures side by side in Blender through all their clips. `film_squads.sh`: any number of squads one after the other in one match, kinds gun, melee, leap, cast, bomb and duel (close combat only, for the paired moves).
+- **Check the layout before a bake** (`place.py`, same arguments as `build.py`): body, attached parts, weapon and joints in a few seconds, without Blender.
+- **More for the figure file:** `"hose"` may be a list, and with both ends on one bone it is a carrying handle; `"own": true` in a prop gives it a joint of its own (`heldl`, `heldr`), so a falling man lets go of it (`"release2"`, `"throw2"` in the clip);
+  `"calf"` in the weights of a cloak that reaches the heels; `"twist"` turns a piece of a part that looks the wrong way; `"most"` in a tone rule is the highest saturation it takes.
+- **Hunched with blade and pistol** (`clips_tusk.py`), **with a heavy gun low at the hip** (`clips_heavy.py`).
+- **Height in the pack** counts everything in the rest pose: a gun that hangs below the feet makes the box taller than the man. Give `"muzzle": {"eff_*": ["gun", x, y, z]}` too, else the shots start at the hidden donor's gun.
 - **Several men to a squad**: a figure file with `"like": "chaos_marine"` is that figure with other parts; `"drop"` takes parts of the body away, `"attach"` puts models of their own on a bone (helmet, rack of
   stakes, shoulder, loin cloth), `"swing"` lets rags hang and lag behind. In the pack: `"oneEach"` ([pack-authoring](../../docs/pack-authoring.md)). Each further man costs one or two small models and a bake, no clips.
 - **Hunched brute** (`clips_brute.py`): prowling stand and a run for 5.5 m/s, the rest from `clips_rifle.py`. Worn black armour: `"style": "traitor"` in `"coat"`;

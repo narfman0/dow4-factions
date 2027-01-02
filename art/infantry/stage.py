@@ -1,5 +1,6 @@
 """Old beside new in Blender, before any match:  blender -b -P stage.py -- <out dir> <old.glb> <scale> <new.glb> <scale> clip=oldclip=newclip ...
-One numbered picture a frame (30 a second): the old figure on the left, the new one on the right, each pair of clips in turn."""
+One numbered picture a frame (30 a second): the old figure on the left, the new one on the right, each pair of clips in turn.
+FILM_LENS=58 FILM_Z=1.3 (environment): room for a figure with something tall on its back."""
 import bpy, sys, math, os, json
 from mathutils import Vector
 a = sys.argv[sys.argv.index("--") + 1:]; out, old, so, new, sn = a[:5]; pairs = [p.split("=") for p in a[5:]]; os.makedirs(out, exist_ok=True); EVERY = int(os.environ.get("EVERY", 1) or 1)
@@ -21,7 +22,7 @@ for rx, rz, e in ((50, 40, 4), (60, -70, 1.2)):
 bpy.ops.mesh.primitive_plane_add(size=400); f = bpy.context.object; fm = bpy.data.materials.new("floor"); fm.use_nodes = True; fm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.16, .145, .13, 1); f.data.materials.append(fm)
 def cam(az, el, dist, lens, z):
     c = bpy.data.cameras.new("c"); c.lens = lens; o = bpy.data.objects.new("c", c); sc.collection.objects.link(o); x, e = math.radians(az), math.radians(el); d = Vector((math.sin(x) * math.cos(e), -math.cos(x) * math.cos(e), math.sin(e))); o.location = Vector((0, 0, z)) + d * dist; o.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler(); return o
-sc.camera = cam(float(os.environ.get("FILM_AZ") or 22), float(os.environ.get("FILM_EL") or 24), 18, 72, .95); n = 0; index = []
+sc.camera = cam(float(os.environ.get("FILM_AZ") or 22), float(os.environ.get("FILM_EL") or 24), 18, float(os.environ.get("FILM_LENS") or 72), float(os.environ.get("FILM_Z") or .95)); n = 0; index = []
 
 
 def pose(who, act, t):
