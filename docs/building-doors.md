@@ -144,7 +144,7 @@ Votann's: another pack needs the key and a hall with room for the vehicle.
 
 ### What was seen in the game
 
-All on plugin f7657165 (0.9.0 with this branch on top), no plugin fault in any run; before the rebase: `votb-ways4`, `votb-ways6`, `votb-lift`.
+Last match on the merged state: `votb-final`, plugin f2fc220b, commit 94199f9. The table: plugin f7657165 (0.9.0 with this work on top), no plugin fault in any run; before the rebase: `votb-ways4`, `votb-ways6`, `votb-lift`.
 
 | Case | Result |
 |---|---|
