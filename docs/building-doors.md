@@ -187,6 +187,20 @@ the Daemons. All go up piece by piece and glow while something is studied; those
 | Daemon gateway (`gorkanaut`) | is gone the moment it is finished (it becomes the Brass Scorpion): its construction is the show | |
 | Daemon obelisks (`squighut`) | a small rift in the ground between the rows | 1 m |
 
+### Seen in the game (2027-01-02, Deep Desert, plugin e07e7c1b built from 001b6ce, no plugin fault in any run)
+
+| Pack | Runs | Seen |
+|---|---|---|
+| Chaos Space Marines | `b3-csm-halls2`, `b3-csm-rest1` | the four buildings that make units, close: going up, a squad, the largest unit (walker, Land Raider, Dreadnought, Abaddon), upgrade; research, gate, generator, tower, turret going up |
+| Thousand Sons, World Eaters, Emperor's Children | `b3-tso-pack1`, `b3-wea-pack1`, `b3-emc-pack1` | the whole pack in one film: power node, post and its two further tiers, all halls, largest units, primarch, research, guns; fire in the legion's own colour |
+| Death Guard | `b3-dgu-pack1` | the same orders ran without a fault; the film comes from `b3-dgu-pack2` |
+| Daemons | `b3-dae-halls1`, `b3-dae-rest1` | halls, obelisks, headquarters, Bloodthirster; workshop, generator, banner, gun tower, gateway going up. With the floor over the shaft: `b3-dae-pack1` |
+
+Eight Chaos machine pits at work in view (`b3-csm-many1`, RTX card of `ai`): effects +0.04, +0.22 and +0.06 ms a frame, joints up to 0.21 ms; eight opening at once +1.30, +0.25 and -0.24 ms (few samples). Limits: 1 ms on average, 2 ms in
+the busiest seconds.
+
+Not seen: the Dreadclaw (it comes by an ability, no builder sets it up), a multiplayer battle.
+
 ### Made with
 
 - `tools/remake/staged.py` (class `SKit`, for recipes of any race): `pieces`, `rise`, `grow`, `put`, `lamps` for going up; `pane`, `rift`, `bar`, `fires` for work. It also works for guns that aim. Worked example at the
