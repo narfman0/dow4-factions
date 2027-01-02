@@ -13,6 +13,7 @@ no bone of its own, "glb": a file under out/ to use instead of the pack's model,
 """
 import json
 import math
+import os
 import pathlib
 import re
 import sys
@@ -81,6 +82,8 @@ def setup():
     sc.render.engine = 'BLENDER_WORKBENCH'
     sh = sc.display.shading
     sh.light = 'STUDIO'
+    if os.environ.get('NOSHINE'):          # a broad sheet of cloth catches the studio light and turns white
+        sh.show_specular_highlight = False
     sh.color_type = 'TEXTURE'
     sh.show_backface_culling = False
     sh.show_cavity = True

@@ -77,6 +77,21 @@ Second design, started the same evening: pictures first, nothing modelled until 
 - Proposed: A for the men, C's star on one man in the squad, B's maw on one. A pack gives each of the game's models one model of ours today, so different men in one squad need a small change of the plugin **[open]**, not tried.
 - Cost so far: no Tripo credits; nine pictures, 1.26 dollars.
 
+**[owner]** 2027-01-01, late evening: yes to the mix. A for the men with horns as tall as C's, one man with C's star and banner rags, one with B's maw.
+
+Built in the night to 2027-01-02, on the branches `squadmates` of dow4-factions and dow4-chaos until 0.9.1 is out; **waits for the owner's yes**:
+
+- Three men, each on the same new body: 16,600, 18,200 and 18,000 triangles (the game's infantry has 15,000 to 17,000), one 2K texture each. Hunched stand and a run of their own, the other clips from the first figure.
+- **Different men in one squad work**, proven in two matches: `"oneEach"` in `mapping.json`, `plugin/Squadmates.cs`. One man of every squad wears each of the models named, the others the squad's. Only drawn.
+  Not seen: who takes the look when a squad is filled up again after losses; an online match.
+- **In the game** (one match, `ownart2-film`, plugin `d2f4fe96`, 22 to 24 pictures a second, no plugin fault): standing, running, shooting, hand to hand with the game's paired moves, falling, old and new squad side by side.
+  Star, rags and stakes are seen from the player's camera. After the film only the thin cloth's surface and the card were mended; models' shape and clips are those of the film.
+- The run was made for 5.5 m/s, the squad's real speed, so it no longer plays too fast.
+- Left: the leader with the sword is still the old figure; the fall of the man with the maw is on no film; cost in a full match not measured.
+- The switch now also adds models the pack does not have: on changes nine files, off gives all back byte for byte.
+- Took about 320 Tripo credits by the public price table (eight models 240, parts 40, two motions 40) plus textures, which it does not price; four pictures, 0.56 dollars. With the first design 560 of 800.
+  Another man for this squad: one or two small models, 30 to 60 credits, and no new clips.
+
 ## Step 2: the Chaos vehicles in the miniature look
 
 Predator, Vindicator, Rhino, Land Raider, Dreadnought, and the Dreadnought with the plasma cannon it can buy (not on the list, but the upgrade would have brought the old model back).
@@ -125,7 +140,7 @@ How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Desig
 
 | Step | What | State on 2027-01-01 |
 |---|---|---|
-| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; the design was turned down, three new ones wait for the owner's choice |
+| 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; first design turned down; the second, a squad of three different men, has been in a match and waits for the owner's yes |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | done: approved by the owner, stored, plugin change on `main`; switched off until step 7 |
 | 3 | Defiler | first designs turned down; a new one with four legs and bound souls drafted, waits for the owner's yes; then skeleton and clips |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |

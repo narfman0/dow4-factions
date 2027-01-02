@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # cards.sh <pack repo> <work dir of one figure> <model>: its card and cut-out in <work dir>/cards, made by tools/pack_cards.sh in a throwaway pack, so that the real one stays as it is
-set -euo pipefail
+set -euo pipefail; export NOSHINE=${NOSHINE-1}          # no studio highlight: it turned his loin cloth white
 T=$(cd "$(dirname "$0")/../.." && pwd)/tools; repo=$(realpath "$1"); work=$(realpath "$2"); m=$3; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/out/glb" "$tmp/out/cards"; cp -r "$repo/pack" "$tmp/pack"; cp "$work/$m.glb" "$tmp/out/glb/$m.glb"; touch "$tmp/out/cards/faction.png"
 /usr/bin/python3 - "$repo" "$tmp" "$m" <<'P'

@@ -22,12 +22,19 @@ def repaint(W, coat):
     from PIL import Image
     ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "coat.py")).read(), ns); raw = np.load(os.path.join(W, "build", "raw.npz")); new = dict(zip(("base", "orm", "zone"), ns["coat"](*(raw[k].astype(np.float32) for k in ("base", "orm", "ao")), {**coat, **({"edge": raw["edge"]} if "edge" in raw else {}), "_part": raw["part"] if "part" in raw else None})))
     g = glview.Glb(os.path.join(W, "build", "body.glb"), images=False); j, data = g.j, bytearray(g.bin); m = j["materials"][0]["pbrMetallicRoughness"]; used = {"base": m["baseColorTexture"]["index"], "orm": m["metallicRoughnessTexture"]["index"]}
+    k = g.j["materials"][0].get("normalTexture")
+    if k: q = np.asarray(g.image(k)).astype(np.float32)[::-1] / 255; new["normal"] = upright(q); used["normal"] = k["index"]
     for n, p in new.items():
         im = Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)[::-1]); b = io.BytesIO(); im.save(b, "PNG", compress_level=3); open(os.path.join(W, "build", "textures", n + ".png"), "wb").write(b.getvalue())
         if n in used:
             while len(data) % 4: data.append(0)
             i = j["images"][j["textures"][used[n]]["source"]]; j["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(b.getvalue())}); data.extend(b.getvalue()); i["bufferView"] = len(j["bufferViews"]) - 1; i["mimeType"] = "image/png"
     save(os.path.join(W, "build", "body.glb"), compact(j, data)); e = new["base"][raw["base"].max(-1) > .004].mean(1) * 255; print("PART colour 5/50/95 %", np.percentile(e, (5, 50, 95)).round(), "army colours", new["zone"].reshape(-1, 3).mean(0).round(3))
+
+
+def upright(n):
+    """a normal map without the places that point into the surface: on thin cloth the bake hits the sheet's other side, and it glares white"""
+    n = n.copy(); n[n[..., 2] < .6] = (.5, .5, 1); return n
 
 
 def compact(j, data):

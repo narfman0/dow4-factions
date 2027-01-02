@@ -207,6 +207,7 @@ exec(open(os.path.join(H, "coat.py")).read()); orm = np.ones_like(mr); c[..., :3
 z = np.ones_like(c); z[..., :3] = zone; zi = bpy.data.images.new(f"{NAME}_zone", RES, RES); zi.colorspace_settings.name = "Non-Color"
 for i, p in ((ci, c), (mi, orm), (zi, z)): i.pixels.foreach_set(p.ravel()); i.update()
 os.makedirs(os.path.join(W, "build", "textures"), exist_ok=True)
+up = A(ni); up[up[..., 2] < .6] = (.5, .5, 1, 1); ni.pixels.foreach_set(up.astype(np.float32).ravel()); ni.update()          # thin cloth: the bake hit its other side, and it glared white
 for i, n in ((ci, "base"), (mi, "orm"), (ni, "normal"), (zi, "zone")): i.filepath_raw = os.path.join(W, "build", "textures", n + ".png"); i.file_format = "PNG"; i.save(); i.pack()
 nt.links.new(cn.outputs[0], pb.inputs["Base Color"]); sep = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(mn.outputs[0], sep.inputs[0]); nt.links.new(sep.outputs[1], pb.inputs["Roughness"]); nt.links.new(sep.outputs[2], pb.inputs["Metallic"]); nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(nn.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], pb.inputs["Normal"])
 gs = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree"); gs.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat"); gn = nt.nodes.new("ShaderNodeGroup"); gn.node_tree = gs; nt.links.new(sep.outputs[0], gn.inputs[0]); nt.nodes.remove(an); nt.nodes.remove(en) if en else None
