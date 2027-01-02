@@ -29,8 +29,8 @@ units() {                                                                       
   dke:production3) echo mekboy_standard_default deffkopta_rokkit_default deffdread_bigshoota_default gunwagon_kannon_default ;;
   dke:squighut) echo bombsquig_standard_default ;;
   tau:hq) echo datasmith_standard_default ;;
-  tau:production1) echo skiranger_galvrifle_default ironstrider_cognisauto_default devilfish ;;
-  tau:production2) echo sicarian_blades_default electropriest_gauntlets_default katabreach_hvyarcrifle_default kastelan_incencomb_default katadestroy_gravcannon_default ;;
+  tau:production1) echo skiranger_galvrifle_default sicarian_blades_default ironstrider_cognisauto_default devilfish ;;
+  tau:production2) echo katabreach_hvyarcrifle_default electropriest_gauntlets_default kastelan_incencomb_default katadestroy_gravcannon_default ;;
   tau:production3) echo dunecrawler_eradicbeamer_default ;;
   tau:production4) echo knightcastellan_standard_default ;;
   esac; }
@@ -90,7 +90,7 @@ rest)                                                                           
   C=0
   for b in $BUILT; do
     if [ $b = delivery ]; then      # the Orca: called by a stratagem, near a beacon
-      o raise bdg_${ID}_pylon_s1 $((X + 14)) $((Y + 14)) 1 $DIR; o look $X $Y; o grant 20000 9000 300 60; o wait 80; o pick strat_${ID}_reinforce_fortification $X $Y delivery
+      o raise bdg_${ID}_pylon_s1 $((X + 14)) $((Y + 14)) 1 $DIR; o look $X $Y; o grant 20000 9000 300 60; o wait 80; o stratagems; o stratagem strat_${ID}_reinforce_fortification $X $Y; MORE="Stratagems=strat_adm_reinforce_fortification StratagemLog=true"
       o film delivery-built 20 $X,$Y $(near2 x); o wait 400; continue
     fi
     spot $b; o look $SX $((SY + 6)); o grant 20000 9000 300; [ $((C++)) -gt 1 ] || crew; o wait 20; o build con_${ID}_$b $SX $SY $DIR; o wait 2; n=${b//_/-}; o film ${n%-s1}-built 34 $SX,$SY $(near2 $b); o wait 560
@@ -116,4 +116,4 @@ esac
 [ -z "${SHOW:-}" ] || { tr '|' '\n' <<<"$ORDERS"; exit 0; }
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=2400 MAXREAL=${MAXREAL:-1190} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}" PACKS="$REPO"
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
-exec tools/box_away.sh "$ID" "$OUT" "LobbySlots=1:$ID" HumanPlayer=true Census=true "PlayerOrders=$ORDERS"
+exec tools/box_away.sh "$ID" "$OUT" "LobbySlots=1:$ID" HumanPlayer=true Census=true ${MORE:-} "PlayerOrders=$ORDERS"
