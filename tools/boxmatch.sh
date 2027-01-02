@@ -106,11 +106,13 @@ fi
 
 # one sandbox, one run
 . "$ROOT/tools/box_wait.sh"; box_wait || exit 3
-# Steam: the isolated one, started here if none runs
+# Steam: the isolated one, started here if none runs (DIRECT=1: no Steam, the game's exe without Valve's wrapper)
+if [ -z "${DIRECT:-}" ]; then
 S=$(pgrep -u "$USER" -x steam | tail -1 || true)
 if [ -z "$S" ]; then "$MODS/tools/steam-isolated.sh" start
 elif [ "$(readlink "/proc/$S/ns/net")" = "$(readlink /proc/self/ns/net)" ]; then
   echo "a Steam with a network runs on this machine: close it (it blocks launches on the player's machine), then run again" >&2; exit 3
+fi
 fi
 
 # packs stay in the sandbox between runs and are brought up to date (local disk: seconds); others are removed

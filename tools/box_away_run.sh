@@ -50,7 +50,8 @@ finish() {
 trap finish EXIT; trap 'exit 143' TERM INT HUP
 why=$(wanted); [ -z "$why" ] || { echo "$why" > "$YIELD"; exit 91; }      # since box_away.sh looked, files were copied
 # Steam gets a scope of its own (the waiter in leave() too): inside this service it would keep the service's name taken while the other test still plays
-( flock 5; pgrep -u "$USER" -x steam >/dev/null || systemd-run --user --scope --collect -q --unit="dow4-away-steam-$$" "$M/tools/steam-isolated.sh" start 5>&- ) 5>"$RUN/dow4-away-steam.lock" || exit 92
+# DIRECT=1: no Steam at all for this run (dow4-mods tools/unwrap_dow4.py, boxrun.sh DIRECT=1)
+[ -n "${DIRECT:-}" ] || ( flock 5; pgrep -u "$USER" -x steam >/dev/null || systemd-run --user --scope --collect -q --unit="dow4-away-steam-$$" "$M/tools/steam-isolated.sh" start 5>&- ) 5>"$RUN/dow4-away-steam.lock" || exit 92
 ( while sleep 4; do
     why=$(wanted); [ -z "$why" ] || { echo "$why" > "$YIELD"; pkill -f "^bash $W/factions/tools/(boxmatch|release_test)\.sh"; stop_game; exit; }
   done ) & WATCH=$!

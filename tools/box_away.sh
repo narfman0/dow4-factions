@@ -105,7 +105,10 @@ away() {
     send_packs && rsync -a "$MODS/tools/sandbox.sh" "$MODS/tools/steam-wrap.sh" "$HOST:.local/share/dow4-test/" &&
     rsync -a --mkpath --exclude /maps "$B/plugins/DoW4CustomMaps/" "$HOST:$B0/plugins/DoW4CustomMaps/" && rsync -a "$B/config/narfman0.dow4.custommaps.cfg" "$HOST:$B0/config/"; } || return 90
   local v=() k; [ "$(wc -w <<< "$PACKS")" = 1 ] || v+=("PACK_DIRS=$(for p in $PACKS; do basename "$p"; done | paste -sd,)")
-  for k in SPEED SLOW SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART OVERRIDE WINEDBG; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
+  for k in SPEED SLOW SECS MAXREAL SHOT ALLIES ENEMIES FOLLOW PICTURE EXTRA SLOT NOART OVERRIDE WINEDBG DIRECT; do [ -n "${!k:-}" ] && v+=("$k=$(printf %q "${!k}")"); done
+  # DIRECT=1 runs on the game's exe without Valve's wrapper (dow4-mods tools/unwrap_dow4.py): the copied code section of
+  # the game build goes along, so the other machine needs no Steam-started run of its own to make it
+  if [ -n "${DIRECT:-}" ]; then rsync -a --mkpath ~/.cache/dow4-unwrap/ "$HOST:.cache/dow4-unwrap/" || return 90; fi
   if [ -n "${RELEASE_ZIP:-}" ]; then send_zips || return 90; v+=("RELEASE_REQ=$(printf %q "$RELEASE_REQ")"); fi
   if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
   trap 'echo "away: stopping the run on $HOST"; $SSH "touch ~/$W/cancel"; exit 143' TERM INT HUP
