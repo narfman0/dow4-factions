@@ -1,6 +1,7 @@
 {
  "like": "chaos_marine", "title": "Chaos Space Marine, the one whose shoulder has grown a maw",
  "triangles": 10000,
+ "coat": {"raw": [[0.15, 0.026, 0.040], [0.275, 0.072, 0.100], [0.43, 0.215, 0.190]]},
  "drop": [23, 39, 41, 8, 14, 21, 40, 49, 50, 51, 52, 61, 62, 3, 22, 56, 60],
  "attach": [
   {"glb": "tripo/head_b.glb", "scale": 0.323, "at": [0, -0.055, 0.750], "bone": "head", "triangles": 1500,
