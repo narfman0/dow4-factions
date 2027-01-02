@@ -24,7 +24,8 @@ def limb(root, tgt, l1, l2, hint):
 
 
 class Rig:
-    def __init__(s, J, body, barrel, top, front):
+    def __init__(s, J, body, barrel, top, front, shaft=False):
+        s.shaft = shaft          # a weapon held round its shaft (hammer, staff), not by a grip across it
         s.J = {k: (V(h), V(t)) for k, (h, t, p) in J.items()}; s.par = {k: p for k, (h, t, p) in J.items()}; s.names = list(J); s.over = {}; s.front = V(front); s.grip = s.J["gun"][0]
         s.G0 = frame(V(barrel), V(top)); s.barrel = s.G0.col[0].copy(); s.top = s.G0.col[1].copy(); P, W, C = [], [], []
         gi = {g.index: g.name for g in body.vertex_groups}; vs = body.data.vertices; step = max(1, len(vs) // 5000)
@@ -60,7 +61,7 @@ class Rig:
             rel = M["pelvis"][0].inverted() @ th; M["hip" + d] = (M["pelvis"][0] @ mix(I3, rel, .55), at("pelvis", J["hip" + d][0]))
         # weapon
         g, mz, top, world = P["gun"]; c_ = mix(c, P.get("heading", I3), world); gr = at("chest", V(g)); R = frame(c_ @ V(mz), c_ @ V(top)) @ s.G0.transposed()
-        gr = gr + V((0, 0, up_["r"])) ; axes = {"r": R @ s.top, "l": R @ s.barrel}; grips = {"r": gr, "l": gr + R @ (s.front - s.grip)}
+        gr = gr + V((0, 0, up_["r"])) ; axes = {"r": R @ (s.barrel if s.shaft else s.top), "l": R @ s.barrel}; grips = {"r": gr, "l": gr + R @ (s.front - s.grip)}
         sl = at("chest", J["uarml"][0]); far = s.ln["uarml"] + s.ln["farml"] + s.ln["handl"] * .55          # the left hand slides back along the weapon as far as his arm needs
         if (grips["l"] - sl).length > far:
             way = [((gr + R @ (s.front - s.grip) * t - sl).length, t) for t in np.linspace(1, .3, 71)]; t = next((t for d, t in way if d <= far), min(way)[1]); grips["l"] = gr + R @ (s.front - s.grip) * float(t)
@@ -68,8 +69,8 @@ class Rig:
             sh = at("chest", J["uarm" + d][0]); hr, tip = J["hand" + d][0], J["hand" + d][1]; free = P["free"][d]; l1, l2 = s.ln["uarm" + d], s.ln["farm" + d]; hint = c @ V((k * P["elbow"][d][0], P["elbow"][d][1], P["elbow"][d][2]))
             base = R if d == "r" else frame(R @ s.barrel, R @ V((0, 0, 1))) @ frame(V((0, -1, 0)), V((0, 0, 1))).transposed()          # the left fist closes round the fore-end: its hollow runs front to back at rest
             best = None
-            for ang in range(-70, 71, 10) if d == "r" else range(-180, 180, 15):
-                hm = Matrix.Rotation(math.radians(ang), 3, axes[d]) @ base; w = grips[d] - hm @ (tip - hr); el, w2 = limb(sh, w, l1, l2, hint); bend = (hm @ (J["farm" + d][1] - J["farm" + d][0])).angle(w2 - el, 0); cost = bend + (w2 - w).length * 30 + abs(ang if d == "r" else 0) * .002
+            for ang in range(-70, 71, 10) if d == "r" and not s.shaft else range(-180, 180, 15):
+                hm = Matrix.Rotation(math.radians(ang), 3, axes[d]) @ base; w = grips[d] - hm @ (tip - hr); el, w2 = limb(sh, w, l1, l2, hint); bend = (hm @ (J["farm" + d][1] - J["farm" + d][0])).angle(w2 - el, 0); cost = bend + (w2 - w).length * 30 + abs(ang if d == "r" and not s.shaft else 0) * .002
                 if best is None or cost < best[0]: best = (cost, hm, w, bend, ang)
             hm, w = s.calm(name, d, best[1], best[2], grips[d], tip - hr, axes[d], base, best[4])
             el, w2 = limb(sh, w, l1, l2, hint)
@@ -101,6 +102,7 @@ class Rig:
                 for b, d in zip(arm, way): r = s.turn(c, b, d); M[b] = (r, x); x = x + r @ (J[b][1] - J[b][0])
                 if not name or s.low(M, *arm) > -.004: break
                 way = [(d + V((0, 0, h))).normalized() for d, h in zip(way, (.12, .2, .25))]
+        if s.par["gun"] == "hand3": M["gun"] = (M["hand3"][0], at("hand3", s.grip))          # the weapon is in the third hand
         if P.get("loose"): M["gun"] = (P["loose"][0], V(P["loose"][1]))
         if name and deep < 5 and max(P["free"].values()) > 0:          # a falling arm must not go through the floor
             dip = {d: s.low(M, "farm" + d, "hand" + d, "uarm" + d) for d in "lr"}

@@ -17,12 +17,13 @@ def warp(q):
     """places in the figure file are those of the generated model. "legs" [factor, up to]: what lies below is drawn out, generated figures have short ones; "shift" puts his weight over the middle"""
     q = np.array(q, float); z = q[..., 2]; q[..., 2] = np.where(z < UPTO, z * LEGS, z + UPTO * (LEGS - 1)); return q / TALL + SH
 J = {b: (tuple(warp(h)), tuple(warp(t)), p) for b, (h, t, p) in J.items()}
-bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; MIRROR = Matrix.Diagonal((-1, 1, 1, 1)) if FIG.get("mirror") else I4          # "mirror": left and right changed over, the joints are those of the mirrored figure
 
 
-def load(path, yaw):
+def load(path, yaw, body=False):
     had = set(sc.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(W, path)); new = [o for o in sc.objects if o not in had]; ms = [o for o in new if o.type == "MESH"]
-    for o in ms: o.data.transform(Matrix.Rotation(math.radians(yaw), 4, "Z") @ o.matrix_world); o.parent = None; o.matrix_world = I4
+    for o in ms: o.data.transform((MIRROR if body else I4) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ o.matrix_world); o.parent = None; o.matrix_world = I4
+    if body and FIG.get("mirror"): [o.data.flip_normals() for o in ms]
     for o in new:
         if o not in ms: bpy.data.objects.remove(o)
     return ms
@@ -40,10 +41,10 @@ def stand(ms):
         q = co(o) * k; q[:, 2] -= lo * k
         for c, s in FIG.get("smaller", []): r = np.abs((q - c[:3]) / c[3:]).max(1); t = np.clip((1.2 - r) / .2, 0, 1)[:, None]; q = q + (np.array(c[:3]) + [0, -c[4], 0] - q) * (1 - s) * t          # [[middle, half sizes], share]: smaller, towards the body
         o.data.vertices.foreach_set("co", warp(q).astype(np.float32).ravel()); o.data.update()
-high = load(FIG["body"], FIG["yaw"])[0]; high.name = "high"; stand([high]); print("PART sculpt", len(high.data.polygons))
-parts = load(FIG["parts"], FIG["yaw"]); stand(parts); num = lambda o: int("".join(c for c in o.name.split(".")[0].split("_")[-1] if c.isdigit()) or 0); parts = {num(o): o for o in parts}; low = {}
-left = set(parts) - {n for g in FIG["bones"].values() for n in g} - {int(n) for n in FIG.get("mix", {})} - set(FIG.get("cloth", {}).get("parts", [])); assert not left, ("parts without a bone", left)
-if ONE: import skin; low["skin"] = (skin.body(high, parts, FIG, warp), 1)
+high = load(FIG["body"], FIG["yaw"], True)[0]; high.name = "high"; stand([high]); print("PART sculpt", len(high.data.polygons))
+parts = load(FIG["parts"], FIG["yaw"], True); stand(parts); num = lambda o: int("".join(c for c in o.name.split(".")[0].split("_")[-1] if c.isdigit()) or 0); parts = {num(o): o for o in parts}; low = {}
+left = set(parts) - {n for g in FIG["bones"].values() for n in g} - {int(n) for n in FIG.get("mix", {})} - {int(n) for n in FIG.get("soft", {})} - set(FIG.get("cloth", {}).get("parts", [])); assert not left, ("parts without a bone", left)
+if ONE: import skin; low["skin"] = (skin.body(high, parts, FIG, warp, J), 1)
 for bone, ns in ({} if ONE else FIG["bones"]).items():
     bm = bmesh.new()
     for n in ns: bm.from_mesh(parts[n].data)
@@ -71,10 +72,24 @@ def put(w, name):
     m = Vector(w["points"]).normalized(); up = Vector(w["top"]); up = (up - m * up.dot(m)).normalized(); R = Matrix((-m, up.cross(-m), up)).transposed()      # the file's +X is the butt, +Z the top
     fist = Vector(warp(w["fist"])); place = lambda p: fist + R @ ((Vector(p) - Vector(w["grip"])) * k); gun.data.transform(Matrix.Translation(fist) @ R.to_4x4() @ Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(w["grip"]) - Vector(mid)))
     g = gun.copy(); g.data = gun.data.copy(); g.name = name; sc.collection.objects.link(g); apply(g, "WELD", merge_threshold=1e-5); apply(g, "DECIMATE", ratio=w["triangles"] / len(g.data.polygons)); return gun, g, place, m, up
-more = []
-if "weapon" in FIG: w = FIG["weapon"]; gun, g, place, m, up = put(w, "gun"); low["gun"] = (g, 0); grip, muzzle, front = place(w["grip"]), place(w["muzzle"]), place(w["front"]); J["gun"] = (tuple(grip), tuple(muzzle), w["hand"]); more.append(gun)
+more, holds = [], {}
+if "weapon" in FIG: w = FIG["weapon"]; gun, g, place, m, up = put(w, "gun"); low["gun"] = (g, 0); grip, muzzle, front = place(w["grip"]), place(w["muzzle"]), place(w["front"]); J["gun"] = (tuple(grip), tuple(muzzle), w["hand"]); more.append(gun); holds["gun"] = place
 else: m, up = Vector((0, -1, 0)), Vector((0, 0, 1)); grip = Vector(J["handr"][0]); muzzle = front = grip + m * .05; J["gun"] = (tuple(grip), tuple(muzzle), "handr")          # claws only: an empty joint, so that solver and tables stay the same
-for w in FIG.get("props", []): h, g, place, _, _ = put(w, "prop_" + w["hand"]); low[w["hand"]] = (g, 0); more.append(h); print("PART muzzle of", w["glb"], "on", w["hand"], [round(x, 4) for x in place(w["muzzle"])])
+for w in FIG.get("props", []): h, g, place, _, _ = put(w, "prop_" + w["hand"]); low[w["hand"]] = (g, 0); more.append(h); holds[w["hand"]] = place; print("PART muzzle of", w["glb"], "on", w["hand"], [round(x, 4) for x in place(w["muzzle"])])
+
+if FIG.get("hose"):
+    """a hose between two bones, for a pack and its gun: "ends" [[bone, place, direction], ...], places in the figure, or in the gun's file when the bone is "gun" or a prop's hand. Its rings go over from one bone to the other"""
+    c = FIG["hose"]; E = []
+    for b, p, d in c["ends"]: f = holds.get(b) if b == "gun" or c.get("in_file") == b else None; p_ = f(p) if f else Vector(warp(p)); E.append((b, p_, ((f(Vector(p) + Vector(d) * .1) - p_) if f else Vector(d)).normalized()))
+    (b0, p0, d0), (b1, p1, d1) = E; L_ = (p1 - p0).length * c.get("slack", .6); K_ = [p0, p0 + d0 * L_, p1 + d1 * L_, p1]; at = lambda t: sum((K_[i] * (math.comb(3, i) * (1 - t) ** (3 - i) * t ** i) for i in range(4)), Vector()); n, k = c.get("rings", 18), 7; V_, F_, T_ = [], [], []
+    for i in range(n + 1):
+        t = i / n; q = at(t); u = (at(min(1, t + .02)) - at(max(0, t - .02))).normalized(); a_ = u.orthogonal().normalized(); b_ = u.cross(a_); r_ = c["radius"] * (1.12 if i % 2 else .94); V_ += [q + (a_ * math.cos(2 * math.pi * j / k) + b_ * math.sin(2 * math.pi * j / k)) * r_ for j in range(k)]; T_ += [t] * k
+    F_ = [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)]; me = bpy.data.meshes.new("hose"); me.from_pydata(V_, [], F_); g = bpy.data.objects.new("hose", me); sc.collection.objects.link(g); apply(g, "TRIANGULATE"); uv = me.uv_layers.new(name="uv")
+    for l in me.loops: uv.data[l.index].uv = (.5, T_[l.vertex_index])
+    h = g.copy(); h.data = g.data.copy(); h.name = "high_hose"; sc.collection.objects.link(h); mt = bpy.data.materials.new("hose"); mt.use_nodes = True; h.data.materials.append(mt); bs = next(x for x in mt.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+    for s_, v0, v1 in (("Base Color", (.16, .155, .15), (.07, .068, .066)), ("Roughness", (1, .6, .1), (1, .75, .05))):
+        im = bpy.data.images.new("hose_" + s_[0], 4, 256); im.colorspace_settings.name = "sRGB" if s_[0] == "B" else "Non-Color"; px = np.ones((256, 4, 4), np.float32); px[..., :3] = np.where((np.arange(256) * (n / 2) / 256 % 1 < .5)[:, None, None], v0, v1); im.pixels.foreach_set(px.ravel()); im.update(); x = mt.node_tree.nodes.new("ShaderNodeTexImage"); x.image = im; mt.node_tree.links.new(x.outputs[0], bs.inputs[s_])
+    low["hose"] = (g, 0); more.append(h); HOSE = (b0, b1, np.array(T_))
 
 # skeleton
 ad = bpy.data.armatures.new("rig"); arm = bpy.data.objects.new("rig", ad); sc.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
@@ -83,9 +98,15 @@ for b, (h, t, p) in J.items():
     if p: ad.edit_bones[b].parent = ad.edit_bones[p]
 bpy.ops.object.mode_set(mode="OBJECT")
 B = {}
-for bone, other, at, to, half in FIG["bends"]: B.setdefault(bone, []).append((other, warp(at), np.array(to) / np.linalg.norm(to), half))
+for bone, other, at, to, half in FIG.get("bends", []): B.setdefault(bone, []).append((other, warp(at), np.array(to) / np.linalg.norm(to), half))
 for b, (o, _) in low.items():
     if b == "skin": continue          # has its weights
+    if b == "hose":
+        t = HOSE[2]; t = t * t * (3 - 2 * t)
+        for n, v in ((HOSE[0], 1 - t), (HOSE[1], t)):
+            vg = o.vertex_groups.new(name=n)
+            for i, x in enumerate(v): vg.add([i], float(x), "REPLACE")
+        continue
     q = co(o); W_ = {b: np.ones(len(q))}
     for other, at, to, half in B.get(b, []):
         t = np.clip(((q - at) @ to + half) / (2 * half), 0, 1); t = t * t * (3 - 2 * t); W_[other] = W_.get(other, 0) + W_[b] * t; W_[b] = W_[b] * (1 - t)
