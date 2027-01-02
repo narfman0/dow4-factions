@@ -2183,6 +2183,21 @@ def test_graft(tmp):
     check("graft: a part on a bone the figure does not have is refused", "hangs on root" in told, told)
 
 
+def test_stage_fire():
+    """The fire of a building at work in a legion's own colours (tools/remake_colours.py)."""
+    try:
+        import numpy as np
+        from remake_colours import FIRE, refire
+    except ImportError as e:
+        print(f"skip the fire checks ({e})")
+        return
+    f = np.stack([FIRE[0], FIRE[1], FIRE[0] * .5, [.4, .4, .4]]).astype(np.float32)[None]
+    got = refire(f, np.array([[1, 1, 1, 0]], np.float32), [[104, 196, 24], [206, 255, 96]])[0] * 255
+    check("fire: forge and heart take the legion's two colours", np.allclose(got[:2], [[104, 196, 24], [206, 255, 96]], atol=2), got.tolist())
+    check("fire: half as bright stays half as bright", np.allclose(got[2], [52, 98, 12], atol=2), got[2].tolist())
+    check("fire: what is no fire keeps its colour", np.allclose(got[3], [102] * 3), got[3].tolist())
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dow4-selftest-")
     try:
@@ -2217,6 +2232,7 @@ def main():
         test_zips(tmp)
         test_swaps(tmp)
         test_graft(tmp)
+        test_stage_fire()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{COUNT[0] - len(FAILED)} of {COUNT[0]} checks passed" + (f"; FAILED: {'; '.join(FAILED)}" if FAILED else ""))
