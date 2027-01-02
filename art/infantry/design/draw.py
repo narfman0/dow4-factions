@@ -8,6 +8,6 @@ a = sys.argv[1:]; src = Path(a.pop(1)).read_bytes() if a[0] == "--edit" else Non
 for f in map(Path, a):
     out = f.with_suffix(".png")
     if out.exists(): print(out, "there already"); continue
-    g = Gemini(H / ".config/dow4-concepts/gemini.key", 10.0, H / ".cache/dow4-build/concepts/gemini-spend.json")
+    g = Gemini(H / ".config/dow4-concepts/gemini.key", 15.0, H / ".cache/dow4-build/concepts/gemini-spend.json")
     try: out.write_bytes(g.draw(f.parent, f.read_text(), src)); print(out, "spent this month", g.spent(), flush=True)
     except Exception as e: print(out, "FAILED", repr(e)[:300], flush=True)
