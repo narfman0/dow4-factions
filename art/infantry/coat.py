@@ -14,7 +14,7 @@ def coat(rgb, orm, ao, k):
 
 def miner(rgb, orm, ao, k):
     """The Cult's miners: orange-brown plates = primary, off-white suit = secondary, yellow of the hazard stripes = trim; skin, chitin, claws, leather and steel are nobody's colour.
-    The generator makes skin and plates more garish than the picture it was given: k["skin"], k["plate"], k["chitin"], k["suit"] = (share of the colour kept, brightness)."""
+    The generator makes skin and plates more garish than the picture it was given: k["skin"], k["plate"], k["chitin"], k["suit"] = (share of the colour kept, brightness). "army": 0 = a creature that wears nobody's colours (bone claws pass for suit)"""
     import numpy as np
     s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); band = lambda h, a, b, w: s(a - w, a + w, h) * s(b + w, b - w, h); hi, lo = rgb.max(-1), rgb.min(-1); d = np.maximum(hi - lo, 1e-4); r, g, b = (rgb[..., i] for i in range(3))
     h = np.where(hi == r, ((g - b) / d) % 6, np.where(hi == g, (b - r) / d + 2, (r - g) / d + 4)) * 60; sat = d / np.maximum(hi, 1e-3); h_ = np.where(h > 340, h - 360, h)
@@ -22,4 +22,4 @@ def miner(rgb, orm, ao, k):
     for m, n in ((plate, "plate"), (suit, "suit"), (skin, "skin"), (chitin, "chitin")):
         keep, light = k.get(n, (1, 1))[:2]; tint = np.array(k.get(n + "_tint", (1, 1, 1)), np.float32); grey = (out * (.3, .59, .11)).sum(-1, keepdims=True); out = out + (np.clip((grey + (out - grey) * keep) * light * tint, 0, 1) - out) * m[..., None]
     out = out * (.72 + .28 * ao[..., None] ** .7); paint = np.clip(plate + stripe + suit, 0, 1); soft = np.clip(skin + chitin, 0, 1); o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.clip(orm[..., 1], .45, 1) * (1 - soft) + .55 * soft; o[..., 2] = np.clip(orm[..., 2], 0, .7) * (1 - paint) * (1 - soft)
-    empty = hi < .004; zone = np.stack([plate, suit, stripe], -1) * ~empty[..., None]; return np.clip(np.where(empty[..., None], .02, out), 0, 1), o, zone
+    empty = hi < .004; zone = np.stack([plate, suit, stripe], -1) * ~empty[..., None] * k.get("army", 1.); return np.clip(np.where(empty[..., None], .02, out), 0, 1), o, zone

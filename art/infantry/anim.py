@@ -2,7 +2,7 @@
 
 Trunk and legs come from generated motions (motion.py), scaled to the figure's legs, feet held by inverse kinematics; the weapon is led by the tables in clips_rifle.py and both
 hands follow it. Falls let go of it. Prints what does not reach, what goes under the floor and how fast the run clip walks (for "moveSpeed")."""
-import bpy, json, math, os, sys
+import bpy, copy, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import importlib, motion as MO, rig as RG
@@ -55,7 +55,7 @@ def poses(name, c):
             for s in "lr": P["f" + s][0].y = P["hips"].y * 0 + P["f" + s][0].y * q
         for P in raw:          # "heel": how much of the lift of the feet stays, for legs under a long robe
             for s in "lr": z0 = JJ["foot" + s][0].z; P["f" + s][0].z = z0 + (P["f" + s][0].z - z0) * c.get("heel", 1)
-        c["speed"] = -step.y * q; out = raw + [raw[0]]
+        c["speed"] = -step.y * q; out = raw + [copy.deepcopy(raw[0])]          # a copy: finish() changes every pose in place, the same one at both ends was changed twice and jumped once per stride
     else:
         lo, hi = c["frames"]; yaw = c.get("yaw", 0)
         if c.get("aim") == "lunge": d = X["Hips"][lo + 26] - X["Hips"][lo]; yaw = -math.degrees(math.atan2(d[0], -d[1]))
@@ -126,9 +126,10 @@ def settle(PP, c):
             P["arm" + s] = tuple(out)
 
 
-def ease(M, f0):
-    """the limbs of a fall, each turn averaged with its neighbours; joints stay together. Nothing before frame f0, where the hands still hold the weapon"""
-    limbs = [b for d in "lr" for b in ("uarm" + d, "farm" + d, "hand" + d, "pad" + d, "thigh" + d, "calf" + d, "foot" + d, "hip" + d)]; n = len(M); new = {}
+def ease(M, f0, more=""):
+    """the limbs of a fall, each turn averaged with its neighbours; joints stay together. Nothing before frame f0, where the hands still hold the weapon.
+    more: "34" = a third and fourth arm too ("ease34" in the clip)"""
+    limbs = [b for d in "lr" for b in ("uarm" + d, "farm" + d, "hand" + d, "pad" + d, "thigh" + d, "calf" + d, "foot" + d, "hip" + d)] + [b + d for d in more for b in ("uarm", "farm", "hand")]; n = len(M); new = {}
     for b in limbs:
         r = 4 if b[:-1] in ("uarm", "farm", "hand", "pad") else 2; q = [m[b][0].to_quaternion() for m in M]
         for f in range(n):
@@ -161,9 +162,9 @@ def own_arms(c, P, f, n):
 
 def finish(name, c, PP):
     """weapon, look, shots, sinking, letting go; then solve every frame"""
-    n = len(PP); M, rel = [], c.get("release"); R_.last.clear(); [P.__setitem__("over", c.get("over")) for P in PP]; calm(PP, "cycle" in c or bool(c.get("loop")))
+    n = len(PP); M, rel = [], c.get("release"); R_.last.clear(); [P.update(over=c.get("over"), slow=c.get("slow")) for P in PP]; calm(PP, "cycle" in c or bool(c.get("loop")))
     for f, P in enumerate(PP):
-        P["p"] = P["hips"] - V((0, 0, S * .96)) + V((0, 0, c.get("sink", 0) + (FIG.get("sink", 0) if "cycle" in c else 0))); P["elbow"] = CL.ELBOW; P["gun"] = table(c, f); P["heading"] = I3; P["knees"] = c.get("knees"); P.update({"lift": c["lift"]} if "lift" in c else {}); P["free"] = {"l": 0., "r": 0.}; tr = P["tr"]
+        P["p"] = P["hips"] - V((0, 0, S * .96)) + V((0, 0, c.get("sink", 0) + (FIG.get("sink", 0) if "cycle" in c else 0))); P["elbow"] = c.get("elbow", CL.ELBOW); P["gun"] = table(c, f); P["heading"] = I3; P["knees"] = c.get("knees"); P.update({"lift": c["lift"]} if "lift" in c else {}); P["free"] = {"l": 0., "r": 0.}; tr = P["tr"]
         if c.get("upright"): u = c["upright"]; u = float(curve(u, f)[0]) if isinstance(u, list) else u; h = tr["pelvis"].to_euler("ZXY"); y = rot(math.degrees(h.z), "Z"); tr.update({b: mix(tr[b], y, u * q) for b, q in (("pelvis", 1), ("spine", 1), ("chest", .9), ("neck", .8), ("head", .6))})          # generated soldiers stoop
         if c.get("turn"): tr["spine"] = rot(c["turn"] * .5, "Z") @ tr["spine"]; tr["chest"] = rot(c["turn"], "Z") @ tr["chest"]
         if c.get("head"): tr["head"] = mix(tr["head"], E(c.get("chin", 4)), c["head"]); tr["neck"] = mix(tr["chest"], tr["head"], .5)
@@ -210,7 +211,7 @@ def made(name, c):
         for f, m in enumerate(M):
             k = float(curve(c["lie"], f)[0]) ** 2; t = Matrix.Rotation(math.radians(x[0] * k), 3, "X") @ Matrix.Rotation(math.radians(x[1] * k), 3, "Y"); p = V(R_.skin(m).mean(0)); m = {b: (t @ r, p + t @ (h - p)) for b, (r, h) in m.items()}
             z = float(np.quantile(R_.skin(m)[:, 2], sink)); M[f] = {b: (r, h - V((0, 0, z * (k if z > 0 else 1)))) for b, (r, h) in m.items()}
-    if c.get("lie"): ease(M, c.get("ease", 6)); z = [max(0, -float(np.quantile(R_.skin(m)[:, 2], sink))) for m in M]; M = [{b: (r, h + V((0, 0, max(z[max(0, f - 2):f + 3])))) for b, (r, h) in m.items()} for f, m in enumerate(M)]
+    if c.get("lie"): ease(M, c.get("ease", 6), "34" if c.get("ease34") else ""); z = [max(0, -float(np.quantile(R_.skin(m)[:, 2], sink))) for m in M]; M = [{b: (r, h + V((0, 0, max(z[max(0, f - 2):f + 3])))) for b, (r, h) in m.items()} for f, m in enumerate(M)]
     if c.get("lie"): print("PART   lies on", sorted((round(R_.low(M[-1], b), 3), b) for b in JJ if b in R_.own)[:9], "trunk", [round(R_.low(M[-1], b), 3) for b in ("pelvis", "spine", "chest", "head")])
     if c.get("closed"): M[-1] = M[0]
     if "way" in c: c["speed"] = c["way"]
@@ -267,6 +268,7 @@ for nme, c in C.items():
             pb = arm.pose.bones[b]; p = R_.par[b]; m = ((pose[p] @ REST[p].inverted() @ REST[b]) if p else REST[b]).inverted() @ pose[b]; pb.rotation_mode = "QUATERNION"; q = m.to_quaternion()
             if b in last and q.dot(last[b]) < 0: q.negate()
             last[b] = q.copy(); pb.location = m.to_translation(); pb.rotation_quaternion = q; pb.keyframe_insert("location", frame=fr); pb.keyframe_insert("rotation_quaternion", frame=fr)
+    loc = lambda M, b: (M[R_.par[b]][0].inverted() @ M[b][0] if R_.par[b] else M[b][0]).to_quaternion(); jump = lambda b: max((round(math.degrees(2 * math.acos(min(1, abs(loc(MM[f], b).dot(loc(MM[f + 1], b))))))), f) for f in range(len(MM) - 1)); print("PART   fastest turns in a frame", sorted(((*jump(b), b) for b in names), reverse=True)[:4])
     lows = [(round(R_.low(M, b), 3), f, b) for f, M in enumerate(MM) for b in names if b in R_.own]; print("PART   lowest place", min(lows), *(["run clip walks %.2f m/s at %.2f m" % (c["speed"] * 30 * METRES, METRES)] if "speed" in c else []))
     act.use_fake_user = True; t = arm.animation_data.nla_tracks.new(); t.name = nme; t.strips.new(nme, 0, act); t.mute = True; arm.animation_data.action = None
 print("PART out of reach (times, worst):", {k: (len(v), max(v)) for k, v in R_.over.items()})

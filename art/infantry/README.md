@@ -30,6 +30,7 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - **Commanders and beasts** (first: the five of the Genestealer Cults). `clips_run.py`: a run written by hand, for units faster than a generated jog (4 m/s); both feet leave the ground, `way` sets the speed.
   `clips_beast.py`: whole clips written by hand for bodies no generated motion fits (on all fours, four arms and a tail); a fallen body tips over until its weight lies lowest (`"lie"` in `anim.py`).
   `clips_primus.py` pistol and blade, `clips_magus.py` staff and open hand, `clips_abominant.py` two-handed hammer.
+  `clips_stealer.py`: the Patriarch's body, smaller and quicker (Purestrain); a sculpt whose joints are known needs no cutting by Tripo, one part per bone is made from the joint lines.
 - **Coat or robe** (`"cloth"` in the figure file): no bones of its own, the cloth below the belt follows the thighs.
 - `film_heroes.sh`: figures that fight alone, one after the other. `turns.py`: joints that flip within a frame; run it before every film.
 - `build.py`, `rig.py`, `anim.py`, `coat.py`, the cards, the switch and the film script as they are.
@@ -54,4 +55,7 @@ Per figure stays: brief and pictures, two models, the list of parts, a look at e
 - An arm that goes up over the head has no one shortest turn from hanging: it rolled by half a circle in one frame. `"over": True` in the clip takes the way by straight ahead. The same fault in a weapon table:
   directions between two keys go straight, so they must not point opposite ways in neighbouring keys.
 - The unit's real speed decides the run clip, so look it up first (`speed` in `units.json` times the donor's `MotionSpeed`). Generated runs are made for 3 to 4 m/s, commanders go 6 to 8.
+- Poses are changed in place: never put the same one twice into a clip (the run of every figure jumped once per stride).
+- An elbow or a knee jumps to the other side when the limb swings past the direction it is meant to point to. Arms: `"elbow"` in the clip gives another direction. Legs: `"slow": 8` lets the knee follow by so many degrees a frame.
+- `anim.py` prints the fastest turns of every clip; over 45 degrees look at it.
 - A wide robe stands up like a tent when its wearer falls forward. Let him fall on his back.

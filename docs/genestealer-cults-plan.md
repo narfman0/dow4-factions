@@ -367,7 +367,7 @@ Film: `~/workspace/dow4-own-art/gsc/show/vehicles.mp4` (2:37; smaller: `vehicles
 
 ## 15. Stage 3, the other infantry (#130)
 
-2027-01-01. Eleven figures of our own, from the descriptions in [genestealer-cults-look.md](genestealer-cults-look.md): no print kit, no borrowed model, nothing of the Orks' skeletons or clips. They run on the published plugin 0.9.0 as it is
+2027-01-01, second round 2027-01-02. Twelve figures of our own (eleven, then the Purestrains), from the descriptions in [genestealer-cults-look.md](genestealer-cults-look.md): no print kit, no borrowed model, nothing of the Orks' skeletons or clips. They run on the published plugin 0.9.0 as it is
 (checksum `5233813c...`). Settings of each: `art/infantry/figures/<name>.json`.
 
 | Model | Triangles, bones, clips | Height | In his hands | Own clips (`art/infantry/`) |
@@ -383,8 +383,9 @@ Film: `~/workspace/dow4-own-art/gsc/show/vehicles.mp4` (2:37; smaller: `vehicles
 | `biophagus` | 14,800, 19, 10 | 2.4 | syringe gun | `clips_hands.py`, Battle Serum |
 | `clamavus` | 14,199, 21, 10 | 2.7 | microphone; cape of cables that swings | `clips_preach.py`, Hailer |
 | `charge_carrier` | 13,999, 18, 10 | 2.4 | detonator | `clips_hands.py` |
+| `purestrain` | 15,799, 27, 8 | 2.21 | four clawed arms | `clips_stealer.py`: crouch, hiss, bounding run; blows and falls are the Patriarch's, quicker |
 
-**Seen in the game**, runs in `out/runs/` on `ai`, all with 0 plugin faults; what is not made yet was stood in for:
+**Seen in the game**, runs in `out/runs/` on `ai`, all with 0 plugin faults; what was not made yet was stood in for. `gsc3-2a` and `gsc3-4e` have 16 and 10 error lines with the Brood Brother's id, all the game's own harmless "Reaction ... has 0 flight length":
 
 | What | Result | Run |
 |---|---|---|
@@ -394,7 +395,7 @@ Film: `~/workspace/dow4-own-art/gsc/show/vehicles.mp4` (2:37; smaller: `vehicles
 | The game's paired moves | in the log for ten of the eleven, as striker or victim. Watched close up: mining laser, stubber, leaders, hand flamer, Brood Brothers, Biophagus, Metamorph, Clamavus. The Charge Carrier has none, he blows up | `SyncFilm` pictures of these runs |
 | Shots from their own barrels | all that hit the table start at most centimetres off on average: lasers 652, Brood Brothers 375, Metamorphs 55, leaders 24 and 22, stubber 21, Biophagus 8 (0.27 m on average), flamer 4 | `gsc3-4e`, `gsc3-m1` |
 | Whole match, computer players | won after 125 s of play; the computer player buys Acolytes, lasers, Brood Brothers, Metamorphs by itself | `gsc3-m1` |
-| Pack commit `86c57b7`, this stage together with buildings, commanders and vehicles: 41 of the 42 models our own, only the Purestrain stood in for | won after 141 s of play, 0 plugin faults, 0 error lines naming a `_gsc_` id; the computer player also fields Aberrants, Metamorphs, Brood Brothers | `gsc3-6m` |
+| Pack commit `86c57b7`, this stage together with buildings, commanders and vehicles: 41 of the 42 models our own, the Purestrain still stood in for | won after 141 s of play, 0 plugin faults, 0 error lines naming a `_gsc_` id; the computer player also fields Aberrants, Metamorphs, Brood Brothers | `gsc3-6m` |
 | `sync_check` | 13 figures, none torn in a paired move | |
 | The falls of Neophyte leader, Metamorph and Clamavus, made again after the other runs (pick, whip and cape stood up in the air) | lie down; 0 plugin faults, no error line naming a `_gsc_` id; the seventeen buildings were in this pack too. The other eight figures are unchanged since the runs above | `gsc3-5f` |
 
@@ -405,8 +406,30 @@ gun's bones, so a shot fired in that very moment (a figure that has just come in
 
 **Decided for the night, the owner sees it in the morning:** the models go into the pack's `main` after the review, without his yes to the films (his rule for packs that are not published). Everything can be taken back.
 
-**Open, found at the very end with `turns.py` (joints that turn over within one frame, a flicker that stills do not show):** the Metamorph's whip in his run, 165 degrees at the seam of the clip, so once every stride; the Aberrant's left arm in his first blow,
-about 160 degrees at frame 10, and his right shin in the third fall, 166 degrees at frame 32. Tried without success: measuring the whip's roll from the hips instead of the forearm, and `"over": True` for the hammer blows (164 and 169 degrees afterwards); both taken back.
+**Second round, 2027-01-02: joints that turned over within one frame** (found with `turns.py`; stills do not show them). Causes and cures, largest turn in one frame before and after:
+
+| Where | Cause | Before | After |
+|---|---|---|---|
+| Metamorph, run, whip: once every stride | `anim.py` used the first pose of a stride a second time as its last one and changed it twice (head, upright stance, arms), so frame 0 was a spike; the whip was thrown over by it | 165 | 43 (whip tip), arm under 24 |
+| The same spike, smaller, in the runs of the three Acolytes (20), Neophyte leader, Biophagus, Clamavus, Charge Carrier (4 to 9) | the same line | 20 | gone in all seven |
+| Aberrant, first blow, left arm | the arm goes up past the side its elbow is meant to point to, so the elbow jumped to the other side; now it points forward in this clip and the arm goes up by way of straight ahead | 166 | 30 |
+| Metamorph, third fall, right leg | the leg swings past its own knee direction; now the knee goes along with the leg and turns by at most 8 degrees a frame (`"slow"`) | 118 | 37 (the whip 139, now 95) |
+| Aberrant, third fall, right leg | the same, but that cure left 122 | 166 | left out, he has two falls |
+
+Nothing else in these figures changed: meshes and all other clips are the same to the last number as in the first round. The Acolyte of the pilots got a new run clip too.
+
+**Purestrain Genestealers:** the mesh is our own Genestealer of #126 (`gs_body2.glb`, from our own description); Retribution's skeleton and clips, on which that one hangs, are not used. Skeleton from our own joint lines on the sculpt, clips by hand. The two rows of
+back fins gave way to one row of eight spines; colours after [genestealer-cults-look.md](genestealer-cults-look.md): blue-violet chitin over mauve flesh, bone claws, nothing in the army's colours. No new Tripo credits. Decided for the night, the owner sees it in the morning.
+
+**Seen in the game** on the plugin of 0.9.0 (`5233813c...`), pack commit `afbbc50`, each run with 0 plugin faults and no error line naming a `_gsc_` id:
+
+| What | Run |
+|---|---|
+| Purestrains beside Acolytes (lower than these), standing, running, fighting hand to hand, in the game's paired moves as striker and as victim, watched close up | `gsc3-7a` |
+| Metamorphs running with the mended whip; Aberrants with the mended first blow (`blows aberrant ... melee_1` in the log); Purestrains again | `gsc3-7b` |
+| The falls of all three, from standing to lying; the first two runs had missed them (the film began too late, mended in `film_squads.sh`) | `gsc3-7c` |
+
+`sync_check`: 19 figures, none torn in a paired move. All 42 models of the pack are our own now. Not seen: a whole match with the Purestrains against a computer player; frame time at normal speed; nobody has played with them by hand.
 
 **Known faults:** the Clamavus lies propped up on his loudspeakers when he falls on his back. In one of the three falls everybody ends sitting slumped on his heels, as the pilots do. Charge Carriers are hard to see in their own explosion.
 

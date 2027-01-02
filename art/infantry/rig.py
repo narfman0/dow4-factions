@@ -54,6 +54,7 @@ class Rig:
         c = M["chest"][0]
         for d, k in SIDES:
             an, fr_, knee = P["f" + d]; hip = at("pelvis", J["thigh" + d][0]); an = V(an); an.z = max(an.z, -s.foot_low(d, fr_)); least = .46 * (s.ln["thigh" + d] + s.ln["calf" + d]); back = V((-knee[0], -knee[1], 0))
+            if P.get("slow") and name: knee = s.carried(name, d, fr, (an - hip).normalized(), V(knee), P["slow"]); back = V((-knee.x, -knee.y, 0))
             if P.get("knees") and (an - hip).length < least and back.length > .05:          # greaves fold only so far: the foot slides back along the ground, away from the knee
                 back.normalize(); h_ = an - hip; b_ = h_.dot(back); an = an + back * (-b_ + math.sqrt(max(0, b_ * b_ - h_.length_squared + least * least)))
             kn, a2 = limb(hip, an, s.ln["thigh" + d], s.ln["calf" + d], V(knee)); s.miss(name, "leg" + d, fr, a2 - an)
@@ -112,6 +113,12 @@ class Rig:
     def calm(s, name, d, hm, w, grip, arm, axis, base, ang):
         """the hand may turn about what it holds; from frame to frame it does so slowly"""
         a = s.last.get((name, d)); a = ang if a is None else a + max(-4, min(4, (ang - a + 180) % 360 - 180)); s.last[name, d] = a; hm = Matrix.Rotation(math.radians(a), 3, axis) @ base; return hm, grip - hm @ arm
+    def carried(s, name, d, fr, u, want, most):
+        """the knee goes along with the leg and turns about it by no more than `most` degrees a frame: a leg that swings past its own knee direction has no clear side, and the knee jumped to the other one"""
+        flat = lambda q: q - u * q.dot(u); want = flat(want.normalized()); old = s.last.get((name, d, "knee", fr - 1))
+        if old is not None and flat(old).length > .05:
+            old = flat(old).normalized(); t = 0. if want.length < .05 else math.degrees(math.atan2(u.dot(old.cross(want)), old.dot(want))); want = Matrix.Rotation(math.radians(max(-most, min(most, t))), 3, u) @ old
+        s.last[name, d, "knee", fr] = want = want.normalized(); return want
     def clear(s, d, c, k, near=.22):
         """an arm in broad armour cannot lie against the trunk"""
         q = c.inverted() @ d; q.x = k * max(k * q.x, near); return (c @ q).normalized()
