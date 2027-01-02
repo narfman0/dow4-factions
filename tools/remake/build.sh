@@ -15,11 +15,12 @@ while :; do
 done
 # cpu 4 (and its twin 16) of this machine is faulty: a job on it resets the box
 systemd-run --user --scope --quiet -p MemoryMax=7G taskset -c 0-3,5-15,17-23 env -i HOME="$HOME" PATH=/usr/bin:/bin \
-    XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" Q="$Q" THREADS="${THREADS:-5}" ${PX:+PX="$PX"} PYTHONPATH="$here:$(dirname "$rec")" PYTHONDONTWRITEBYTECODE=1 \
+    XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" Q="$Q" THREADS="${THREADS:-5}" ${PX:+PX="$PX"} ${DOW4_WS:+DOW4_WS="$DOW4_WS"} PYTHONPATH="$here:$(dirname "$rec")" PYTHONDONTWRITEBYTECODE=1 \
     timeout "${LIMIT:-1500}" "$bl" -b --python-use-system-env --python-exit-code 3 --python "$rec" >"$log" 2>&1 9>&-
 rc=$?
 grep -E "^(OLD|NEW|GATE|COLOUR|RIG|WROTE)|Error|error:|Traceback|File \"|^    " "$log" | grep -vE "Warning|addon_utils" | tail -n 40
 [ $rc = 0 ] || { echo "BUILD FAILED ($rc), see $log"; exit $rc; }
 race="$(basename "$(dirname "$(dirname "$(dirname "$rec")")")")"; race="${race#dow4-}"
 exec 9>&-
+[ "$views" != none ] || exit 0
 "$here/shots.sh" "$race" "$(basename "${rec%.py}")" ${views:+"$views"}

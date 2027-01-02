@@ -350,20 +350,36 @@ def differs(old, new, table, own):
     return worst
 
 
+def zones_of(cfg, name):
+    return {k: v for k, v in dict(cfg["buildings"], **cfg.get("only", {}).get(name, {})).items() if v is not None}
+
+
+def zone_file(blend, size, zones):
+    """Where the picture of these zones is kept: beside the real .blend, so that packs which share a building bake it once."""
+    blend = os.path.realpath(blend)
+    return os.path.join(os.path.dirname(blend), ".zones-" + hashlib.sha1(json.dumps([size, zones], sort_keys=True).encode()).hexdigest()[:10] + ".png")
+
+
+def zone_picture(blend, size, zones, log):
+    png = zone_file(blend, size, zones)
+    if not os.path.exists(png) or os.path.getmtime(png) < os.path.getmtime(blend):
+        spec = log + ".json"
+        json.dump(zones, open(spec, "w"))
+        run([BLENDER, "-b", "--factory-startup", blend, "--python", os.path.join(HERE, "paint_zones.py"), "--", png, str(size), spec], log,
+            env={"HOME": os.environ["HOME"], "PATH": "/usr/bin:/bin"})
+        if not os.path.exists(png) or os.path.getmtime(png) < os.path.getmtime(blend):
+            raise RuntimeError("zones not painted, see " + log)
+    return png
+
+
 def building(repo, name, glb, cfg, tmp, first):
     """Shares of a remade building."""
-    zones = os.path.join(tmp, "zones.json")
-    json.dump({k: v for k, v in dict(cfg["buildings"], **cfg.get("only", {}).get(name, {})).items() if v is not None}, open(zones, "w"))
+    zones = zones_of(cfg, name)
     F, glow = picture(glb)
     if F.shape[0] != F.shape[1]:
         raise RuntimeError(f"made by the pack's own tool, which put parts of its own beside the building's picture ({F.shape[1]} x {F.shape[0]}): "
                            "its shares cannot be measured here, the ones it has stay")
-    png, log = os.path.join(tmp, "zones.png"), os.path.join(tmp, "log.txt")
-    blend = os.path.join(os.path.dirname(glb), name + ".blend")
-    run([BLENDER, "-b", "--factory-startup", blend, "--python", os.path.join(HERE, "paint_zones.py"), "--", png, str(F.shape[0]), zones], log,
-        env={"HOME": os.environ["HOME"], "PATH": "/usr/bin:/bin"})
-    if not os.path.exists(png):
-        raise RuntimeError("zones not painted, see " + log)
+    png = zone_picture(os.path.join(os.path.dirname(glb), name + ".blend"), F.shape[0], zones, os.path.join(tmp, "log.txt"))
     z = np.asarray(Image.open(png).convert("RGB"), np.float32) / 255
     L, share = F @ LUM, np.zeros_like(z)
     for i in range(3):

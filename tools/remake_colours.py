@@ -12,6 +12,9 @@ shares picture packed in <from>/out/models/<model>.paint (out/paint/<model>.jpg 
     F + red * (primary - primary0) + green * (secondary - secondary0) + blue * (trim - trim0)
 where 0 is the first scheme of <from>/pack/schemes.json and the others are the first scheme of <to>; the light end is
 pulled in as in tools/pack_paint.py (knee).
+
+The fire that shows while a building works (tools/remake/staged.py: fires(), the materials "forge", "glow" and "rift") gets the colours of <to>/pack/paint.json
+"fire": [[r, g, b] of the forge, [r, g, b] of its bright heart], in the colour picture and in the glow. Without that line it stays as it is.
 """
 import gzip
 import io
@@ -21,12 +24,16 @@ import re
 import shutil
 import struct
 import sys
+import tempfile
 
 import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pack_paint import knee  # noqa: E402
+from pack_paint import knee, zone_picture  # noqa: E402
+
+FIRE = np.array([(255, 76, 10), (255, 170, 84)], np.float32) / 255      # forge and glow as staged.fires() makes them
+FIRES = {"forge": 0, "glow": 1, "rift": 2}
 
 
 def jsonc(path):
@@ -56,24 +63,45 @@ def shares_of(path):
     return Image.open(io.BytesIO(b[8:])).convert("RGB").transpose(Image.FLIP_TOP_BOTTOM)
 
 
-def recolour(doc, blob, shares, delta):
-    """The GLB with every base colour picture moved; other pictures and the mesh stay byte for byte."""
-    images = set()
+def fire_mask(folder, name, size):
+    """Where the three materials of the fire lie in the model's picture (0..1), or None for a model without them. Kept beside the .blend."""
+    png = zone_picture(os.path.join(folder, name + ".blend"), size, FIRES, os.path.join(tempfile.gettempdir(), f"fire-{name}-{os.getpid()}.log"))
+    im = np.asarray(Image.open(png).convert("RGB"), np.float32).max(-1) / 255
+    return Image.fromarray((im * 255).astype(np.uint8)) if im.max() > .5 else None
+
+
+def refire(f, on, fire):
+    """Texels of the fire in other colours: how bright and how near the bright heart they are stays."""
+    (a, b), (c, d) = FIRE, np.asarray(fire, np.float32) / 255
+    top = f.max(-1, keepdims=True)
+    t = np.clip((f[..., 1:2] / np.maximum(top, 1e-3) - a[1]) / (b[1] - a[1]), 0, 1.25)
+    return f + on[..., None] * (np.clip((c + t * (d - c)) * top, 0, 1) - f)
+
+
+def recolour(doc, blob, shares, delta, on=None, fire=None):
+    """The GLB with every base colour picture moved, and the fire in both pictures; the others and the mesh stay byte for byte."""
+    images, glows = set(), set()
     for m in doc.get("materials", []):
         t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture")
         if t is not None:
             images.add(doc["textures"][t["index"]]["source"])
+        t = m.get("emissiveTexture")
+        if t is not None and fire and on is not None:
+            glows.add(doc["textures"][t["index"]]["source"])
     if not images:
         raise ValueError("no colour picture")
     new = {}
-    for i in images:
+    for i in images | glows:
         v = doc["bufferViews"][doc["images"][i]["bufferView"]]
         o = v.get("byteOffset", 0)
         im = Image.open(io.BytesIO(blob[o:o + v["byteLength"]]))
         alpha = im.getchannel("A") if "A" in im.getbands() else None
         f = np.asarray(im.convert("RGB"), np.float32) / 255
         s = np.asarray(shares.convert("RGB").resize(im.size, Image.BILINEAR), np.float32) / 255
-        out = Image.fromarray((np.clip(knee(f + s @ delta, f), 0, 1) * 255 + .5).astype(np.uint8))
+        f = np.clip(knee(f + s @ delta, f), 0, 1) if i in images else f
+        if fire and on is not None:
+            f = refire(f, np.asarray(on.resize(im.size, Image.BILINEAR), np.float32) / 255, fire)
+        out = Image.fromarray((f * 255 + .5).astype(np.uint8))
         if alpha is not None:
             out.putalpha(alpha)
         buf = io.BytesIO()
@@ -100,12 +128,14 @@ def main():
     delta = np.array([[(b[k][c] - a[k][c]) / 255 for c in range(3)] for k in ("primary", "secondary", "trim")], np.float32)
     names = [x.split("#")[0].strip() for x in open(os.path.join(src, "out", "remake", "accepted.txt"), encoding="utf-8")]
     names = [n for n in names if n and (len(sys.argv) == 3 or n in sys.argv[3:])]
+    fire = jsonc(os.path.join(dst, "pack", "paint.json")).get("fire") if os.path.exists(os.path.join(dst, "pack", "paint.json")) else None
     done, bad = [], 0
     for n in names:
         sd, dd = (os.path.join(r, "out", "remake", n) for r in (src, dst))
         try:
             shares = shares_of(os.path.join(src, "out", "models", n + ".paint"))
-            doc, blob = recolour(*read_glb(os.path.join(sd, n + ".glb")), shares, delta)
+            on = fire_mask(sd, n, 2048) if fire else None
+            doc, blob = recolour(*read_glb(os.path.join(sd, n + ".glb")), shares, delta, on, fire)
             os.makedirs(dd, exist_ok=True)
             write_glb(os.path.join(dd, n + ".glb"), doc, blob)
             shutil.copyfile(os.path.join(sd, "report.json"), os.path.join(dd, "report.json"))
@@ -114,7 +144,7 @@ def main():
                 os.remove(link)
             os.symlink(os.path.join(sd, n + ".blend"), link)
             done.append(n)
-        except (OSError, ValueError, KeyError) as e:
+        except (OSError, ValueError, KeyError, RuntimeError) as e:
             bad += 1
             print(f"{n}: {e}")
     path = os.path.join(dst, "out", "remake", "accepted.txt")

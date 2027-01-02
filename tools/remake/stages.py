@@ -17,11 +17,17 @@ arm = next(o for o in S.objects if o.type == "ARMATURE")
 for t in arm.animation_data.nla_tracks:
     t.mute = True
 acts = {a.name.split("_")[0].lower(): a for a in bpy.data.actions}
+for a in bpy.data.actions:                                     # (names of the source game: IDLE_1, TENTACLE_IDLE_1; a building without one stands still)
+    if "idle" in a.name.lower():
+        acts.setdefault("idle", a)
 obs = [o for o in S.objects if o.type == "MESH" and not o.name.startswith("Icosphere")]
 for o in S.objects:
     if o.name.startswith("Icosphere"):
         o.hide_render = True
-P = [o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]
+arm.animation_data.action = None                               # measured on the finished building, not in the sunken first frame of "build"
+for b in arm.pose.bones:
+    b.matrix_basis = Matrix()
+P = [o.matrix_world @ v.co for o in obs for v in o.data.vertices]
 lo, hi = (Vector(f(p[i] for p in P) for i in range(3)) for f in (min, max))
 size = max(hi - lo)
 
@@ -31,6 +37,8 @@ def pose(clip, share):
     a = acts.get(clip)
     if a is None:
         return None
+    for b in arm.pose.bones:                                   # (a joint this clip does not move must not keep the last clip's place)
+        b.matrix_basis = Matrix()
     arm.animation_data.action = a
     arm.animation_data.action_slot = a.slots[0]
     x, y = a.frame_range
@@ -40,7 +48,7 @@ def pose(clip, share):
 
 
 def show(*layers):
-    idle = pose("idle", 0)
+    idle = pose("idle", 0) or {b.name: Matrix() for b in arm.pose.bones}
     done = dict(idle)
     for clip, share in layers:
         q, first = pose(clip, share), None
