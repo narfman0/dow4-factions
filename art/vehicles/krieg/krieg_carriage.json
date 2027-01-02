@@ -1,0 +1,249 @@
+{
+ "title": "Earthshaker Carriage: siege howitzer on a cross of girders",
+ "texture": 2048,
+ "coat": {
+  "style": "siege",
+  "paint": [
+   "gun:turret",
+   "gun:ring",
+   "base:*"
+  ],
+  "look": [
+   0.6,
+   0.9,
+   [
+    1.0,
+    1.0,
+    0.95
+   ]
+  ],
+  "rough": 0.7,
+  "metal": 0.15,
+  "brass": 0.85
+ },
+ "sculpts": {
+  "base": {
+   "file": "base1",
+   "size": 5.9,
+   "triangles": 11000
+  },
+  "gun": {
+   "file": "gun1",
+   "size": 5.9,
+   "origin": [
+    0,
+    0.154,
+    0
+   ],
+   "remap": [
+    [
+     "y",
+     [
+      -0.5,
+      -0.405,
+      -0.03,
+      0.5
+     ],
+     [
+      -0.42,
+      -0.325,
+      -0.03,
+      0.5
+     ]
+    ]
+   ],
+   "triangles": 17000,
+   "detail": 1.15,
+   "bones": {
+    "ring": [
+     0
+    ],
+    "turret": [
+     1,
+     2,
+     3,
+     4,
+     7,
+     17
+    ],
+    "gun": [
+     10,
+     11,
+     18,
+     19,
+     12,
+     13,
+     23,
+     26,
+     16,
+     20,
+     21,
+     22,
+     24,
+     25
+    ],
+    "barrel": [
+     5,
+     6,
+     8,
+     9,
+     14,
+     15
+    ]
+   }
+  },
+  "shells": {
+   "file": "shells1",
+   "size": 1.7,
+   "triangles": 4000,
+   "detail": 0.8
+  }
+ },
+ "place": [
+  {
+   "s": "base",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "bones": "base"
+  },
+  {
+   "name": "plinth",
+   "s": "gun",
+   "at": [
+    0,
+    0,
+    0.64
+   ],
+   "k": 0.66,
+   "bones": {
+    "ring": "base"
+   }
+  },
+  {
+   "s": "gun",
+   "at": [
+    0,
+    0,
+    0.845
+   ],
+   "bones": {
+    "ring": "turret",
+    "turret": "turret",
+    "gun": "gun",
+    "barrel": "barrel"
+   }
+  },
+  {
+   "s": "shells",
+   "at": [
+    -1.8,
+    1.65,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -40
+   ],
+   "bones": "base"
+  }
+ ],
+ "bones": {
+  "base": [
+   null,
+   [
+    0,
+    0,
+    0.3
+   ]
+  ],
+  "turret": [
+   "base",
+   "gun",
+   [
+    0,
+    0.154,
+    0
+   ]
+  ],
+  "gun": [
+   "turret",
+   "gun",
+   [
+    0,
+    0.145,
+    0.237
+   ]
+  ],
+  "barrel": [
+   "turret",
+   "gun",
+   [
+    0,
+    0.145,
+    0.237
+   ]
+  ]
+ },
+ "motion": {
+  "kind": "cannon",
+  "speed": 0,
+  "rest": 9
+ },
+ "mapping": {
+  "aim": [
+   {
+    "yaw": "turret",
+    "pitch": [
+     "barrel",
+     "gun"
+    ],
+    "down": 12
+   }
+  ]
+ },
+ "wear": {
+  "earth": {
+   "mud": [
+    50,
+    42,
+    33
+   ],
+   "dry": [
+    128,
+    113,
+    88
+   ],
+   "dust": [
+    122,
+    112,
+    94
+   ]
+  },
+  "mud": [
+   0.32,
+   0.55
+  ],
+  "splash": 1.1,
+  "edge": 0.016,
+  "dust": 0.4,
+  "grime": 0.75,
+  "runs": 0.8,
+  "rust": 0.4,
+  "chips": 0.8,
+  "film": 0.22,
+  "soot": [
+   [
+    0,
+    -3.35,
+    2.02,
+    0.28,
+    0.95,
+    0.55
+   ]
+  ]
+ }
+}

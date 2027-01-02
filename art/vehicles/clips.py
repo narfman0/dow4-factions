@@ -1,5 +1,5 @@
 """clips.py -- <vehicle.json> <work dir> [clip ...]: every movement of a vehicle, written in code -> <name>.glb (and the actions in build/v_<name>.blend).
-"kind" in the vehicle's file: wheels (truck, grinder, buggy), bike, walker. Every bone's axes are the world's in the rest pose: x = its left, -y = ahead, z = up; a pose is {bone: (x, y, z, turn about x, y, z)}.
+"kind" in the vehicle's file: wheels (truck, grinder, buggy), bike, walker, cannon. Every bone's axes are the world's in the rest pose: x = its left, -y = ahead, z = up; a pose is {bone: (x, y, z, turn about x, y, z)}.
 Wheels: "r" [radius], "speed" = the ground speed at which move_1 rolls without slipping (-> "moveSpeed" in the pack's mapping.json). What ends under the ground is lifted onto it, frame by frame, in the deaths."""
 import bpy, json, math, os, sys
 import numpy as np
@@ -42,6 +42,13 @@ if kind == "wheels":
     clip("die_1", 1.8, die1, "under")
     def die2(t): q = s01(t / .75) ** 1.3; end = K.get("tip", 88); p = {}; add(p, "hull", 1.2 * q, .5 * s01(t / .9), 0, -5 * s01(t / .3) * (1 - s01((t - .5) / .4)), end * q - 5 * kick(t, .76, .12) * (t > .75), 14 * s01(t / .9)); add(p, "turret", 0, 0, 0, 0, 0, -50 * s01((t - .2) / .9)); add(p, "gun", 0, 0, 0, 10 * s01((t - .5) / .4)); [add(p, b, 0, 0, 0, 500 * s01(t / 1.8)) for b in wheels]; return add(p, "drum", 0, 0, 0, 500 * s01(t / 1.8))
     clip("die_2", 1.8, die2, "touch")
+
+if kind == "cannon":        # a gun that stays where it is: turret, gun (tilts), barrel (slides in the cradle). No firing clip: the plugin lets the first joint of "pitch" jump back at every shot
+    up = K.get("rest", 8)    # degrees the barrel looks up at rest; frame 0 of idle_1 is also how it stands when it aims straight ahead
+    def rest(t, yaw=0, tilt=0): p = {}; add(p, "turret", 0, 0, 0, 0, 0, yaw); [add(p, b, 0, 0, 0, -up - tilt) for b in ("gun", "barrel")]; return p
+    clip("idle_1", 12, lambda t: rest(t, 16 * s01((t - 2) / 2.2) - 30 * s01((t - 5.5) / 3.4) + 14 * s01((t - 10) / 1.8), 7 * s01((t - 3.6) / 1.4) * (1 - s01((t - 8.6) / 1.6))))
+    def die(t): q = s01((t - .15) / .5); p = rest(t, 24 * s01(t / .9), 0); add(p, "turret", .25 * q, .1 * q, .22 * math.sin(math.pi * min(t / .5, 1)) * (t < .5) - .12 * q, 0, 11 * q + 2 * kick(t, .66, .1)); [add(p, b, 0, 0, 0, (up + 13) * s01((t - .3) / .45) - 3 * kick(t, .76, .1)) for b in ("gun", "barrel")]; return add(p, "barrel", 0, .5 * s01(t / .2), 0)
+    clip("die_1", 1.8, die)
 
 if kind == "bike":
     r, v, turns = K["r"], K["speed"], K["turns"]; T = turns * 2 * math.pi * r / v

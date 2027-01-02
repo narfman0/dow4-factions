@@ -1,9 +1,17 @@
 """paint.py -- <vehicle.json> <work dir>: the colours (art/infantry/coat.py, "miner") from the raw bake into the finished pictures, textures/<name>/{base,orm,normal,zone}.png; seconds, no new bake.
-"coat": see coat.py; "lift" [below, by]: rubber and gunmetal up to where the game still shows a difference (it swallows what is under 40 of 255); "steel": roughness of what is bare metal"""
+"coat": see coat.py; "lift" [below, by]: rubber and gunmetal up to where the game still shows a difference (it swallows what is under 40 of 255); "steel": roughness of what is bare metal
+"style": "siege" = a gun: the painted plates of the pieces in "paint" (sculpt:piece) are the army's primary colour, brass its trim; gunmetal, wood, sacks and leather are nobody's. "look" = (share of the colour kept, brightness, tint)"""
 import bpy, json, os, sys
 import numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); a = sys.argv[sys.argv.index("--") + 1:]; JOB = json.load(open(a[0])); W = os.path.abspath(a[1]); NAME = os.path.splitext(os.path.basename(a[0]))[0]; f = os.path.join(W, "build", "v_" + NAME + ".blend"); T = os.path.join(W, "textures", NAME); os.makedirs(T, exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=f); raw = np.load(os.path.join(W, "build", NAME + "_raw.npz")); exec(open(os.path.join(H, "..", "infantry", "coat.py")).read()); K = JOB["coat"]; rgb, orm, ao = (raw[k].astype(np.float32) for k in ("base", "orm", "ao")); base, o, zone = coat(rgb, orm, ao, K)
+bpy.ops.wm.open_mainfile(filepath=f); raw = np.load(os.path.join(W, "build", NAME + "_raw.npz")); exec(open(os.path.join(H, "..", "infantry", "coat.py")).read()); K = JOB["coat"]
+def siege(rgb, orm, ao, raw):
+    s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); hi, lo = rgb.max(-1), rgb.min(-1); d = np.maximum(hi - lo, 1e-4); sat = d / np.maximum(hi, 1e-3); r, g, b = (rgb[..., i] for i in range(3)); warm = (r - b) / np.maximum(hi, 1e-3)
+    names = [str(x) for x in raw["pieces"]]; mine = np.isin(raw["piece"], [names.index(x) + 1 for x in K["paint"]]).astype(np.float32); brass = s(.30, .45, warm) * s(.30, .42, hi) * s(.75, .68, 1 - g / np.maximum(r, 1e-3) + .5) * mine
+    paint = mine * s(.30, .16, warm) * s(.17, .27, hi) * (1 - brass); keep, light, tint = K["look"]; grey = (rgb * (.3, .59, .11)).sum(-1, keepdims=True); out = rgb + (np.clip((grey + (rgb - grey) * keep) * light * np.array(tint, np.float32), 0, 1) - rgb) * paint[..., None]
+    out = out * (1 - brass[..., None]) + np.clip(out * K.get("brass", 1), 0, 1) * brass[..., None]; out = out * (.70 + .30 * ao[..., None] ** .7); o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.maximum(np.clip(orm[..., 1], .45, 1), paint * K.get("rough", .6)); o[..., 2] = np.minimum(np.clip(orm[..., 2], 0, .7), 1 - paint * (1 - K.get("metal", .25)))
+    empty = hi < .004; zone = np.stack([paint, np.zeros_like(paint), brass], -1) * ~empty[..., None]; return np.clip(np.where(empty[..., None], .02, out), 0, 1), o, zone
+rgb, orm, ao = (raw[k].astype(np.float32) for k in ("base", "orm", "ao")); base, o, zone = siege(rgb, orm, ao, raw) if K.get("style") == "siege" else coat(rgb, orm, ao, K)
 under, by = K.get("lift", (.30, .10)); lum = (base * (.3, .59, .11)).sum(-1, keepdims=True); free = (1 - np.clip(zone.sum(-1, keepdims=True), 0, 1)); base = np.clip(base + free * by * np.clip(1 - lum / under, 0, 1) * (rgb.max(-1, keepdims=True) > .004), 0, 1)
 for n, p in (("base", base), ("orm", o), ("zone", zone)):
     i = bpy.data.images.get(f"{NAME}_{n}") or bpy.data.images.new(f"{NAME}_{n}", *p.shape[:2]); q = np.ones((*p.shape[:2], 4), np.float32); q[..., :3] = p; i.pixels.foreach_set(q.ravel()); i.update(); i.filepath_raw = os.path.join(T, n + ".png"); i.file_format = "PNG"; i.save(); d = open(i.filepath_raw, "rb").read(); i.pack(data=d, data_len=len(d))
