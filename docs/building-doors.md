@@ -169,10 +169,10 @@ For test scripts: the basic Forge (`_s1`) takes an order for a Sagitaur and neve
 when it is destroyed, and the match is over. A post is bought on a taken point with the stock id (`upgrade bdg_com_requisition_s1 upg_spm_listeningpost`). On
 `DeepDesert_mp_4P` slot 2 is an ally of slot 1.
 
-## Chaos, the four legions and the Daemons (#103, after 0.9.1)
+## Chaos, the four legions and the Daemons (#103, for the version after 0.9.1)
 
 Fifteen Chaos buildings (Chaos Space Marines, World Eaters, Death Guard, Thousand Sons and Emperor's Children use the same ones, each in its own army colours **and with fire of its own colour**) and eleven of
-the Daemons. All go up piece by piece and glow while something is studied; those that make units also show it and open. No plugin code was changed for them.
+the Daemons. All go up piece by piece and glow while something is studied; those that make units also show it and open. No plugin code was changed for them, except the test order `build`.
 
 | Building | How it opens | Largest unit it was built for |
 |---|---|---|
@@ -187,19 +187,26 @@ the Daemons. All go up piece by piece and glow while something is studied; those
 | Daemon gateway (`gorkanaut`) | is gone the moment it is finished (it becomes the Brass Scorpion): its construction is the show | |
 | Daemon obelisks (`squighut`) | a small rift in the ground between the rows | 1 m |
 
-### Seen in the game (2027-01-02, Deep Desert, plugin e07e7c1b built from 001b6ce, no plugin fault in any run)
+### Seen in the game (2027-01-02, Deep Desert, no plugin fault in any run; plugin e07e7c1b built from 001b6ce where nothing else is said)
 
 | Pack | Runs | Seen |
 |---|---|---|
 | Chaos Space Marines | `b3-csm-halls2`, `b3-csm-rest1` | the four buildings that make units, close: going up, a squad, the largest unit (walker, Land Raider, Dreadnought, Abaddon), upgrade; research, gate, generator, tower, turret going up |
 | Thousand Sons, World Eaters, Emperor's Children | `b3-tso-pack1`, `b3-wea-pack1`, `b3-emc-pack1` | the whole pack in one film: power node, post and its two further tiers, all halls, largest units, primarch, research, guns; fire in the legion's own colour |
-| Death Guard | `b3-dgu-pack1` | the same orders ran without a fault; the film comes from `b3-dgu-pack2` |
-| Daemons | `b3-dae-halls1`, `b3-dae-rest1` | halls, obelisks, headquarters, Bloodthirster; workshop, generator, banner, gun tower, gateway going up. With the floor over the shaft: `b3-dae-pack1` |
+| Death Guard | `b3-dgu-pack3` (plugin 0268240a) | the same, in sick green |
+| Chaos, what no builder sets up | `b3-csm-drop2` (plugin 40353f42) | the Dreadclaw after the landing; the small turret's upgrade to missiles ran and its model was loaded, but it stood out of the picture |
+| Daemons | `b3-dae-halls1`, `b3-dae-pack5`, `b3-dae-hq1` (the last two plugin 40353f42) | every building going up: post and its tiers, portal, pit of horns, warp gate with the floor over the shaft, headquarters, generator, workshop (glows during research), banner, gun tower, gateway, obelisks; the largest units come out free, the Bloodthirster through the burning gate of the headquarters |
 
 Eight Chaos machine pits at work in view (`b3-csm-many1`, RTX card of `ai`): effects +0.04, +0.22 and +0.06 ms a frame, joints up to 0.21 ms; eight opening at once +1.30, +0.25 and -0.24 ms (few samples). Limits: 1 ms on average, 2 ms in
 the busiest seconds.
 
-Not seen: the Dreadclaw (it comes by an ability, no builder sets it up), a multiplayer battle.
+**No building jumps:** `tools/film_jumps.py` (the test of `mot4.py`, for whole films) finds no frame in any of the films in which the picture jumps away and back. Tile by tile it names the game's own welding
+flashes and a few slow frames of a busy machine; the strongest ones were looked at one by one.
+
+**Replay:** a battle with all of it drawn, replayed with `OwnEffects=false`, is the same over 3001 ticks (`b3-csm-replay1`).
+
+**Open, and older than this work:** a drop pod on Space Marine rules falls and opens as the game's own red one (`deploy_spm_droppod`, no pack has a model for it) and turns into the pack's own, here the Dreadclaw,
+about two seconds later. The Thunderhawk that brings vehicles (`deploy_spm_thunderhawk_delivery`) has no model of ours either. Not seen: a multiplayer battle.
 
 ### Made with
 
@@ -207,7 +214,7 @@ Not seen: the Dreadclaw (it comes by an ability, no builder sets it up), a multi
   end of `art/buildings/bld_circle.py` in dow4-chaos. `tools/remake/stage.sh` builds a recipe and draws all stages, `stages.py` measures the finished building now and no longer the sunken first frame.
 - `art/buildings/points.json` in dow4-chaos and dow4-daemons says where smoke, fume and light go, in the model's own units; `tools/remake/stage_tables.py` writes `"stages"` and the `"work"` effects of all six packs from it.
 - `pack/paint.json`: `"fire": [[forge], [heart]]` = the colours that `tools/remake_colours.py` gives the fire in a legion's copy; `"work": {"fire": "#rrggbb", "set": "vapour"}` = light and fume, and vapour in place of welding sparks.
-- `tools/buildings_test.sh halls | rest | pack | many | replay <out> <pack repo>`: the films and measurements for any pack on Space Marine or Ork rules.
+- `tools/buildings_test.sh halls | rest | pack | drop | many | replay <out> <pack repo>`: the films and measurements for any pack on Space Marine or Ork rules.
 
 **What was learnt:**
 
@@ -215,7 +222,9 @@ Not seen: the Dreadclaw (it comes by an ability, no builder sets it up), a multi
   these rules needs a floor of its own over it: the gate has one of stone and brass now. Of the ten Ork buildings only this one has such a hole.
 - The unit's own floor is fixed (see the heights in `door_test.sh ways`): a deck or ramp has to be built to it, not the other way round.
 - A building card is rendered from the finished building (`render_portraits.py`); without that a model without an idle clip was photographed in the first frame of its construction.
-- On Ork rules with two headquarters the units came out of the new one.
+- On Ork rules with two headquarters the units came out of the new one, once it stands (about 670 ticks after the order).
+- On Ork rules one builder leaves his site when he is sent to the next, and of two builders sent in the same frame only the second goes: the film of the whole Daemon pack first lacked half the buildings. `build` now sends the
+  nearest free builder, `buildings_test.sh` brings three and waits 6 ticks between two orders.
 
 ## For the other buildings
 

@@ -85,7 +85,7 @@ pack)
   taken 12; before; post 12; STEP=22; X=-150 Y=40; crew; group halls-built 38 "96 64 4" production1_s1 production2_s1 production3_s1
   for h in production1 production2 production3; do rich; [ "$ORK" = 1 ] || o upgrade "$(b ${h}_s1)" upg_${ID}_${h}_upgrade1; done; o wait 10; [ "$ORK" = 1 ] || near halls-upgrade 6 96 64 4; o wait 420
   k=0; for h in production1 production2 production3; do data $h; rich; o produce "1:$(u $BIG)"; X=$((-172 + 22 * k)) Y=$((18 + 22 * k)); k=$((k + 1)); o look $X $((Y + 4)); o due "$(u $BIG)" 5; near "$h-at-work" 13 $CAM; o wait 230; done
-  data hq; X=-90 Y=108; o look $X $((Y + 4)); rich; rich; o build "$(con hq_s1)" $X $Y $DIR; o wait 2; near hq-built 36 $CAM; o wait 500
+  data hq; X=-90 Y=108; o look $X $((Y + 4)); rich; rich; o build "$(con hq_s1)" $X $Y $DIR; o wait 2; near hq-built $([ "$ORK" = 1 ] && echo 46 || echo 36) $CAM; o wait $([ "$ORK" = 1 ] && echo 740 || echo 500)
   rich; o produce "1:$(u $BIG)"; o due "$(u $BIG)" 5; near hq-at-work 13 $CAM; o wait 220
   for h in production1 production2 production3; do o raze "$(b ${h}_s$([ "$ORK" = 1 ] && echo 1 || echo 2))#2"; done; o raze "$(b $([ "$ORK" = 1 ] && echo workshop || echo researchcenter)_s1)"; o wait 240
   STEP=18; group others-built 34 "76 48 4" $GROUP1; study 76 48 4; clear $GROUP1; group guns-built 24 "52 33 3" $GROUP2 ;;
