@@ -117,7 +117,7 @@ history (2026-12-30).
 | 2. Pilots | #129, **done** | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
 | 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
 | 4. Vehicles | #131, made, filmed and in the pack's `main` (66b70f3) since the review (section 14); the owner has not seen them yet | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
-| 5. Commanders | #132, made and filmed; on branch `commanders` of the pack, **goes to `main` after review** | Primus, Magus, Abominant with his Hypermorph, Patriarch | film, plus each one's fall |
+| 5. Commanders | #132, made and filmed, in the pack's `main` since the review (`9dae9ce`); the owner has not seen them yet | Primus, Magus, Abominant with his Hypermorph, Patriarch | film, plus each one's fall |
 | 6. Buildings | #133, **done** (section 12) | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
 | 7. Voices, abilities, icons, colours | #134, **done** | sections 3 and 5 | a match plays the lines and uses the abilities |
 | 8. Finish | #135 | simulator, README pictures, zip | zip tested from the lobby on a stock map |
