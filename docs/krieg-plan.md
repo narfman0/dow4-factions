@@ -188,8 +188,8 @@ Nothing is open.
 2027-01-02. Repository `~/workspace/krieg/dow4-krieg` on `ryza`, local, no remote. Every run used the released 0.9.0 plugin (`5233813c...`, the same checksum as the DLL in the 0.9.0 zip).
 
 **What is there:** the Guard pack (47bf12a) as id `dkk` with the names, numbers and abilities of sections 2 and 3, the eight schemes of section 4, and a list of the 17 figures the
-pack waits for (`art/models.json`). `art/from_guard.py` makes the 36 models out of the Guard's: colours moved to the 143rd, the white 8 of the 8th Cadian taken off tanks and
-buildings, the olive green no army colour covers turned grey.
+pack waits for (`art/models.json`). `art/from_guard.py` makes the 36 models out of the Guard's: colours moved to the 143rd, the white 8 of the 8th Cadian taken off tanks, buildings
+and Ogryns, its relief too, and the olive green no army colour covers (barrels, hatches, crates, shield panels) turned grey.
 
 **Proven in the game** (`out/runs/`, 0 plugin faults in every run)
 
@@ -201,13 +201,13 @@ buildings, the olive green no army colour covers turned grey.
 | Computer players use the new abilities | Hold the Trench 39 and 9 times, Over the Top 10, Replacements all the time, Gas Shells 1, Atonement 3 |
 | The values | `dkk-abilities-1`: Hold the Trench 0.65 of the damage and speed 4.95 to 1.98; Over the Top 0.75 and 4.25 to 5.53; Atonement 1.15 of the damage taken. `dkk-colours-2`: Gas Shells armour 7 to 5, the same blow does 0.60 instead of 0.44 |
 | Combat Engineers on sale | bought in the Barracks for 130 requisition and 10 power, six men |
-| Colours | `dkk-colours-2`: buildings in the standard scheme, tank and Grenadiers in all eight |
+| Colours | `dkk-colours-4`: buildings in the standard scheme, tank and Grenadiers in all eight, Baneblade and Basilisk in Winter Front; barrels are neutral grey in every scheme |
 
 **Chosen on the way**
 
 - **Combat Engineers are the Space Marines' flamer squad**, the plan's second choice: six men, 182 health each, damage x1.5. The Cadian flamer group was tried in the simulator only,
   not in the game. It reaches 14 m instead of 30, and with three times its health the army was 7 % below the stock factions; even five times was 3 % below.
-- **Strength:** simulator -2 % against the four stock factions, the Guard -1 % with the same settings. That is inside the 2 % of section 3.
+- **Strength:** simulator -2 % against the four stock factions, the Guard -2 % and the Mechanicus, whose rules both use, -1 % with the same settings (chance +-1). That is inside the 2 % of section 3.
 - The computer player has the Guard's build order with Engineers added. A build order of its own belongs to the finish (#142).
 
 **Not proven, or not right yet**
@@ -215,5 +215,7 @@ buildings, the olive green no army colour covers turned grey.
 - The 25 % more damage of Atonement and the 15 % less of Gas Shells were not read back, only the other half of each.
 - The stand-ins still speak the Guard's lines, those about Cadia included. The Earthshaker Carriage is the Plasma Emplacement under its name.
 - Sentinels and Rogal Dorn are Cadian green, as decided.
-- **Without Steam a finished match may not end the run:** in `dkk-duel-1` the game declared the win, but the result screen never opened and the run went on to its time limit
-  (`owndata3` shows the same). The cause is not found. `tools/match_summary.py` now recognises such an end.
+- **The result screen does not always open after a won match, with or without Steam** (`ab1-csm`, `ai46-lv`, `ai46-w4`, `av5-ai11` with it, `dkk-duel-1` and `owndata3` without). With
+  Steam our test plugin AutoPlay noticed the end all the same, wrote "no result screen 12 s after the end of the match" and quit. In the two runs without Steam that line never
+  came and the run went on to its time limit: AutoPlay did not notice the end (dow4-mods `AutoPlay/Plugin.cs`, `_endingSince`). Why is not found, and it is not repaired.
+  `tools/match_summary.py` now recognises such an end from the game's own log.

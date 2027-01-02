@@ -356,15 +356,17 @@ def summary(run, pid, repo):
         outcome = [max(timed, key=lambda t: float(t[0]))[1]] if max(float(t[0]) for t in timed) > 30 else []
     else:
         outcome = re.findall(r'player_match_outcome"\s*:\s*"(\w+)"', player or "")[-1:]
-    # Without a network the result screen sometimes never opens and AutoPlay goes on to the end of its time. The game has ended the match all the same
-    # when its music went over to the end screen.
+    # The result screen does not always open after the last headquarters falls, with or without Steam. AutoPlay then says "no result screen 12 s after the end
+    # of the match" and quits; without Steam (DIRECT=1) that line has been missing and the run went on to the end of its time. The game has ended the match
+    # all the same when its music went over to the end screen.
     silent = not (fin or res) and bool(outcome) and "'Game' -> 'EndScreen'" in (player or "")
     over = bool(fin or res) or silent
     add(f"- match decided: **{'yes' if over else 'NO (the run ended first)'}**" + (f", after {played:.0f} s of play ({played / 60:.1f} min)" if played is not None else ""))
     add(f"- outcome for the local player (slot {slot if slot is not None else '?'}, the pack): **{outcome[0] if outcome else 'not in Player.log'}**" +
         ("" if over or not outcome else " (written when the run was closed, not a result)"))
     if silent:
-        add(f"- ended at {max(float(t[0]) for t in timed):.0f} s of game time (telemetry `match_result` and the end screen's music in Player.log); the result screen did not open, so the run went on")
+        when = f"ended at {max(float(t[0]) for t in timed):.0f} s of game time" if timed else "ended, game time not in Player.log"
+        add(f"- {when} (telemetry `match_result` and the end screen's music in Player.log); the result screen did not open")
     for l in fin[:1] + res[:2] + quit_[:1]:
         add(f"- AutoPlay: `{l.strip()[:200]}`")
     if status:
