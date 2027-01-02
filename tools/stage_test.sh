@@ -69,8 +69,8 @@ film)
   done ;;
 rest)                                                                                                     # nothing is razed here: that can end the match
   case $ID in                                                                                            # what can be built, one after the other | what can only be put there
-  eld) BUILT="researchcenter_s1 redeployment_s1 powergenerator_s1 turretsmall_base_s1 turretlarge_base_s1" THERE="turretsmall_twinlastalon_s1 droppod_unarmed_s1 powernode_open_s1"; D=spm ;;
-  dke) BUILT="workshop_s1 banner_s1 squighut_s1 powergenerator_s1 cover_s1 mekgun gorkanaut_s1" THERE="healingpost_s1 gate_s1 powernode_open_s1"; D=ork ;;
+  eld) BUILT="redeployment_s1 powergenerator_s1 turretsmall_base_s1 turretlarge_base_s1 researchcenter_s1" THERE="turretsmall_twinlastalon_s1 droppod_unarmed_s1 powernode_open_s1"; D=spm ;;
+  dke) BUILT="banner_s1 squighut_s1 powergenerator_s1 cover_s1 mekgun gorkanaut_s1 workshop_s1" THERE="healingpost_s1 gate_s1 powernode_open_s1"; D=ork ;;
   tau) BUILT="production4_s1 pylon_s1 shieldsmall_s1 shieldlarge_s1 powergenerator_s1 turretsmall" THERE="turretsmall_cognislascannon_s1 turretsmall_plasmaculverin_s1 powernode_open_s1"; D=adm ;;
   esac
   [ $# = 0 ] || BUILT=$* THERE=
@@ -87,7 +87,7 @@ rest)                                                                           
   C=0
   for b in $BUILT; do
     spot $b; o look $SX $((SY + 6)); o grant 20000 9000 300; [ $((C++)) -gt 1 ] || crew; o wait 20; o build con_${ID}_$b $SX $SY $DIR; o wait 2; n=${b//_/-}; o film ${n%-s1}-built 34 $SX,$SY $(near2 $b); o wait 560
-    [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; o wait 130; }
+    [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; case $b in researchcenter*|workshop*) o raze bdg_${ID}_$b ;; esac; o wait 130; }       # the oldest goes first: need()'s own
   done
   for b in $THERE; do spot $b; o look $SX $((SY + 6)); o raise bdg_${ID}_$b $SX $SY 1 $DIR; o wait 20; n=${b//_/-}; o film ${n%-s1} 5 $SX,$SY $(near2 $b); o wait 90; [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; o wait 130; }; done ;;
 many)
