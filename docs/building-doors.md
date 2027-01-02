@@ -179,7 +179,7 @@ All 51 buildings (17 a pack) go up in pieces and show what they work on; headqua
 | Going up | wraithbone grows out of the ground, red stones and lights last | plates and blades unfold | panels slide together; the vehicle bay's ship flies in |
 | Making a unit | spirit stones circle round the building, drops of light fill up with the progress | a hooked wheel turns over violet light, smoke, lamps with the progress | drones lift off and circle, lamps with the progress |
 | Upgrade or research | three stones, slower | a small wheel, slower | two drones, slower |
-| Way out | a veil of webway light fills the arch; it lies on the floor of the shut portal no longer than it takes to close | knives drop into the floor; the Skimmer Shop opens its jaws | panels sink; the ship lifts off; the Kroot nest opens a lobe of its shell |
+| Way out | a veil of webway light fills the arch; it lies on the floor of the shut portal no longer than it takes to close | knives drop into the floor; the Skimmer Shop opens its jaws | panels sink and the barracks' dome rises; the ship lifts off; the Kroot nest opens a lobe of its shell |
 
 **Where the way out has to be:** `tools/donor_exits.py` reads it from the game's data. Front is -Y, metres, X turned round in Blender. All run straight out of the front, except:
 
@@ -193,12 +193,31 @@ All 51 buildings (17 a pack) go up in pieces and show what they work on; headqua
 
 - `Doors.cs` lays only joints that move or turn in the `door` clip. The Eldar veil only grows, so it was never drawn. Cured in the clip (4 mm of movement), not in the plugin.
 - A layer squeezed flat is still there: the first frame of `door` is what the shut building shows all the time. Such parts have to start at size 0.
+- **What hovers is higher than its `height`:** the Devilfish is 4.1 m tall, but its hull is drawn from 2.3 to 6.7 m above the floor (Sky Ray and Hammerhead 2.2 to 6.7). It went
+  through the barracks' roof. Look at the model file's box, not only at its height. The dome now lifts with the door (`StageKit.take`).
+- A recipe with a glowing material of its own has to name it in `LIT`, else a shining ball stands in the open before the building is round it.
 - The Ork and Mechanicus exits above were found only on full-size crops of the film: in the small pictures the units seemed to come out of the gate.
-- Two of fourteen starts hung while the game loaded Deep Desert (`Waiting for ECS SubScene`), with another pack of another session too. Repeat the run.
+- Some starts hang while the game loads Deep Desert (`Waiting for ECS SubScene`): three of this task's, one of another session's with another pack. Once two games had started on
+  `mars` in the same second and both hung. Whether that is the cause is not known. Repeat the run.
 
 How it is made: `tools/remake/stagekit.py`, described in `tools/remake/GUIDE.md`; the test is `tools/stage_test.sh`.
 
-<!-- results 104 -->
+### Seen in the game
+
+Plugin e6f3524e (`plugin/` as in commit 942982e), 2027-01-01 and 02; no plugin fault in any of these runs.
+
+| Run | Seen |
+|---|---|
+| `b4-film-dke`, `b4-film-dke3` | Hall of Blood, Arena, Skimmer Shop, Kabal Fortress: going up, making, Incubi, Reaver Jetbikes, Raider and slaves through the openings; the Arena after it was turned |
+| `b4-rest-dke2` | Slave Chamber, Soul Cage, Beast Pens, generator, cover, Dark Lance, Dais going up; Laboratory, gate and node finished |
+| `b4-film-eldar2` | Aspect, Support and Vaul Portal, headquarters: going up, making, War Walker, Falcon, Wraithlord and Rangers out of the veil |
+| `b4-rest-eldar2` | Webway Gate, generator, both platforms, Soul Shrine going up; lance platform, Webway Portal and node finished |
+| `b4-film-tau3` | barracks, vehicle bay and headquarters going up and making; Sky Ray under the ship that lifts off, Earth Caste worker through the gate |
+| `b4-rest-tau` | beacon, both shields, generator, turret going up; the other turrets and the node finished |
+
+Jumping frames (`b4-film-dke`, `-dke2`, `-eldar2`, every picture compared with its neighbours): none of a building; what the search finds are sparks and the test's own explosions.
+
+<!-- results 104: veil at rest, barracks' dome, Kroot nest, listening posts, frame time, replay -->
 
 ## For the other buildings
 
