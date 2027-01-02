@@ -10,7 +10,7 @@ Genestealer Cults ([plan](../../docs/genestealer-cults-plan.md), stage 4). No ar
 | 3 | `prep.py`: welded, thinned to 220,000 triangles, turned to the front, largest side = 1; six views with a grid, to read places off. `parts.py`, `parts_label.py`: the cut model in the same place with numbered parts | Blender, half a minute each |
 | 4 | `<faction>/<name>.json`: size of each sculpt in metres, where it stands, which part hangs on which bone, where the joints are, colours, movement | the pictures of step 3 |
 | 5 | `assemble.py`: closed pieces per bone, thinned, one sheet of pictures baked from the sculpts, every sculpt placed as often as it is needed. `fast` = small pictures, to try places | Blender, 1 to 2 minutes |
-| 6 | `paint.py`: colours and army colours (`../infantry/coat.py`), seconds | |
+| 6 | `paint.py`: colours and army colours (`../infantry/coat.py`), seconds. Dirt comes last, on the finished GLB: [../surface](../surface/README.md) | |
 | 7 | `clips.py`: idle, move, fire, melee, die. Three kinds: `wheels`, `bike`, `walker` | Blender, half a minute |
 | 8 | `look.py`: pictures, resting or `<clip>:<frame>` | look before any match |
 | 9 | `to_pack.py <work> <pack>`: `.tyrm`, `.paint`, the line in `pack/mapping.json`. Then `tools/muzzles.py --write` (a line per model in `tools/muzzles.json` first) and `tools/pack_cards.sh` | |
