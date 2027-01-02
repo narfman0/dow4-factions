@@ -3,6 +3,7 @@
 #   tools/stage_test.sh ways <out dir> <pack repo> [building ...]      every unit on its way out of its building: place and height (log: exits, drawn); no film
 #   tools/stage_test.sh film <out dir> <pack repo> [building ...]      each goes up, stands idle, makes its first and its largest unit; then one upgrade or research
 #   tools/stage_test.sh rest <out dir> <pack repo> [building ...]      the buildings that make nothing, going up side by side (those that can stand anywhere), then finished in a row
+#                                                                      env NOPOST=1: without the listening post; FOES=1: enemies come to each one (do its guns still aim?); "delivery": the Orca
 #   tools/stage_test.sh many <out dir> <pack repo> [building]          eight at work and eight doors opening: what it costs a frame (log: blink, work)
 #   tools/stage_test.sh replay <out dir> <eldar repo> <tau repo> <dark eldar repo>      all three in one battle, the first played by orders, the others by the computer:
 #                                                                      recorded with all of it drawn, replayed with OwnEffects=false: same battle? (determinism.sh)
@@ -63,8 +64,8 @@ film)
     o look $X $((Y + 6)); crew; o wait 30; o grant 20000 9000 300; o site con_${ID}_${b}_s1; o build con_${ID}_${b}_s1 $X $Y $DIR; o wait 2; near $b-built $(($(site $b) / 16)) $b; o wait $(site $b)
     if [ "$(tier $b)" = s2 ]; then o raze bdg_${ID}_${b}_s1; o wait 130; o raise bdg_${ID}_${b}_s2 $X $Y 1 $DIR; o wait 80; fi
     near $b-idle 4 $b; o wait 100
-    U=($(units $b)); [ ${#U[@]} -lt 2 ] || { o grant 20000 9000 300; o produce 1:unit_${ID}_${U[0]}; o wait 8; near $b-makes 9 $b; o due unit_${ID}_${U[0]} 2; near $b-${U[0]%%_*} 9 $b; o wait 170; }
-    u=${U[-1]}; o grant 20000 9000 300; o exits 90; o produce 1:unit_${ID}_$u; o wait 8; [ ${#U[@]} -gt 1 ] || near $b-makes 9 $b
+    U=($(units $b)); [ ${#U[@]} -lt 2 ] || { o grant 20000 9000 300; o produce 1:unit_${ID}_${U[0]} '*'; o wait 8; near $b-makes 9 $b; o due unit_${ID}_${U[0]} 2; near $b-${U[0]%%_*} 9 $b; o wait 170; }
+    u=${U[-1]}; o grant 20000 9000 300; o exits 90; o produce 1:unit_${ID}_$u '*'; o wait 8; [ ${#U[@]} -gt 1 ] || near $b-makes 9 $b
     o due unit_${ID}_$u 2.5; near $b-${u%%_*} 10 $b; o wait 190; gone $b; o wait 200
   done ;;
 rest)                                                                                                     # nothing is razed here: that can end the match
@@ -77,16 +78,23 @@ rest)                                                                           
   need; o wait 20
   # first, before the allies take it: a requisition point, the post bought on it (an upgrade of the neutral point, so with the stock id), then its 2nd and 3rd tier
   u=$(units production1); S=unit_${ID}_${u%% *}; R="-114.7 -24.8"
+  if [ -z "${NOPOST:-}" ]; then
   o grant 20000 9000 300; for p in "-112 -18" "-118 -18"; do o spawn $S $p; done; o look $R; o wait 10; o capture "$S#1" $R; o capture "$S#2" $R; o wait 200
   o upgrade bdg_com_requisition_s1 upg_${D}_listeningpost; o film post-built 14 "${R/ /,}" 32 18 250 3; o wait 260
   for t in 1 2; do o grant 20000 9000 300; o upgrade bdg_${ID}_listeningpost_s$t upg_${ID}_listeningpost_upgrade$t; o wait 4; o film post-tier$((t + 1)) 28 "${R/ /,}" 32 18 250 4; o wait 460; done
+  fi
   # all on the same flat spot; what the headquarters has beside it from the start (turrets, generators) is not taken away again: that would hit the old one and end the match
   K=0; SPOTS=("-122 14" "-122 38" "-146 10" "-98 26")
   spot() { SX=$X SY=$Y AWAY=1; case $1 in turret*|mekgun*|powergen*|powernode*|cover*) read SX SY <<<"${SPOTS[K % 4]}"; K=$((K + 1)) AWAY= ;; esac; }
   near2() { case $1 in turret*|mekgun*|powergen*|cover*|droppod*) echo 26 18 250 2 ;; *) echo 38 24 250 4 ;; esac; }
   C=0
   for b in $BUILT; do
+    if [ $b = delivery ]; then      # the Orca: called by a stratagem, near a beacon
+      o raise bdg_${ID}_pylon_s1 $((X + 14)) $((Y + 14)) 1 $DIR; o look $X $Y; o grant 20000 9000 300 60; o wait 80; o pick strat_${ID}_reinforce_fortification $X $Y delivery
+      o film delivery-built 20 $X,$Y $(near2 x); o wait 400; continue
+    fi
     spot $b; o look $SX $((SY + 6)); o grant 20000 9000 300; [ $((C++)) -gt 1 ] || crew; o wait 20; o build con_${ID}_$b $SX $SY $DIR; o wait 2; n=${b//_/-}; o film ${n%-s1}-built 34 $SX,$SY $(near2 $b); o wait 560
+    [ -z "${FOES:-}" ] || { for i in 1 2 3; do o foes unit_ork_choppaboy_choppa_default $((SX + 14 + 4 * i)) $((SY + 22 - 4 * i)) 4; done; o film ${n%-s1}-fires 8 $SX,$SY $(near2 $b); o wait 140; }   # do the guns of a model in pieces still aim?
     [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; case $b in researchcenter*|workshop*) o wait 100; o raze bdg_${ID}_$b ;; esac; o wait 130; }       # the oldest goes first: need()'s own
   done
   for b in $THERE; do spot $b; o look $SX $((SY + 6)); o raise bdg_${ID}_$b $SX $SY 1 $DIR; o wait 20; n=${b//_/-}; o film ${n%-s1} 5 $SX,$SY $(near2 $b); o wait 90; [ -z "$AWAY" ] || { o raze bdg_${ID}_$b; o wait 130; }; done ;;
