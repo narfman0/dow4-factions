@@ -131,12 +131,13 @@ namespace DoW4Factions
             Index();
             if (_named == null)
             {
+                bool Game(string assembly) => assembly.StartsWith("Dow4.", StringComparison.Ordinal) || assembly.StartsWith("KingArt.", StringComparison.Ordinal) || assembly.StartsWith("Assembly-CSharp", StringComparison.Ordinal);
                 var have = new HashSet<string>(AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name), StringComparer.OrdinalIgnoreCase);
                 int loaded = 0;
                 foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "interop"), "*.dll"))
                 {
                     var n = System.IO.Path.GetFileNameWithoutExtension(file);
-                    if (have.Contains(n) || !(n.StartsWith("Dow4.", StringComparison.Ordinal) || n.StartsWith("KingArt.", StringComparison.Ordinal))) continue;
+                    if (have.Contains(n) || !Game(n)) continue;
                     try
                     {
                         Assembly.Load(new AssemblyName(n));
@@ -152,6 +153,8 @@ namespace DoW4Factions
                 var twice = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
                 {
+                    var own = a.GetName().Name;
+                    if (!Game(own)) continue;
                     Type[] ts;
                     try
                     {
@@ -160,6 +163,11 @@ namespace DoW4Factions
                     catch (ReflectionTypeLoadException e)
                     {
                         ts = e.Types;
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note($"own data: classes of {own} not read: {e.Message}");
+                        continue;
                     }
 
                     foreach (var t in ts)
