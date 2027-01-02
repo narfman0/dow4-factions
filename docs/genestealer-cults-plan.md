@@ -116,7 +116,7 @@ history (2026-12-30).
 | 1. Playable | #128, **done** | repo, tables, names, Fervour, HUD; stand-ins from our other packs | AI match won, commander fielded, the Truck carries |
 | 2. Pilots | #129, **done** | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
 | 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
-| 4. Vehicles | #131 | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
+| 4. Vehicles | #131, made and filmed (section 14); on branch `vehicles` of the pack, **goes to `main` after review** | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
 | 5. Commanders | #132, made and filmed; on branch `commanders` of the pack, **goes to `main` after review** | Primus, Magus, Abominant with his Hypermorph, Patriarch | film, plus each one's fall |
 | 6. Buildings | #133, **done** (section 12) | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
 | 7. Voices, abilities, icons, colours | #134, **done** | sections 3 and 5 | a match plays the lines and uses the abilities |
@@ -323,3 +323,44 @@ Film: `~/workspace/dow4-own-art/gsc/show/commanders.mp4` (2:03, lightened a litt
 bought weapons of the donor commanders, which our figures do not show; that the paired moves use the Primus' blade arm: the donor's moves are not mirrored for him, which would need the plugin.
 
 **Cost:** 580 Tripo credits by the price list plus the textures of eight models; about 2.50 dollars for eight pictures.
+
+## 14. Stage 4, the vehicles (#131)
+
+Night of 2027-01-01 to 01-02. Six models of our own in the look he approved with the pilots. He has not seen them yet. Generated in parts from our own descriptions, put together, painted and animated by script: [art/vehicles](../art/vehicles/README.md).
+
+| | Triangles, bones | Clips | Height, speed the move clip is made for | What moves |
+|---|---|---|---|---|
+| Goliath Truck | 23,800, 7 | 6 | 6.35 m with the gun, 7.7 m/s | four wheels, turret, gun |
+| Goliath Rockgrinder | 29,400, 8 | 9 | 6.36 m, 5.1 m/s | four wheels, turret, mining laser, grinding drum |
+| Achilles Ridgerunner | 22,300, 9 | 6 | 3.2 m with the gunner, 8.2 m/s | six wheels, gun with its gunner |
+| Atalan Jackal | 14,500, 6 | 8 | 2.5 m, 9.8 m/s | two wheels, rider's body, head and gun arm |
+| Mining Sentinel | 22,600, 14 | 8 | 5.9 m, 5.5 m/s | legs with hip, knee, hock and ankle; cabin, two guns |
+| the same with claws | 23,600, 18 | 9 | 5.9 m, 5.5 m/s | the same legs; saw and gripper |
+
+**Seen in the game**, always with the published plugin 0.9.0 (`5233813c...`), 0 plugin faults in the runs:
+
+| "Done when" | Shown by |
+|---|---|
+| Turrets aim | `gsc4-film3`: truck, Rockgrinder, Ridgerunners and Sentinel turn to enemies left and right of them; log `aim check ... off 0 degrees` for each. Shots start at the barrel's end (`barrel check`, 0.00 m, those four; the Jackals' shots are not in that check) |
+| Wheels turn | `gsc4-film3`, every `drive-` scene; the wheel's way per turn is the way of the clip, so they roll and do not slip at the speed in the table |
+| Legs walk | `gsc4-film3`, both Sentinels; `tools/leg_speed.py` measured 5.50 m/s for 5.5 wanted |
+| A squad boards and leaves | `gsc4-film3` (Neophytes, 1296 of 1296 health before and after), `gsc4-truck1` (two squads, a full truck), `gsc4-last` (Acolytes; a destroyed truck throws them out hurt) |
+
+`gsc4-last` is the run of pack commit `66b70f3` (branch `vehicles`), with the buildings and commanders in it: all load together, no error line with a `_gsc_` id. Also filmed: the Rockgrinder's charge into a crowd, the Jackals' thrown charge, blows, a fall of each,
+and a Sentinel that buys the claws and changes its model.
+
+Film: `~/workspace/dow4-own-art/gsc/show/vehicles.mp4` (2:37; smaller: `vehicles-small.mp4`), sheet `vehicles.jpg` there. To repeat: `tests/vehicles.sh` and `tests/truck.sh` in the pack.
+
+**Decided in the night, easy to change:**
+
+- The Ridgerunner is 5.1 m long, not 6: the game places the three of a squad as close together as the donor's copters, and bigger ones stood inside each other. They still stand close.
+- Wrecks stay on their wheels with the axles broken or lie on their side; the donor's fireball covers the first second.
+
+**Not proven, or to know:**
+
+- No whole match by the AI with these models, and no other colour scheme seen in the game. Hazard stripes (army colour 3) cover less than 1 % of each.
+- The Rockgrinder's ordinary blow is in the log (`gsc4-film1`) but is seen only from behind; its charge is seen well. The Sentinel died in its melee scene, so its fall is at the end of that one.
+- The Rockgrinder's building site (#133) shows a simpler vehicle than the one that drives off.
+- The `state` lines of the log stop after eight changes per unit. A state that is missing there is no proof that it did not come.
+
+**Cost:** 670 Tripo credits by the price list plus the textures of 13 models; about 2.50 dollars for 18 pictures.
