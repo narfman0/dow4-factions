@@ -169,6 +169,37 @@ For test scripts: the basic Forge (`_s1`) takes an order for a Sagitaur and neve
 when it is destroyed, and the match is over. A post is bought on a taken point with the stock id (`upgrade bdg_com_requisition_s1 upg_spm_listeningpost`). On
 `DeepDesert_mp_4P` slot 2 is an ally of slot 1.
 
+## Eldar, Dark Eldar and Tau (#104)
+
+All 51 buildings (17 a pack) go up in pieces and show what they work on; headquarters and production buildings let their units out. Made 2027-01-01 to 01-02, on branch
+`buildings-4` of the three pack repos: **the looks wait for the owner's yes.** Nothing in `plugin/` was changed for it.
+
+| | Eldar | Dark Eldar | Tau |
+|---|---|---|---|
+| Going up | wraithbone grows out of the ground, red stones and lights last | plates and blades unfold | panels slide together; the vehicle bay's ship flies in |
+| Making a unit | spirit stones circle round the building, drops of light fill up with the progress | a hooked wheel turns over violet light, smoke, lamps with the progress | drones lift off and circle, lamps with the progress |
+| Upgrade or research | three stones, slower | a small wheel, slower | two drones, slower |
+| Way out | a veil of webway light fills the arch; it lies on the floor of the shut portal no longer than it takes to close | knives drop into the floor; the Skimmer Shop opens its jaws | panels sink; the ship lifts off; the Kroot nest opens a lobe of its shell |
+
+**Where the way out has to be:** `tools/donor_exits.py` reads it from the game's data. Front is -Y, metres, X turned round in Blender. All run straight out of the front, except:
+
+| Donor building | Route | Ours on it |
+|---|---|---|
+| `bdg_ork_production2` | (-3.3, -0.3) to (-9.5, -10.0): 33 degrees to the side | Wych Cult Arena, turned until gate and stair lie on the route (`StageKit.along`) |
+| `bdg_adm_production2` | (-1.2, 2.0) to (-3.0, -5.0): 15 degrees to the side | Kroot nest, likewise |
+| `bdg_ork_hq` | (-1.5, -5.0) to (0, -17.5) | Kabal Fortress: fits its wide stair |
+
+**Found on the way:**
+
+- `Doors.cs` lays only joints that move or turn in the `door` clip. The Eldar veil only grows, so it was never drawn. Cured in the clip (4 mm of movement), not in the plugin.
+- A layer squeezed flat is still there: the first frame of `door` is what the shut building shows all the time. Such parts have to start at size 0.
+- The Ork and Mechanicus exits above were found only on full-size crops of the film: in the small pictures the units seemed to come out of the gate.
+- Two of fourteen starts hung while the game loaded Deep Desert (`Waiting for ECS SubScene`), with another pack of another session too. Repeat the run.
+
+How it is made: `tools/remake/stagekit.py`, described in `tools/remake/GUIDE.md`; the test is `tools/stage_test.sh`.
+
+<!-- results 104 -->
+
 ## For the other buildings
 
 - **Armoury (Space Marine rules, `production2`):** the tank comes up on a lift in the middle first. Solved with `"lift"`, see "A vehicle that comes up on a lift" above; the hall has to hold
