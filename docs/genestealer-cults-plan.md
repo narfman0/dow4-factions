@@ -438,3 +438,14 @@ back fins gave way to one row of eight spines; colours after [genestealer-cults-
 **To know:** the shared tools can do more now (list in `art/infantry/README.md`): parts that run over several joints, hoses, hanging things, weapons held round a shaft, `film_squads.sh` for any number of squads in one match. The scripts were merged with those of the
 commanders: Primus, Magus, Patriarch, Clamavus, Metamorph and the Acolyte with the flamer, built again with the merged scripts, are the same to the last number (mesh, weights, clips); so was the Chaos Marine before the merge. After it he could not
 be checked, his source files were being replaced by a new design.
+
+## 16. Aberrant Hypermorph on sale
+
+README and gallery showed him, no building sold him: he stood on the Orks' Squigosaur (`unit_ork_alphasquiguniq`), a campaign boss. Same story: Old One Eye in [passes/tyr.md](passes/tyr.md).
+
+- **A unit of his own,** `unit_gsc_hypermorph`, on the Squighog Boyz as a squad of one (`"squad": 0.34`), not on the Deff Dread: he is flesh, 3.4 m high, and his run clip is made for 6.5 m/s (donor 10 x 0.65). `unit_gsc_alphasquiguniq_*` stays known for saved games.
+- **Numbers:** Brood Nest, 450 requisition and 50 power, 30 s, 8 population, 40 requisition a minute, `"limit": 1`. 5,600 health, armour 6, damage x3.2, armour piercing +4; no room in a Truck. The donor's upgrades are off.
+- **Battering Charge** (`abi_gsc_battering_charge`): the Gorkanaut's charge, as the Carnifex has it; the Dark Eldar's Reaver Jetbikes use the same one on this donor.
+- **Strength** (simulator, late, armies of nothing but him): +14 %, beside the Metamorphs (+16) and under the Mining Sentinel (+29). Whole faction: no change beyond chance.
+- **Computer player:** list `hypermorph` in `pack/ai.json`, mostly in the late armies "uprising" and "deepmine".
+- **Not run in the game yet.** Unseen: the button in the Brood Nest's menu, one of him coming out instead of three, the refusal of a second one, the charge, his fall, a computer player buying him.
