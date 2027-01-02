@@ -16,7 +16,7 @@ Ork rules. The table it plays by is [`pack/ai.json`](https://github.com/narfman0
 
 Late army, one of these by chance at the start of the match:
 
-- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Norn Emissary, 1 Hormagaunts; 1 Tyrant Guard, 1 Termagants; 1 Tyranid Warriors (Talons), 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts
+- **beasts**: 1 Carnifex, 1 Hormagaunts; 1 Norn Emissary, 1 Hormagaunts; 1 Old One Eye, 1 Hormagaunts; 1 Tyrant Guard, 1 Termagants; 1 Tyranid Warriors (Talons), 1 Hormagaunts; 1 Barbed Strangler Carnifex, 1 Termagants; 1 Tyranid Warriors, 1 Hormagaunts
   - squad upgrades first: Larger Brood, Teeming Brood, Bio-plasma, Crushing Claws
   - research first: Sharpened Talons, Frugal Warriors, Hardened Chitin, Layered Carapace
   - stratagems, the first ones first: Unleash the Hive Mind, Mycetic Spore Drop, Spore Mine Drift

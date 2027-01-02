@@ -226,6 +226,22 @@ So neither replaces the Carnifex or the Genestealers. The abilities are not in t
 - **Texts** (same review): Hardened Chitin works on the tag `Type_Infantry`; the Tyrant Guard is heavy infantry like the Warriors, so it is named among the exceptions. README: the Warriors with talons have the Synaptic Web too.
 - Not seen: a computer player buying the Guard without help, an online match, the other colour schemes.
 
+## Old One Eye on sale
+
+A player could not recruit him, and nobody ever could: his stand-in is the Orks' Squigosaur (`unit_ork_alphasquiguniq`), a boss of the campaign that no building of the game sells, and the pack had no `offers` entry for him.
+README gallery and mod page listed him all the same.
+
+- **A unit of his own,** `unit_tyr_old_one_eye`, on the melee Deff Dread like the Norn Emissary. The Squigosaur itself is no base for a sale: it counts as a commander (`IsHeroUnit`, `Type_Hero`), names the Beastboss' unit as its base unit, and
+  has neither population nor upkeep. `unit_tyr_alphasquiguniq_*` stays known for saved games, sold nowhere.
+- **Numbers:** Hive Cyst, 650 requisition and 70 power, 35 s, 10 population, 76 requisition a minute, `"limit": 1`. Against the donor: health x1.9, armour +1, damage x1.5, speed x0.95, class Monster. Ability: the Carnifex' Battering Charge.
+- **Strength** (simulator, late, armies of nothing but him): +41 %, below the Norn Emissary (+47) and the Carnifex (+65). Whole faction +3.7 without, +4.7 with him, late +6.5 and +8.6 (chance 0.6 and 0.9). The simulator does not know the limit of one,
+  so this is the upper end.
+- **Computer player:** list `oldone` in `pack/ai.json`, mostly in the late army "beasts".
+- Model, card and voice are those he had; `tools/dow2_voices.json` gives the new id his voice. Test: `tools/old_one_eye_test.sh`.
+- **Not run in the game yet** (the owner had it pushed without a test run, 2027-01-02). Checked offline only: `pack_check.py`, `lang_check.py`, `test_retribution.py`, the simulator. Unseen: the button in the Hive Cyst's menu, the refusal of a second one,
+  the charge, his fall, a computer player buying him.
+- The Alpha Khymera (Dark Eldar) and the Alpha Flesh Hound (Daemons) stand on the same Squigosaur and are not for sale either.
+
 ## Up close: no picture smaller than its source (for 0.9.0, task #122)
 
 Every model already has Retribution's most detailed mesh; what was lost up close was lost in our conversion. Repaired in `tools/retribution.py`, `tools/pack_dow2.py` and `tools/dow2_glb.py`:
