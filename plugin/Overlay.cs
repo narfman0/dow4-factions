@@ -303,6 +303,7 @@ namespace DoW4Factions
                 if (t == null) return;
                 Hooked++;
                 Felled.Reused(t.gameObject);
+                RealModel.Ready(t.gameObject);
                 if (Pending.Count < 4000) Pending.Add(t.gameObject);
                 if (DonorWatch.On) DonorWatch.Add(t.gameObject);
                 if (JumpWatch.On) JumpWatch.Add(__instance, t.gameObject);

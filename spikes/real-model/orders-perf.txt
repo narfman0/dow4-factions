@@ -1,0 +1,77 @@
+300 look 12 176
+0 zoom home
+0 wait 60
+0 perf empty-now_0 4
+0 wait 10
+0 measured
+0 spawn unit_tyr_hormagaunt -21 171.25
+0 spawn unit_tyr_hormagaunt -11.5 171.25
+0 spawn unit_tyr_hormagaunt -2 171.25
+0 spawn unit_tyr_hormagaunt 7.5 171.25
+0 spawn unit_tyr_hormagaunt 17 171.25
+0 spawn unit_tyr_hormagaunt -21 180.75
+0 spawn unit_tyr_hormagaunt -11.5 180.75
+0 spawn unit_tyr_hormagaunt -2 180.75
+0 spawn unit_tyr_hormagaunt 7.5 180.75
+0 spawn unit_tyr_hormagaunt 17 180.75
+0 wait 200
+0 select none
+0 look -2 176
+0 wait 60
+0 perf stand150-now_0 4
+0 wait 10
+0 measured
+0 perf stand150-now_1 4
+0 wait 10
+0 measured
+0 perf stand150-now_2 4
+0 wait 10
+0 measured
+0 shot stand150
+0 look 12 176
+0 foes unit_ork_choppaboy_choppa_default 40 156 2
+0 foes unit_ork_shootaboy_shoota_default 40 164 2
+0 foes unit_ork_choppaboy_choppa_default 40 172 2
+0 foes unit_ork_shootaboy_shoota_default 40 180 2
+0 foes unit_ork_choppaboy_choppa_default 40 188 2
+0 foes unit_ork_shootaboy_shoota_default 40 196 2
+0 foes unit_ork_choppaboy_choppa_default 47 156 2
+0 foes unit_ork_shootaboy_shoota_default 47 164 2
+0 foes unit_ork_choppaboy_choppa_default 47 172 2
+0 foes unit_ork_shootaboy_shoota_default 47 180 2
+0 foes unit_ork_choppaboy_choppa_default 47 188 2
+0 foes unit_ork_shootaboy_shoota_default 47 196 2
+0 wait 20
+0 save x
+0 wait 100
+0 load x
+0 wait 220
+0 zoom home
+0 look 18 176
+0 attackmove unit_tyr_hormagaunt* 38 176
+0 wait 20
+0 perf fight150-now_0 4
+0 wait 90
+0 shot fight150_0
+0 measured
+0 load x
+0 wait 220
+0 zoom home
+0 look 18 176
+0 attackmove unit_tyr_hormagaunt* 38 176
+0 wait 20
+0 perf fight150-now_1 4
+0 wait 90
+0 shot fight150_1
+0 measured
+0 load x
+0 wait 220
+0 zoom home
+0 look 18 176
+0 attackmove unit_tyr_hormagaunt* 38 176
+0 wait 20
+0 perf fight150-now_2 4
+0 wait 90
+0 shot fight150_2
+0 measured
+0 slots x

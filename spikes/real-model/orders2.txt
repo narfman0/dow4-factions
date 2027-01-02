@@ -1,0 +1,38 @@
+20 grant 4000 1000
+30 spawn unit_tyr_hormagaunt 90 -245 1
+50 wait 100
+60 look 90 -243
+70 wait 30
+80 shot rm_stand_screen
+90 film stand 3 90,-245 7 4 30 0.7
+95 wait 50
+110 move unit_tyr_hormagaunt 104 -226
+115 film walk 5 unit_tyr_hormagaunt 8 4 60 0.7
+120 wait 110
+130 foes unit_ork_choppaboy_choppa_default 110 -218 4
+140 lookat unit_tyr_hormagaunt
+150 attackmove unit_tyr_hormagaunt 110 -218
+155 film fight 9 107,-222 12 6 20 0.7
+160 wait 60
+165 shot rm_fight_screen
+170 wait 120
+180 foes unit_ork_choppaboy_choppa_default 110 -214 4
+185 foes unit_ork_choppaboy_choppa_default 112 -218 4
+190 film fall 10 107,-222 11 6 200 0.7
+200 wait 200
+210 shot rm_fall_screen
+220 spawn unit_tyr_hormagaunt 90 -245
+225 wait 50
+230 look 90 -243
+235 save
+240 wait 90
+250 load
+260 wait 100
+270 look 90 -243
+275 wait 40
+280 shot rm_loaded_screen
+290 zoom 1
+295 wait 30
+300 shot rm_far_screen
+310 members unit_tyr_hormagaunt
+320 list

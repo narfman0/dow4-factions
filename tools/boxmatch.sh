@@ -147,6 +147,13 @@ for d in "$P"/packs/*/; do i=$(basename "$d"); case "$KEEPIDS" in *" $i "*) ;; *
   for kv in "${ARGS[@]}"; do case "$kv" in Colours.*) k=${kv%%=*}; echo "${k#Colours.} = ${kv#*=}" ;; esac; done
 } > "$B/config/narfman0.dow4.factions.cfg"
 
+# CONTENT=<folder with a catalog_*.bin and its bundles>: for this run the game finds it under Addressables/ beside its own (spikes/real-model)
+if [ -n "${CONTENT:-}" ]; then
+  A=$BOX/game/Addressables; [ -L "$A" ] || { echo "$A is no link: an earlier run was cut off, see CONTENT in boxmatch.sh" >&2; exit 2; }
+  WAS=$(readlink "$A"); rm "$A"; mkdir "$A"; ln -s "$WAS/Base" "$A/Base"; cp -r "$CONTENT" "$A/"
+  trap 'kill $BOX_MARK 2>/dev/null; rm -rf "$A"; ln -s "$WAS" "$A"' EXIT
+fi
+
 # SPIKE=<dir with a built probe plugin>: installed for this run only, with SPIKE_FLAGS (key=value ...); its log is fetched
 if [ -n "${SPIKE:-}" ]; then
   trap 'kill $BOX_MARK 2>/dev/null; rm -rf "$B/plugins/DoW4SyncSpike" "$B/syncspike"' EXIT

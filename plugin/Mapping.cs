@@ -404,6 +404,7 @@ namespace DoW4Factions
         /// </summary>
         public ModelSpec For(string identifier)
         {
+            if (RealModel.Is(identifier)) return null;
             if (StockLook.Length > 0 && identifier != null && identifier.IndexOf(StockLook, StringComparison.OrdinalIgnoreCase) >= 0) return null;
             var names = Resolve(identifier);
             for (int i = 0; i < names.Length; i++)

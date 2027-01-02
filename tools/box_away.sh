@@ -114,6 +114,7 @@ away() {
   if [ -n "${DIRECT:-}" ]; then rsync -a --mkpath ~/.cache/dow4-unwrap/ "$HOST:.cache/dow4-unwrap/" || return 90; fi
   if [ -n "${RELEASE_ZIP:-}" ]; then send_zips || return 90; v+=("RELEASE_REQ=$(printf %q "$RELEASE_REQ")"); fi
   if [ -n "${ARENA:-}" ]; then rsync -aL "$ARENA" "$HOST:$W/arena.tsv" || return 90; v+=("ARENA=\$HOME/$W/arena.tsv"); fi     # an arena checkout's list of fights
+  if [ -n "${CONTENT:-}" ]; then rsync -a --delete --mkpath "${CONTENT%/}/" "$HOST:$W/content/$(basename "$CONTENT")/" || return 90; v+=("CONTENT=\$HOME/$W/content/$(basename "$CONTENT")"); fi
   trap 'echo "away: stopping the run on $HOST"; $SSH "touch ~/$W/cancel"; exit 143' TERM INT HUP
   $SSH "rm -f ~/$W/cancel; systemctl --user kill $UNIT.service 2>/dev/null && sleep 1; systemctl --user reset-failed $UNIT.service 2>/dev/null; systemd-run --user --collect -q -p KillMode=process --unit=$UNIT env SLOT_AWAY=$N ${v[*]} bash ~/$W/factions/tools/box_away_run.sh $ID $NAME $([ $# = 0 ] || printf '%q ' "$@")" || { trap - TERM INT HUP; return 90; }
   while :; do
