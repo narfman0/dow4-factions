@@ -46,7 +46,7 @@ close)
   o look 62 112; o colours blacklegion; o wait 10; o spawn $V 72 102; o wait 60
   o foes unit_ork_deffdread_bigshoota_default 32 104 4; o foes unit_ork_deffdread_bigshoota_default 30 98 4; o film v-fires 7 72,102 20 8 200 2.5; o wait 140
   o spawn $R 72 126; o wait 60; o foes unit_ork_deffdread_bigshoota_default 48 124 4; o foes unit_ork_choppaboy_choppa_default 44 130 4; o film r-fires 7 $R$K 17 8 20 2.5; o wait 150
-  # GUNS=1: three Land Raiders and two enemies between them, so that some side guns get a target beyond their inner stop ("aim check" lines: gun 0, arc 50/15 or 15/50)
+  # GUNS=1: three Land Raiders and two enemies between them, to see them fire and the limits read in ("aim check" lines: arc 50/15 or 15/50; oa2-close-guns2 had no target between the inner stop and 50 degrees)
   if [ -n "${GUNS:-}" ]; then o look -115 40; for k in "-112 26" "-112 50" "-136 38"; do o spawn $L $k; done; o wait 60
   for k in "-84 20" "-84 56"; do o foes unit_ork_deffdread_bigshoota_default $k 4; done; o film l-fires 7 -112,38 40 18 180 2.5; o wait 150; fi ;;
 *) sed -n 2,12p "$0"; exit 2 ;;
