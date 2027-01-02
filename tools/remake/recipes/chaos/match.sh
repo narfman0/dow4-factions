@@ -2,7 +2,7 @@
 # The game runs of the remade Chaos vehicles, old beside new, unattended through box_away.sh.
 #   match.sh dark    the darkest map: today's Predator and three strengths of the lift (1, .8, .65) in a row, every other pair, the unit panels, other army colours
 #   match.sh day     a desert by day: all of them stand, drive, fight, two fall
-#   match.sh close   the same desert: old beside new, two other legions' colours, Vindicator and Rhino firing from near (GUNS=1: only those two)
+#   match.sh close   the same desert: old beside new, two other legions' colours, Vindicator and Rhino firing from near (GUNS=1: only those two and three Land Raiders)
 # The camera's heading: 0 = it stands on the map's +y side, 90 on the +x side. On the desert map slots 1 and 2 are allies, 3 and 4 the enemy.
 # PACKS = a copy made by tools/remake/testpack.py with --old --cards (default ~/workspace/dow4-own-art/_test/all/dow4-chaos). "dark" also needs the units unit_csm_predg1 and
 # unit_csm_predg65 in it: models pred_g1 and pred_g65 = the Predator with lift 1 and .65 (../../lift.py, then glb2tyrm.py --height 2.894), lines like the Predator's.
@@ -45,7 +45,10 @@ close)
   # Vindicator and Rhino firing, each alone with its enemies, in the ally's base
   o look 62 112; o colours blacklegion; o wait 10; o spawn $V 72 102; o wait 60
   o foes unit_ork_deffdread_bigshoota_default 32 104 4; o foes unit_ork_deffdread_bigshoota_default 30 98 4; o film v-fires 7 72,102 20 8 200 2.5; o wait 140
-  o spawn $R 72 126; o wait 60; o foes unit_ork_deffdread_bigshoota_default 48 124 4; o foes unit_ork_choppaboy_choppa_default 44 130 4; o film r-fires 7 $R$K 17 8 20 2.5; o wait 150 ;;
+  o spawn $R 72 126; o wait 60; o foes unit_ork_deffdread_bigshoota_default 48 124 4; o foes unit_ork_choppaboy_choppa_default 44 130 4; o film r-fires 7 $R$K 17 8 20 2.5; o wait 150
+  # GUNS=1: three Land Raiders and two enemies between them, so that some side guns get a target beyond their inner stop ("aim check" lines: gun 0, arc 50/15 or 15/50)
+  if [ -n "${GUNS:-}" ]; then o look -115 40; for k in "-112 26" "-112 50" "-136 38"; do o spawn $L $k; done; o wait 60
+  for k in "-84 20" "-84 56"; do o foes unit_ork_deffdread_bigshoota_default $k 4; done; o film l-fires 7 -112,38 40 18 180 2.5; o wait 150; fi ;;
 *) sed -n 2,12p "$0"; exit 2 ;;
 esac
 export PICTURE="1920x1080 medium" FOLLOW=0 MAXREAL=840 SHOT=60 SLOT=1 EXTRA="{\"scenario\": \"$MAP\", \"untilFinished\": false, \"difficulty\": $DIFF}"
