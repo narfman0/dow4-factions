@@ -10,8 +10,9 @@ Asked for after the move to Retribution's models (#68): how much do 150 to 300 g
    neither. The **processor** is the limit, not the triangles. The meshes look right, so the way is open should that ever change.
 2. **The plugin itself makes a short stutter every 3 seconds, in every match, with every pack. This is the thing to repair.** As a safety net it looks through the whole scene for units that
    nobody announced. Finding them takes the engine 43 to 49 ms on the RTX 5070 Ti machine and 75 to 105 ms on the older one, in one frame. Without that look the longest frame of a window was
-   36 ms instead of 101 to 110 (older machine). In 955 test runs since 2026-12-29 the look found no unit at all. **Recommended: stop it a little after a battle has started or been loaded.**
-   Not done here, because it touches all packs. `[Test] UnitLook=noscan` plays a whole match without it.
+   36 ms instead of 101 to 110 (older machine). Since `96e0c43` (2026-12-29 15:47) it has found no unit or building in any of 1,169 ordinary test runs; before that it was needed
+   ([what it used to catch](#what-the-look-used-to-catch)). **Recommended: stop it a little after a battle has started or been loaded,** but first count the wrecks and the hidden puppets it takes
+   care of, which that number leaves out. Not done here, because it touches all packs. `[Test] UnitLook=noscan` plays a whole match without it.
 3. **No skinning and no bounds for models nobody sees (`updateWhenOffscreen` off) saves something in fights:** 1.9 ms of 25.5 with 150 gaunts, 6.4 of 45.4 with 300; about half a millisecond
    standing. Worth a second step, with the larger box described under [Checks](#checks). Off for now: only gaunts were checked.
 4. What the swarm really costs is drawing that many skinned models at all, and posing them. 150 gaunts take 4 ms more than the game's own Orks in their place when standing, 7 ms in a fight; 300
@@ -57,7 +58,22 @@ Three windows a way; (2) = two.
 
 Middle of three windows without the look. Finding the 842 objects takes 75 to 105 ms there, looking at them 1 to 2 ms, so spreading the second part is no use (`slowscan`, taken out again). On the RTX 5070 Ti machine finding
 them takes 43 to 49 ms and the longest frame is 60 ms, against 12.8 in the middle; there it was not measured without the look. The middle frame time hardly changes, so an average hides all this.
-The 955 runs: the `scan finds` counter in the logs of the test runs after 2026-12-29 13:49, without the ones that make the models anew on purpose. Older runs do have finds.
+
+#### What the look used to catch
+
+The highest `scan finds` in every `factions.log` under `out/runs` on 2027-01-01, 20:00. The plugin writes "(N out of view)" into its status line since `96e0c43`, which tells the builds apart:
+
+| | Runs | With finds |
+|---|---|---|
+| plugin before `96e0c43` | 446 | 367, the last one written 2026-12-29 15:57 with an older build (`mp-08`) |
+| plugin since `96e0c43` | 1,169 | **0** |
+| runs of `bperf` and `swarm`, which make models anew on purpose | 19 | 16 |
+
+- **The fix that ended it is `96e0c43`, "Buildings keep their pack model while out of view".** The game switches a building or vehicle that leaves the view off and on again, and no hook hears of it. Until then
+  our model was taken away meanwhile, and only this look put it back, up to 3 s late (1,133 times in `vc1-vot`). Now the model stays on it, and an object handed over while switched off is waited for
+  (`Overlay.IsParked`, `Wait`). Whoever stops the look relies on those two; in 646 of the 1,169 runs models were out of view at some moment.
+- **The counter leaves something out:** it goes up only when a model of ours is made. A wreck, or a puppet of a model mapped to "none", that the look hands to `MakeBlank` (the donor is hidden, nothing drawn) is not
+  counted. For those "found nothing" is not shown; they need a count of their own before the look is stopped.
 
 ### How sure
 
@@ -108,9 +124,9 @@ halves are the same animals in the same moment, photographed by turns; the zooms
 | Shadows | there in all films, same outline at the usual camera |
 | Fog | an enemy's Genestealers in the fog are not drawn, and their model was only loaded when ours came near. Their coming out of the fog is not in a picture |
 | Screen's edge, `updateWhenOffscreen` off | nothing missing in three pairs of pictures. But the box made for buildings (`Lod.Box`) is too small for units: 43,137 of 113,124 poses stuck out, by up to 2.1 m (a leaping Hormagaunt). With the model's own length to spare on every side 4 of 64,190, by 12 mm (`SwarmPerf.Roomy`) |
-| Replay | **open.** The recording is made (`swarm-det2`, 1,920 ticks, thinner levels off); its replay with the levels and the fixed box on did not get a turn on the test machine. All of it only changes what is drawn, nothing in the simulation reads it, but that is read from the code and not measured |
+| Replay | **the same.** A match of 120 s (`swarm-det2`, Tyranids, T'au, Eldar; recorded with the levels off) replayed twice in one launch with the levels by size and the fixed box on (`UnitLook=onscreen+level=size`): all 1,921 ticks have the recording's checksums both times. The log shows `low` and `far` loaded and 15 changes of mesh in each replay: one squad of Termagants, as the camera stayed at the base and saw no others |
 
-**Not proven:** the replay above; the other Tyranid units in a fight with a fixed box; a late match with eight players; other graphics settings; a whole match without the look through the scene.
+**Not proven:** a replay with a large swarm in view; the other Tyranid units in a fight with a fixed box; a late match with eight players; other graphics settings; a whole match without the look through the scene.
 
 ## Measure again
 
@@ -122,8 +138,8 @@ halves are the same animals in the same moment, photographed by turns; the zooms
 
 The words for the order `units` are in `plugin/SwarmPerf.cs`; `[Test] UnitLook=onscreen+level=size` switches them on for a whole match.
 
-Runs (game build 27447005, pack tables of dow4-tyranids `8414e53`, the levels added): `swarm-t1`, `-f1` (RTX 5070 Ti) and `-s1` (RX 5700 XT) with plugin `5f7b9815...`; `-m2` (RX 5700 XT) and `-look1`
+Runs (game build 27447005, pack tables of dow4-tyranids `8414e53`, the levels added): `swarm-t1` (RTX 5070 Ti) with plugin `7392062e...`; `-f1` (RTX 5070 Ti) and `-s1` (RX 5700 XT) with `5f7b9815...`; `-m2` (RX 5700 XT) and `-look1`
 (RTX 5070 Ti) with `63a00a8b...`; `-m3`, `-look2` (RX 5700 XT) and `-m4` (RTX 5070 Ti) with `f241b9e4...`. The plugin as it went to `main` (`17a267bd...`, commit `64e15aa` before this line was added)
-played one match of 1,920 ticks without a fault (`swarm-det2`). Logs: `~/.cache/dow4-build/swarm81/`. `-t1` was a trial with one round. In `-s1` the scene
+played one match of 1,920 ticks without a fault and its two replays (`swarm-det2`). Logs: `~/.cache/dow4-build/swarm81/`. `-t1` was a trial with one round. In `-s1` the scene
 called `150normal` still had all 300 on the field. `-m2` lost its fight and some windows to a fault of the script, repaired since. `-m3` was closed by the memory guard: other work had left 1 GB free
 on that machine. Every loading of a saved battle leaves about 90 MB more in use (7.1 GB at the first window, 9.0 after 20 more); whose that is was not looked into.

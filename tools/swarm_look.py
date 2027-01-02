@@ -14,7 +14,7 @@ for p in sorted(glob.glob(run + "uf_*.rgbz")):
     films.setdefault(name, []).append((int(ms), p))
 load = lambda p: Image.frombytes("RGB", (W, H), zlib.decompress(open(p, "rb").read())).transpose(Image.FLIP_TOP_BOTTOM)
 text = lambda im, at, t, s=24: ImageDraw.Draw(im).text(at, t, font=font(s), fill="white", stroke_width=2, stroke_fill="black")
-NOW, LOW, FAR = "Today (2,660 / 2,260 triangles)", "Retribution's thinner mesh", "Generated far mesh (632 / 743)"
+NOW, LOW, FAR = "Today (2,660 / 2,260 triangles)", "Retribution's thinner mesh", "Generated far mesh (743 / 632)"
 # film: scene, left film, right film, its caption, caption of the scene, left edge of the half shown
 FILMS = {
     "zoom": [("zoomnow", "zoomsize", "Meshes by size on the screen", "The game's own camera, zooming in", 320), ("zoomnow", "zoomonscreen", "Fixed box, nothing skinned unseen", "The game's own camera, zooming in", 320)],
