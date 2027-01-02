@@ -70,6 +70,8 @@ namespace DoW4Factions
             if (look.Trim().Length > 0) SwarmPerf.Set(look);
             Overlay.Smooth = Config.Bind("Test", "Smooth", true, "Test: pack models are posed every frame, on curves between the keys, with moving blends. false = as in 0.4.6 (for comparing).").Value;
             Own.Drift = Config.Bind("Test", "DonorDrift", false, "Test: the Lion, whom the packs' greatest heroes are copied from, is changed first, the way a balance mod does it.").Value;
+            Own.DriftAlso = Split(Config.Bind("Test", "DonorDriftAlso", "", "Test, with DonorDrift: these units of the game's too, with their models, weapons, veterancy and price.").Value);
+            OwnData.Wanted = Config.Bind("Test", "OwnUnit", "", "Test: one unit of a pack is made from a file of ours instead of copied from a unit of the game's (spikes/own-unit, docs/native-faction.md): kabalite = the Kabalite Warriors of the Dark Eldar.").Value.Trim();
             Fingerprint.Detail = Split(Config.Bind("Test", "DataDetail", "", "Test: every value of the entries whose id begins like this goes into debug/data_detail_N.txt.").Value);
             float rate = Config.Bind("Test", "FilmRate", 24f, "Test: pictures a second of the films (UnitFilm, orders film and screen); 0 = every frame of the game.").Value;
             UnitFilm.Step = rate > 0f ? 1f / rate : 0f;

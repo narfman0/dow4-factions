@@ -1,0 +1,276 @@
+// One unit written by hand: Kabalite Warriors of the Dark Eldar, in place of the copy of the Shoota Boyz squad.
+// [Test] OwnUnit=kabalite; how it is read: plugin/OwnData.cs; what it showed: docs/native-faction.md, "One unit from a file".
+// The numbers are ours. "$look" names what is still taken from the stock model: everything that only shows or sounds.
+{
+  "pack": "dke",
+  "inPlaceOf": "unit_ork_shootaboy_shoota_default",
+  "price": [175, 0],
+  "time": 17,
+  "objects": [
+    {
+      "$class": "VeterancyData",
+      "_identifier": "vet_dke_own_kabalite",
+      "_simulationData": { "DamageToExperienceMultiplier": 1 },
+      "RequiredExperiencePerLevel": [
+        { "ExperiencePoints": 450 }, { "ExperiencePoints": 550 }, { "ExperiencePoints": 650 }, { "ExperiencePoints": 750 }, { "ExperiencePoints": 850 }
+      ],
+      "LevelBuffs": [
+        {
+          "BuffName": "MaxHealth",
+          "BuffComponents": [{ "$class": "BuffComponentData" }, { "$class": "MaxHealthBuffComponentData" }],
+          "ModifiersPerLevel": [
+            { "RelativeModifier": 0.12 }, { "RelativeModifier": 0.24 }, { "RelativeModifier": 0.36 }, { "RelativeModifier": 0.48 }, { "RelativeModifier": 0.6 }
+          ]
+        }
+      ],
+      "LevelUpEffects": { "$class": "ActionDataList", "_list": [] }
+    },
+    {
+      // poison: good against flesh, poor against hulls and walls. One rifle for standing and walking
+      "$class": "WeaponSharedData",
+      "_identifier": "wpn_dke_own_splinter_rifle",
+      "$look": { "of": "wpn_ork_shootaboy_shoota", "fields": ["VisualWeapon", "VisualBurstInterval", "SFXAssignment"] },
+      "SimulationData": {},
+      "MainWeapon": true,
+      "Type": "Ranged",
+      "Extensions": "Oriented|Range|SimpleDamage|LineOfSight|DamageEfficiency",
+      "EnablingState": "Standing|Moving",
+      "DisabledInCombatStyle": "None",
+      "MovingDamageReduction": true,
+      "CustomMovingModifiers": true,
+      "MovingDamageModifier": 0.75,
+      "Damage": 165,
+      "DamagePerMinute": true,
+      "ArmorPenetration": 1,
+      "DamageEfficiencies": [
+        { "Tag": "LightVehicle", "Efficiency": 0.6 }, { "Tag": "Vehicle", "Efficiency": 0.45 }, { "Tag": "HeavyVehicle", "Efficiency": 0.3 }, { "Tag": "Structure", "Efficiency": 0.45 }
+      ],
+      "GarrisonStructureDamageFraction": -1,
+      "GarrisonedUnitDamageFraction": -1,
+      "MinRange": 1,
+      "MaxRange": -1,
+      "CombatRangeOverride": -1,
+      "OptimalRange": 16,
+      "RangeBasedOnModelCenter": true,
+      "AttackConeAngle": 130,
+      "RelaxAfterSeconds": 2.5,
+      "RotateWhileShooting": true,
+      "CooldownDuration": 2,
+      "VisualDPSAccuracy": 0.3,
+      "OverkillDamageThreshHold": 1,
+      "DestructibleForceScale": 1,
+      "FakePersistentAttackDurationMin": 0.4,
+      "FakePersistentAttackDurationMax": 0.6,
+      "RandomizeBurstEntryOnReset": true,
+      "RevealInFogOfWar": true,
+      "RevealInFogOfWarDuration": 5,
+      "SFXLoopLifetime": 0.25,
+      "StatusEffectDuration": -1,
+      "Buffs": { "$class": "BuffsDataList", "_list": [] }
+    },
+    {
+      "$class": "WeaponSharedData",
+      "_identifier": "wpn_dke_own_bayonet",
+      "$look": { "of": "wpn_ork_shootaboy_choppa", "fields": ["VisualMeleeWeapon"] },
+      "SimulationData": {},
+      "MainWeapon": true,
+      "Type": "Melee",
+      "Extensions": "Range|SimpleDamage|LineOfSight|DamageEfficiency",
+      "EnablingState": "Standing|Moving",
+      "DisabledInCombatStyle": "None",
+      "MovingDamageReduction": true,
+      "MovingDamageModifier": 1,
+      "UsesShootIntoMeleeFightMultiplier": true,
+      "Damage": 170,
+      "DamagePerMinute": true,
+      "DamageEfficiencies": [{ "Tag": "Structure", "Efficiency": 0.35 }, { "Tag": "Vehicle", "Efficiency": 0.5 }, { "Tag": "HeavyVehicle", "Efficiency": 0.4 }],
+      "GarrisonStructureDamageFraction": -1,
+      "GarrisonedUnitDamageFraction": -1,
+      "MaxRange": -1,
+      "CombatRangeOverride": -1,
+      "OptimalRange": 2,
+      "RangeBasedOnModelCenter": true,
+      "AttackConeAngle": 130,
+      "VisualDPSAccuracy": 0.75,
+      "OverkillDamageThreshHold": 1,
+      "DestructibleForceScale": 1,
+      "FakePersistentAttackDurationMin": 0.4,
+      "FakePersistentAttackDurationMax": 0.6,
+      "RevealInFogOfWar": true,
+      "RevealInFogOfWarDuration": 5,
+      "StatusEffectDuration": -1,
+      "Tags": [{ "$tag": "TypeWeapon_Melee" }],
+      "Buffs": { "$class": "BuffsDataList", "_list": [] }
+    },
+    {
+      "$class": "ModelData",
+      "_identifier": "md_dke_own_kabalite",
+      "$look": {
+        "of": "ork_shootaboy_shoota",
+        "fields": [
+          "PuppetPrefab", "PuppetPrefabVariants", "PuppetCombatDirectorPrefab", "PuppetStrikeforcePrefab", "ArmyPainterArchetypeConfig", "LastStandPreviewConfig", "SelectionCircle",
+          "Animations", "Bones", "MeleeWeapon", "CombatDirectorConfig", "Shouts", "SFXAssignment", "Corpses", "StatusEffects"
+        ]
+      },
+      "SimulationData": {
+        "BodyRadius": 0.6,
+        "BodyMass": 2.5,
+        "BodyToSpacing": 3,
+        "_maxHealth": 138,
+        "FieldOfView": 150,
+        "Size": 1,
+        "TLSScoreValue": 1,
+        "_skirmishOverrides": {}
+      },
+      "UnitySystemData": {
+        "$class": "SystemDataList",
+        "_list": [
+          { "$lookItem": "UIPortraitData" },
+          {
+            "$class": "WeaponData",
+            "Name": "Splinter rifle",
+            "Usage": -1,
+            "SimulationData": {
+              "CGuid": { "_serializedGuid": [17, 62, 201, 9, 88, 140, 33, 71, 150, 12, 5, 219, 77, 46, 190, 101] },
+              "Enabled": true, "AimLeftAngle": 180, "AimRightAngle": 180, "AimUpAngle": 30, "AimDownAngle": 30
+            },
+            "EffectBones": ["eff_shoota"],
+            "AimBone": "aim_target",
+            "WeaponSharedData": { "$ref": "WeaponSharedData wpn_dke_own_splinter_rifle" },
+            "CanBeSharedWithOtherMembers": true
+          },
+          {
+            "$class": "WeaponData",
+            "Name": "Bayonet",
+            "Usage": -1,
+            "SimulationData": {
+              "CGuid": { "_serializedGuid": [203, 41, 7, 166, 12, 95, 250, 66, 139, 84, 31, 178, 60, 9, 114, 58] },
+              "Enabled": true, "AimLeftAngle": 180, "AimRightAngle": 180, "AimUpAngle": 30, "AimDownAngle": 30
+            },
+            "WeaponSharedData": { "$ref": "WeaponSharedData wpn_dke_own_bayonet" },
+            "CanBeSharedWithOtherMembers": true
+          }
+        ]
+      },
+      "RunSpeed": 6.2,
+      "ChargeSpeed": 6.6,
+      "CombatSpeed": 5,
+      "ProportionalTurnSpeed": 6,
+      "FlatTurnSpeed": 60,
+      "RangedHitChance": 0.3,
+      "HostileReactionRange": 3,
+      "FriendlyReactionRange": 2,
+      "MeleeAttackRange": 4,
+      "ChargeAttackRange": 10,
+      "VisualRangedDamagePerMinute": 120,
+      "VisualMeleeDamagePerMinute": 130,
+      "DestructibleForceScale": 1,
+      "TurnAngleThreshold": 50,
+      "LateralShoveDistance": 3,
+      "AheadShoveDistance": 4,
+      "ExitShoveDistance": 1,
+      "FallbackColliderHeight": 2,
+      "FallbackColliderRadius": 0.5,
+      "MinImpact": 0.2,
+      "MaxImpact": 1,
+      "SmoothGroundSnapPull": 4,
+      "SmoothGroundSnapSpeed": 25,
+      "SmoothGroundSnapMinStrength": 0.15,
+      "VerticalHitPositionOffset": 1.7,
+      "CustomCircleDimensions": true,
+      "HoveredWidth": 2.6,
+      "HoveredLenght": 2.6,
+      "MaterialType": "ENV_Blood",
+      "AudioImpactMaterial": "Flesh",
+      "FrustumCullingDistance": 55,
+      "VisibilityDistanceGroup": "Small"
+    },
+    {
+      "$class": "UnitData",
+      "_identifier": "unit_dke_shootaboy_shoota_default",
+      "BaseUnitIdentifier": "unit_dke_shootaboy_shoota_default",
+      "Models": [{ "Model": { "$ref": "ModelData md_dke_own_kabalite" }, "Amount": 9 }],
+      "SimulationData": {
+        "DevStage": "Release",
+        "Faction": "Ork",
+        "_armor": 1,
+        "VisionRange": 65,
+        "_rangedCombatRange": 42,
+        "RelativeAttackRange": -4,
+        "MeleeCombatRange": 4.5,
+        "CanBeMeleeBound": true,
+        "_forcedRetreatTime": 16,
+        "RetreatSpeed": 8,
+        "_firstDeathHealthPercent": 92,
+        "_rating": 3,
+        "RatingForSkirmish": 2,
+        "AllowResolvePathTarget": true,
+        "DelayTimings": { "BaseDelayRatio": 0.1, "UnitDelay": 0.1, "MaxNoiseDelay": 0.4, "NoiseSampling": 2 },
+        "NoosphereVisionHeat": 0.3,
+        "_requisitionUpkeep": 26,
+        "_skirmishOverrides": {}
+      },
+      "ShoutIdentifier": "shootaboy",
+      "VeterancyData": { "$ref": "VeterancyData vet_dke_own_kabalite" },
+      "RetreatBuffs": { "$ref": "MultipleComponentBasedBuffData buff_default_retreat_collection" },
+      "CoverConfigurations": [
+        { "$ref": "CoverUnitData 25 infantry" }, { "$ref": "CoverUnitData Garrison90_25Infantry" }, { "$ref": "CoverUnitData Garrison180_25Infantry" },
+        { "$ref": "CoverUnitData GarrisonFlounder_25Infantry" }, { "$ref": "CoverUnitData GarrisonTower_25Infantry" }
+      ],
+      "GameplayTags": [
+        { "$tag": "Phase_Early" }, { "$tag": "Role_AntiInfantry" }, { "$tag": "Set_StarterUnits" }, { "$tag": "Set_StarterUnit_WD" }, { "$tag": "Type_Infantry" },
+        { "$tag": "Attach_Bboss" }, { "$tag": "Attach_Warboss" }, { "$tag": "Flag_Biological" }, { "$tag": "Set_BasicInfantry" }
+      ],
+      "ShoutTags": [{ "$tag": "Type_Infantry" }],
+      "UnitySystemData": {
+        "$class": "SystemDataList",
+        "_list": [
+          { "$class": "ConquerorData", "SimulationData": {} },
+          { "$class": "ConstructorData", "SimulationData": { "ConstructionPointsPerSecond": 1 } },
+          { "$class": "StructureBuildOptionData", "SimulationData": {}, "ConstructionOption": { "$ref": "ConstructionOptionData con_dke_hq_s1" } },
+          { "$class": "StructureBuildOptionData", "SimulationData": {}, "ConstructionOption": { "$ref": "ConstructionOptionData con_dke_production1_s1" } },
+          { "$class": "StructureBuildOptionData", "SimulationData": {}, "ConstructionOption": { "$ref": "ConstructionOptionData con_dke_production2_s1" } },
+          { "$class": "StructureBuildOptionData", "SimulationData": {}, "ConstructionOption": { "$ref": "ConstructionOptionData con_dke_production3_s1" } },
+          { "$class": "StructureBuildOptionData", "SimulationData": {}, "ConstructionOption": { "$ref": "ConstructionOptionData con_dke_workshop_s1" } },
+          { "$class": "StructureBuildOptionData", "SimulationData": {}, "ConstructionOption": { "$ref": "ConstructionOptionData con_dke_banner_s1" } },
+          { "$class": "PopulationCostOptionData", "SimulationData": { "_amount": 5, "_skirmishOverrides": {} } },
+          {
+            "$class": "KingArt.Data.CombatData",
+            "SimulationData": { "InvisibleRange": -1, "ConcealedRange": -1, "Tag": "Infantry", "ArmorOfContemptMultiplierPerModelKill": 1 }
+          },
+          { "$class": "ReviverData", "SimulationData": {} },
+          {
+            "$class": "UIEntityData",
+            "SimulationData": {},
+            "CardIdentifier": { "$card": "warrior" },
+            "CardSquareIdentifier": { "$card": "warrior" },
+            "CutOutImageIdentifier": { "$cut": "warrior" },
+            "LocaKeyNameOverride": "unit_dke_shootaboy_shoota_default",
+            "LocaKeyDescriptionOverride": "unit_dke_shootaboy_shoota_default",
+            "LocaKeyRoleOverride": "unit_dke_shootaboy_shoota_default",
+            "HealthBarType": "Infantry",
+            "Alpha": 1,
+            "MainIcon": "IngameHUDAtlas$$Generic_Icon_LightRanged",
+            "PowerLevel": 1,
+            "HealthBarVerticalOffset": 4,
+            "MarkerVerticalOffset": 2,
+            "UnitBarSortingPowerLevel": 10,
+            "MiniMapIconSize": 1,
+            "GridElementsNew": {
+              "$class": "CommandGridDataList",
+              "_list": [
+                { "$class": "CommandGridElement", "Orders": { "$class": "EntityOrderDataList", "_list": [
+                  { "$class": "ExecuteAbilityOrder", "Icon": "UpgradeIconsAtlas$$Icon_Order_Retreat", "SimulationData": {}, "Ability": { "$ref": "RetreatAbilityData abi_com_retreat" } } ] } },
+                { "$class": "CommandGridElement", "Orders": { "$class": "EntityOrderDataList", "_list": [
+                  { "$class": "ExecuteAbilityOrder", "Icon": "UpgradeIconsAtlas$$Icon_Ability_UnitReinforcement", "SimulationData": {}, "Ability": { "$ref": "AidAbilityData abi_dke_general_unit_reinforcement" } } ] } },
+                { "$class": "CommandGridElement", "Orders": { "$class": "EntityOrderDataList", "_list": [{ "$class": "AttackMoveOrder", "Icon": "UpgradeIconsAtlas$$Icon_Order_AttackMove" }] } },
+                { "$class": "CommandGridElement", "Orders": { "$class": "EntityOrderDataList", "_list": [{ "$class": "Assets.Code.Data.EntityOrders.HaltOrder", "Icon": "UpgradeIconsAtlas$$Icon_Order_Halt" }] } },
+                { "$class": "CommandGridElement", "Orders": { "$class": "EntityOrderDataList", "_list": [] } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+20 grant 4000 1000
+30 list
+40 members unit_dke_shootaboy_shoota_default own_start
+70 select unit_dke_shootaboy_shoota_default
+75 shot own_panel
+80 produce unit_dke_shootaboy_shoota_default
+90 due unit_dke_shootaboy_shoota_default 1
+120 wait 120
+140 members unit_dke_shootaboy_shoota_default#2 own_bought
+150 move unit_dke_shootaboy_shoota_default* 120 -250
+160 arrive unit_dke_shootaboy_shoota_default#2 120 -250 9
+190 foes unit_ork_choppaboy_choppa_default 120 -222 4
+195 members 4:unit_ork_choppaboy_choppa_default
+200 track unit_dke_shootaboy_shoota_default* 30
+205 wait 50
+210 photo own_fight warrior
+215 shot own_fight
+220 wait 300
+225 members 4:unit_ork_choppaboy_choppa_default
+226 members unit_dke_shootaboy_shoota_default#2 own_after
+240 veteran unit_dke_shootaboy_shoota_default#2
+250 buffs unit_dke_shootaboy_shoota_default#2
+270 ability unit_dke_shootaboy_shoota_default#2 abi_dke_general_unit_reinforcement self
+300 cover unit_dke_shootaboy_shoota_default 112 -262
+305 wait 200
+310 foes unit_ork_flashgitz_snazzgun_default 120 -224 4
+315 foes unit_ork_flashgitz_snazzgun_default 126 -226 4
+320 foes unit_ork_meganob_kustomshoota_default 114 -226 4
+325 track unit_dke_shootaboy_shoota_default* 40
+330 wait 60
+335 shot own_falls
+340 ability unit_dke_shootaboy_shoota_default#2 abi_com_retreat self
+350 wait 700
+360 list
+370 wait 2500
+380 slots
+390 list

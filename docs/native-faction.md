@@ -106,8 +106,7 @@ Three ways to make such data, cheapest first:
 1. **Clone and rewrite** (what we have).
 2. **Own assets from files, no editor**: `ScriptableObject.CreateInstance` + Unity's `JsonUtility.
    FromJsonOverwrite` on JSON in the game's own field layout, references fixed up by identifier, then
-   `Register()`. Untested; whether `JsonUtility` handles the `[SerializeReference]` lists (`SystemDataList`)
-   in this build is the open question.
+   `Register()`. Works, `[SerializeReference]` lists included: section 4b.
 3. **A real content pack built in Unity 6000.3.23f1** (the Linux editor is a plain download; it needs a
    Unity account for the free licence). This is the part of "decompile and rebuild" that works: Cpp2IL
    `--use-processor attributeinjector --output-as dummydll` gives 339 stub assemblies in 18 s with fields
@@ -115,6 +114,58 @@ Three ways to make such data, cheapest first:
    show and serialize `UnitData`, `ModelData`, puppet components. Open points: matching package versions
    (Addressables, HDRP, Entities) so the stubs load, and materials pointing at the game's shaders (a rebuilt
    project has no working shader source; re-point at load or patch the bundle's external reference).
+
+## 4b. One unit from a file (trial, 2027-01-02)
+
+**It works: a unit can be registered from a file of ours with no copy of a stock unit underneath.** The first of the
+three ways was enough, so building the objects in code and a Unity content catalog were not tried.
+Test switch `[Test] OwnUnit=kabalite`, off by default, in no released pack.
+
+`ScriptableObject.CreateInstance(type)` -> `JsonUtility.FromJsonInternal(text, object, type)` -> `Object.Instantiate` -> `Register()`
+
+What the trial found out about that path (`plugin/OwnData.cs`):
+
+- The open question was the mixed lists (`[SerializeReference]`, `SystemDataList`). They load. Each entry is
+  `{"rid": n}` in its field, and the entry itself stands in `references.RefIds` with class, namespace and assembly.
+- A reference to another object is `{"instanceID": n}`; any registered entry can be named that way.
+- `FromJsonOverwrite` is stripped from the game, `FromJsonInternal` does the same.
+- Unity passes over a field it does not know **without a word**. The reader therefore checks every field, enum name, class
+  and tag against the game's classes and refuses the unit, and `spikes/own-unit/check.py` does the same without the game.
+- The extra `Instantiate` turns fields nobody named from missing into empty, as they are in the game's own assets.
+- Entries of mixed lists carry a GUID. It is derived from the place in the file: a random one would differ between two PCs.
+
+The unit: Kabalite Warriors of the Dark Eldar, `spikes/own-unit/kabalite.json`, 276 lines. Five objects (veterancy, two weapons, model,
+unit), 221 values. Of the 99 plain numbers that have a counterpart in the stock squad 33 are different and 66 the same;
+those are mostly technical (spacing, timing, collision). The plugin's log line calls all 221 "values of ours".
+
+| Run | What | Result |
+|---|---|---|
+| `owndata1` | player's orders, 5x speed | paid 175, built in 17 s, moved, lost four men (by a test order), reinforced, retreated; 0 plugin faults |
+| `owndata2` | the same with `DonorDrift=true` and the stock Shoota squad changed (health x3, damage x5, armour, ranges, speed, price 999, ...) | all 10 entries of the unit (authored and registered) keep their checksums; 70 copied entries of the same pack changed |
+| `owndata3` | the computer player has the unit too, and real fights | it was the computer player's first purchase; both squads of slot 1 fired, were shot down to the last man, 0 plugin faults |
+| `owndata-replay` | recorded, then replayed | @REPLAY@ |
+
+Not ours yet, or lost:
+
+- **Looks and sounds** (prefab, animations, bones, shouts, corpses, effects) are read from the stock model at start, by name. A patch that
+  changes those still reaches the unit. That is a trial of its own.
+- **The buildings that sell it are still copies**, and so are the abilities and construction options it names. Its price is ours.
+- The game's own retreat buff, retreat order and cover tables are named, not copied: a mod that changes them changes this unit too.
+- **The squad's upgrades are not in the file**, so this squad cannot buy any. They would be written the same way; untested.
+- It keeps the id of the copy it replaces, so the computer player, menus and texts find it without further work.
+- Saving and loading, and a vehicle or commander from a file, were not tried.
+
+What the rest would take, measured on the Dark Eldar pack: 634 copied entries, among them 113 units (19 of them on the pack's build list), 128 weapons,
+100 upgrades, 68 models, 68 abilities, 50 research items, 40 vehicles, 25 buildings. Only what the faction uses has to be written.
+
+- **A tool that writes the first file from a finished copy** is small: `JsonUtility.ToJson` gives the complete object. Its output is
+  the game's data until the numbers are replaced, so it must not go into a public repository as it comes.
+- **Buildings, upgrades, research, abilities** go through the same reader; only their classes are new. Abilities are the largest part,
+  since they are made of many kinds of steps.
+- **Own faction number** and **the computer player on own ids** are separate work that this trial does not make easier.
+- Cost that stays: official balance patches no longer reach such a unit, and a field that a game update adds keeps the class's default until someone writes it in.
+
+`spikes/own-unit/run.sh <out dir>` plays the match (`DRIFT=1`, `OWN=0` for the copy), `replay.sh <new out dir>` does the replay check.
 
 ## 5. What to do with it
 

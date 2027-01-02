@@ -356,6 +356,58 @@ namespace DoW4Factions
         /// <summary>[Test] DonorDrift: the Lion is changed the way a balance mod does it, before anything is copied from him.</summary>
         internal static bool Drift;
         static bool _drifted;
+        /// <summary>[Test] DonorDriftAlso: more of the game's units, by id.</summary>
+        internal static string[] DriftAlso = Array.Empty<string>();
+
+        /// <summary>Everything of the unit that a balance mod could touch gets another value, in the entry and in what the battle uses.</summary>
+        static void DriftUnit(string id)
+        {
+            if (!UnitData.TryGetData(id, out var u) || u == null)
+            {
+                Plugin.Note("donor drift: the game has no " + id);
+                return;
+            }
+
+            var log = new List<string>();
+            var s = u.SimulationData;
+            var unit = new Own();
+            foreach (var (k, v) in new[] { ("armor", s._armor + 4f), ("invuln", 0.4f), ("vision", s.VisionRange / 2), ("shootRange", 25f), ("meleeRange", 9f), ("attackRange", -9f), ("retreatTime", 40f), ("retreatSpeed", 3f), ("downedAt", 40f), ("rating", 9f) }) unit._n[k] = v;
+            unit.Of(s, log);
+            s._requisitionUpkeep = 99f;
+            s.IsMeleeSpecialist = !s.IsMeleeSpecialist;
+            foreach (var p in Units.Find<PopulationCostOptionData>(u.UnitySystemData)) log.Add("population " + (p.SimulationData._amount = 7));
+            foreach (var m in u.Models)
+            {
+                m.Amount += 3;
+                var ms = m.Model.SimulationData;
+                unit._n["hp"] = ms._maxHealth * 3;
+                unit._n["contempt"] = 77;
+                unit.Of(ms, log);
+                ms.BodyMass *= 2;
+                m.Model.RunSpeed = ms.RunSpeed = 2f;
+                m.Model.ChargeSpeed = ms.ChargeSpeed = 2f;
+                m.Model.CombatSpeed = ms.CombatSpeed = 2f;
+                foreach (var w in Units.Find<WeaponData>(m.Model.UnitySystemData))
+                {
+                    if (w.WeaponSharedData is not { } g) continue;
+                    unit.Weapons[g._identifier] = new Dictionary<string, float> { ["damage"] = g.Damage * 5, ["ap"] = 9, ["maxRange"] = 11f, ["cooldown"] = 8f, ["blast"] = 30f };
+                    unit.Of(g._identifier, g, log);
+                    g.Register();
+                }
+            }
+
+            if (u.VeterancyData is { } vet)
+            {
+                for (int i = 0; i < vet.RequiredExperiencePerLevel.Length; i++) vet.RequiredExperiencePerLevel[i] = new RequiredExperience { ExperiencePoints = 50 };
+                vet.Register();
+                log.Add("veterancy at 50 points a level");
+            }
+
+            foreach (var kv in StructureData.DataByName)
+                foreach (var b in Units.Find<UnitBuildOptionData>(kv.Value?.UnitySystemData))
+                    if (b.Unit?._identifier == id && b.SimulationData != null) Units.SetPrice(b.SimulationData, new[] { 999f, 99f }, 99f);
+            Plugin.Note($"donor drift: {id}: {string.Join("; ", log)}; upkeep 99, price 999 + 99");
+        }
 
         internal static void TestDrift()
         {
@@ -384,6 +436,7 @@ namespace DoW4Factions
                 }
 
             Plugin.Note("donor drift: " + string.Join("; ", log));
+            foreach (var id in DriftAlso) DriftUnit(id);
             other.Fit(new Pack { Id = "drift" }, lion, _ => null);
         }
     }

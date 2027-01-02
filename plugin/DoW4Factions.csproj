@@ -29,6 +29,8 @@
   <ItemGroup>
     <!-- the plugin's own messages in other languages (Lang.cs) -->
     <EmbeddedResource Include="lang/*.json" LogicalName="lang/%(Filename)%(Extension)" />
+    <!-- [Test] OwnUnit: units written by hand (OwnData.cs) -->
+    <EmbeddedResource Include="../spikes/own-unit/*.json" LogicalName="own-unit/%(Filename).json" />
   </ItemGroup>
   <Target Name="CopyNVorbis" AfterTargets="Build">
     <Copy SourceFiles="$(PkgNVorbis)/lib/netstandard2.0/NVorbis.dll" DestinationFolder="$(OutDir)" />

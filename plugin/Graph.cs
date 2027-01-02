@@ -118,6 +118,35 @@ namespace DoW4Factions
             return o;
         }
 
+        static Dictionary<string, Type> _short;
+
+        /// <summary>The proxy of a game class by its full name, or without the namespace when only one class has the name (OwnData.cs).</summary>
+        internal static Type Named(string name)
+        {
+            Index();
+            if (_short == null)
+            {
+                _short = new Dictionary<string, Type>(StringComparer.Ordinal);
+                foreach (var kv in _types)
+                    if (!kv.Key.Contains('/')) _short[kv.Value.Name] = _short.ContainsKey(kv.Value.Name) ? null : kv.Value;
+            }
+
+            return name == null ? null : _types.TryGetValue(name, out var t) || _short.TryGetValue(name, out t) ? t : null;
+        }
+
+        static Type Any(string full)
+        {
+            Index();
+            foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+                if (a.GetType(full, false) is { } t) return t;
+            return null;
+        }
+
+        /// <summary>The proxy of an enum of the game's.</summary>
+        internal static Type Enum(IntPtr cls) => Any(ClassName(cls).Replace('/', '+'));
+
+        internal static bool Nested(string outer, string name) => Any(outer + "+" + name) != null;
+
         public static string ClassName(IntPtr cls)
         {
             if (cls == IntPtr.Zero) return null;

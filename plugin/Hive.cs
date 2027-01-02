@@ -59,6 +59,8 @@ namespace DoW4Factions
             public bool Foreign;
             /// <summary>units.json "altars": a building of the pack's own, or its construction option (Altars.cs).</summary>
             public Altar Altar;
+            /// <summary>[Test] OwnUnit: made from a file of ours, no copy of the donor (OwnData.cs).</summary>
+            public bool File;
             /// <summary>Something the donor does not have: no donor id or object stands for it.</summary>
             public bool Added => Altar != null || Extra != null || (Rule != null && Rule.Own);
         }
@@ -199,6 +201,12 @@ namespace DoW4Factions
                 try
                 {
                     if (Trace) Plugin.Note($"hive trace: copy {it.Kind} {it.Donor}");
+                    if (it.Kind == "unit" && !it.Added && OwnData.For(pack, it.Donor, it.Twin))
+                    {
+                        it.File = true;
+                        continue;
+                    }
+
                     // Instantiate hands back a plain Object proxy: re-wrap as the real class so the type switches work
                     it.Clone = (U)Graph.Runtime(U.Instantiate(it.Src));
                     it.Clone.name = it.Twin;
@@ -254,6 +262,10 @@ namespace DoW4Factions
                 }
             }
 
+            // what it names are copies of step 1; every building that names the donor's unit gets it in step 2
+            foreach (var it in items)
+                if (it.File && (it.Clone = OwnData.Make(pack, id => items.Find(x => x.Clone != null && x.Twin == id)?.Clone)) != null) twinOf[it.Of.Pointer] = it.Clone;
+
             // 2. identifiers and references inside the copies
             foreach (var kv in pack.Native.Swap) twinOf[kv.Key] = kv.Value;
             var v = new Graph.Visitor
@@ -282,7 +294,14 @@ namespace DoW4Factions
                 {
                     if (Trace) Plugin.Note($"hive trace: walk {it.Kind} {it.Twin}");
                     v.Visited.Clear();
+                    int changed = v.Changed;
                     Graph.Walk((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)(object)it.Clone, v);
+                    if (it.File)
+                    {
+                        Plugin.Note($"own data: {v.Changed - changed} ids of the donor's found in {it.Twin}");
+                        continue;
+                    }
+
                     if (it.Altar != null) it.Altar.Make(pack, it.Clone, id => items.Find(x => x.Clone != null && (x.Twin == id || (!x.Added && x.Donor == id)))?.Clone);
                     else if (it.Clone is StructureData made)
                     {
@@ -313,6 +332,7 @@ namespace DoW4Factions
                 }
             }
 
+            if (items.Exists(x => x.File && x.Clone != null)) OwnData.Price(items.Select(x => x.Clone).OfType<StructureData>());
             Wargear.Fix(pack, items.Where(x => x.Clone is UnitData).Select(x => ((UnitData)x.Clone, x.Extra ?? pack.SpecForDonor(x.Donor))).ToList(),
                 items.Where(x => x.Clone is UpgradeData).Select(x => ((UpgradeData)x.Src, (UpgradeData)x.Clone)).ToList());
             Leaders.Fix(pack, items.Where(x => x.Clone is UnitData).Select(x => ((UnitData)x.Clone, x.Donor, x.Extra ?? pack.SpecForDonor(x.Donor))).ToList());
