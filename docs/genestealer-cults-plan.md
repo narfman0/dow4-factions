@@ -481,3 +481,61 @@ Seven cards and their cut-outs are drawn again; no lobby picture shows one of th
 **To do after landing (#135):** build the Rockgrinder's building site again (`art/buildings/site_vehicle.py` in the pack), it holds the old pictures of the Rockgrinder.
 
 **For the owner:** `~/workspace/dow4-own-art/gsc/show/`: `worn_film.mp4` (108 s), `worn_game.jpg` (before and after from the game), `worn.jpg` (all seven from two sides).
+
+## 18. Stage 8, matches, balance, texts, zip (#135)
+
+2027-01-02, pack commit `bc63272`, plugin 0.9.1 (`af861fc2...`, published). The pack is not released.
+
+**Done**
+
+| Part | What is there |
+|---|---|
+| Computer player | the pack's own build order `pack/ai.json`: 15 army lists, three late armies (uprising: Purestrains, Aberrants, Metamorphs; motorpool: Ridgerunners, Sentinel, trucks; deepmine: Aberrants, lasers, Sentinel). The Orks' order wanted units the Cult does not sell. The Patriarch asks for Unseen Approach |
+| **The Magus could not be made** | neither by a player nor by the computer: each of the 27 skirmish maps has a list of units that may be made, and there his Ork donor (`unit_ork_wurrboyuniq_default`) is set to "hidden"; the plugin gives our unit the same status. He now rides on `unit_ork_wurrboyuniq_base`, the same commander under an id that is on no list, and `offers` sells him at the headquarters for 400 requisition and 20 power (`offers` knows no Fervour, the other three cost 10 to 18 of it as well) |
+| Languages | all texts in the 12 other languages, each read by a second reader; `lang_check` 0 errors, 0 missing, no line behind the unit's picture (computed, not looked at in the game). No published plugin reads them yet: 0.9.1 shows English too |
+| Rockgrinder's building site | holds the finished, dirty vehicle (`art/buildings/site_vehicle.py`; run it again whenever the vehicle changes) |
+| Abominant's card | no more jagged shadows: the card alone is drawn with smoothed shading (`_cardSmooth` in `mapping.json`, `tools/render_portraits.py`) |
+| README, credits, Nexus text | written, with pictures of 20 units and 15 buildings from the game |
+
+**Balance.** No number in `units.json` was changed: nothing measured calls for it. Simulator, 1,000 fights per cell, under about 5 points means nothing: Cult +2 over all, +4 early, +1 late (the Orks it is built on: +3). With build orders, share of fights won (give or take 1):
+
+| Level | Cult, own order | Cult, Orks' order |
+|---|---|---|
+| medium | **53 %** | 41 % |
+| hard | **49 %** | 38 % |
+| insane | **53 %** | 39 % |
+
+Weak spot: against Necrons 15 to 26 %. The simulator does not know the new abilities of stage 7. With the Hypermorph on sale the first line reads +3, +4, +1; the Magus is not in the simulator (it has no card for his new donor).
+
+**Seen in the game** (runs in `out/runs/`, all with 0 plugin faults unless a line says otherwise)
+
+| What | Result | Run |
+|---|---|---|
+| Matches of computer players, finished models, 0.9.1 | `m5`: three Cults beat one Necron in 13.8 minutes of play, 30 of 42 models drawn; `m7` (after #153): two Cults, Primus and Magus both bought, both bought a Hypermorph, won, 34 of 42 drawn; `m4` (hard, 19 minutes) was not decided | `gsc8-m4`, `-m5`, `-m7` |
+| Magus and Hypermorph bought by a player | button, price, panel; a second Hypermorph is refused; he charges and falls | `gsc8-magus2`, `-sold1` |
+| **The final zip alone**, faction and Patriarch picked by clicks, map of the game | won after 573 s of play; Patriarch and Jackal with the new pictures drawn; 27 of 42 models | `gscz-final` |
+| **The final zip beside all fifteen published ones** (Votann 0.9.1, the others 0.9.0) | 16 packs load, 20 entries in the lobby's list (4 of the game), six of them play, the newest plugin runs for all; stopped after 15 minutes, not decided | `gscz-all` |
+| The same pack with the published plugin 0.9.0 (`5233813c...`) | match runs on another map of the game, no error line with an id of the pack | `gscz-old` |
+| Lobby, picked through the lists | badge, all four commanders with picture, heads whole | `gsc8-m4/factions/click_*.png` |
+| The other seven colour schemes | photographed on buildings and squads, Cold Store too | `gsc8-loose1` |
+| Saving and loading while a hall goes up and while it makes something | goes on in both cases | `gsc8-loose1`, `-loose2` |
+| Charge Store | the carriers wait inside and run only when a vehicle is near, as the Orks' squigs do. Four squads that stood in it blew up at Deff Dreads some 15 to 30 m away, the next squad stood ready | `gsc8-loose5` |
+| Icon, cannon, barricade, Rockgrinder's site and its blow from the front | filmed | `gsc8-loose2`, `-loose5` |
+
+**Not proven**
+
+- Carriers passing the store's gate: the film shows the gate open and lit, not the carriers in it.
+- Laboratory, barricade and gate were never seen in a match of computer players, only set down by a script.
+- The price of the Magus (400 and 20) lacks the Fervour the other three cost.
+- The computer player in front of Necrons at the end of a match; the Clamavus was never bought in the matches read for `docs/ai/gsc.md`.
+- Frame times: the machines were shared. `gscz-with1` fell to 3 to 5 pictures a second with six armies at five times the speed, which says nothing about normal play.
+- Nobody but the computer has judged the voices (sample: `~/.cache/dow4-build/gsc7/cult-voices.mp3`).
+
+**Needs the plugin, left out:** weapons bought for commanders do not show on the figures.
+
+**To know**
+
+- Lobby clicks in a test (`LobbyClicks=`) need `"fast": false` in `EXTRA`. In fast mode the lobby screen has no rows, and nothing is clicked without any message.
+- `dll.sha256` of a run with several zips lists one plugin per zip. Which one ran stands in `factions.log` (`DoW4 Factions 0.9.1`).
+- The repository `narfman0/dow4-genestealer-cults` has been public since 2027-01-01 (section 8: "public repo from the start"). The order of 2027-01-02 says private. Left as it is; the owner decides.
+- Zip, Nexus folder and scripts: `~/.cache/dow4-build/gsc-rel/` (`pack.py`, `run.sh`, `check.py`, `nexus.py`).

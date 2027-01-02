@@ -19,6 +19,7 @@ against the armies of the game's own four factions at the same level and minute,
 | [Death Guard](dgu.md) | 12 / 13 of 13 | 8 of 9 | 42 / **57 %** | 47 / **58 %** | 53 / **57 %** |
 | [Eldar](eld.md) | 12 / 13 of 13 | 9 of 9 | 37 / **60 %** | 38 / **59 %** | 47 / **59 %** |
 | [Emperor's Children](emc.md) | 12 / 13 of 13 | 10 of 10 | 37 / **55 %** | 40 / **51 %** | 46 / **61 %** |
+| [Genestealer Cults](gsc.md) (2 January, not in a download yet) | 12 / 12 of 14 | 3 of 4 | 41 / **53 %** | 38 / **49 %** | 39 / **53 %** |
 | [Imperial Guard](gua.md) | 14 / 14 of 14 | 15 of 15 | 30 / **52 %** | 39 / **48 %** | 44 / **48 %** |
 | [Inquisition](inq.md) | 12 / 13 of 13 | 11 of 11 | 49 / **53 %** | 36 / **43 %** | 45 / **50 %** |
 | [Sisters of Battle](sob.md) | 12 / 13 of 13 | 10 of 11 | 48 / **56 %** | 45 / **51 %** | 47 / **55 %** |

@@ -40,6 +40,15 @@ PAGES = {
                     "Voices: this project's own lines, spoken by [url=https://github.com/QwenLM/Qwen3-TTS]Qwen3-TTS[/url]. No actor was recorded or imitated"],
         "ai": "The voices are synthetic (Qwen3-TTS).",
         "known": ["There is no advisor voice.", "The Iron-master's Field Repair does nothing while he has joined a squad."]},
+    "genestealer-cults": {
+        "intro": "A mining colony that has waited for generations: workers, bikes and trucks in front, and claws out of the dark behind you.",
+        "summary": "Adds the Genestealer Cults to skirmish, for you or the AI: Patriarch, Magus, Primus and Abominant, Neophytes, Acolytes, Purestrains, Aberrants, Jackals, Goliath Trucks and the Rockgrinder, with own models, buildings, voices and eight colour schemes. Needs the DoW4 Factions plugin.",
+        "extra": ["[b]Ambush:[/b] Acolytes and the Patriarch vanish and come up again beside the enemy, Metamorphs leap, Purestrains are unseen until they strike.",
+                  "[b]Buildings that show what they do:[/b] each one goes up piece by piece under welding sparks, opens a gate for what it makes, and a violet growth pulsates on its walls."],
+        "credits": ["All models, skeletons and animations are this project's own design: drawn from its own descriptions, most shapes generated with [url=https://www.tripo3d.ai]Tripo[/url], then taken apart, reduced, painted, rigged and animated; the buildings are made by scripts",
+                    "Voices: this project's own lines, spoken by [url=https://github.com/QwenLM/Qwen3-TTS]Qwen3-TTS[/url]. No actor was recorded or imitated. The creatures' hisses and growls are computed", HUDPICS],
+        "ai": "The units were drawn with Gemini and generated with Tripo from our own descriptions. The voices are synthetic (Qwen3-TTS).",
+        "known": ["Weapons bought for the commanders work, but do not show on the figures.", "A Ridgerunner squad always has three vehicles, and they drive close together."]},
     "tyranids": {
         "intro": "The swarm as a faction of its own: big, frail broods that live on what they kill.",
         "summary": "Adds the Tyranids to skirmish, for you or the AI: Hive Tyrant, Broodlord, Swarmlord and Neurothrope, broods from Rippers to Tyrant Guard, own abilities and icons, a Biomass meter, living buildings, voices and a purple interface. Needs the DoW4 Factions plugin.",

@@ -18,6 +18,7 @@ import pathlib
 import re
 import sys
 
+import bmesh
 import bpy
 import mathutils
 
@@ -205,6 +206,24 @@ for name, spec in mapping['models'].items():
     bpy.ops.import_scene.gltf(filepath=str(glb))
     show_colours()
     objs = list(sc.objects)
+    if spec.get('_cardSmooth'):      # mapping "_cardSmooth": rounds of smoothing for a figure whose thinned mesh shades in hard, jagged pieces from close by
+        for o in [o for o in objs if o.type == 'MESH']:
+            bpy.context.view_layer.objects.active = o
+            if o.data.has_custom_normals:
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)      # the seams of the picture part the points
+            for f in bm.faces:
+                f.smooth = True
+            for e in bm.edges:
+                e.smooth = True
+            bm.to_mesh(o.data)
+            bm.free()
+            m = o.modifiers.new('even', 'SMOOTH')
+            m.iterations, m.factor = int(spec['_cardSmooth']), .5
+            m = o.modifiers.new('round', 'SUBSURF')
+            m.levels = m.render_levels = 2
     arm = next((o for o in objs if o.type == 'ARMATURE'), None)
     idle = spec.get('_cardClip') or (spec.get('idle') or [None])[0]      # an altar is shown full, with its lights
     if arm is not None and spec.get('stages'):                            # the reader leaves the last clip's first frame, for "build" an empty site: the finished building first
