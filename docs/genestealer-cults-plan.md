@@ -218,13 +218,13 @@ Runs `gsc2-film1` (on `mars`, all of it, paint a little paler than now) and `gsc
 | What | Result | Run |
 |---|---|---|
 | Computer player, 174 s of play, the squads set down beside Orks | uses From Below 20 times, Fresh Converts 17, the Magus' storm 10, the Metamorphs' leap 9, demolition charges 8, Battle Serum 7, Brood Fury 6, Mass Hypnosis 4, the Hailer 4; 46 lines played from 9 sets; 0 plugin faults | `gsc7-ai` |
-| Player's orders (`tests/abilities.sh`) | all five new abilities, storm, Hailer, Brood Fury, leap, charge, two stratagems; a Neophyte squad shot down from 12 to 11 is 12 again 44 s later; panels and tooltips show our names, texts and icons; seven Neophyte squads and more stand in different schemes; 22 lines played from 6 sets | `gsc7-abi2` |
-| Army Painter | the Cult is listed with its badge, scheme Night Shift and Red Lantern on the own Neophyte, a changed scheme can be saved and chosen | `gsc7-painter2` |
+| Player's orders (`tests/abilities.sh`) | all five new abilities, storm, Hailer, Brood Fury, leap, charge, two stratagems; a Neophyte squad shot down from 12 to 11 is 12 again 44 s later, after the log shows Fresh Converts used; panels and tooltips show our names, texts and icons; Neophyte squads stand side by side in five schemes (Salt Pan, Blue Collar, Green Lung, Violet Dawn, Deep Vein); 22 lines played from 6 sets | `gsc7-abi2` |
+| Army Painter | the Cult is listed with its badge, scheme Night Shift and Red Lantern on the own Neophyte, a changed scheme can be saved and chosen. This run had our own build of `eaa497f` (checksum `bbba7a88...`), not the published file | `gsc7-painter2` |
 | Lines | a speech recogniser understood 549 of 550 word for word; the other is heard as "All ships, fall back" | `speak.py report` |
 
-The matches ran with stand-ins and the two own pilots, on the tables of that commit before its last rebase; 24 lines were spoken again and one icon (the mortar) drawn again afterwards. Test sheets: `~/.cache/dow4-build/gsc7/pictures/`.
+The matches ran with stand-ins and the two own pilots, on the tables of that commit before its last rebase; 103 of the 550 lines were spoken again and one icon (the mortar) drawn again afterwards, so those takes have not been in a match. Test sheets: `~/.cache/dow4-build/gsc7/pictures/`.
 
-**Not proven:** nobody has listened to the voices or the creature sounds, they were judged by pitch, loudness and the recogniser; the sets of the lasers, Aberrants, vehicles, Charge Carriers and Biophagus were loaded or asked for, but none of
+**Not proven:** the scheme Cold Store has not been picked out in a picture; nobody has listened to the voices or the creature sounds, they were judged by pitch, loudness and the recogniser; the sets of the lasers, Aberrants, vehicles, Charge Carriers and Biophagus were loaded or asked for, but none of
 their lines was played in these two matches; the computer player buying Unseen Approach; the badge in the lobby row (seen in the Army Painter's list and in the match's corner); what the abilities do to the balance (stage 8, all numbers are first guesses).
 
 **To know:**
