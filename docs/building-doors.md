@@ -296,7 +296,7 @@ Pods are loaded as a battle starts: a model is otherwise loaded when it is first
 | Packs | What is seen now |
 |---|---|
 | Chaos Space Marines, World Eaters, Death Guard, Thousand Sons, Emperor's Children | the Dreadclaw falls with its claws spread, lands on its belly, the claws lift it, the armour folds down over the fire inside while the squad gets out, and shuts again. Its clip `build` had been made for this (#103) and was never shown: the game sets the pod down finished |
-| Eldar (branch `droppod` of dow4-eldar, waits for the owner's yes) | the webway portal opens on the ground in 0.65 s; nothing falls. Once it has a clip of its own for going up (#104), name that in `"drop"` |
+| Eldar | the webway portal opens on the ground in 0.65 s; nothing falls. Once it has a clip of its own for going up (#104), name that in `"drop"` |
 | Sisters, Inquisition, Custodes, Votann | no pod of their own: the game's, from the sky to the end. `tools/pack_check.py` (2e) names a pack that has only half a pod |
 
 Test: `tools/buildings_test.sh pod <out> <pack repo>` (three pods, two of them with every 1/60 s as a picture; the log counts the frames in which the game's own was drawn: `donor watch: pod`), `POD=1 tools/buildings_test.sh replay`.
