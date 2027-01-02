@@ -15,3 +15,4 @@ First: the Death Rider of the Death Korps (`krieg_rider.json`). Sculpts, skeleto
 - The elbow and the roll of the forearm are carried on from the frame before (`last` in `arm`); worked out anew each frame the arm turned over within one frame as the fist passed the shoulder (120 degrees, now 46).
 - The lance hangs on the right hand. Whatever turns that arm down to the ground afterwards must leave the lance out, else it stands up at an angle beside the dead man.
 - What hangs in the air at the end of a fall (neck, tail, legs) sinks about its own root joint until it touches; the shadow shows it.
+- A hide that looks grey-brown in the viewer is cream in the game's light. `hide` lists the parts that are bare skin, `hide_look` says how dark; forgotten parts show as pale patches, so look from both sides.

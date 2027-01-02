@@ -104,11 +104,12 @@ Made from the approved drafts, in a test pack (copy of the Guard pack) on the pu
 | Clips | shared motions; own table `clips_trench.py` (aimed shots from the shoulder, rifle carried steep) | idle and gallop from the old Rough Riders, three strikes and two falls written by hand (`art/cavalry/falls.py`) |
 | Speed of the run clip | 3.5 m/s | 6.0 m/s |
 | Takes | `skivanguard_radium` | `sicarian`; stays a mount with its own clips, no paired moves |
-| Seen in a match | stands, walks, shoots, bayonet, falls, paired moves (runs krieg-1a, krieg-2a) | stands, gallops, strikes, falls (krieg-2a, RIDERRUN) |
+| Seen in a match | stands, walks, shoots, bayonet, falls, paired moves (runs krieg-1a, krieg-2a) | stands, gallops, strikes, both falls (krieg-2a, krieg-3a; as he is now krieg-4a) |
 
 - **Coat:** slit from hem to belt at the back, so the halves part in a stride.
 - **Rider's falls:** horse, man and lance are three closed bodies now. In one the horse goes over sideways, in the other it breaks down in front and the man goes over its neck. Nothing lies more than 2 cm in the ground
   (draft: up to 0.4 m), nothing tears. The old third fall is dropped.
+- **Horse's hide** is a third darker than in the draft: in the game's light it came out cream (krieg-3a), `hide_look` in the figure file takes it back.
 - **Colours:** coat, steel and brass follow the eight schemes of section 4; only the first (143rd) was seen in a match. Brass is a very small share.
 - **For the next stages:** the test squads had five times the health for the film (`LONG=1 testpack.sh`); real numbers come with stage 1. `tools/muzzles.json` has the rifle's muzzle under `krieg/`, so the pack's folder has to be `dow4-krieg`.
   Every `sicarian` key has to name the rider, `adm_` and `mod_adm_` too, else the old Rough Riders stay.
