@@ -292,12 +292,21 @@ Pods are loaded as a battle starts: a model is otherwise loaded when it is first
 | Packs | What is seen now |
 |---|---|
 | Chaos Space Marines, World Eaters, Death Guard, Thousand Sons, Emperor's Children | the Dreadclaw falls with its claws spread, lands on its belly, the claws lift it, the armour folds down over the fire inside while the squad gets out, and shuts again. Its clip `build` had been made for this (#103) and was never shown: the game sets the pod down finished |
-| Eldar | the webway portal opens on the ground in 0.65 s; nothing falls. Once it has a clip of its own for going up (#104), name that in `"drop"` |
+| Eldar (branch `droppod` of dow4-eldar, waits for the owner's yes) | the webway portal opens on the ground in 0.65 s; nothing falls. Once it has a clip of its own for going up (#104), name that in `"drop"` |
 | Sisters, Inquisition, Custodes, Votann | no pod of their own: the game's, from the sky to the end. `tools/pack_check.py` (2e) names a pack that has only half a pod |
 
 Test: `tools/buildings_test.sh pod <out> <pack repo>` (three pods, two of them with every 1/60 s as a picture; the log counts the frames in which the game's own was drawn: `donor watch: pod`), `POD=1 tools/buildings_test.sh replay`.
 
-@@SEEN@@
+Seen in the game (2027-01-02, Deep Desert, plugin 9c8b2746 built from a7a3d5a, no plugin fault in any run):
+
+| Run | Result |
+|---|---|
+| `pod-csm3` Chaos Space Marines, `pod-wea2` World Eaters, `pod-eld2` Eldar | three pods each: the game's own drawn in 0 of their frames, ours in all but the first one of each, before the pod has its place in the sky; the first pod of the match is seen from 52 to 56 m up at the game's own pace; no jump where the building takes over |
+| `pod-csm-old`, `PodFalls=false` (plugin 92cc968d) | as before: the game's own drawn in all 135, 135 and 245 frames |
+| `pod-replay2` | two pods recorded, replayed with `PodFalls=false`: SAME, 1401 ticks |
+
+Films: `~/.cache/dow4-build/droppods/{csm,wea,eld}.mp4` on `ryza`, brightened (gamma 1.5). Not seen in a match: Death Guard, Thousand Sons and Emperor's Children (same table lines; their models hold the same clips), the pod with
+missiles (same model, covered by the key's `*`), a multiplayer battle.
 
 ## For the other buildings
 
