@@ -6,6 +6,7 @@
 #   tools/work_test.sh making <out dir> <votann repo>  HOUSE=production2: looked away and back, saved and loaded while the upgraded building makes something
 #   tools/work_test.sh lift <out dir> <votann repo>     HOUSE=production2: saved while the tank comes up behind the shut gate, loaded
 #   tools/work_test.sh tables <out dir> <votann repo>   a squad made under each pack/effects_<a-e>.json, if there are any: for choosing effects
+#   tools/work_test.sh guns <out dir> <votann repo>     Sentry Gun and Bulwark Emplacement fire to both sides
 #   tools/work_test.sh usual <out dir> <votann repo>    Forge, Armoury and Hearthhold at work side by side, the game's own camera
 #   tools/work_test.sh many <out dir> <votann repo>     eight halls at work, and eight gates opening: what the effects cost a frame (log: blink, work)
 #   tools/work_test.sh builds <out dir> <votann repo>   every building that can stand anywhere, one after the other: built (HOUSE="production2 hq ..." for some of them only), then an
@@ -16,7 +17,7 @@
 # Films: tools/stage_film.py <out dir> <film.mp4>. Log: grep -aE "player order|stages|work|effects|frames|doors" <out dir>/factions/factions.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,17p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,18p' "$0"; exit 2; }
 WHAT=$1 OUT=$2; shift 2
 N=100 ORDERS= SHOT_N=0
 o() { ORDERS="$ORDERS${ORDERS:+|}$N $*"; N=$((N + 1)); }
@@ -63,6 +64,11 @@ builds)
       production2|production3) o upgrade bdg_vot_$s upg_vot_${h}_upgrade1; o wait 10; near "upgrade-$h" 8; o wait 260; s=${h}_s2 ;;
     esac; o raze bdg_vot_$s; o wait 260
   done ;;
+guns)
+  MAP=DesertWasteland_DeepDesert_mp_4P_01      # the Sentry Gun and the Bulwark Emplacement fire at squads to one side, then to the other
+  F=unit_ork_choppaboy_choppa_default
+  o look -150 50; o raise bdg_vot_turretsmall_base_s1 -160 40 1 $DIR; o raise bdg_vot_turretlarge_base_s1 -138 40 1 $DIR; o wait 60
+  o foes $F -175 8; o film guns-left 9 -149,38 40 22 250 3; o wait 200; o foes $F -118 12; o film guns-right 9 -149,38 40 22 250 3; o wait 200 ;;
 usual)
   MAP=DesertWasteland_DeepDesert_mp_4P_01      # Forge, Armoury and headquarters beside each other, with the game's own camera: idle, all three at work, their units coming out; then the largest tank close up
   T=unit_vot_repulsorexec_plasmainci_default
@@ -114,7 +120,7 @@ replay)
     export TICKS=3000 GRANT="20 grant 20000 9000" ORDERS="30 look $L|40 build $CON $X $Y $DIR|800 upgrade ${B}_s1 $UP|1500 produce 1:$SQUAD|2200 produce 1:$WALKER"
   fi
   exec tools/determinism.sh "$OUT" ;;
-*) echo "film, odd, light, lift, making, tables, builds, points, usual, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
+*) echo "film, odd, light, lift, making, tables, builds, points, guns, usual, many, sites or replay, not '$WHAT'" >&2; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=1500 MAXREAL=${MAXREAL:-890} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}"     # at the lowest effects quality there are no effects
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
