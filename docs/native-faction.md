@@ -134,7 +134,8 @@ What the trial found out about that path (`plugin/OwnData.cs`):
 - The extra `Instantiate` turns fields nobody named from missing into empty, as they are in the game's own assets.
 - **The game's classes have to be loaded before they can be found by name.** The buff classes are in `Dow4.Gameplay.Buffs.ComponentData`, others in
   `Assembly-CSharp`. In the first runs a test switch had loaded them by chance; without it the unit was missing. Now the reader loads
-  the game's assemblies itself, which takes about 4.5 s once per start (test switch only; can be narrowed to the few that are needed).
+  all of the game's assemblies itself. That is slow, 4.5 s on one test machine and 25 to 31 s on the other, once per start and only with the
+  test switch; before real use it has to be narrowed to the few that are needed. Making the unit itself takes 0.4 s.
 - Entries of mixed lists carry a GUID. It is derived from the place in the file: a random one would differ between two PCs.
 
 The unit: Kabalite Warriors of the Dark Eldar, `spikes/own-unit/kabalite.json`, 276 lines. Five objects (veterancy, two weapons, model,
@@ -147,7 +148,7 @@ those are mostly technical (spacing, timing, collision).
 | `owndata2` | the same with `DonorDrift=true` and the stock Shoota squad changed (health x3, damage x5, armour, ranges, speed, price 999, ...) | all 10 entries of the unit (authored and registered) keep their checksums; 70 copied entries of the same pack changed |
 | `owndata3` | the computer player has the unit too, and real fights | it was the computer player's first purchase; both squads of slot 1 fired, were shot down to the last man, 0 plugin faults |
 | `owndata5` | the final build, `owndata2` and `owndata3` in one | bought, fought, shot down; the 10 entries have the checksums of `owndata1`, 70 of the pack's other 1258 entries changed; 0 plugin faults |
-| `owndata-replay4` | the final build without any other test switch, recorded, then replayed | @REPLAY@ |
+| `owndata-replay4` | the final build without any other test switch, recorded, then replayed | made in both halves, both squads fought and fell; the same checksums on all 3201 ticks |
 
 `owndata1` to `3` ran on the build before the class lookup was repaired. `owndata-replay2` said "same" and is void: the unit was missing in both
 halves. `run.sh` and `replay.sh` now fail when the unit was not made.
