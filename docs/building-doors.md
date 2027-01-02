@@ -187,14 +187,15 @@ the Daemons. All go up piece by piece and glow while something is studied; those
 | Daemon gateway (`gorkanaut`) | is gone the moment it is finished (it becomes the Brass Scorpion): its construction is the show | |
 | Daemon obelisks (`squighut`) | a small rift in the ground between the rows | 1 m |
 
-### Seen in the game (2027-01-02, Deep Desert, no plugin fault in any run; plugin e07e7c1b built from 001b6ce where nothing else is said; `b3-csm-rest1` and `b3-dae-halls1` an earlier build, e8254483)
+### Seen in the game (2027-01-02, Deep Desert, no plugin fault in any run; plugin e07e7c1b built from 001b6ce where nothing else is said; `b3-dae-halls1` an earlier build, e8254483; `b3-csm-rest2` a later one, bb31e382)
 
 | Pack | Runs | Seen |
 |---|---|---|
-| Chaos Space Marines | `b3-csm-halls2`, `b3-csm-rest1` | the four buildings that make units, close: going up, a squad, the largest unit (walker, Land Raider, Dreadnought, Abaddon), upgrade; research, gate, generator, tower, turret going up |
-| Thousand Sons, World Eaters, Emperor's Children | `b3-tso-pack1`, `b3-wea-pack1`, `b3-emc-pack1` | the whole pack in one film: power node, post and its two further tiers, all halls, largest units, primarch, research, guns; fire in the legion's own colour |
+| Chaos Space Marines | `b3-csm-halls2`, `b3-csm-rest2`, `b3-csm-points` | the four buildings that make units, close: going up, a squad, the largest unit (walker, Land Raider, Dreadnought, Abaddon), upgrade; research (glows), gate, generator, tower, turret going up; power node and the post's three tiers. (`b3-csm-rest1` showed neither node nor post: another player held the points) |
+| Thousand Sons, World Eaters, Emperor's Children | `b3-tso-pack1`, `b3-wea-pack1`, `b3-emc-pack1` | the whole pack in one film: power node, post, all halls, largest units, primarch, research building, guns; fire in the legion's own colour. The post's further tiers and the research at work: next row |
 | Death Guard | `b3-dgu-pack3` (plugin 0268240a) | the same, in sick green |
-| Chaos, what no builder sets up | `b3-csm-drop2` (plugin 40353f42) | the Dreadclaw after the landing; the small turret's upgrade to missiles ran and its model was loaded, but it stood out of the picture |
+| All six, what the runs above missed | `b3-{csm,wea,dgu,tso,emc,dae}-points` (`buildings_test.sh points`; plugin bb31e382, built from 9b953f7) | the post's second and third tier **going up**, which takes 3 to 4 s some 40 to 50 s after the order (the films before showed only the glow on the old tier); the research building glowing in each legion's colour; for the five Chaos packs the small turret's upgrade to missiles, glowing and finished. No order given up |
+| Chaos, what no builder sets up | `b3-csm-drop2` (plugin 40353f42) | the Dreadclaw after the landing |
 | Daemons | `b3-dae-halls1`, `b3-dae-pack5`, `b3-dae-hq1` (the last two plugin 40353f42) | every building going up: post and its tiers, portal, pit of horns, warp gate with the floor over the shaft, headquarters, generator, workshop (glows during research), banner, gun tower, gateway, obelisks; the largest units come out free, the Bloodthirster through the burning gate of the headquarters |
 
 Eight Chaos machine pits at work in view (`b3-csm-many1`, RTX card of `ai`): effects +0.04, +0.22 and +0.06 ms a frame, joints up to 0.21 ms; eight opening at once +1.30, +0.25 and -0.24 ms (few samples). Limits: 1 ms on average, 2 ms in
