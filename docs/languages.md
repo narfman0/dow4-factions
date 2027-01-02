@@ -40,19 +40,34 @@ our pictures they do not (seen with the Warboss, the Castellan Knight and the Sk
   units keep their names. Down to 55 % of the usual size; only four names in Japanese and in Russian were still too long and lost a word.
 - `tools/lang_check.py` warns of a line "behind the picture". It needs the pictures (`out/cards/cut`) and says so when they are missing.
 
-| Lines behind a picture, all 15 packs, computed | de | es | fr | it | ja | ko | pl | pt | ru | tr | zh |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| before (names, roles and lines) | 292 | 296 | 293 | 242 | 87 | 90 | 400 | 314 | 480 | 352 | 8-9 |
-| now | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Lines behind a picture, all 15 packs, computed | en | de | es | fr | it | ja | ko | pl | pt | ru | tr | zh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| before (names, roles and lines) | 64 | 292 | 296 | 293 | 242 | 87 | 90 | 400 | 314 | 480 | 352 | 8-9 |
+| now | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Seen in the game (2027-01-02, `tools/lang_test.sh panel`): 282 panels, for each of the 15 packs in German, Russian, Polish, Turkish and Japanese the unit with the longest line, the
 one with the least room, the longest name and the longest role. The end of every line was read out of the game beside the picture's place: the computed widths are right to
 3 pixels, nothing but the edge of a last letter is touched. Five lines at that edge were shortened after it and looked at again, as were two faults of the names (the first panel
 of a battle, a name in two lines). Not seen in the game: the other seven languages, which are computed only; no native speaker has read the shorter lines either.
 
-In English 62 lines of units still touch or pass their picture's edge, by 33 pixels at the worst (two to three letters): not shortened here, because every changed
-English line has to be translated again.
-List: `tools/panel_lines.py <pack repos> en-GB`.
+**English (#152).** #151 had left 62 lines there. Two of those were measured with the game's words in place of the pack's (the meter's name, a unit's); three roles the game
+itself gives (`Anti-Armour Infantry`) and one of our own were at the edge as well. All are shorter now: 0 lines, names and roles behind a picture in English, computed for the 15 packs.
+
+| Was | Is | | Was | Is |
+|---|---|---|---|---|
+| Good / Excels versus all targets | Good / Excels versus all foes | | Can jump over obstacles | Jumps over obstacles |
+| Good versus heavy armour | Breaks heavy armour | | Cannot engage in melee | Cannot fight in melee |
+| Excels versus heavy armour | Destroys heavy armour | | Cannot fire while moving | Must stop to fire |
+| Effective at short range | Effective up close | | Can supercharge weapon | Can supercharge gun |
+| Anti-Armour Infantry (role) | Anti-Tank Infantry | | Free at maximum Biomass | Free at full Biomass |
+
+- The rest are lines of single units (`git log -p pack/names.json`, 2027-01-02). In a pack that needed the shorter wording all its units have it; packs that did not need it keep the
+  game's. Texts of upgrades and abilities are as they were, they have no picture beside them.
+- **The translations are the same to the letter:** the English text is their key, so they were moved to the new one (15,480 texts in 12 languages compared, none differs).
+- A line the pack took from the game unchanged is now an entry of its own in `names.json`, `unit_<pack>_..._description`.
+- `tools/lang_check.py` looks at English too (`en-GB`), and `tools/package_pack.py` says when a line is covered, in any language.
+- **Seen in the game** (2027-01-02, one run, `tools/lang_test.sh panel` with `LANGS=en-GB`): 71 panels of the 15 packs, among them in each pack the tightest unit for every new line.
+  Every line read as in the files, no word covered; at most one column of pixels of a last letter is. The computed widths were right to 2 pixels.
 
 ## Seen in the game (2027-01-02)
 
