@@ -587,6 +587,9 @@ blowing up under a creature's body (`plugin/Stages.cs`).
 `"study": clip` = a loop while it is upgraded or researches, `"pace": [4, 0.4]` = the speed of its idle clip meanwhile (making, studying). Sparks, steam and light
 for the same moments: `"work"` in `effects.json`. All of it: [docs/building-doors.md](building-doors.md).
 
+`"oneEach": ["chaos_marine_star", "chaos_marine_maw"]` in the lines of a model makes the men of a squad differ (plugin after 0.9.1): one man of every squad wears each of the models named, the others the
+model itself. Those models have entries of their own under `"models"`, with clips and height, and no donor unit. Who wears what stays with the man, also when he was out of view. Only drawn, the simulation knows nothing of it.
+
 `"jump"` in the mapping of a model over jump troops names its clips for a jump (since 0.9.0): four (off the ground, up, down, landing), for example `["fly_launch", "fly_climb", "fly_descend", "fly_land"]`,
 or one for all of it. The model rises with the donor's jump in any case; without the key it keeps its pose up there. It can also stand in the `mapping` block of `sources.json` (`plugin/Jumps.cs`).
 

@@ -11,6 +11,7 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 | 3 | `figures/<model>.json`: which part hangs on which bone, where he bends, where the weapon is held, colours | look at the numbered parts |
 | 4 | `build.py`: closed pieces per bone, thinned, one mesh on our skeleton, maps baked from the uncut model, army colours found (`coat.py`). `recoat.py`: only the colours again, seconds | Blender, 2 minutes |
 | 5 | `anim.py`: clips. Trunk and legs from generated motions, feet held on the ground, the weapon led by `clips_rifle.py` and both hands following it | Blender, 1 minute |
+| | The same in seconds without Blender: `glview.py` (a model from all sides, numbered parts, poses), `anim.py` and `--coat` under its python, `reel.py` (old beside new: film, clips, outlines at game size) | graphics card |
 | 6 | `look.py` (poses), `stage.py` (old beside new, frame by frame), `cards.sh` (card and cut-out) | look before any match |
 | 7 | `tools/own_art.py <pack> take <work>`: into the pack's waiting room. `test_pack.py`: a copy of the pack with the switch on | |
 | 8 | `film.sh`: one match, old and new squad do the same things | the game |
@@ -29,6 +30,9 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - Riders: [../cavalry](../cavalry/README.md).
 - **Hanging things** (`"chains"`: whip, cape), **hoses** between two bones (`"hose"`, pack to gun) and mirrored bodies (`"mirror"`), all in the figure file.
 - `parade.py` + `parade_sheet.py`: several figures side by side in Blender through all their clips. `film_squads.sh`: any number of squads one after the other in one match, kinds gun, melee, leap, cast, bomb and duel (close combat only, for the paired moves).
+- **Several men to a squad**: a figure file with `"like": "chaos_marine"` is that figure with other parts; `"drop"` takes parts of the body away, `"attach"` puts models of their own on a bone (helmet, rack of
+  stakes, shoulder, loin cloth), `"swing"` lets rags hang and lag behind. In the pack: `"oneEach"` ([pack-authoring](../../docs/pack-authoring.md)). Each further man costs one or two small models and a bake, no clips.
+- **Hunched brute** (`clips_brute.py`): prowling stand and a run for 5.5 m/s, the rest from `clips_rifle.py`. Worn black armour: `"style": "traitor"` in `"coat"`.
 - `film_two.sh`: two squads of a new faction in one match, where there is no old model to stand beside.
 - **Commanders and beasts** (first: the five of the Genestealer Cults). `clips_run.py`: a run written by hand, for units faster than a generated jog (4 m/s); both feet leave the ground, `way` sets the speed.
   `clips_beast.py`: whole clips written by hand for bodies no generated motion fits (on all fours, four arms and a tail); a fallen body tips over until its weight lies lowest (`"lie"` in `anim.py`).
@@ -61,4 +65,7 @@ Per figure stays: brief and pictures, two models, the list of parts, a look at e
 - Poses are changed in place: never put the same one twice into a clip (the run of every figure jumped once per stride).
 - An elbow or a knee jumps to the other side when the limb swings past the direction it is meant to point to. Arms: `"elbow"` in the clip gives another direction. Legs: `"slow": 8` lets the knee follow by so many degrees a frame.
 - `anim.py` prints the fastest turns of every clip; over 45 degrees look at it.
+- What stands up from the back has to lean backwards by as much as the man stoops. Upright in the rest pose, the stakes of a man bent by 35 degrees pointed straight at the player's camera, and the outline was a
+  lump. Check the outline in the standing clip from the camera's height (`reel.py`), not in the rest pose.
+- A detailed sculpt falls into 2,500 islands when it is unwrapped; Blender's own unwrap left half of the picture empty around them. xatlas (`build.py` says how to install it) fills 77 %.
 - A wide robe stands up like a tent when its wearer falls forward. Let him fall on his back.

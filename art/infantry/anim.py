@@ -147,8 +147,9 @@ def ease(M, f0, more=""):
             for k in range(-r, r + 1):
                 g = q[min(max(f + k, 0), n - 1)]; w = math.exp(-(k / (r * .55)) ** 2 / 2) * (1 if g.dot(q[f]) >= 0 else -1); a = [x + y * w for x, y in zip(a, g)]
             new[b, f] = q[f].slerp(Quaternion(a).normalized(), t).to_matrix()
-        for f in range(max(1, f0), n if r == 4 else 0):          # and no arm turns faster than 22 degrees a frame
-            p, g = new[b, f - 1].to_quaternion(), new[b, f].to_quaternion(); g = g if p.dot(g) >= 0 else -g; an = math.degrees(2 * math.acos(min(1, p.dot(g)))); new[b, f] = p.slerp(g, min(1, 22 / max(an, 1e-3))).to_matrix()
+        most = 22 if r == 4 else 24
+        for f in range(max(1, f0) if r == 4 else 1, n):          # and no limb turns faster than this a frame: a kneeling leg that is thrown forward flipped within one
+            p, g = new[b, f - 1].to_quaternion(), new[b, f].to_quaternion(); g = g if p.dot(g) >= 0 else -g; an = math.degrees(2 * math.acos(min(1, p.dot(g)))); new[b, f] = p.slerp(g, min(1, most / max(an, 1e-3))).to_matrix()
     for f, m in enumerate(M):
         for b in limbs: p = R_.par[b]; m[b] = (new[b, f], m[p][1] + m[p][0] @ (JJ[b][0] - JJ[p][0]))
 
@@ -208,7 +209,7 @@ def rags(c, M):
     for b in FIG["swing"]:
         L = (JJ[b][1] - JJ[b][0]).length; rest = (JJ[b][1] - JJ[b][0]).normalized(); p = R_.par[b]; x = M[0][b][1] + V((0, 0, -L)); v = V((0, 0, 0))
         for f in [k for _ in range(4) for k in range(n - 1)] + list(range(n)) if loop else [0] * 90 + list(range(n)):
-            top = M[f][b][1]; R = M[f][p][0]; v = v + g; v = v + (air - v) * .07; y = x + v; d = R.inverted() @ (y - top).normalized(); d.y = max(d.y, -.28); d.x = max(-.45, min(.45, d.x)); d = (R @ d.normalized()).normalized(); y = top + d * L
+            top = M[f][b][1]; R = M[f][p][0]; v = v + g; v = v + (air - v) * .07; y = x + v; d = R.inverted() @ (y - top).normalized(); d.y = max(d.y, -.5); d.x = max(-.45, min(.45, d.x)); d = (R @ d.normalized()).normalized(); y = top + d * L
             if y.z < .012: q = V((d.x, d.y, 0)); q = q.normalized() if q.length > .05 else V((0, 1, 0)); h = max(-1, min(1, (.012 - top.z) / L)); y = top + q * L * math.sqrt(1 - h * h) + V((0, 0, h * L))
             v = (y - x) * .985; x = y; M[f][b] = (R_.turn(R, b, y - top), top)
 
