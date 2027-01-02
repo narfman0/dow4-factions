@@ -71,7 +71,7 @@ The highest `scan finds` in every `factions.log` under `out/runs` on 2027-01-01,
 
 - **The fix that ended it is `96e0c43`, "Buildings keep their pack model while out of view".** The game switches a building or vehicle that leaves the view off and on again, and no hook hears of it. Until then
   our model was taken away meanwhile, and only this look put it back, up to 3 s late (1,133 times in `vc1-vot`). Now the model stays on it, and an object handed over while switched off is waited for
-  (`Overlay.IsParked`, `Wait`). Whoever stops the look relies on those two; in 646 of the 1,169 runs models were out of view at some moment.
+  (`Overlay.IsParked`, `Wait`). Whoever stops the look relies on those two; in 639 of the 1,169 runs models were out of view at some moment.
 - **The counter leaves something out:** it goes up only when a model of ours is made. A wreck, or a puppet of a model mapped to "none", that the look hands to `MakeBlank` (the donor is hidden, nothing drawn) is not
   counted. For those "found nothing" is not shown; they need a count of their own before the look is stopped.
 
