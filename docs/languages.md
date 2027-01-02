@@ -24,3 +24,19 @@ established form in a language are our own choice; the least certain ones are th
   command is the same for all.
 - **Korean uses the official names of 2026** (친취, 코온, 티라니드) instead of the older ones of fans and games (젠취, 코른, 타이라니드). The game itself names none of them.
 - **The drawn word over the meter of the Ork-donor packs** (BIOMASS and the like) is a picture and stays English, as the game's own WAAAGH! does.
+- **Seven faction names are shorter in the lobby than elsewhere** ("Marines del Caos"), because its closed box cuts long ones off. The checker warns of it.
+
+## Seen in the game (2027-01-02)
+
+| What | Result |
+|---|---|
+| Battle with Eldar, Tyranids and T'au (one pack per donor) in de, ja, ko, ru, tr, zh-CN, zh-TW | about 25,000 texts per pack and language read back out of the game: none in English, none about the donor. Panels and tooltips photographed: every letter drawn |
+| Lobby with 14 packs (without the Tyranids) in all 12 languages | 16,550 texts each: all as in the files. Faction names and the open list photographed |
+| English with the old and the new plugin | the same for every key of the three packs, also after seven other languages and back |
+| Lobby codes with and without `pack/lang/`, in German and in Japanese (four packs, offline) | the same |
+| Language changed through the game's setting during a battle | the texts follow |
+
+- **Only checked by machine in a battle:** Spanish, French, Italian, Polish and Brazilian Portuguese. They were seen in the lobby.
+- **Not seen:** a real online match between two languages; the Army Painter's own screen; most of the long descriptions (read back as text, not looked at).
+- **The game keeps some labels through a change of language:** the production buttons of a running battle and the faction boxes of an open lobby, for its
+  own factions too. They are right in the next battle or lobby. The tests renew them for their pictures; the plugin does not for players.
