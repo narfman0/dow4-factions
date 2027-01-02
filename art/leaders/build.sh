@@ -3,7 +3,8 @@
 #   sculpt [views]   coarse sculpt and pictures of it, no bake: the loop for shapes and colours
 #   fast [clips]     coarse sculpt, 1024 bake, clips on it, checks, clip sheet
 #   anim [clips]     only the clips again, on the last fast body
-#   final            full sculpt, 4096 bake reduced to 2048 by the packer, clips, GLB, all sheets
+#   final            full sculpt, 4096 bake (TEX=; the packer keeps the size), clips, GLB, all sheets
+#   rebake           bake, clips and GLB again from the full sculpt that is there
 #   look <blend> views...    pictures of hero_fast, hero, body_fast or body
 #   FILM=12          only every 12th frame of the clips is drawn, for a quick sheet
 #   AWAY=1           Blender jobs that draw nothing (sculpt, bake) go to a free machine (tools/blender_away.py), with the parts of monster-forge they need
@@ -27,6 +28,7 @@ case $st in
   fast) mem 5; bl make.log "$H/make.py" -- "$n" fast; bl bake.log "$H/bake.py" -- "$n" "$TRIS" 1024 fast; clips --fast "${1:-}";;
   anim) clips --fast "${1:-}";;
   final) mem 8; bl make.log "$H/make.py" -- "$n"; exec 8> "$LEADER_OUT/../.bakelock"; flock 8; mem 9; bl bake.log "$H/bake.py" -- "$n" "$TRIS" "$TEX"; exec 8>&-; look hero front q left back; look body front q left right back qb game top; ANIM="--glb ${ANIM:-}" clips ""; ls -la "$LEADER_OUT/$n.glb";;
+  rebake) exec 8> "$LEADER_OUT/../.bakelock"; flock 8; mem 9; bl bake.log "$H/bake.py" -- "$n" "$TRIS" "$TEX"; exec 8>&-; ANIM="--glb ${ANIM:-}" clips ""; ls -la "$LEADER_OUT/$n.glb";;
   look) look "$@";;
-  *) sed -n 2,10p "$0"; exit 2;;
+  *) sed -n 2,11p "$0"; exit 2;;
 esac

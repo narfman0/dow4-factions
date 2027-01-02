@@ -13,6 +13,10 @@ Output goes to `~/.cache/dow4-build/leaders/<leader>/`, never into the repositor
 
 - `plates.py`: armour shells with rolled rims, tapering limbs, weights along a chain. `make.py`: drops hidden faces if `CULL = True`.
 - `bake.py`: bakes every part apart, so that colours do not bleed. Triangles are shared out by part name (`WEIGHT`).
+- `unwrap.py`: lays the skin out flat for the bake (xatlas, a python of its own: the command is in the file). Blender's Smart UV cut a Tripo skin into thousands of scraps, and the gaps
+  between them left 4 to 30 % of the picture for the figure: blotchy from close by, whatever the picture's size. Judge a bake by its points per metre, not by its pixels: the line
+  `uv: patches ... of the picture used` in `bake.log` should say .4 or more. A 12 m figure then has 140 points a metre at 4096; Tripo's own 2048 picture has 73 to 88, so no more than that is ever there.
+- `build.sh <leader> rebake`: bake, clips and GLB again from the sculpt that is there (`TRIS=` as in its `game.json`).
 - Clips were keyed for the first weapons: check them again for each new weapon.
 - Known faults: `heavy` right hand dips under the floor in `die_1`; `floater` pole weapon cuts the right shoulder.
 

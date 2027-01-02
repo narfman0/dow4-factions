@@ -1,8 +1,8 @@
 """hero.blend -> one skinned, decimated, baked mesh, body.blend:  bake.py -- <leader> <tris> <tex> [fast]
 
 Runs monster-forge's export_game.py (decimate per part, unwrap, cage, bake of colour, roughness, metal, glow, normals, occlusion)
-with five changes: every part is baked for itself, moved 8 m apart, so that a plate never takes the colour of the trim lying on it (only the
-occlusion sees them together), no monster registry, no mirror symmetry in the decimation, the figure keeps facing -Y, output names."""
+with six changes: every part is baked for itself, moved 8 m apart, so that a plate never takes the colour of the trim lying on it (only the
+occlusion sees them together), no monster registry, no mirror symmetry in the decimation, the figure keeps facing -Y, output names, the layout of the picture (unwrap.py)."""
 import os, sys, re, shutil
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from leader import MF
@@ -11,6 +11,11 @@ f = os.path.join(MF, "tools", "build", "export_game.py"); s = open(f).read()
 RUBBLE = {"plague_cauldron": 25}        # leaders whose open, rough pieces shrink away when they are smoothed as a body is; then every face got an island of its own: smoothed this many rounds, gently
 def sub(old, new, s):
     assert s.count(old) == 1, (s.count(old), old); return s.replace(old, new)
+# the sculpt's pictures lie beside it, not in it: without them the bake runs to its end and the figure comes out pink
+gone = '''
+_gone = [i.filepath for i in bpy.data.images if i.source == "FILE" and i.filepath and not i.packed_file and not os.path.exists(bpy.path.abspath(i.filepath))]
+if _gone: raise SystemExit("pictures of the sculpt are missing: " + ", ".join(_gone))
+'''
 s = sub('mon = next(r for r in reg if r["id"] == mid)', 'mon = {"size": "large"}', s)
 s = sub("md.use_symmetry = True;", "md.use_symmetry = False;", s)
 s = sub('R = Matrix.Rotation(math.pi, 4, "Z")', "R = Matrix.Identity(4)", s)
@@ -43,8 +48,20 @@ s = sub("\nif has_emission():\n", zone, s); s = sub('for name in ("base", "norma
 if name in RUBBLE: s = sub("md.iterations = 40; md.lambda_factor = 1.0", "md.iterations = 1; md.lambda_factor = 0.0", s); s = sub("md2.iterations = 20; md2.factor = 0.8", "md2.iterations = %d; md2.factor = 0.5" % RUBBLE[name], s); s = sub("_raw = _a1 < 0.6 * _a0", "_raw = _a1 < 0.15 * _a0", s)
 if fast:
     s = sub('os.path.join(d, "hero.blend")', 'os.path.join(d, "hero_fast.blend")', s); s = sub('samples=48', 'samples=12', s)
-tri = 'import bmesh as _b; _m = _b.new(); _m.from_mesh(low.data); _b.ops.triangulate(_m, faces=_m.faces[:]); _m.to_mesh(low.data); _m.free()\n'
-s = sub("mat = bpy.data.materials.new(f\"{mid}_mat\")", tri + "mat = bpy.data.materials.new(f\"{mid}_mat\")", s)
+# the layout of the picture: unwrap.py instead of Blender's own, which left most of the picture empty
+TRI = 'import bmesh as _b; _m = _b.new(); _m.from_mesh(low.data); _b.ops.triangulate(_m, faces=_m.faces[:]); _m.to_mesh(low.data); _m.free()\n'
+layout = '''
+def _layout(me):
+    import subprocess
+    v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); f = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", f); p = os.path.join(d, "unwrap.npz")
+    np.savez(p, v=v.reshape(-1, 3), f=f.reshape(-1, 3)); r = subprocess.run([os.path.expanduser("~/.cache/xatlas-venv/bin/python"), UNWRAP, p, str(TEX)], capture_output=True, text=True)
+    if r.returncode: raise SystemExit("unwrap.py: " + r.stderr[-800:])
+    me.uv_layers.active.uv.foreach_set("vector", np.load(p)["uv"].ravel()); me.update(); os.remove(p); log("uv: " + r.stdout.strip())
+_layout(low.data)
+'''.replace("UNWRAP", repr(os.path.join(HERE, "unwrap.py")))
+s = sub("# ---------------------------------------------------------------- 3. UVs\n", gone + TRI, s)
+s = sub('bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")\nbpy.ops.uv.average_islands_scale() if hg is None else None\nbpy.ops.uv.pack_islands(rotate=True, margin=0.003)\nbpy.ops.object.mode_set(mode="OBJECT")\n', layout, s)
+s = sub("mat = bpy.data.materials.new(f\"{mid}_mat\")", TRI + "mat = bpy.data.materials.new(f\"{mid}_mat\")", s)
 s = sub("bpy.ops.wm.save_as_mainfile(", "arm.name = 'rig'; low.name = mid; [i.pack() for i in imgs.values() if not i.packed_file]\nbpy.ops.wm.save_as_mainfile(", s)
 sys.argv = sys.argv[:sys.argv.index("--") + 1] + a[:3]
 exec(compile(s, f, "exec"), {"__file__": f, "__name__": "__main__"})
