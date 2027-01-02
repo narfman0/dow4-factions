@@ -1,6 +1,6 @@
 # Plan: Death Korps of Krieg as a lobby faction
 
-Status 2027-01-02: **approved by the owner (section 9). Stage 1 is done: the faction plays whole matches on the unchanged 0.9.0 plugin, with the Guard's models in field grey and the game's Cadians standing in ([section 10](#10-stage-1-playable-with-stand-ins-137)); its repository is local only, nothing is published. Stage 2: the two pilots, trooper and Death Rider, are built and filmed in a match (section 5a). The rest is open.**
+Status 2027-01-02: **approved by the owner (section 9). Stage 1 is done: the faction plays whole matches on the unchanged 0.9.0 plugin, with the Guard's models in field grey and the game's Cadians standing in ([section 10](#10-stage-1-playable-with-stand-ins-137)); its repository is local only, nothing is published. Stage 2: the two pilots, trooper and Death Rider, are built and filmed in a match (section 5a). Stages 5 and 6: Earthshaker Carriage, voices, icons and English texts are made and seen in matches (section 11).**
 Tasks: Vikunja #57 (the faction), #136 (this plan), #137 to #140 (stages 1 to 6), #141 (Sentinels and Rogal Dorn in Krieg colours), #142 (finish); section 6 says which does what. What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
 Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy of the Imperial Guard pack (`dow4-guard`, `4bbdbad`), lobby value 14
@@ -213,9 +213,39 @@ and Ogryns, its relief too, and the olive green no army colour covers (barrels, 
 **Not proven, or not right yet**
 
 - The 25 % more damage of Atonement and the 15 % less of Gas Shells were not read back, only the other half of each.
-- The stand-ins still speak the Guard's lines, those about Cadia included. The Earthshaker Carriage is the Plasma Emplacement under its name.
+- The stand-ins spoke the Guard's lines, and the Earthshaker Carriage was the Plasma Emplacement under its name: done since, section 11.
 - Sentinels and Rogal Dorn are Cadian green, as decided.
 - **The result screen does not always open after a won match, with or without Steam** (`ab1-csm`, `ai46-lv`, `ai46-w4`, `av5-ai11` with it, `dkk-duel-1` and `owndata3` without). With
   Steam our test plugin AutoPlay noticed the end all the same, wrote "no result screen 12 s after the end of the match" and quit. In the two runs without Steam that line never
   came and the run went on to its time limit: AutoPlay did not notice the end (dow4-mods `AutoPlay/Plugin.cs`, `_endingSince`). Why is not found, and it is not repaired.
   `tools/match_summary.py` now recognises such an end from the game's own log.
+
+## 11. Stages 5 and 6: Earthshaker Carriage, voices, icons, texts (#140)
+
+2027-01-02. Every run used the released 0.9.0 plugin (`5233813c...`), unchanged, 0 plugin faults.
+
+| What | How it is made | Evidence |
+|---|---|---|
+| Earthshaker Carriage | own model, `art/vehicles/krieg/krieg_carriage.json`: howitzer on a cross of girders with wheels, stacked shells; 37,300 triangles, 2.6 m high; trench mud like the figures | `dkk5-gun3`, film `dow4-own-art/krieg/carriage/show/carriage.mp4`: turns to enemies in front and beside it, fires, the barrel jumps back, collapses when destroyed. Shells start 0.00 m from the barrel's end. All eight colour schemes in one picture |
+| Voices | 499 lines of our own in 11 sets (`voices/lines.json`), spoken by Qwen3-TTS with voices made from written descriptions, muffled for everybody with a mask | `dkk5-voices2` and `dkk5-voices3`, every unit called, selected, moved and sent into a fight: 61 and 58 lines played, from ten of the eleven sets and the Guard's tanks. **The Company Commander is mute**, see below |
+| Abilities | rules of section 3, unchanged | `dkk5-voices1`, used by order and read back: Hold the Trench 0.65 of the damage, speed 4.95 to 1.98; Over the Top 0.75, 4.25 to 5.53; Stand Fast 0.75; Atonement 1.15; Overwatch speed 7.5 to 3; Smoke Launchers 0.65. Replacements (`dkk5-voices3`): a platoon of 20 cut down to 11 had 15 again after 700 ticks. Used, values not read: Gas Shells, Lance Charge, Suppressing Fire, Target Spotted |
+| Icons, lobby badge, cards | `art/icons/draw.py`, `art/badge.py`; Squad and Platoon now show Krieg men in the unit panel, not a Cadian | pictures of `dkk5-gun3` (emplacement's menu, squad cards); the badge not in a lobby |
+| English panel texts | three short points a unit | `tools/lang_check.py`: 15 lines ran behind the unit's picture, now none |
+
+**Chosen on the way**
+
+- **Eleven voice sets instead of nine:** one for the crews of Sentinels and Rogal Dorn, one for the staff that reports to the player. Ogryns, Enginseer, tanks, Chimera and buildings keep the Guard's recordings,
+  without the one line that names another regiment.
+- **No firing clip for the gun:** the plugin lets the barrel jump back at every shot by itself.
+- **Rate of fire is the emplacement's**, as decided; it shows the shells and the smoke of a tank gun (`pack/effects.json`).
+
+**Not proven, or not right yet**
+
+- **The Company Commander says nothing in the match**, his 40 lines wait in the pack. The game's own Cadian commander, on whom he is built, has an empty shout table (`md_imp_commander_base`, `Shouts` is null; his
+  veteran, on whom the Commissar is built, has 75 entries), so the game never asks for a line and no plugin hook hears of one. The Guard's Castellan uses the same unit. Cure: give the copied model the veteran's
+  table, a small change to the plugin, so not with 0.9.0. Building him on the veteran would change approved numbers.
+- **Nobody has listened to the voices.** A speech recogniser understood 488 of 499 lines word for word; the other 11 are words that sound alike ("breech", "breach"). Loudness is even (-21 to -19 LUFS).
+- The muzzle flash is large: for a moment about the size of the gun.
+- A unit's first line of a kind can stay silent, because the plugin decodes sounds only when they are first needed. That is so in every pack.
+- The other 12 languages belong to the finish (#142).
+- **Credits:** 130 and the charge for three textures.
