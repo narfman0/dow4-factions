@@ -68,7 +68,7 @@ guns)
   MAP=DesertWasteland_DeepDesert_mp_4P_01      # the Sentry Gun and the Bulwark Emplacement fire at squads to one side, then to the other
   F=unit_ork_choppaboy_choppa_default
   o look -150 50; o raise bdg_vot_turretsmall_base_s1 -160 40 1 $DIR; o raise bdg_vot_turretlarge_base_s1 -138 40 1 $DIR; o wait 60
-  o foes $F -175 8; o film guns-left 9 -149,38 40 22 250 3; o wait 200; o foes $F -118 12; o film guns-right 9 -149,38 40 22 250 3; o wait 200 ;;
+  o foes $F -175 8 3; o film guns-left 9 -149,38 40 22 250 3; o wait 200; o foes $F -118 12 3; o film guns-right 9 -149,38 40 22 250 3; o wait 200 ;;
 usual)
   MAP=DesertWasteland_DeepDesert_mp_4P_01      # Forge, Armoury and headquarters beside each other, with the game's own camera: idle, all three at work, their units coming out; then the largest tank close up
   T=unit_vot_repulsorexec_plasmainci_default
