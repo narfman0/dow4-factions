@@ -1,6 +1,6 @@
 # Plan: Death Korps of Krieg as a lobby faction
 
-Status 2027-01-01: **approved by the owner (section 9), nothing built, no game run, no repository. Building starts after the Genestealer Cults.**
+Status 2027-01-01: **approved by the owner (section 9). 2027-01-02: the two pilots, trooper and Death Rider, are built and filmed in a match (stage 2, section 5a); no repository yet, stage 1 and the rest are open.**
 Tasks: Vikunja #57 (the faction), #136 (this plan), #137 to #140 (stages 1 to 6), #141 (Sentinels and Rogal Dorn in Krieg colours), #142 (finish); section 6 says which does what. What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
 Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy of the Imperial Guard pack (`dow4-guard`, `4bbdbad`), lobby value 14
@@ -93,6 +93,27 @@ Made from our own descriptions only, no picture went in. Design, not copies: a l
 - The clips of the riders come from Ultimate Apocalypse, so its credit stays, as it does for tanks and buildings.
 
 **Not proven:** anything in the game: size, look at game distance, effects, paired kills.
+
+## 5a. Stage 2: the two pilots (#138, 2027-01-02)
+
+Made from the approved drafts, in a test pack (copy of the Guard pack) on the published plugin 0.9.0 (`5233813c`), without a change to the plugin. Films and sheet: `dow4-own-art/krieg/show/`.
+
+| | Trooper | Death Rider |
+|---|---|---|
+| Model | `art/infantry/figures/krieg_trooper.json`, 15,700 triangles, 2.0 m | `art/cavalry/krieg_rider.json`, 17,700 triangles, 3.95 m with the lance upright |
+| Clips | shared motions; own table `clips_trench.py` (aimed shots from the shoulder, rifle carried steep) | idle and gallop from the old Rough Riders, three strikes and two falls written by hand (`art/cavalry/falls.py`) |
+| Speed of the run clip | 3.5 m/s | 6.0 m/s |
+| Takes | `skivanguard_radium` | `sicarian`; stays a mount with its own clips, no paired moves |
+| Seen in a match | stands, walks, shoots, bayonet, falls, paired moves (runs krieg-1a, krieg-2a) | stands, gallops, strikes, falls (krieg-2a, RIDERRUN) |
+
+- **Coat:** slit from hem to belt at the back, so the halves part in a stride.
+- **Rider's falls:** horse, man and lance are three closed bodies now. In one the horse goes over sideways, in the other it breaks down in front and the man goes over its neck. Nothing lies more than 2 cm in the ground
+  (draft: up to 0.4 m), nothing tears. The old third fall is dropped.
+- **Colours:** coat, steel and brass follow the eight schemes of section 4; only the first (143rd) was seen in a match. Brass is a very small share.
+- **For the next stages:** the test squads had five times the health for the film (`LONG=1 testpack.sh`); real numbers come with stage 1. `tools/muzzles.json` has the rifle's muzzle under `krieg/`, so the pack's folder has to be `dow4-krieg`.
+  Every `sicarian` key has to name the rider, `adm_` and `mod_adm_` too, else the old Rough Riders stay.
+- **Credits so far:** 230 and the charge for four textures (drafts included).
+- **Not proven:** the other seven colour schemes in a match, unit cards, the lance charge ability, voices.
 
 ## 6. Stages, time and credits
 
