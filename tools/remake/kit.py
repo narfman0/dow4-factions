@@ -663,6 +663,7 @@ class Kit:
         bone = np.empty(len(me.vertices), np.int32)
         me.attributes["bone"].data.foreach_get("value", bone)
         used = [b for i, b in enumerate(self.bones) if (bone == i).any()]
+        used += [getattr(self, "parents", {}).get(b) for b in used]                 # pieces that hang on a joint of the old skeleton
         for b in self.aim:
             if b not in used and b != self.aim[0]:
                 bad.append(f"nothing follows the aim bone '{b}'")

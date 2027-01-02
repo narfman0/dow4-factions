@@ -221,13 +221,14 @@ class StageKit(Kit):
                 self.box(((x0 + x1) / 2, y1 - t * .3, z0 + h * .5), (w * .7, t * .5, h * .7), lamp, 0)
 
     # ---- sorting into pieces ------------------------------------------------------------------------------------------------------
-    def _sort(self):
-        bm = self.bm
+    def _sort(self, lay=0, most=None):
+        """The solids on joint number `lay` (0 = what stands still) as at most `most` pieces."""
+        bm, most = self.bm, most or self.MOST
         bm.verts.ensure_lookup_table()
         solid = {}
         for f in bm.faces:
             v = f.verts[0]
-            if v[self.lay] == 0:
+            if v[self.lay] == lay:
                 solid.setdefault(v[self.sol], []).append(f)
         loose = [v for v in bm.verts if not v.link_faces]
         info = {}
@@ -271,7 +272,7 @@ class StageKit(Kit):
             a = np.array([info[s]["area"] for s in ss])
             return float(a.sum()), (np.array([info[s]["P"].mean(0) for s in ss]) * a[:, None]).sum(0) / max(a.sum(), 1e-9)
         have = {n: sums(ss) for n, ss in pieces.items()}
-        while len(have) > self.MOST:                          # the smallest joins its nearest neighbour
+        while len(have) > most:                          # the smallest joins its nearest neighbour
             auto = [n for n in have if isinstance(n, tuple)]
             if len(auto) < 2:
                 break
@@ -316,8 +317,29 @@ class StageKit(Kit):
         t, ax = how.get("turn", 0), Vector(how.get("axis", (0, 0, 1)))
         return foot, [(0, m, t, ax, no), (a, m, t, ax, no), (a + .14, m, t, ax, one), (b, o, 0, ax, one)], "put"
 
+    def _on_joints(self):
+        """A skimmer or gun platform that is all on its old joints: each joint's solids as pieces that hang on that joint, so that it goes up in pieces too and still aims as one."""
+        pieces, info, whose = {}, {}, {}
+        area = {b: 0.0 for b in self.on_old}
+        for f in self.bm.faces:
+            b = self.bones[f.verts[0][self.lay]]
+            if b in area:
+                area[b] += f.calc_area()
+        for b in self.on_old:
+            p, i = self._sort(self.bones.index(b), max(2, round(self.MOST * area[b] / sum(area.values()))))
+            info.update(i)
+            for n, ss in p.items():
+                if n in pieces:
+                    raise ValueError(f"piece {n} lies on two joints")
+                pieces[n], whose[n] = ss, b
+        return pieces, info, whose
+
     def _construct(self):
         pieces, info = self._sort()
+        whose = {}
+        self.hang = not info and bool(self.on_old)
+        if self.hang:
+            pieces, info, whose = self._on_joints()
         B = self.stages.setdefault("build", {})
         P = {n: np.concatenate([info[s]["P"] for s in ss]) for n, ss in pieces.items()}
         auto = [n for n in pieces if "at" not in self.labels.get(n, {})]
@@ -342,6 +364,8 @@ class StageKit(Kit):
             self.movers[name] = dict(pivot=foot, axis=Vector((0, 0, 1)), turns=0, bob=0.0, sway=0.0, seconds=0.0)
             self.bones.append(name)
             B[name] = (keys, True)
+            if n in whose:
+                self.parents[name] = whose[n]
             for s in ss:
                 sid[s] = self.bones.index(name)
             ways[way + "_"] = name
@@ -357,7 +381,7 @@ class StageKit(Kit):
             for s in part:
                 sid[s] = self.bones.index(name)
         for v in self.bm.verts:
-            if v[self.lay] == 0:
+            if v[self.lay] == 0 or self.hang and v[self.sol] in sid and self.bones[v[self.lay]] in self.on_old:
                 v[self.lay] = sid[v[self.sol]]
         # what moves by itself, doors and what is stowed: there once the walls are
         for name, v in list(self.movers.items()):
@@ -371,7 +395,6 @@ class StageKit(Kit):
                 B[name] = ([(0, Vector(d), 0, z, one * NO), (a * BT, Vector(d), 0, z, one * NO), (a * BT + .4, Vector(d) * .9, 0, z, one), (b * BT, Vector(), 0, z, one)], True)
                 continue
             B[name] = ([(0, lift, 0, z, one * NO), (at, lift, 0, z, one * NO), (at + .14, lift, 0, z, one * (.99 if name in self.stow else 1)), (at + .9, Vector(), 0, z, one)], True)
-        self.fixed = len(pieces)
         name = next(iter(B))
         B[name][0].append((BT, Vector(), 0.0, Vector((0, 0, 1)), Vector((1, 1, 1))))
         print("NEW pieces", len(pieces), {k: v for k, v in ways.items() if not k.endswith("_")}, "lights", n, "joints", len(self.movers))
@@ -443,11 +466,13 @@ class StageKit(Kit):
         inv = W.inverted()
         for k, v in {STATIC: dict(pivot=Vector()), **self.movers}.items():
             e = arm.data.edit_bones.new(k)
-            e.head, e.tail = inv @ v["pivot"], inv @ (v["pivot"] + Vector((0, .5, 0)))
+            M = inv @ self.pose[self.parents[k]].inverted() if self.parents.get(k) in self.on_old else inv        # a piece that hangs on an old joint: in that one's rest pose
+            e.head, e.tail = M @ v["pivot"], M @ (v["pivot"] + Vector((0, .5, 0)))
         for a, b in self.parents.items():
             arm.data.edit_bones[a].parent = arm.data.edit_bones[b]
         bpy.ops.object.mode_set(mode="OBJECT")
         for i, b in enumerate(self.bones):                      # out of the shown pose into the rest pose
+            b = self.parents[b] if self.parents.get(b) in self.on_old else b
             if b in self.on_old:
                 M = self.pose[b].inverted()
                 for k in np.nonzero(bone == i)[0]:
@@ -498,13 +523,14 @@ class StageKit(Kit):
             pb = arm.pose.bones[n]
             loc, q, z = m.decompose()
             pb.rotation_mode = "QUATERNION"
-            for f in (range(0, N + 1) if n in tops else (0, N)):
-                if n in tops:
+            still = self.hang or n not in tops                       # the pieces hang on them: they wait in their place
+            for f in ((0, N) if still else range(0, N + 1)):
+                if not still:
                     t = f / N
-                    u = min(1, max(0, (t - .70) / .09)) if self.fixed else min(1, max(0, (t - .04) / .80))
+                    u = min(1, max(0, (t - .70) / .09))
                     u = u * u * (3 - 2 * u)
-                    size = (NO if t < .69 else 1) if self.fixed else max(NO, u ** .7)       # a gun platform is all on its old joints: then it grows as a whole
-                    M = T(0, 0, (2.2 if self.fixed else 1.0) * self.k * (1 - u)) @ Matrix.Translation(c) @ scale(size) @ Matrix.Translation(-c)
+                    size = NO if t < .69 else 1
+                    M = T(0, 0, 2.2 * self.k * (1 - u)) @ Matrix.Translation(c) @ scale(size) @ Matrix.Translation(-c)
                     loc, q, z = (pb.bone.matrix_local.inverted() @ W.inverted() @ M @ W @ at[n]).decompose()
                 pb.location, pb.rotation_quaternion, pb.scale = loc, q, z
                 for path in ("location", "rotation_quaternion", "scale"):
@@ -522,6 +548,8 @@ class StageKit(Kit):
             pb = arm.pose.bones[b]
             pb.rotation_mode = "QUATERNION"
             M = W3 @ pb.bone.matrix_local.to_3x3()
+            if self.parents.get(b) in self.on_old:
+                M = self.pose[self.parents[b]].to_3x3() @ M
             R = M.inverted()
             Mn = Matrix([c.normalized() for c in M.transposed()]).transposed()      # directions only
             last = None
