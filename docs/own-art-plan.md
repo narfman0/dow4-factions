@@ -104,13 +104,25 @@ How it is made: [tools/remake/GUIDE.md](../tools/remake/GUIDE.md), last section.
 - **Stored:** the approved version of all six is on the private store under `cooked/dow4_mods/chaos/<model>/2027-01-01/`, 108 files, checksums compared. In no pack: they stay switched off until step 7.
 - To switch on, in step 7: names into `out/remake/accepted.txt`, the lines of `recipes/chaos/mapping.json` into `pack/mapping.json`, those of `recipes/chaos/paint.json` into `pack/paint.json`, then models, colours and cards. `testpack.py` does the same to a copy.
 
+## Step 3: the Defiler
+
+How it is made: [art/vehicles/defiler](../art/vehicles/defiler/README.md). Design only so far; nothing is rigged, in a pack or seen in a match.
+
+- The owner's yes to the vehicles (2027-01-01) came with a word on the infantry that holds here too: more distinct Chaos, more detail, more grimdark. So three descriptions of our own, a picture and a Tripo draft of each, on one sheet beside today's model **[Blender]**:
+  A the iron star (eight-pointed star, daemon head with the cannon in its mouth), B the soul furnace (fire cage with screaming faces, broken chimneys, chains), C the trophy reaper (tusks, stakes, skull cages).
+- All three drafts came out with six free legs, two claws, a turret and a flame nozzle. The drafts follow their pictures closely.
+- Seen at the size of the game's camera: the fire is the strongest mark on dark ground, the star the clearest outline; C's stakes thin out and its tusks make it an elephant.
+- Proposed: D, B's body with A's turret and star, put together roughly from the two drafts. **[open]** the owner's choice.
+- To be put right in the build: claws as bright as chrome, bluish armour, the hard cuts of the mix.
+- Cost so far: three pictures, 0.42 dollars; 90 Tripo credits by the public price table, plus textures, which the table does not give.
+
 ## Steps
 
 | Step | What | State on 2027-01-01 |
 |---|---|---|
 | 1 | One unit: the Chaos Marine squad, from description to a match; the switch | technique, match and switch work; the design was turned down, three new ones wait for the owner's choice |
 | 2 | The five remade Chaos vehicles in the miniature look, the Predator through a match first | done: approved by the owner, stored, plugin change on `main`; switched off until step 7 |
-| 3 | Defiler | the yes to 2 is there (the owner: "do the rest of chaos vehicles"); can start |
+| 3 | Defiler | three designs and a mix drafted, wait for the owner's choice; then skeleton and clips |
 | 4 to 6 | Chaos Space Marines: infantry (7 figures), elites and bikes (5), leaders (6) | after the yes to 1 |
 | 7 | Chaos Space Marines switched over | after 1 to 6 |
 | 8 to 11 | World Eaters (4 more models), Death Guard (9), Thousand Sons (8), Emperor's Children (7), each built and switched over by itself | after 7 |
