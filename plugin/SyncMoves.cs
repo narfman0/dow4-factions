@@ -236,6 +236,7 @@ namespace DoW4Factions
             }
 
             if (u.Go == null) return;
+            if (RealModel.Wanted.Length > 0) RealModel.Paired(self, u.Go, (*(int*)(o + OFlag) & 1) != 0);
             if (Plugin.CensusOn) ById[*(int*)(o + OId)] = u;
             var play = u.Play;
             if (play != null && play.Switched)

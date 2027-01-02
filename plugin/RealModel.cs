@@ -146,6 +146,21 @@ namespace DoW4Factions
             Plugin.Note($"real model: {id}: prefab {Key("prefab")}, {clips} clips, speeds were {speeds}, {mask}, {own.Count} corpse sets with {dead} ways to fall");
         }
 
+        static readonly HashSet<(IntPtr, bool)> InPair = new HashSet<(IntPtr, bool)>();
+        static float _pairFilm = -99f;
+        static int _pairFilms;
+
+        /// <summary>A model of ours in one of the game's paired moves (SyncPuppet.UpdateFrame, every frame): noted once, the first four filmed for 4 s.</summary>
+        internal static void Paired(IntPtr puppet, GameObject go, bool corpse)
+        {
+            if (!go.name.StartsWith("hormagaunt", StringComparison.Ordinal) || !InPair.Add((puppet, corpse))) return;
+            var at = go.transform.position;
+            Plugin.Note($"real model: paired move {InPair.Count}: {go.name}, corpse {corpse}, at {at.x:0.0} {-at.z:0.0}");
+            if (_pairFilms >= 4 || Time.time - _pairFilm < 5f) return;
+            _pairFilm = Time.time;
+            StageFilm.Start("pair" + ++_pairFilms, 4f, -1, -1, at.x, -at.z, 6f, 4f, 60f, 0.7f);
+        }
+
         static string R(Renderer r)
         {
             var sk = r.TryCast<SkinnedMeshRenderer>();

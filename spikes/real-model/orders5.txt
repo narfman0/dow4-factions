@@ -1,0 +1,21 @@
+20 grant 4000 1000
+30 spawn unit_tyr_hormagaunt 92 -241 1
+50 wait 100
+60 look 92 -240
+70 wait 30
+75 film die 8 92,-241 9 6 60 0.7
+80 wait 24
+90 hit unit_tyr_hormagaunt 600 100
+100 wait 40
+110 hit unit_tyr_hormagaunt 300 100
+120 wait 90
+130 members unit_tyr_hormagaunt
+135 shot rm_dead_screen
+140 film bodies 3 92,-241 6 4 60 0.7
+150 wait 60
+160 foes unit_ork_choppaboy_choppa_default 96 -237 2
+165 attackmove unit_tyr_hormagaunt 96 -237
+170 film last 10 95,-238 8 5 60 0.7
+180 wait 220
+190 shot rm_end_screen
+195 list
