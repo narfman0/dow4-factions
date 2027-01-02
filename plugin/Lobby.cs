@@ -146,6 +146,7 @@ namespace DoW4Factions
             OrderLog.Reset(online);
             Abilities.Reset();
             Stages.Reset();
+            Pods.Reset();
             Doors.Reset();
             Work.Reset();
             StageFilm.Reset();

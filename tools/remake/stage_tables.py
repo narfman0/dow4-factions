@@ -34,7 +34,7 @@ def main():
         gap = re.match(r"\{(\s*)", body)[1] or " "
         at = q.start() if q else len(body.rstrip("}").rstrip())
         text = text[:m.end()] + body[:at] + "," + gap + new + body[at:] + text[end:]
-        ids = [u for u, v in M["units"].items() if v == name]
+        ids = [u for u, v in M["units"].items() if v == name and not u.startswith("deploy_")]      # (a falling pod is no building: Pods.cs)
         if not ids:
             continue
         ids = [re.sub(r"(listeningpost)\*$", r"\1_s1*", re.sub(r"(turretsmall)\*$", r"\1_base*", u)) for u in ids]      # (the wide pattern would take in the later tiers, which have lines of their own)

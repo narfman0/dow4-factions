@@ -1015,7 +1015,9 @@ namespace DoW4Factions
 
             LastPicture = $"uf_{n:00}_{kind}_{ms:000000}";
             LastPictureFrame = Time.frameCount;
-            if (!Frames.TryAdd((Path.Combine(Plugin.DebugDir, LastPicture + ".rgbz"), data))) _dropped++;
+            var picture = (Path.Combine(Plugin.DebugDir, LastPicture + ".rgbz"), data);
+            if (Time.captureDeltaTime > 0f) Frames.Add(picture);      // (every frame is wanted, the game waits)
+            else if (!Frames.TryAdd(picture)) _dropped++;
         }
     }
 }

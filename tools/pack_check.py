@@ -676,6 +676,12 @@ def main():
         leaders = {}  # said in section 6
     universe |= {f"{pid}_{e['figure']}" for e in leaders.values() if isinstance(e, dict) and isinstance(e.get("figure"), str)}
     dead, dead_mod, unchecked = [], [], 0
+    # a drop pod is two objects, the falling one has the same id in every pack (plugin/Pods.cs)
+    universe |= {"deploy_spm_droppod", "deploy_spm_droppod_deathwindmissile"}
+    pod = [units[k] for k in units if k.lower().startswith(f"bdg_{pid}_droppod")]
+    half = [] if not pod or any(k.lower().startswith("deploy_spm_droppod") for k in units) else pod
+    section("2e. a drop pod that falls as the game's own and only then becomes the pack's (give \"deploy_spm_droppod*\" the model too)", half)
+    summary["pods falling as the game's"] = len(half)
     for key in units:
         k = key.rstrip("*").lower()
         building = k.startswith("bdg_") or k.startswith("tls_bdg_")

@@ -39,6 +39,8 @@ namespace DoW4Factions
         public float[] PaintedIn;
         /// <summary>"stages" and "cast" (Stages.cs); null for nearly every model.</summary>
         public StageSpec Stages;
+        /// <summary>"drop": a drop pod, how it comes down and opens (Pods.cs); else null.</summary>
+        public DropSpec Drop;
         /// <summary>"levels": other meshes of this model for when it is large or small on the screen (Levels.cs); null for nearly every model. LevelSet: those that are loaded.</summary>
         public List<Level> Levels;
         public LevelSet LevelSet;
@@ -147,6 +149,7 @@ namespace DoW4Factions
 
             if (v.TryGetProperty("levels", out var lv)) s.Levels = DoW4Factions.Levels.Read(lv);
             s.Stages = StageSpec.Read(v) ?? s.Stages;
+            if (v.TryGetProperty("drop", out var dr)) s.Drop = DropSpec.Read(dr);
             Arr(v, "run", ref s.Run);
             Arr(v, "idle", ref s.Idle);
             Arr(v, "move", ref s.Move);

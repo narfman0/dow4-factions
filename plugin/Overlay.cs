@@ -155,6 +155,8 @@ namespace DoW4Factions
         public bool Running;
         /// <summary>Jump troops: the donor's hips, which carry the whole height of its jump (Jumps.cs); null for everybody else.</summary>
         public Jump Jump;
+        /// <summary>A drop pod that comes down and opens (Pods.cs); null for everything else.</summary>
+        public Pods.Landing Landing;
     }
 
     /// <summary>
@@ -343,6 +345,7 @@ namespace DoW4Factions
             {
             }
 
+            if (Pods.Always(inst)) return false;
             // gallery: the donor's renderers are switched off by the game's culling when off screen; keep ours
             if (Gallery) return false;
             int on = 0;
@@ -440,6 +443,7 @@ namespace DoW4Factions
                 return;
             }
 
+            if (!Pods.On && Pods.IsFalling(id)) return;
             spec = Squadmates.Of(pack, spec, entity);
             if (vpc == null) vpc = go.GetComponent<VisualPuppetController>();
             var inst = Create(go, info, vpc, spec, id, slot, entity, collapse);
@@ -1163,6 +1167,7 @@ namespace DoW4Factions
             }
 
             HideDonor(inst);
+            if (Pods.On) Pods.Made(inst);
             if (Plugin.CensusOn && Instances.Count < 3) Plugin.Note($"overlay {spec.Name} on {id} entity {entity} slot {slot}");
             return inst;
         }
@@ -1384,8 +1389,8 @@ namespace DoW4Factions
                     continue;
                 }
 
-                // (a collapse: its dust and fire are not the donor's look)
-                if (inst.Collapse != null && r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null) continue;
+                // (a collapse, a falling pod: its dust and fire are not the donor's look)
+                if ((inst.Collapse != null || Pods.KeepsSmoke(inst)) && r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null) continue;
 
                 r.forceRenderingOff = true;
                 inst.Hidden.Add(r);
@@ -1393,7 +1398,7 @@ namespace DoW4Factions
 
             BuildPerf.Donor(inst);
             if ((inst.Spec.Stages is { Any: true } && IsBuilding(inst.Id)) || !inst.Spec.Lamps) Stages.HideLights(inst);
-            if (inst.Collapse != null) return;
+            if (inst.Collapse != null || Pods.KeepsSmoke(inst)) return;
             // vehicle VFX graphs (exhaust, tyre skid marks: their decal output ignores forceRenderingOff and drew white quads)
             foreach (var ve in inst.Root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))
             {

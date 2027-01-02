@@ -311,6 +311,7 @@ namespace DoW4Factions
         internal static Clip Pose(Instance inst, float dt, out float t)
         {
             t = 0f;
+            if (inst.Landing != null && inst.Collapse == null) return Pods.Pose(inst, out t);
             if (inst.Spec.Stages == null) return null;
             if (inst.Collapse != null)
             {

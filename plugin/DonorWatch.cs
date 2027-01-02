@@ -30,6 +30,8 @@ namespace DoW4Factions
             public float FallUntil = -1f;
             public int FallFrame;
             public string FallBefore;
+            public int PodFrames, PodDonor, PodOurs;
+            public readonly System.Text.StringBuilder PodAt = new System.Text.StringBuilder();
             public readonly System.Text.StringBuilder Ours = new System.Text.StringBuilder(), Donors = new System.Text.StringBuilder(), Fog = new System.Text.StringBuilder();
         }
 
@@ -104,6 +106,7 @@ namespace DoW4Factions
                     if (it.Go == null || it.Info == null)
                     {
                         End(it, now);
+                        Pod(it);
                         Gone.Add(kv.Key);
                         continue;
                     }
@@ -112,6 +115,7 @@ namespace DoW4Factions
                     if (e != it.Entity)
                     {
                         End(it, now);
+                        Pod(it);
                         it.Entity = e;
                         it.Collapse = 0;
                         it.CollapseAt = 0f;
@@ -142,6 +146,19 @@ namespace DoW4Factions
                     }
 
                     it.Active = active;
+                    if (!active) Pod(it);
+                    if (active && Pods.IsFalling(it.Id))
+                    {
+                        Parts.Clear();
+                        it.PodFrames++;
+                        if (Drawn(it.Go)) it.PodDonor++;
+                        if (Overlay.Of(it.Go.Pointer) is { } pod && pod.Smr != null && pod.Smr.gameObject.activeInHierarchy && !pod.Smr.forceRenderingOff)
+                        {
+                            it.PodOurs++;
+                            if (it.PodAt.Length < 400) it.PodAt.Append(FormattableString.Invariant($" {pod.Holder.transform.position.y - pod.Root.position.y:0.0}"));
+                        }
+                    }
+
                     if (active && it.Building && it.Collapse < 4 && it.Go.name.Contains("destruction"))
                     {
                         // a destroyed building: a picture of the very frame its collapse takes the standing one's place, then three more
@@ -201,6 +218,15 @@ namespace DoW4Factions
             }
 
             if (ours) LastDrawn[it.Entity] = Time.frameCount;
+        }
+
+        /// <summary>A drop pod is through: in how many of its frames the game's own was drawn, in how many ours, and how high above the ground that was.</summary>
+        static void Pod(Item it)
+        {
+            if (it.PodFrames > 0)
+                Plugin.Note($"donor watch: pod {it.Id} e{it.Entity}: {it.PodFrames} frames, the game's own drawn in {it.PodDonor}, ours in {it.PodOurs}, its height over the ground in m:{it.PodAt}");
+            it.PodFrames = it.PodDonor = it.PodOurs = 0;
+            it.PodAt.Clear();
         }
 
         static int _swaps;

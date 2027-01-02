@@ -6,7 +6,7 @@ namespace DoW4Factions
 {
     /// <summary>
     /// Test (PlayerOrders "film"): a camera of its own looks at a place or follows a unit or building of the script for some seconds of play, at
-    /// normal speed (Pace). Several can run one after the other or at once; orders go on meanwhile. Frames: debug/uf_NN_name_mmmmmm.rgbz, as UnitFilm's.
+    /// normal speed (Pace). A name that begins with "each-": the game goes on by 1/60 s a frame, however long that takes, and every frame is a picture. Several can run one after the other or at once; orders go on meanwhile. Frames: debug/uf_NN_name_mmmmmm.rgbz, as UnitFilm's.
     /// </summary>
     internal static class StageFilm
     {
@@ -35,11 +35,13 @@ namespace DoW4Factions
             if (Takes.Count == 0) return;
             var k = Takes[0];
             if (!Pace.Ready && k.T <= 0f) return;
+            bool each = k.Name.StartsWith("each-", StringComparison.Ordinal);
+            if (each) Time.captureDeltaTime = 1f / 60f;
             k.T += dt;
             if (k.T >= k.Next)
             {
                 bool duo = k.Name.StartsWith("duo-", StringComparison.Ordinal);
-                k.Next = k.T + UnitFilm.Step * (duo ? 0.45f : 0.9f);
+                k.Next = each ? k.T : k.T + UnitFilm.Step * (duo ? 0.45f : 0.9f);
                 if (k.Follow >= 0)
                     foreach (var i in Overlay.All)
                         if ((i.Entity == k.Follow || i.Entity == k.Member) && i.Holder != null && i.Root != null)
@@ -93,6 +95,7 @@ namespace DoW4Factions
             }
 
             if (k.T < k.Length) return;
+            if (each) Time.captureDeltaTime = 0f;
             if (k.Name.StartsWith("duo-", StringComparison.Ordinal)) Levels.Turn(true);
             Plugin.Note($"film {k.N} {k.Name}: {k.Frames} frames in {k.T:0.0} s ({UnitFilm.Dropped} dropped so far), at {k.At}");
             Takes.RemoveAt(0);
