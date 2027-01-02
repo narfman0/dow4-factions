@@ -188,6 +188,7 @@ def finish(name, c, PP):
         for s in c.get("kick", []):          # the jerk of a shot in one hand
             if f >= s: k = math.exp(-(f - s) / 1.8); tr["chest"] = tr["chest"] @ E(-1.2 * k, -1.5 * k); P["recoil"] = P.get("recoil", 0) + .16 * k
         if c.get("free"): own_arms(c, P, f, n)
+        if c.get("reach"): P["reach"] = c["reach"](R_, P, f); P["free"] = {"l": 1., "r": 1.}          # hands on a thing beside him (a gun on wheels): {side: (wrist place, elbow direction, hand turn)}
     if rel: settle(PP, c)
     parts = ("pelvis", "spine", "chest", "head", "hipl", "hipr", "thighl", "thighr", "padl", "padr") + (("calfl", "calfr") if c.get("knees") or name.startswith("die") else ())
     need = np.array([max(0, -R_.low(R_.solve(P), *parts)) for P in PP]); R_.last.clear()
@@ -205,6 +206,7 @@ def finish(name, c, PP):
                 for m in M: p = R_.par[b]; m[b] = (m[p][0], m[p][1] + m[p][0] @ (JJ[b][0] - JJ[p][0]))
                 for f in range(c["release2"]): m = M[f]; m[b] = (m[b][0], m[b][1] + V((0, 0, max(0, -R_.low(m, b)))))
                 drop(c, M, c["release2"], b)
+        [flat_blade(w, M, rel[0]) for w in FIG.get("props", []) if w["hand"] in ("handl", "handr") and "held" + w["hand"][-1] not in JJ]
     if FIG.get("swing"): rags(c, M)
     print("PART", name, n, "frames, lifted at most %.3f" % need.max(), "weapon hand bent at most", max(R_.bend.get((name, "r"), [(0, 0)])), "other", max(R_.bend.get((name, "l"), [(0, 0)]))); return M
 
@@ -245,6 +247,13 @@ def made(name, c):
     if c.get("closed"): M[-1] = M[0]
     if "way" in c: c["speed"] = c["way"]
     print("PART", name, n, "frames by hand"); return M
+
+
+def flat_blade(w, M, f0, over=26):
+    """a blade the dead hand still holds ("props") comes to lie on the ground, its point away from the body, and does not stand up out of the fist"""
+    b, d0, ln = w["hand"], V(w["points"]).normalized(), w["length"] * abs(w["grip"][0] - w["muzzle"][0]); r, h = M[-1][b]; out = h - M[-1]["chest"][1]; to = V((out.x, out.y, 0)).normalized() * .8; d = r @ d0; to = to + V((d.x, d.y, 0)); to.normalize()
+    for f in range(f0, len(M)):
+        t = min(1, (f - f0) / over); t = t * t * (3 - 2 * t); r, h = M[f][b]; z = max(-.9, min(.3, (.014 - h.z) / ln)); M[f][b] = (mix(I3, (r @ d0).rotation_difference(to * math.sqrt(1 - z * z) + V((0, 0, z))).to_matrix(), t) @ r, h)
 
 
 def drop(c, M, f0, gun="gun"):

@@ -1,0 +1,14 @@
+{
+ "title": "Heavy Weapons Team: lascannon on wheels, gunner and loader",
+ "metres": 2.0,
+ "crew": "crew",
+ "gun": {"glb": "tripo/lascannon.glb", "yaw": -90, "size": 1.3, "at": -0.4, "axle": [-0.06, 0.115], "radius": 0.115, "wheels": 0.118, "spokes": 10, "triangles": 5500},
+ "box": {"glb": "tripo/ammobox.glb", "yaw": 0, "size": 0.25, "at": [-0.43, -0.19, 50], "handle": 0.42, "triangles": 450},
+ "men": {"m1": [0, 0.495, 0], "m2": [-0.36, 0.06, 50]},
+ "move": {"m1": [0, 0.436, 0], "m2": [-0.38, 0.06, 0]},
+ "lift": 6,
+ "way": 0.058,
+ "recoil": 0.02,
+ "coat": {"style": "trench", "steel": [0], "cloth": [], "brass": 1.15, "steel_look": [0.55, 0.85, [1.02, 1, 0.96]], "steel_metal": 0.3, "steel_rough": 0.6},
+ "clips": {"idle_1": ["c_idle", "b_idle", "stand"], "run_1": ["c_run", "b_run", "move"], "fire": ["c_fire", "b_slow", "fire", [6, 36]], "die_1": ["a_die", "b_die", "fall"]}
+}

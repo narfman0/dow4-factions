@@ -30,15 +30,15 @@ def miner(rgb, orm, ao, k):
 
 def trench(rgb, orm, ao, k):
     """Death Korps: coat, trousers and blanket = primary, steel plates and helmet = secondary, brass = trim; leather, mask, puttees, boots, skin of a horse and the weapon are nobody's colour. Cloth and plates are told apart
-    by the cut part they belong to: k["cloth"], k["steel"] = [part numbers]; leather and brass on them by their colour. k["hide"] = bare skin of a beast, nobody's colour. k["cloth_look"], k["steel_look"], k["hide_look"] = (share of the colour kept, brightness, tint)."""
+    by the cut part they belong to: k["cloth"], k["steel"] = [part numbers]; leather and brass on them by their colour. k["hide"] = bare skin of a beast, k["leather"] = a black leather coat: nobody's colour. k["steel_rough"] = how dull the plates are at least. k["cloth_look"], k["steel_look"], k["hide_look"] = (share of the colour kept, brightness, tint)."""
     import numpy as np
     s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); hi, lo = rgb.max(-1), rgb.min(-1); d = np.maximum(hi - lo, 1e-4); r, g, b = (rgb[..., i] for i in range(3)); sat = d / np.maximum(hi, 1e-3)
     h = np.where(hi == r, ((g - b) / d) % 6, np.where(hi == g, (b - r) / d + 2, (r - g) / d + 4)) * 60; h = np.where(h > 340, h - 360, h); own = k["_part"] if k.get("_part") is not None else np.zeros(hi.shape, np.uint8); of = lambda n: np.isin(own, [x + 1 for x in k.get(n, [])]).astype(np.float32)
     brass = s(23, 28, h) * s(56, 49, h) * s(.25, .35, sat) * s(.20, .30, hi) * s(.18, .32, orm[..., 2] + k.get("brass_any", 0)); leather = s(34, 24, h) * s(.28, .42, sat); mud = s(18, 26, h) * s(46, 40, h) * s(.30, .45, sat); cloth = of("cloth") * (1 - brass) * (1 - leather) * (1 - .6 * mud); steel = of("steel") * (1 - brass) * (1 - leather); out = rgb.copy()
-    hide = of("hide") * s(.14, .30, hi)
-    for m, n in ((cloth, "cloth_look"), (steel, "steel_look"), (hide, "hide_look")):
+    hide = of("hide") * s(.14, .30, hi); black = of("leather") * (1 - brass) * s(34, 24, np.where(sat > .30, h, 0)) * (1 - s(.45, .60, sat))
+    for m, n in ((cloth, "cloth_look"), (steel, "steel_look"), (hide, "hide_look"), (black, "leather_look")):
         keep, light, tint = (*k.get(n, (1, 1)), (1, 1, 1))[:3]; grey = (out * (.3, .59, .11)).sum(-1, keepdims=True); out = out + (np.clip((grey + (out - grey) * keep) * light * np.array(tint, np.float32), 0, 1) - out) * m[..., None]
-    out = out * (1 - brass[..., None]) + np.clip(out * k.get("brass", 1.25), 0, 1) * brass[..., None]; out = out * (.70 + .30 * ao[..., None] ** .7); o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.clip(orm[..., 1], .45, 1) * (1 - cloth) + .88 * cloth; o[..., 2] = np.clip(orm[..., 2], 0, .75) * (1 - cloth); o[..., 2] = np.minimum(o[..., 2], 1 - steel * (1 - k.get("steel_metal", .35)))
+    out = out * (1 - brass[..., None]) + np.clip(out * k.get("brass", 1.25), 0, 1) * brass[..., None]; out = out * (.70 + .30 * ao[..., None] ** .7); o = np.empty_like(orm); o[..., 0] = .35 + .65 * ao ** .8; o[..., 1] = np.clip(orm[..., 1], .45, 1) * (1 - cloth) + .88 * cloth; o[..., 2] = np.clip(orm[..., 2], 0, .75) * (1 - cloth); o[..., 2] = np.minimum(o[..., 2], 1 - steel * (1 - k.get("steel_metal", .35))); o[..., 1] = np.maximum(o[..., 1], steel * k.get("steel_rough", 0.))
     empty = hi < .004; zone = np.stack([cloth, steel, brass], -1) * ~empty[..., None]; return np.clip(np.where(empty[..., None], .02, out), 0, 1), o, zone
 
 

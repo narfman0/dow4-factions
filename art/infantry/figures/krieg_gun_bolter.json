@@ -1,0 +1,14 @@
+{
+ "title": "Heavy Weapons Team: heavy bolter on wheels, gunner and loader",
+ "metres": 2.0,
+ "crew": "crew",
+ "gun": {"glb": "tripo/hbolter.glb", "yaw": -90, "size": 1.15, "at": -0.25, "axle": [-0.178, 0.125], "radius": 0.126, "wheels": 0.125, "spokes": 10, "triangles": 5500},
+ "box": {"glb": "tripo/ammobox.glb", "yaw": 0, "size": 0.25, "at": [-0.47, -0.15, 50], "handle": 0.42, "triangles": 450},
+ "men": {"m1": [0, 0.343, 0], "m2": [-0.4, 0.1, 50]},
+ "move": {"m1": [0, 0.279, 0], "m2": [-0.36, 0.06, 0]},
+ "lift": 7,
+ "way": 0.058,
+ "recoil": 0.008,
+ "coat": {"style": "trench", "steel": [0], "cloth": [], "brass": 1.15, "steel_look": [0.55, 0.85, [1.02, 1, 0.96]], "steel_metal": 0.3, "steel_rough": 0.6},
+ "clips": {"idle_1": ["a_idle", "b_idle", "stand"], "run_1": ["a_run", "b_run", "move"], "fire": ["a_fire", "b_fire", "fire", [2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57]], "die_1": ["a_die", "b_die", "fall"]}
+}

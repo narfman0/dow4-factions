@@ -50,6 +50,12 @@ No art is in this folder. It lies in a work folder per figure, `<work>/<faction>
 - `build.py`, `rig.py`, `anim.py`, `coat.py`, the cards, the switch and the film script as they are.
 
 Per figure stays: brief and pictures, two models, the list of parts, a look at every clip.
+- **Krieg on foot** (`figures/krieg_foot.py` writes all figure files but the trooper's): one table for joints, weapons and who wears what; a weapon is measured once (`GUNS`: grip, fore-end, muzzle in its own length) and given to any figure.
+- `clips_officer.py`: pistol in the right fist, sword in the left, with an order to attack (`cast`). `clips_flamer.py`: one long burst from the hip that sweeps. `flat_blade` in `anim.py` lays a blade that a dead hand still holds on the ground.
+- **Two men and a gun on wheels are one model:** `team.py` puts the same man twice and the carriage on one skeleton with one picture; the two men's movements are in `clips_crew.py`, each in his own frame, hands on the grips (`"reach"`).
+  Where the men stand, what turns, how far the gun rolls: `figures/krieg_gun_*.json`.
+- `"leather"` in a `"trench"` coat: black leather that takes none of the army's colours. `"steel_rough"`, `"steel_metal"`: how dull plates are; bright snow makes smooth steel white.
+- `../cavalry/leader.py`: crest and pennon onto the finished rider, coloured from quiet places of his own picture.
 
 ## Learned
 
@@ -79,3 +85,6 @@ Per figure stays: brief and pictures, two models, the list of parts, a look at e
 - Tripo's "smart low poly" with "smart UV" instead of our own thinning, tried on the Krieg trooper (55 credits by the price list, 16,214 triangles, baked): clean shape, 106 pieces that fill 78 % of the sheet, x1.21 against xatlas on the same mesh. On our skeleton it bends no better:
   elbows a little smoother, knees and shoulders stretch more, and the coat tears open at the hip in the bayonet thrust. So not the default; worth another look for stiff things (weapons, guns on wheels, props) that nothing bends.
 - A wide robe stands up like a tent when its wearer falls forward. Let him fall on his back.
+- A coat needs its slit down to the real hem: a cut that starts above it leaves a step. Long coats and cloaks also leave out the forward fall (`die_2`).
+- A flag on a lance must hang along the shaft. Blowing to the back it stands up like a fin as soon as the lance is lowered.
+- Squads with a bought weapon spawn in a film only under their full id (`..._torsioncannon-max`); the plain id draws nothing and every order then waits 800 ticks.

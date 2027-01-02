@@ -44,7 +44,9 @@ class Rig:
         a = c @ V((0, -1, 0)); return a.rotation_difference(new).to_matrix() @ s.turn(c, b, a)
     def low(s, M, *bones):
         """lowest place of the skin of these bones"""
-        sel = np.isin(s.own, bones); R = A([M3(M[k][0]) for k in s.names]); T = A([M[k][1] - M[k][0] @ s.J[k][0] for k in s.names]); w = s.W[sel]; return float((np.einsum("nk,kj,nj->n", w, R[:, 2], s.P[sel]) + w @ T[:, 2]).min())
+        sel = np.isin(s.own, bones)
+        if not sel.any(): return 9.          # legs all hidden under a robe: nothing of theirs to lay down
+        R = A([M3(M[k][0]) for k in s.names]); T = A([M[k][1] - M[k][0] @ s.J[k][0] for k in s.names]); w = s.W[sel]; return float((np.einsum("nk,kj,nj->n", w, R[:, 2], s.P[sel]) + w @ T[:, 2]).min())
     def skin(s, M):
         """all measured places of the skin in this pose"""
         R = A([M3(M[k][0]) for k in s.names]); T = A([M[k][1] - M[k][0] @ s.J[k][0] for k in s.names]); return np.einsum("nk,kij,nj->ni", s.W, R, s.P) + s.W @ T

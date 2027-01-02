@@ -1,6 +1,6 @@
 # Plan: Death Korps of Krieg as a lobby faction
 
-Status 2027-01-02: **approved by the owner (section 9). Stage 1 is done: the faction plays whole matches on the unchanged 0.9.0 plugin, with the Guard's models in field grey and the game's Cadians standing in ([section 10](#10-stage-1-playable-with-stand-ins-137)); its repository is local only, nothing is published. Stage 2: the two pilots, trooper and Death Rider, are built and filmed in a match (section 5a). The rest is open.**
+Status 2027-01-02: **approved by the owner (section 9). Stage 1 is done: the faction plays whole matches on the unchanged 0.9.0 plugin ([section 10](#10-stage-1-playable-with-stand-ins-137)); its repository is local only, nothing is published. Stages 2 to 4 are done: every man on foot, the leaders, the gun teams and the Death Riders are our own models (sections 5a and 5b). Open: Earthshaker Carriage, voices, icons, finish.**
 Tasks: Vikunja #57 (the faction), #136 (this plan), #137 to #140 (stages 1 to 6), #141 (Sentinels and Rogal Dorn in Krieg colours), #142 (finish); section 6 says which does what. What "done" means: [chaos-legions-plan.md](chaos-legions-plan.md) section 4.
 
 Repo `dow4-krieg`, pack id `dkk`, donor **Adeptus Mechanicus**, starts as a copy of the Imperial Guard pack (`dow4-guard`, `4bbdbad`), lobby value 14
@@ -115,6 +115,26 @@ Made from the approved drafts, in a test pack (copy of the Guard pack) on the pu
   Every `sicarian` key has to name the rider, `adm_` and `mod_adm_` too, else the old Rough Riders stay.
 - **Credits so far:** 230 and the charge for four textures (drafts included).
 - **Not proven:** the other seven colour schemes in a match, unit cards, the lance charge ability, voices.
+
+## 5b. Stages 3 and 4: the rest of the infantry and the leaders (#139, 2027-01-02)
+
+Fourteen models on top of the two pilots, all from our own words (Tripo, HD), in the pack's `main`; nothing of them is the Cadians' any more. Not a change to the plugin (0.9.0, `5233813c`).
+
+| Model (`krieg_...`) | Stands for | What it is |
+|---|---|---|
+| `leader` | leader of squad and platoon | the trooper with a brush crest across the helmet, laspistol, chain sword |
+| `trooper_plasma`, `trooper_grenades` | bought weapons | the trooper's body, other guns |
+| `engineer` | Combat Engineers | trench plates, leather apron, two fuel bottles and a hose to the flamer |
+| `grenadier`, `_plasma`, `_flamer` | Krieg Grenadiers | full breastplate, knee-length coat, hellgun or the bought weapon |
+| `gun_bolter`, `gun_lascannon` | Heavy Weapons Team | two men and a gun on wheels as one model: they kneel to fire, the gunner pushes, the loader carries the box |
+| `commander`, `commissar`, `marshal`, `astropath` | the leaders | combed helmet and shoulder cape; high cap, bare face, black leather; death mask, spike, fur and cloak; iron blindfold and staff |
+| `rider_leader` | leader of the Death Riders | the rider with the crest and a torn pennon on the lance |
+
+- **Steel is darker and duller than in the pilots** (the trooper and the rider too): helmets came out almost white on snow. `steel_look`, `steel_metal`, `steel_rough` in the figure files.
+- **Three leaders and the squad leader never fall forward:** there long coats and the cloak stood up like a tent. They have the other two falls.
+- The Commissar takes none of the army's colours: his leather is black in every scheme. That is meant.
+- **Credits:** 870 by the list and the charge for 21 textures (21 models, six of them cut into parts); with the pilots 1,100 and 25 textures. No motion was bought.
+RUNS
 
 ## 6. Stages, time and credits
 
