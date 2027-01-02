@@ -117,7 +117,7 @@ it. It covers what is drawn (steam, sparks, lamps), not the joints, which the pl
 
 Runs: `tools/work_test.sh film | odd | light | many | replay`; films side by side: `tools/film_beside.py`.
 
-## The other twelve Votann buildings (#77, on the branch `vot-buildings` until 0.9.0 is out)
+## The other twelve Votann buildings (#77, after 0.9.0)
 
 All thirteen go up piece by piece now. The Forge, the Armoury and the Hearthhold have a gate, and show what they make as the Muster Hall does; the others show an upgrade or
 research in cyan.
@@ -142,10 +142,35 @@ Votann's: another pack needs the key and a hall with room for the vehicle.
 | Einhyr Armoury | Steeljack, 4.2 m wide and high | 0.6 to 0.7 m, down at 15.4 m | the round vault door sinks into the ground; a causeway leads out |
 | Hearthhold | squad and High Kâhl (3.1 m) | 0.2 to 0.4 m | units are first seen 4.5 to 7.5 m out and walk, so a gate in the wall (7.3 m) would open too late: a gate tunnel, gate at 14.8 m |
 
+### What was seen in the game
+
+All on plugin f7657165 (0.9.0 with this branch on top), no plugin fault in any run; before the rebase: `votb-ways4`, `votb-ways6`, `votb-lift`.
+
+| Case | Result |
+|---|---|
+| Forge: Pioneer, Steeljack, Sagitaur, Hekaton | all four come out through the open gate (`votb-ways3`); the Hekaton again after the gate was made faster: leaves fully aside before its nose is there, no contact with the frame (`votb-usual`) |
+| Armoury: four units; Hearthhold: squad and High Kâhl | gate open before the first one is there, shut behind the last (`votb-ways4`, `votb-ways6`) |
+| Saved while the tank stands on the lift behind the shut gate, loaded | the gate waits, opens, shuts behind it (`votb-lift`) |
+| Forge at work: looked away and back; saved and loaded | lights, steam and progress lamps as before (`votb-making`) |
+| Forge half built: given up, destroyed, saved and loaded | falls as it stands, or goes on where it was (`votb-odd2`) |
+| Going up | Forge and Hearthhold `votb-built3`, Armoury `votb-built5`, Fane `votb-built4`, Teleport Crest Array, Bulwark Emplacement and Sentry Gun `votb-built6`, Seam Tap and Core Generator `votb-points3`, Prospect Marker `votb-post5` (its third tier went up after the film had ended: in the log only) |
+| Upgrade in cyan | Armoury: skylights, clear; Forge: only the melt in the bowl turns pale blue, easy to miss |
+| Eight Forges at work in view | effects +0.03 and +0.08 ms a frame on average, joints 0.27 ms; gates moving +0.72, -0.58 and +0.97 ms (few samples, they scatter) (`votb-many`; limits 1 and 2 ms) |
+| Eight Forges under construction in view | effects +0.40 ms a frame on average (`votb-sites`) |
+| Sentry Gun and Bulwark Emplacement, rebuilt | both turn and fire along their barrels, to either side (`votb-guns2`) |
+| A recorded match replays the same | yes: Forge built, upgraded, Sagitaur and Steeljack made, recorded with all of it shown, replayed with `OwnEffects = false`: 3,001 of 3,001 ticks equal (`votb-replay`) |
+| Jumping frames in the film | none of a building; what the search finds is welding light, gunfire and the game's own camera shake (ground and buildings move alike) |
+
+Film: `~/.cache/dow4-build/vot-buildings/vot-buildings.mp4` on `ai`. Not tried: a multiplayer battle.
+
+For test scripts: the basic Forge (`_s1`) takes an order for a Sagitaur and never pays for it; raise `_s2`. A building raised within about 20 m of the headquarters takes it along
+when it is destroyed, and the match is over. A post is bought on a taken point with the stock id (`upgrade bdg_com_requisition_s1 upg_spm_listeningpost`). On
+`DeepDesert_mp_4P` slot 2 is an ally of slot 1.
+
 ## For the other buildings
 
-- **Armoury (Space Marine rules, `production2`):** the game brings the tank up on a lift in the middle first; it reached the front wall only after 6.8 s (108 ticks). A
-  gate that opens at the start would show it rising out of our floor. Either a hatch and lift in our model, or a gate that opens later (the clip can wait).
+- **Armoury (Space Marine rules, `production2`):** the tank comes up on a lift in the middle first. Solved with `"lift"`, see "A vehicle that comes up on a lift" above; the hall has to hold
+  the largest vehicle of the pack.
 - **Ork workshop (`production3`; Daemons on Ork rules):** vehicles come up out of the floor too.
 - **Headquarters:** commanders and the first squads come out there; the Space Marine exit is 22.6 m from the middle.
 - Where a building has no wall at the exit (Daemon altar), an opening in the steps or an effect may suit it better than a door.
