@@ -3,12 +3,13 @@
 #   tools/buildings_test.sh halls <out dir> <pack repo>     one after the other, close: built, a squad, the largest unit (HOUSE="production1 hq" for some only)
 #   tools/buildings_test.sh rest <out dir> <pack repo>      the buildings that make nothing, in two groups; the research; power node and post taken and raised
 #   tools/buildings_test.sh pack <out dir> <pack repo>      the short film of a whole pack: halls together, their largest units, headquarters, the others, post
+#   tools/buildings_test.sh drop <out dir> <pack repo>      Space Marine rules: a squad out of the reserve by drop pod, and the small turret's upgrade to missiles
 #   tools/buildings_test.sh many <out dir> <pack repo>      eight buildings (HOUSE) at work and eight opening: what it costs a frame (log: blink, work)
 #   tools/buildings_test.sh replay <out dir> <pack repo>    a battle recorded with all of it drawn, replayed with OwnEffects=false: the same? (determinism.sh)
 # Films: tools/stage_film.py <out dir> <film.mp4>. The Votann have a script of their own with more cases (work_test.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ $# -ge 3 ] || { sed -n '2,10p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,11p' "$0"; exit 2; }
 WHAT=$1 OUT=$(realpath -m "$2") REPO=$(realpath "$3"); shift 3
 read -r ID ORK HERO < <(python3 - "$REPO/pack/pack.json" <<'P'
 import json, re, sys
@@ -62,6 +63,7 @@ group() {                                                               # severa
   for i in "$@"; do at=$((X - STEP * ($# - 1) / 2 + STEP * k)); o build "$(con $i)" $at $((Y - STEP * ($# - 1) / 2 + STEP * k)) $DIR; k=$((k + 1)); done
   o wait $((t * 16 + 60))
 }
+crew() { [ "$ORK" = 0 ] || for i in 1 2 3; do o spawn $(u gretchin_blasta_default) $((X + 20 + 4 * i)) $((Y + 24 - 4 * i)); done; }    # Ork rules: a builder for each, one leaves his site when he is sent to the next
 clear() { local i; for i in "$@"; do o raze "$(b $i)"; done; o wait 220; }
 R="-114.7 -24.8" P="13.1 -82.9" Q=$(u $([ "$ORK" = 1 ] && echo choppaboy_choppa_default || echo intercessor_boltrifle_default))
 taken() {                                                               # first thing of all, before the others have them: a requisition point, and a power node (filmed as it goes up)
@@ -78,15 +80,18 @@ case $WHAT in
 halls) before; for h in ${HOUSE:-$HALLS}; do hall $h; done ;;
 rest)
   taken; before; post; o raze "$(b $([ "$ORK" = 1 ] && echo workshop || echo researchcenter)_s1)"; o wait 120
-  STEP=18; group others-built 34 "76 48 4" $GROUP1; study 76 48 4; clear $GROUP1; group guns-built 26 "52 33 3" $GROUP2 ;;
+  STEP=18; X=-150 Y=40; crew; group others-built 34 "76 48 4" $GROUP1; study 76 48 4; clear $GROUP1; group guns-built 26 "52 33 3" $GROUP2 ;;
 pack)
-  taken 12; before; post 12; STEP=22; group halls-built 38 "96 64 4" production1_s1 production2_s1 production3_s1
+  taken 12; before; post 12; STEP=22; X=-150 Y=40; crew; group halls-built 38 "96 64 4" production1_s1 production2_s1 production3_s1
   for h in production1 production2 production3; do rich; [ "$ORK" = 1 ] || o upgrade "$(b ${h}_s1)" upg_${ID}_${h}_upgrade1; done; o wait 10; [ "$ORK" = 1 ] || near halls-upgrade 6 96 64 4; o wait 420
   k=0; for h in production1 production2 production3; do data $h; rich; o produce "1:$(u $BIG)"; X=$((-172 + 22 * k)) Y=$((18 + 22 * k)); k=$((k + 1)); o look $X $((Y + 4)); o due "$(u $BIG)" 5; near "$h-at-work" 13 $CAM; o wait 230; done
   data hq; X=-90 Y=108; o look $X $((Y + 4)); rich; rich; o build "$(con hq_s1)" $X $Y $DIR; o wait 2; near hq-built 36 $CAM; o wait 500
   rich; o produce "1:$(u $BIG)"; o due "$(u $BIG)" 5; near hq-at-work 13 $CAM; o wait 220
-  for h in production1 production2 production3; do o raze "$(b ${h}_s$([ "$ORK" = 1 ] && echo 1 || echo 2))#2"; done; o wait 240
+  for h in production1 production2 production3; do o raze "$(b ${h}_s$([ "$ORK" = 1 ] && echo 1 || echo 2))#2"; done; o raze "$(b $([ "$ORK" = 1 ] && echo workshop || echo researchcenter)_s1)"; o wait 240
   STEP=18; group others-built 34 "76 48 4" $GROUP1; study 76 48 4; clear $GROUP1; group guns-built 24 "52 33 3" $GROUP2 ;;
+drop)
+  before; o look $X $((Y + 4)); o spawn $Q $((X + 30)) $((Y + 30)); o wait 40; o store $Q; o wait 20; near drop 20 34 22 3; o deploy $Q $X $Y; o wait 400; near dropped 6 34 22 3; o wait 110
+  X=-122 Y=14; o look $X $((Y + 4)); rich; o site "$(con turretsmall_base_s1)"; o build "$(con turretsmall_base_s1)" $X $Y $DIR; o wait 300; rich; near missiles 14 24 15 2; o upgrade "$(b turretsmall_base_s1)" upg_${ID}_turretsmall_twinlastalon; o wait 400 ;;
 many)
   MAP=HiveCity_HighStratum_mp_2p_01; h=${HOUSE:-production1}; data $h; W=$(u $BIG); B=$(b ${h}_s$([ "$ORK" = 1 ] || [ $h = hq ] && echo 1 || echo 2))
   o look 10 175; for p in "10 175" "36 175" "10 205" "36 148" "-16 205" "-16 175" "10 148" "-16 148"; do o raise $B $p 1 180; done; o wait 150
@@ -100,7 +105,7 @@ replay)
   export NEED="StartConstruction StartProduction" DONE="build produce"
   export ORDERS="30 look -146 46|40 build $(con production1_s1) $X $Y $DIR|700 produce 1:$(u $SQUAD) 2|1900 produce 1:$(u $SQUAD)"
   exec tools/determinism.sh "$OUT" ;;
-*) sed -n '2,10p' "$0"; exit 2 ;;
+*) sed -n '2,11p' "$0"; exit 2 ;;
 esac
 export FOLLOW=0 ALLIES=0 ENEMIES=0 SECS=3000 MAXREAL=${MAXREAL:-1100} SLOT=1 PICTURE="${PICTURE:-1920x1080 medium}" PACKS=$REPO
 export EXTRA='{"untilFinished": false, "scenario": "'$MAP'", "difficulty": {"1": 0, "2": 0, "3": 0, "4": 0}}'
