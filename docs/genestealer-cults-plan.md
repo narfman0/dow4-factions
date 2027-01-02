@@ -117,7 +117,7 @@ history (2026-12-30).
 | 2. Pilots | #129, **done** | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
 | 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
 | 4. Vehicles | #131 | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
-| 5. Commanders | #132 | Primus, Magus, Abominant, Patriarch | film, plus each one's fall |
+| 5. Commanders | #132, made and filmed; on branch `commanders` of the pack, **goes to `main` after review** | Primus, Magus, Abominant with his Hypermorph, Patriarch | film, plus each one's fall |
 | 6. Buildings | #133, **done** (section 12) | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
 | 7. Voices, abilities, icons, colours | #134, **done** | sections 3 and 5 | a match plays the lines and uses the abilities |
 | 8. Finish | #135 | simulator, README pictures, zip | zip tested from the lobby on a stock map |
@@ -291,3 +291,34 @@ what they share (recipes, films, sheets) in `buildings/2027-01-01/` there; all 4
 - The small gun of the Cult Icon and the cannon hitting something: no fight was filmed.
 - Laboratory, gate and barricade in a normal match: only set down by order.
 - The other seven colour schemes on buildings in the game: seen on their pictures only.
+
+## 13. Stage 5, the commanders (#132)
+
+Night of 2027-01-01 to 01-02. Five models of our own, in the look he approved with the pilots: Primus, Magus, Abominant, the Aberrant Hypermorph (the donor's alpha beast) and the Patriarch. He has not seen them yet.
+
+| | Triangles, bones | Clips | Height, run clip made for | Weapon |
+|---|---|---|---|---|
+| Primus | 18,000, 22 (third arm) | 10 | 2.45 m, 6.2 m/s | needle pistol right, bone blade on the left forearm |
+| Magus | 20,700, 19 (beast on his shoulder) | 7 | 2.75 m with the staff, 5.6 m/s | psychic bolts from the open left hand, staff |
+| Abominant | 21,300, 19 | 7 | 3.2 m, 7.7 m/s | two-handed hammer with an engine as its head |
+| Hypermorph | 20,000, 19 | 7 | 3.4 m, 6.5 m/s | fists, on all fours |
+| Patriarch | 23,000, 27 (four arms, jaw, tail) | 7 | 3.7 m with the raised claws, 6.7 m/s | claws and teeth |
+
+**Different from the task:** the Patriarch does not take the Broodlord's model. He is a new one, made from a picture that was drawn from the Broodlord's: same body plan, swollen skull, cult collar and chains, a mane of sinew, on our own skeleton with our own
+clips. The Broodlord hangs on Retribution's skeleton and clips, which would have put borrowed art into the pack. The Broodlord's `final_claws/` stays as it was.
+
+**Seen in the game** (plugin built from tag `v0.9.0`, checksum `02f1fc64...`; pack tables as on branch `commanders`, but before the buildings came in), both on `mars`, 0 plugin faults, 0 error lines naming a `_gsc_` id, no stopped simulation:
+
+| Run | What it shows |
+|---|---|
+| `gsc5-film51` | all five side by side, standing and running; Primus, Magus, Hypermorph and Patriarch each alone: run, stand, shoot, fight, fall. The Abominant ran after an enemy on his own and died before his scenes |
+| `gsc5-film1` | the same for Primus, Magus, Abominant and Hypermorph. Since then the Magus has a livelier cast and another fall |
+
+Two more runs failed by the machine (`gsc5-film2`: the sandbox's display went; `gsc5-film4`: Steam refused the start) and one, `gsc5-film3`, by the unexplained hang at the match start that `gscb-film4` had as well.
+
+Film: `~/workspace/dow4-own-art/gsc/show/commanders.mp4` (2:03, lightened a little), sheet `commanders.jpg` there. Shots start at the pistol and at the Magus' open hand (log lines `barrel ends`). `sync_check`: all hold together in the game's paired moves.
+
+**Not proven:** the pack with commanders and buildings together in one match (only `pack_check`, clean); commanders in the other seven colour schemes; the game's cards, portrait and lobby pictures on screen (made, looked at as files);
+bought weapons of the donor commanders, which our figures do not show; that the paired moves use the Primus' blade arm: the donor's moves are not mirrored for him, which would need the plugin.
+
+**Cost:** 580 Tripo credits by the price list plus the textures of eight models; about 2.50 dollars for eight pictures.
