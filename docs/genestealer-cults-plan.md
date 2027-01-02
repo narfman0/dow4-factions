@@ -116,7 +116,7 @@ history (2026-12-30).
 | 1. Playable | #128, **done** | repo, tables, names, Fervour, HUD; stand-ins from our other packs | AI match won, commander fielded, the Truck carries |
 | 2. Pilots | #129, **done** | Neophyte and Acolyte, and the look of the whole Cult | both on film from a match; owner's yes to the look |
 | 3. Infantry | #130 | leaders, bought weapons, Brood Brothers, Metamorphs, mining lasers, Aberrants, Charge Carriers, Biophagus, Clamavus | same film for each |
-| 4. Vehicles | #131, made and filmed (section 14); on branch `vehicles` of the pack, **goes to `main` after review** | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
+| 4. Vehicles | #131, made, filmed and in the pack's `main` (66b70f3) since the review (section 14); the owner has not seen them yet | Jackals, Ridgerunner, Truck, Rockgrinder, Sentinel | turrets aim, wheels turn, a squad boards and leaves |
 | 5. Commanders | #132, made and filmed; on branch `commanders` of the pack, **goes to `main` after review** | Primus, Magus, Abominant with his Hypermorph, Patriarch | film, plus each one's fall |
 | 6. Buildings | #133, **done** (section 12) | three as a style test, then the rest; breathing growth, construction, work and gates | owner's yes to the style; seen in a base |
 | 7. Voices, abilities, icons, colours | #134, **done** | sections 3 and 5 | a match plays the lines and uses the abilities |
@@ -346,7 +346,7 @@ Night of 2027-01-01 to 01-02. Six models of our own in the look he approved with
 | Legs walk | `gsc4-film3`, both Sentinels; `tools/leg_speed.py` measured 5.50 m/s for 5.5 wanted |
 | A squad boards and leaves | `gsc4-film3` (Neophytes, 1296 of 1296 health before and after), `gsc4-truck1` (two squads, a full truck), `gsc4-last` (Acolytes; a destroyed truck throws them out hurt) |
 
-`gsc4-last` is the run of pack commit `66b70f3` (branch `vehicles`), with the buildings and commanders in it: all load together, no error line with a `_gsc_` id. Also filmed: the Rockgrinder's charge into a crowd, the Jackals' thrown charge, blows, a fall of each,
+`gsc4-last` is the run of pack commit `66b70f3` (now the pack's `main`), with the buildings and commanders in it: all load together, no error line with a `_gsc_` id. Also filmed: the Rockgrinder's charge into a crowd, the Jackals' thrown charge, blows, a fall of each,
 and a Sentinel that buys the claws and changes its model.
 
 Film: `~/workspace/dow4-own-art/gsc/show/vehicles.mp4` (2:37; smaller: `vehicles-small.mp4`), sheet `vehicles.jpg` there. To repeat: `tests/vehicles.sh` and `tests/truck.sh` in the pack.
