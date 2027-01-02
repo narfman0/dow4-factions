@@ -43,6 +43,14 @@ namespace DoW4Factions
             return b;
         }
 
+        /// <summary>The same for a unit: room on every side for what its own clips do (tools/box_check.py), in lengths of the model. kind 2 = it is dying.</summary>
+        internal static Bounds Room(TyrModel m, int kind)
+        {
+            var b = new Bounds((m.BMin + m.BMax) * 0.5f, m.BMax - m.BMin);
+            b.Expand(2f * (kind == 2 ? 2.25f : 1.25f) * Math.Max(b.size.x, Math.Max(b.size.y, b.size.z)));
+            return b;
+        }
+
         /// <summary>levels: mesh, and the distance in metres from which it is shown at the camera's present zoom; nearest first. The engine turns that into a size
         /// on the screen, so a closer zoom brings the full model back.</summary>
         internal static LODGroup Group(Instance inst, IReadOnlyList<(Mesh mesh, float from)> levels)

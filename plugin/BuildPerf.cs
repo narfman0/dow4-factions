@@ -289,6 +289,7 @@ namespace DoW4Factions
                     _sum = new double[Stats.Length];
                     _count = new int[Stats.Length];
                     Overlay.ProfReport(1); // (empties it)
+                    SwarmPerf.Begin();
                     if (_rec == null)
                     {
                         _rec = new Unity.Profiling.ProfilerRecorder[Stats.Length];

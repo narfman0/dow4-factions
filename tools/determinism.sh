@@ -150,8 +150,10 @@ launch() (
   for id in $packs; do
     mkdir -p "$P/packs/$id"
     rsync -a --delete --exclude /models --exclude /cards --exclude /audio "$OUT/installed/packs/$id/" "$P/packs/$id/"
+    # Tyranids: only the Retribution conversion, as in boxmatch.sh
     for k in models cards audio; do
-      if [ -d "${REPO[$id]}/out/$k" ]; then rsync -aL --delete "${REPO[$id]}/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
+      if [ "$id" = tyr ] && [ -d "${REPO[$id]}/out/override/$k" ]; then rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k/override"; rsync -aL "${REPO[$id]}/out/override/$k/" "$P/packs/$id/$k/override/"
+      elif [ -d "${REPO[$id]}/out/$k" ]; then rsync -aL --delete "${REPO[$id]}/out/$k/" "$P/packs/$id/$k/"; else rm -rf "$P/packs/$id/$k"; mkdir -p "$P/packs/$id/$k"; fi
     done
   done
   if [ "$replay" != - ]; then cp "${replay%%|*}" "$P/mp/replay.json"; case "$replay" in *"|"*) cp "${replay#*|}" "$P/mp/replay2.json" ;; esac; fi

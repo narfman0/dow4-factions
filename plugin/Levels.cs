@@ -230,6 +230,7 @@ namespace DoW4Factions
             {
                 var l = set.Steps[want];
                 inst.Smr.sharedMesh = (l == null ? inst.M : l.Spec.Model).Mesh;
+                if (inst.Box > 0) inst.Smr.localBounds = Lod.Room(inst.M, inst.Box);
                 inst.Smr.sharedMaterials = inst.LevelMats[want];
                 inst.Level = want;
                 _changes++;

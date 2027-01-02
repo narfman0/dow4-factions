@@ -1,7 +1,7 @@
 # What a Tyranid swarm costs: triangles, shadows, skinning, poses
 
 Asked for after the move to Retribution's models (#68): how much do 150 to 300 gaunts cost a frame, and do thinner meshes for the distance help? Measured on 2027-01-01.
-**Nothing a player sees was changed.** All of it is test orders and tools, off by themselves.
+**The stutter every 3 seconds (point 2) is repaired since 2027-01-02, for 0.9.1:** [The look is gone](#the-look-is-gone). Nothing else a player sees was changed; the rest is test orders and tools, off by themselves.
 
 ## Answer
 
@@ -11,10 +11,9 @@ Asked for after the move to Retribution's models (#68): how much do 150 to 300 g
 2. **The plugin itself makes a short stutter every 3 seconds, in every match, with every pack. This is the thing to repair.** As a safety net it looks through the whole scene for units that
    nobody announced. Finding them takes the engine 43 to 49 ms on the RTX 5070 Ti machine and 75 to 105 ms on the older one, in one frame. Without that look the longest frame of a window was
    36 ms instead of 101 to 110 (older machine). Since `96e0c43` (2026-12-29 15:47) it has found no unit or building in any of 1,169 ordinary test runs; before that it was needed
-   ([what it used to catch](#what-the-look-used-to-catch)). **Recommended: stop it a little after a battle has started or been loaded,** but first count the wrecks and the hidden puppets it takes
-   care of, which that number leaves out. Not done here, because it touches all packs. `[Test] UnitLook=noscan` plays a whole match without it.
-3. **No skinning and no bounds for models nobody sees (`updateWhenOffscreen` off) saves something in fights:** 1.9 ms of 25.5 with 150 gaunts, 6.4 of 45.4 with 300; about half a millisecond
-   standing. Worth a second step, with the larger box described under [Checks](#checks). Off for now: only gaunts were checked.
+   ([what it used to catch](#what-the-look-used-to-catch)). **Stopped since, a little after a battle has started or been loaded:** [The look is gone](#the-look-is-gone).
+3. **No skinning and no bounds for models nobody sees (`updateWhenOffscreen` off) saves nothing after all.** The first runs said 1.9 ms of 25.5 with 150 gaunts fighting and 6.4 of 45.4 with 300; six new
+   comparisons on both machines do not show it. It stays off: [The fixed box](#the-fixed-box).
 4. What the swarm really costs is drawing that many skinned models at all, and posing them. 150 gaunts take 4 ms more than the game's own Orks in their place when standing, 7 ms in a fight; 300
    take 20 ms more in a fight.
 
@@ -75,6 +74,65 @@ The highest `scan finds` in every `factions.log` under `out/runs` on 2027-01-01,
 - **The counter leaves something out:** it goes up only when a model of ours is made. A wreck, or a puppet of a model mapped to "none", that the look hands to `MakeBlank` (the donor is hidden, nothing drawn) is not
   counted. For those "found nothing" is not shown; they need a count of their own before the look is stopped.
 
+### The look is gone
+
+Since 2027-01-02 (#145) the plugin looks through the whole scene three times after a battle has started or been loaded, about the first ten seconds, and then no more. `factions.log` says so: "look through the scene: over for
+this battle; so far N models and N donors to hide that nobody had announced".
+
+**The way back:** `KeepLooking = true` under `[General]` in `BepInEx/config/narfman0.dow4.factions.cfg` brings the look every 3 s back for the whole battle. For faults only.
+
+**Longest frame of a window of 4 s,** 150 gaunts, normal speed, 1920x1080 medium; middle of the windows, their number in brackets:
+
+| | RTX 5070 Ti, standing | RTX 5070 Ti, fighting | RX 5700 XT, standing | RX 5700 XT, fighting |
+|---|---|---|---|---|
+| as up to 0.9.0 (`before`) | 66 ms (3) | 76 ms (3) | 103 ms (3) | 121 ms (3) |
+| now | **29 ms** (12) | **38 ms** (9) | **47 ms** (12) | **51 ms** (9) |
+| now, with the look again (`scan`) | 62 ms (3) | 80 ms (3) | 99 ms (3) | 116 ms (3) |
+
+The middle frame is as before. Runs `ns5-cost-mars` and `ns5-cost-ai`, plugin `01f2b18d...`. On the RX 5700 XT other work ran beside it: single windows of every way were many times slower.
+
+**What the look still caught.** Counted this time with the donors it only hides, which `scan finds` used to leave out. With the look on and the new announcements off it found **0 models and 0 donors to hide**:
+
+| Runs | Looks |
+|---|---|
+| four whole matches against three computer players: Tyranids, Daemons (Ork rules), Chaos (Space Marine rules), T'au (Mechanicus rules); `ns1-*` | 1,484 |
+| vehicles and a building destroyed out of view and in view, a squad out of view, saved, loaded, killed; Chaos, Daemons, T'au; `ns2old-*` | 284 |
+
+So nothing had to be moved over to another way. Two faults that the look never repaired came up on the way and are gone as well:
+
+- **A vehicle that died out of view left the donor's wreck.** It had no model to fall, so the Ork, Space Marine or Mechanicus wreck parts were drawn when the camera came back. Now our model is laid down as soon as the place is seen
+  (`Overlay.LayLate`, log line "vehicle laid late").
+- **A soldier's object that the game switches on once more right after his death** showed the donor for a moment ("of the dead N" in the status line: 2 to 15 a match).
+
+**After it, without the look:** the same four match-ups again (`ns5-*`; Tyranids and Chaos won, Daemons and T'au ended at the time limit, after 15 minutes of the match): 0 finds at the start, no plugin fault, no unit, wreck or building stuck in the donor's look. What `DonorWatch` still saw lasted one frame each: the crew of a Daemon
+building, and in the T'au match 39 times the blades of a Kroot at the moment the game hangs them on. Both are older than this and the look did not help there, because it skips who has a model. A model mapped to "none" stays
+hidden, after loading too (`ns5-none`).
+
+**Replay: the same.** 240 s with Tyranids, T'au and Chaos, recorded with the old behaviour and replayed with the new: all 3,841 ticks have the recording's checksums (`ns8-det`).
+
+Builds: `86631f19...` played the replay check and one Tyranid match (`ns7-tyr`, no fault). Merged with the fix for grey bodies (#143) it is `2540a691...`: one T'au match, won, no fault, nothing found by the look (`ns9-tau`). All other `ns5-*` and `ns6-*` runs had `01f2b18d...`, the same but for the
+fixed box, which was on there by itself for the Tyranids. Logs and a before-and-after picture of a wreck: `~/.cache/dow4-build/stutter145/`.
+
+**Still open:** after loading a saved battle, the wrecks of vehicles that had died before the save are the donor's. That was so before (`ns6-noneold`), see [vehicle-deaths.md](vehicle-deaths.md).
+
+### The fixed box
+
+`[Test] FixedBox=tyr` gives every Tyranid unit a box of a fixed size, so that the engine neither measures nor skins those nobody sees. **Off, because it saves nothing.** Frame time of the old way against the fixed box, in ms;
+below 0 = the old way is faster:
+
+| | RTX 5070 Ti | RX 5700 XT |
+|---|---|---|
+| 150 standing | -0.12 (-0.48 to -0.03) | -0.57 (-2.13 to -0.11) |
+| 150 fighting | -0.89 (-3.21 to +0.68) | no answer: a neighbouring window was disturbed |
+| 150 fighting, six windows | -0.32 (-0.46 to +0.20) | |
+| 300 fighting, six windows | -1.31 (-3.12 to +2.11) | |
+
+The box has to be large, so models beside the screen are drawn more often (4.80 million triangles instead of 4.65 with 150 standing); that may be what eats the gain. Why the first runs saw one is not known.
+
+The boxes themselves are right, should somebody need them: 1.25 lengths of the model to spare on every side, 2.25 for a dying one (Broodlord and Genestealer slide 1.9 and 1.6 lengths); measured as before in paired moves and jumps.
+`tools/box_check.py` holds them against every pose of every clip without the game: all 20 unit models fit. In a match (`ns5-box`, each of the 20 standing, walking, fighting and dying) 39,454 poses were compared and 15 Termagants stuck
+out, by less than a millimetre. Enemy Tyranids coming out of the fog with the box on are all there (`order_fog3`, `order_fog4`).
+
 ### How sure
 
 - **Other tests shared both machines.** "Now" alone goes from 24 to 44 ms in the 300 standing scene and from 37 to 62 ms in the large fight: differences under about 3 ms mean nothing there.
@@ -126,7 +184,7 @@ halves are the same animals in the same moment, photographed by turns; the zooms
 | Screen's edge, `updateWhenOffscreen` off | nothing missing in three pairs of pictures. But the box made for buildings (`Lod.Box`) is too small for units: 43,137 of 113,124 poses stuck out, by up to 2.1 m (a leaping Hormagaunt). With the model's own length to spare on every side 4 of 64,190, by 12 mm (`SwarmPerf.Roomy`) |
 | Replay | **the same.** A match of 120 s (`swarm-det2`, Tyranids, T'au, Eldar; recorded with the levels off) replayed twice in one launch with the levels by size and the fixed box on (`UnitLook=onscreen+level=size`): all 1,921 ticks have the recording's checksums both times. The log shows `low` and `far` loaded and 15 changes of mesh in each replay: one squad of Termagants, as the camera stayed at the base and saw no others |
 
-**Not proven:** a replay with a large swarm in view; the other Tyranid units in a fight with a fixed box; a late match with eight players; other graphics settings; a whole match without the look through the scene.
+**Not proven:** a replay with a large swarm in view; a late match with eight players; other graphics settings.
 
 ## Measure again
 
@@ -136,7 +194,7 @@ halves are the same animals in the same moment, photographed by turns; the zooms
     tools/swarm_cost.py read <run folder>
     tools/swarm_look.sh <copy> <run folder>  &&  tools/swarm_look.py <run folder> <film folder>
 
-The words for the order `units` are in `plugin/SwarmPerf.cs`; `[Test] UnitLook=onscreen+level=size` switches them on for a whole match.
+The words for the order `units` are in `plugin/SwarmPerf.cs`; `[Test] UnitLook=onscreen+level=size` switches them on for a whole match. `tools/look_test.sh` destroys vehicles and buildings out of view and comes back to look, `tools/box_test.sh` tries the fixed box on all Tyranid units.
 
 Runs (game build 27447005, pack tables of dow4-tyranids `8414e53`, the levels added): `swarm-t1` (RTX 5070 Ti) with plugin `7392062e...`; `-f1` (RTX 5070 Ti) and `-s1` (RX 5700 XT) with `5f7b9815...`; `-m2` (RX 5700 XT) and `-look1`
 (RTX 5070 Ti) with `63a00a8b...`; `-m3`, `-look2` (RX 5700 XT) and `-m4` (RTX 5070 Ti) with `f241b9e4...`. The plugin as it went to `main` (`17a267bd...`, commit `64e15aa` before this line was added)

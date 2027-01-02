@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -12,16 +13,18 @@ namespace DoW4Factions
     ///   now            as the plugin draws them
     ///   hidden         our models not drawn and not skinned, still posed          stock       the donor's own look instead of our models
     ///   still          not posed any more (and nothing else done for them)        noshadow    they cast none
-    ///   onscreen       no skinning and no bounds for models nobody sees (updateWhenOffscreen off, a fixed box round the model)
+    ///   onscreen       no skinning and no bounds for models nobody sees (updateWhenOffscreen off, a fixed box round the model), as with [Test] FixedBox
+    ///   offscreen      for no unit, as up to 0.9.0
     ///   bones2 bones1  two joints or one a point instead of four                  nomotion    no motion vectors of their own
     ///   level=x        always the level x of models that have it (Levels.cs)      nodonor     the hidden donor's renderers switched off altogether
-    ///   box            (log only) is the fixed box of "onscreen" large enough? Compared every frame with the bounds the engine takes from the points themselves
-    ///   noscan         no look through the whole scene every 3 s                  nolook      the donor's renderers not looked through twice a second
+    ///   box            (log only) is the fixed box of "onscreen" large enough? Compared every frame with the bounds the engine takes from the points themselves (so it is off meanwhile)
+    ///   scan           a look through the whole scene every 3 s, as up to 0.9.0   noscan      none, not even at the start
+    ///   nolook      the donor's renderers not looked through twice a second
     /// </summary>
     internal static class SwarmPerf
     {
-        internal static bool Stock, Still, NoDonor, NoScan, NoLook, Changed;
-        static bool _on, _hidden, _noShadow, _onScreen, _noMotion, _box;
+        internal static bool Stock, Still, NoDonor, NoScan, Look, NoLook, Changed;
+        static bool _on, _hidden, _noShadow, _onScreen, _offScreen, _noMotion, _box;
         static SkinQuality _bones = SkinQuality.Auto;
         static int _stamp;
         static readonly List<Renderer> Off = new List<Renderer>();
@@ -29,7 +32,7 @@ namespace DoW4Factions
         internal static void Set(string words)
         {
             bool was = Stock;
-            Stock = Still = NoDonor = NoScan = NoLook = _hidden = _noShadow = _onScreen = _noMotion = _box = false;
+            Stock = Still = NoDonor = NoScan = Look = NoLook = _hidden = _noShadow = _onScreen = _offScreen = _noMotion = _box = false;
             _bones = SkinQuality.Auto;
             var level = "own";
             foreach (var word in words.Split(new[] { ' ', '+' }, StringSplitOptions.RemoveEmptyEntries))
@@ -41,12 +44,14 @@ namespace DoW4Factions
                     case "still": Still = true; break;
                     case "noshadow": _noShadow = true; break;
                     case "onscreen": _onScreen = true; break;
+                    case "offscreen": _offScreen = true; break;
                     case "bones2": _bones = SkinQuality.Bone2; break;
                     case "bones1": _bones = SkinQuality.Bone1; break;
                     case "nomotion": _noMotion = true; break;
                     case "box": _box = true; break;
                     case "nodonor": NoDonor = true; break;
                     case "noscan": NoScan = true; break;
+                    case "scan": Look = true; break;
                     case "nolook": NoLook = true; break;
                     default:
                         if (word.StartsWith("level=", StringComparison.Ordinal)) level = word.Substring(6);
@@ -54,11 +59,9 @@ namespace DoW4Factions
                         break;
                 }
 
-            if (_looked > 0) Plugin.Note(string.Create(CultureInfo.InvariantCulture, $"units box: {_looked} poses looked at, {_beyond} stick out of the fixed box, at most {_most:0.000} m ({_worst}); least room {_spare:0.000} m"));
-            _looked = _beyond = 0;
-            _most = 0f;
-            _spare = float.MaxValue;
-            _worst = "none";
+            foreach (var (name, f) in Fit.OrderBy(x => x.Key))
+                Plugin.Note(string.Create(CultureInfo.InvariantCulture, $"units box {name}: {f.Looked} poses looked at, {f.Beyond} stick out of the fixed box, at most {f.Most:0.000} m ({f.Worst}); least room {f.Spare:0.00} m; states {string.Join(" ", f.States.OrderBy(x => x))}"));
+            Fit.Clear();
             if (Levels.On) Levels.Force(level);
             foreach (var r in Off) if (r != null) r.enabled = true;
             Off.Clear();
@@ -81,25 +84,28 @@ namespace DoW4Factions
             foreach (var i in bodies) if (!IsBuilding(i)) Fits(i);
         }
 
-        static long _looked, _beyond;
-        static float _most, _spare = float.MaxValue;
-        static string _worst = "none";
-
-        /// <summary>The model's rest pose with its own length to spare on every side: a Hormagaunt's leaps carry him 2 m out of the box that does for buildings (Lod.Box).</summary>
-        static Bounds Roomy(TyrModel m)
+        sealed class Fitting
         {
-            var b = new Bounds((m.BMin + m.BMax) * 0.5f, m.BMax - m.BMin);
-            b.Expand(2f * Math.Max(b.size.x, Math.Max(b.size.y, b.size.z)));
-            return b;
+            public long Looked, Beyond;
+            public float Most, Spare = float.MaxValue;
+            public string Worst = "none";
+            public readonly HashSet<string> States = new HashSet<string>();
         }
+
+        static readonly Dictionary<string, Fitting> Fit = new Dictionary<string, Fitting>();
 
         /// <summary>How far the points of a pose stick out of the fixed box, in metres of the world.</summary>
         static void Fits(Instance i)
         {
             var r = i.Smr;
-            if (r == null || !r.updateWhenOffscreen) return;
+            int kind = Overlay.BoxFor(i, 1);
+            if (r == null || i.Box > 0) return;
+            if (!Fit.TryGetValue(i.Spec.Name, out var f)) Fit[i.Spec.Name] = f = new Fitting();
+            var state = i.State + (i.Ghost ? "(body)" : "") + (kind == 0 ? "(measured)" : "");
+            f.States.Add(state);
+            if (kind == 0 || r.transform.lossyScale.x < 0.01f) return; // (the game shrinks a dying one's object to nothing)
             var real = r.bounds;
-            var b = Roomy(i.M);
+            var b = Lod.Room(i.M, kind);
             var m = r.rootBone.localToWorldMatrix;
             // what the engine culls by: the box turned into the world and then squared up again
             var c = m.MultiplyPoint3x4(b.center);
@@ -109,13 +115,13 @@ namespace DoW4Factions
             var lo = real.min - (c - h);
             var hi = c + h - real.max;
             float room = Math.Min(Math.Min(lo.x, Math.Min(lo.y, lo.z)), Math.Min(hi.x, Math.Min(hi.y, hi.z)));
-            _looked++;
-            _spare = Math.Min(_spare, room);
+            f.Looked++;
+            f.Spare = Math.Min(f.Spare, room);
             if (room >= 0f) return;
-            _beyond++;
-            if (-room <= _most) return;
-            _most = -room;
-            _worst = $"{i.Spec.Name} {i.State}{(i.Ghost ? " (body)" : "")}";
+            f.Beyond++;
+            if (-room <= f.Most) return;
+            f.Most = -room;
+            f.Worst = $"{state} {i.Clip?.Name}{(i.BlendT < 0.2f ? ", blending" : "")}";
         }
 
         static void Dress(Instance i)
@@ -127,10 +133,19 @@ namespace DoW4Factions
             r.shadowCastingMode = _noShadow ? ShadowCastingMode.Off : ShadowCastingMode.On;
             r.quality = _bones;
             r.skinnedMotionVectors = !_noMotion;
-            r.updateWhenOffscreen = !_onScreen;
-            if (_onScreen) r.localBounds = Roomy(i.M);
+            i.Boxed = _onScreen || (!_offScreen && !_box && Overlay.FixedBox(i));
+            Overlay.Fence(i);
             if (!NoDonor || i.Ghost) return;
             foreach (var d in i.Hidden) if (d != null && d.enabled) { d.enabled = false; Off.Add(d); }
+        }
+
+        /// <summary>"perf" begins: what came before, the looks while the battle was loaded above all, is not part of it.</summary>
+        internal static void Begin()
+        {
+            Overlay.CorpseLooks = Overlay.CorpsesFound = 0;
+            Overlay.CorpseFind = Overlay.CorpseLongest = 0;
+            Overlay.Scans = 0;
+            Overlay.ScanFind = Overlay.ScanLook = 0;
         }
 
         /// <summary>For the line of "perf".</summary>
@@ -153,8 +168,7 @@ namespace DoW4Factions
 
             string scans = "";
             if (Overlay.Scans > 0) scans = string.Create(CultureInfo.InvariantCulture, $"; whole scene looked through {Overlay.Scans}x, {Overlay.ScanObjects} objects, each time {Overlay.ScanFind * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Overlay.Scans:0.0} ms to find them, {Overlay.ScanLook * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Overlay.Scans:0.0} ms to look at them");
-            Overlay.Scans = 0;
-            Overlay.ScanFind = Overlay.ScanLook = 0;
+            if (Overlay.CorpseLooks > 0) scans += string.Create(CultureInfo.InvariantCulture, $"; corpses looked for {Overlay.CorpseLooks}x, {Overlay.CorpseFind * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Overlay.CorpseLooks:0.0} ms each time, longest {Overlay.CorpseLongest * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0}, {Overlay.CorpsesFound} hidden");
             return string.Create(CultureInfo.InvariantCulture, $"units of ours {n}, shown {posed}, on screen {seen} with {t} triangles, switched off by the game {parked}, bodies {Overlay.GhostCount}{scans}");
         }
     }

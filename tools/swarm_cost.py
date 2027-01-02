@@ -3,7 +3,7 @@
 after the other (plugin/SwarmPerf.cs), the same animals on the same ground in one launch. Run it with tools/swarm_cost.sh.
 
   tools/swarm_cost.py orders [rounds [scene,scene...]]     PlayerOrders; scenes: <150|300><normal|near|away> standing, fight<150|300><normal|near>: a saved
-                                                           battle against Orks, loaded again for every window; scan<150|300><normal|near>: the look through the whole scene
+                                                           battle against Orks, loaded again for every window (the looks of a battle's start are over by then); scan<150|300><normal|near>: the look through the whole scene
   tools/swarm_cost.py read <run dir>...                    every way against the "now" windows right before and behind it
 Env: WAYS="name:words;name:words..." instead of the built-in lists, WINDOW=4 (seconds), SHOTS=0 (no pictures), AT="x y\""""
 import os, re, statistics, sys
@@ -11,11 +11,11 @@ import os, re, statistics, sys
 X, Y = (float(v) for v in os.environ.get('AT', '12 176').split())
 SECONDS = float(os.environ.get('WINDOW', 4))
 T, H = 'unit_tyr_termagant', 'unit_tyr_hormagaunt'
-ALL = ['hidden', 'stock', 'low:level=low', 'far:level=far', 'noshadow', 'onscreen', 'still', 'bones2', 'nomotion', 'nodonor', 'noscan', 'nolook', 'lean:onscreen+nolook']
+ALL = ['hidden', 'stock', 'low:level=low', 'far:level=far', 'noshadow', 'onscreen', 'still', 'bones2', 'nomotion', 'nodonor', 'scan', 'nolook']
 FEW = ['hidden', 'stock', 'low:level=low', 'far:level=far', 'noshadow', 'onscreen']
 AWAY = ['hidden', 'stock', 'onscreen', 'still', 'nodonor', 'nolook']
 FIGHT = ['hidden', 'stock', 'low:level=low', 'far:level=far', 'noshadow', 'onscreen', 'still', 'neither:hidden+still']
-SMOOTH = ['noscan']
+SMOOTH = ['scan']
 ORKS = ['unit_ork_choppaboy_choppa_default', 'unit_ork_shootaboy_shoota_default', 'unit_ork_deffdread_bigshoota_default']
 
 
@@ -45,7 +45,7 @@ def orders(rounds, scenes):
             for r in range(rounds):
                 seq = [('now', 'now')] + [x for w in ways(FIGHT) for x in (w, ('now', 'now'))][:-1]
                 for name, words in seq if r % 2 == 0 else seq[::-1]:
-                    o += ['0 load x', '0 wait 6', '0 zoom ' + ('0.35' if view == 'near' else 'home'), f'0 look {X + 6:g} {Y:g}', f'0 units {words}', f'0 attackmove {T}* {X + 22:g} {Y:g}', f'0 attackmove {H}* {X + 26:g} {Y:g}',
+                    o += ['0 load x', '0 wait 220', '0 zoom ' + ('0.35' if view == 'near' else 'home'), f'0 look {X + 6:g} {Y:g}', f'0 units {words}', f'0 attackmove {T}* {X + 22:g} {Y:g}', f'0 attackmove {H}* {X + 26:g} {Y:g}',
                           '0 wait 20', f'0 perf {s}-{name}_{r} {SECONDS:g}'] + ([f'0 wait 90', f'0 shot {s}-{name}'] if shots and r == 0 else ['0 wait 10']) + ['0 measured']
             continue
         if there < n:

@@ -104,8 +104,8 @@ lowered to 4 % before, so that it does not take minutes. In the other scenes up 
 
 - Every vehicle type of the three donors was killed, but with the models of the Chaos, Eldar, Inquisition, Daemons, Tyranids, Tau and Guard packs
   only, and not yet in an ordinary match. The other packs go through the same code with their own clips.
-- A vehicle that dies where the camera does not look has no body of ours, so the donor's wreck is drawn there, as before.
-- A saved and loaded battle: wrecks from before the save probably come back as the donor's [inferred, not tried].
+- (Closed 2027-01-02) A vehicle that died where the camera did not look had no body of ours and left the donor's wreck. Now ours is laid down as soon as the place is seen: [swarm-performance.md](swarm-performance.md#the-look-is-gone).
+- A saved and loaded battle: wrecks from before the save come back as the donor's (seen 2027-01-01 with three Blight Drones, `ns5-none` and, with the older behaviour, `ns6-noneold`).
 - A stock vehicle of the same donor that dies within 8 m of ours in the same seconds may lose its wreck.
 - The body of a big model does not cover the obstacle exactly: the donor's wreck may lie up to 6 m from where the vehicle stood.
 - The Bloodthirster, a commander, stays upright when he is down: his 9 s clip sinks into the ground and is lifted. Not changed here.

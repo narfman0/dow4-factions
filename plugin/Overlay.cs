@@ -48,6 +48,9 @@ namespace DoW4Factions
         /// <summary>Test: the way of drawing it has been given (SwarmPerf.cs).</summary>
         public int SwarmStamp;
         public IntPtr SmrPtr;
+        /// <summary>Not measured and not skinned while nobody sees it (Overlay.FixedBox), and the box it has now: 0 = measured in every frame, 1 = fixed, 2 = fixed, for a dying one.</summary>
+        public bool Boxed;
+        public int Box;
         /// <summary>Further renderers of the same model (Lod.cs): thinner levels, one for the shadow alone.</summary>
         public readonly List<Renderer> Also = new List<Renderer>();
         /// <summary>Is any part of it on the screen? One level of a LODGroup hides the others, the first one too.</summary>
@@ -202,7 +205,7 @@ namespace DoW4Factions
         internal static string DrawnFor(int member)
         {
             var i = All.FirstOrDefault(x => x.Entity == member);
-            return i == null ? "NO PACK MODEL" : $"drawn as {i.Spec.Name}{(i.Holder == null || !i.Shown ? " (not shown now)" : "")}, donor puppet {i.Id}";
+            return i == null ? "NO PACK MODEL" : $"drawn as {i.Spec.Name}{(i.Holder == null || !i.Shown ? " (not shown now)" : i.Smr != null && i.Seen ? ", on the screen" : "")}{(i.Box > 0 ? ", fixed box" : "")}, donor puppet {i.Id}";
         }
 
         /// <summary>Test: one picture of these members together (debug/[file].png).</summary>
@@ -273,7 +276,7 @@ namespace DoW4Factions
         internal static Instance Of(IntPtr donor) => Instances.TryGetValue(donor, out var i) ? i : null;
         internal static readonly List<GameObject> Pending = new List<GameObject>();
         static readonly List<GameObject> PendingNow = new List<GameObject>();
-        internal static int Hooked, ScanFound;
+        internal static int Hooked, ScanFound, ScanBlank, GoneHidden;
 
         internal static int LinkedCount;
 
@@ -402,8 +405,16 @@ namespace DoW4Factions
             var pack = PackOf(id, entity, ref slot);
             if (pack != null && Wrecks.ContainsKey(entity))
             {
-                // the object the donor's wreck is shown with: our body lies there already
+                // the object the donor's wreck is shown with: our body lies there already, or TickBlanks lays it there
                 MakeBlank(go, info, id, slot, entity, pack, true);
+                return;
+            }
+
+            if (pack == null && slot < 0 && Announce && !falls && Ours(entity) && Packs.OfKey(id) is { } had)
+            {
+                // the game switches a soldier's object on once more although he has just died (out of a paired move mostly): his body is there or was never seen
+                MakeBlank(go, info, id, slot, entity, had, true);
+                GoneHidden++;
                 return;
             }
 
@@ -412,6 +423,7 @@ namespace DoW4Factions
             if (spec == null)
             {
                 Rejected[ptr] = (entity, _now + 2f);
+                Tell(ptr, entity, pack == null ? "its slot had no pack" : "no pack model for it");
                 return;
             }
 
@@ -492,6 +504,7 @@ namespace DoW4Factions
 
             HideDonor(inst);
             Blanks[inst.Ptr] = inst;
+            Tell(inst.Ptr, entity, wreck ? "hidden, a dead one's" : "hidden, mapped to none");
             if (!wreck && BlankNoted.Add(pack.Id + "/" + id))
                 Plugin.Note($"overlay: {id} (slot {slot}) is mapped to \"none\": donor hidden ({inst.Hidden.Count} renderers), nothing drawn in its place");
         }
@@ -517,6 +530,19 @@ namespace DoW4Factions
                         continue;
                     }
 
+                    if (b.Slot < 0 && SlotOf(b.Entity) >= 0)
+                    {
+                        Drop.Add(kv.Key); // not gone after all
+                        Pending.Add(b.Donor);
+                        continue;
+                    }
+
+                    if (Announce && Wrecks.ContainsKey(b.Entity) && !Laid.Contains(b.Entity) && !Hidden(b))
+                    {
+                        Unlaid.Add(b);
+                        continue;
+                    }
+
                     if (_now < b.NextScan) continue;
                     b.NextScan = _now + 0.5f;
                     b.ParentId = ParentOf(b.Root);
@@ -534,6 +560,8 @@ namespace DoW4Factions
                 var b = Blanks[k];
                 Blanks.Remove(k);
                 RestoreDonor(b);
+                Tell(k, b.Entity, "hidden before, let go");
+                if (Announce) Again(b);
                 // its corpse is the donor's too: hidden like those of the models that are drawn
                 if (!EntityAlive(b) && !Wargear.TookOut(b.Entity))
                 {
@@ -542,6 +570,22 @@ namespace DoW4Factions
                     _corpseScanUntil = _now + 3f;
                 }
             }
+
+            if (Unlaid.Count == 0) return;
+            foreach (var b in Unlaid)
+            {
+                try
+                {
+                    LayLate(b);
+                }
+                catch (Exception e)
+                {
+                    Laid.Add(b.Entity); // once is enough
+                    Plugin.Note($"body of {b.Id} e{b.Entity}: {e.Message}");
+                }
+            }
+
+            Unlaid.Clear();
         }
 
         static Vector3 _camPos;
@@ -579,7 +623,7 @@ namespace DoW4Factions
             long t0 = Stopwatch.GetTimestamp();
             TickWrecks();
             TickRemains();
-            // new models arrive through the ModelInstance hooks; a full scene scan is expensive (~70 ms) so it is rare
+            // new models arrive through the ModelInstance hooks; looking through the whole scene takes 45 to 105 ms, so that is done at the start of a battle only
             if (Pending.Count > 0)
             {
                 PendingNow.Clear();
@@ -607,6 +651,7 @@ namespace DoW4Factions
 
                         if (!go.activeInHierarchy)
                         {
+                            Tell(go.Pointer, info.EntityId, "handed over switched off");
                             Wait(go, info);
                             continue;
                         }
@@ -619,18 +664,21 @@ namespace DoW4Factions
 
                         Try(go, info, null);
                     }
-                    catch
+                    catch (Exception e)
                     {
+                        if (_handFaults++ < 20) Plugin.Note("overlay of an object handed over failed: " + e.Message);
                     }
                 }
             }
 
             TickWaiting();
             if (BuildPerf.Changed || SwarmPerf.Changed) Redo();
-            if (_now >= _nextScan && !(SwarmPerf.NoScan && Hooked > 0))
+            if (_now >= _nextScan && (_looks > 0 || KeepLooking || SwarmPerf.Look) && !(SwarmPerf.NoScan && Hooked > 0))
             {
                 _nextScan = _now + (Hooked > 0 ? 3f : 0.5f);
                 Scan();
+                if (_looks > 0 && !StillLoading() && --_looks == 0)
+                    Plugin.Note($"look through the scene: {(KeepLooking ? "goes on every 3 s ([General] KeepLooking)" : "over for this battle")}; so far {ScanFound} models and {ScanBlank} donors to hide that nobody had announced");
             }
 
             long t1 = Stopwatch.GetTimestamp();
@@ -702,7 +750,40 @@ namespace DoW4Factions
 
         /// <summary>Scan's own cost, for the order "perf": how often, how many objects, what finding them and looking at them took.</summary>
         internal static long ScanFind, ScanLook;
-        internal static int Scans, ScanObjects;
+        internal static int Scans, ScanObjects, Looks;
+
+        /// <summary>[General] KeepLooking: the look through the whole scene every 3 s for the whole battle, as up to 0.9.0. Finding the objects takes the engine 45 to 105 ms in
+        /// one frame, which is seen as a short stutter. The hooks announce every unit, building and wreck by themselves, so it only runs right after a battle has been loaded.</summary>
+        internal static bool KeepLooking;
+        /// <summary>[Test] Announce: false = as up to 0.9.0, a vehicle that dies out of view or a hidden donor that is let go is left to that look, the vehicle has no
+        /// body and its remains are the donor's, and a soldier's object that comes back when he has just died shows the donor.</summary>
+        internal static bool Announce = true;
+        const int LooksAtStart = 3;
+        /// <summary>Looks left in this battle, counted from the end of its loading.</summary>
+        static int _looks = LooksAtStart;
+        static int _handFaults, _lookNotes;
+
+        static bool StillLoading()
+        {
+            try
+            {
+                return KingArt.GameCore.ServiceLocator.GetService<KingArt.Application.ILoadingManager>().IsLoading;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Census: what became of an object the last time a hook or the overlay had to do with it, to say why the look had to find it.</summary>
+        static readonly Dictionary<IntPtr, (int entity, float at, string what)> Fate = new Dictionary<IntPtr, (int, float, string)>();
+
+        static void Tell(IntPtr ptr, int entity, string what)
+        {
+            if (!Plugin.CensusOn) return;
+            if (Fate.Count > 20000) Fate.Clear();
+            Fate[ptr] = (entity, _now, what);
+        }
 
         static void Scan()
         {
@@ -716,16 +797,24 @@ namespace DoW4Factions
                 {
                     var go = info.gameObject;
                     if (Instances.ContainsKey(go.Pointer) || Blanks.ContainsKey(go.Pointer)) continue;
-                    int before = Instances.Count;
+                    int before = Instances.Count, hidden = Blanks.Count;
+                    bool named = Fate.TryGetValue(go.Pointer, out var f);
                     var id = Ident(go, info);
                     if (id == null || info.EntityId < 0) continue;
                     // buildings: only Tyranid ones (Ork buildings of Tyranid slots no longer exist)
                     if (id.StartsWith("bdg_", StringComparison.Ordinal) && !Packs.IsTwinPrefix(id, "bdg")) continue;
                     Try(go, info, null);
-                    if (Instances.Count > before) ScanFound++;
+                    bool model = Instances.Count > before;
+                    if (model) ScanFound++;
+                    else if (Blanks.Count > hidden) ScanBlank++;
+                    else continue;
+                    if (Plugin.CensusOn && _lookNotes++ < 300)
+                        Plugin.Note($"look: {(model ? "a model for" : "a donor to hide,")} {id} '{go.name}' e{info.EntityId} slot {SlotOf(info.EntityId)}{(Wrecks.TryGetValue(info.EntityId, out var dead) ? $", dead for {_now - dead:0.0} s" : "")}: " +
+                                    (named ? $"{f.what}, as e{f.entity} {_now - f.at:0.0} s ago" : "no hook ever named it"));
                 }
 
                 Scans++;
+                Looks++;
                 ScanObjects = all.Length;
                 ScanFind += t1 - t0;
                 ScanLook += Stopwatch.GetTimestamp() - t1;
@@ -828,6 +917,18 @@ namespace DoW4Factions
             Waiting[go.Pointer] = (go, info, info.EntityId);
         }
 
+        /// <summary>A donor that has just been let go while it is switched off but still serves the same entity: when the game switches it on again no hook hears of it.</summary>
+        static void Again(Instance i)
+        {
+            try
+            {
+                if (i.Donor != null && i.Info != null && i.Info.EntityId == i.Entity && !i.Donor.activeInHierarchy) Wait(i.Donor, i.Info);
+            }
+            catch
+            {
+            }
+        }
+
         static void TickWaiting()
         {
             if (Waiting.Count == 0) return;
@@ -862,6 +963,31 @@ namespace DoW4Factions
 
         /// <summary>[Test] StillRoot: false = as up to 0.7.0, a model is drawn relative to its first joint, whatever that one does.</summary>
         internal static bool StillRoot = true;
+
+        /// <summary>[Test] FixedBox: packs whose units have a box of a fixed size (Lod.Room) instead of one measured from all their points in every frame, so that the engine neither measures nor
+        /// skins those nobody sees. None by itself: it saved nothing in six comparisons on two machines (docs/swarm-performance.md). The boxes are checked for the Tyranids only.</summary>
+        internal static readonly HashSet<string> FixedBoxes = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>(Not in a gallery: its camera takes the distance from the measured box.)</summary>
+        internal static bool FixedBox(Instance inst) =>
+            FixedBoxes.Count > 0 && StillRoot && !Gallery && !IsBuilding(inst.Id) && Packs.ForSlot(inst.Slot) is { } p && FixedBoxes.Contains(p.Id);
+
+        /// <summary>Which box holds what the model does now? A dying one slides up to two lengths out of its place (Genestealer, Broodlord). A paired move or a jump can carry it
+        /// anywhere, so there it is measured, and until the blend out of it is over.</summary>
+        internal static int BoxFor(Instance i, int had)
+        {
+            if (i.Sync != null || i.Death != null || i.State == Anim.Sync || i.State == Anim.Jump || (had == 0 && i.BlendT < Blend)) return 0;
+            return i.State == Anim.Die ? 2 : 1;
+        }
+
+        internal static void Fence(Instance i)
+        {
+            int want = i.Boxed ? BoxFor(i, i.Box) : 0;
+            if (want == i.Box || i.Smr == null) return;
+            i.Box = want;
+            if (want > 0) i.Smr.localBounds = Lod.Room(i.M, want);
+            i.Smr.updateWhenOffscreen = want == 0;
+        }
 
         /// <summary>The pack model's joints and mesh under a donor object; mats is asked after the model has its shader.</summary>
         static void Skin(Instance inst, GameObject go, Func<Material[]> mats)
@@ -905,6 +1031,8 @@ namespace DoW4Factions
             smr.receiveShadows = true;
             inst.Smr = smr;
             inst.SmrPtr = smr.Pointer;
+            inst.Boxed = FixedBox(inst);
+            Fence(inst);
             var rs = root.GetComponentsInChildren<Renderer>(true);
             foreach (var r in rs)
             {
@@ -932,6 +1060,7 @@ namespace DoW4Factions
             foreach (var kv in new List<KeyValuePair<IntPtr, Instance>>(Instances))
                 if (IsBuilding(kv.Value.Id) ? buildings : units) Release(kv.Key, false);
             Rejected.Clear();
+            _looks = Math.Max(_looks, 1); // it finds them again
             _nextScan = 0f;
         }
 
@@ -1337,6 +1466,7 @@ namespace DoW4Factions
             if (!Instances.TryGetValue(ptr, out var inst)) return;
             Instances.Remove(ptr);
             if (inst.Watched) Combat.Forget(inst.Entity);
+            Tell(ptr, inst.Entity, inst.Parked ? "had a model, let go out of view" : "had a model, let go");
             Muzzle.Release(inst);
             RestoreDonor(inst);
             if (KeepLost && IsBuilding(inst.Id)) HideAgain(inst);
@@ -1469,6 +1599,8 @@ namespace DoW4Factions
             Entities.Clear();
             Owners.Clear();
             Wrecks.Clear();
+            Unlaid.Clear();
+            Laid.Clear();
             WreckLog.Clear();
             _fallen = Array.Empty<Fallen>();
             foreach (var r in Remains.Values)
@@ -1489,6 +1621,8 @@ namespace DoW4Factions
             RecentDeaths.Clear();
             Waiting.Clear();
             ParkedCount = 0;
+            Fate.Clear();
+            _looks = LooksAtStart;
             DonorWatch.Clear();
             Falling.Clear();
             Felled.Clear();
@@ -1741,6 +1875,7 @@ namespace DoW4Factions
                 if (SlotOf(e) < 0)
                 {
                     Wrecks.Remove(e);
+                    Laid.Remove(e);
                     foreach (var f in _fallen)
                         if (f.Entity == e) f.Open = false;
                 }
@@ -1751,6 +1886,37 @@ namespace DoW4Factions
                 WreckLog.Remove(kv.Key);
                 Plugin.Note($"vehicle gone: {kv.Value.id} e{kv.Key} slot {kv.Value.slot}, {_now - kv.Value.at:0.0} s after its death{DeathTest.Clock}");
             }
+        }
+
+        /// <summary>Vehicles whose model has been laid down.</summary>
+        static readonly HashSet<int> Laid = new HashSet<int>();
+
+        static readonly List<Instance> Unlaid = new List<Instance>();
+
+        /// <summary>A vehicle that died out of view had no model to fall: it is laid down as soon as the object the donor's wreck is shown with is seen. Without it nothing of ours
+        /// lay there, and the donor's remains, which the game leaves when the wreck blows up, were drawn.</summary>
+        static void LayLate(Instance blank)
+        {
+            int entity = blank.Entity;
+            float late = _now - Wrecks[entity];
+            var spec = Packs.ForSlot(blank.Slot)?.Map.For(blank.Id);
+            if (spec == null || ReferenceEquals(spec, Mapping.None) || Wargear.TookOut(entity))
+            {
+                Laid.Add(entity); // nothing to lay
+                return;
+            }
+
+            Blanks.Remove(blank.Ptr);
+            RestoreDonor(blank);
+            var inst = Create(blank.Donor, blank.Info, blank.Donor.GetComponent<VisualPuppetController>(), spec, blank.Id, blank.Slot, entity);
+            inst.Key = PhotoKey(inst);
+            Instances[inst.Ptr] = inst;
+            LayDown(entity, blank.Slot); // (and hides the donor again)
+            Laid.Add(entity);
+            if (Plugin.CensusOn) Plugin.Note($"vehicle laid late: {spec.Name} e{entity} on '{blank.Donor.name}', {late:0.0} s after its death{(inst.Ghost ? "" : ", NO BODY")}");
+            if (!inst.Ghost || late < 0.5f) return;
+            inst.T = late; // it has been lying there
+            inst.BlendT = Blend;
         }
 
         /// <summary>The model of a vehicle that has just died falls where it stands; the donor under it stays hidden while its wreck
@@ -1769,6 +1935,7 @@ namespace DoW4Factions
                 if (Ghosts.Count > before)
                 {
                     laid = true;
+                    Laid.Add(entity);
                     WrecksLaid++;
                     var f = new Fallen { Entity = entity, Pos = i.Holder.transform.position, At = _now, Word = Packs.ForSlot(slot)?.DonorWord + "_" };
                     i.Fallen = f;
@@ -1781,6 +1948,7 @@ namespace DoW4Factions
 
                 if (i.Donor != null && i.Donor.activeInHierarchy && i.Info != null && i.Info.EntityId == entity)
                     MakeBlank(i.Donor, i.Info, i.Id, slot, entity, Packs.ForSlot(slot), true);
+                else if (Announce) Again(i); // it died out of view
             }
         }
 
@@ -2008,6 +2176,10 @@ namespace DoW4Factions
             Plugin.Note($"around sync death {g.Spec.Name} e{g.Entity} after {g.GhostT:0.0} s: {string.Join(" | ", names)}");
         }
 
+        /// <summary>For the order "perf": the look for the donor's corpses once a second while somebody has just died, what finding all skins of the scene took, and what it hid.</summary>
+        internal static int CorpseLooks, CorpsesFound;
+        internal static long CorpseFind, CorpseLongest;
+
         /// <summary>The game drops an Ork corpse/ragdoll where a donor died: hide those next to our dying Tyranids.</summary>
         static void HideCorpses()
         {
@@ -2038,7 +2210,12 @@ namespace DoW4Factions
 
                 if (_now < _nextCorpseSweep) return;
                 _nextCorpseSweep = _now + 1f;
+                long t0 = Stopwatch.GetTimestamp();
                 var all = UnityEngine.Object.FindObjectsOfType<SkinnedMeshRenderer>(false);
+                long t1 = Stopwatch.GetTimestamp() - t0;
+                CorpseLooks++;
+                CorpseFind += t1;
+                CorpseLongest = Math.Max(CorpseLongest, t1);
                 foreach (var r in all)
                 {
                     if (r.forceRenderingOff) continue;
@@ -2053,6 +2230,7 @@ namespace DoW4Factions
                         if (dx * dx + dz * dz < 4f)
                         {
                             foreach (var rr in root.GetComponentsInChildren<Renderer>(true)) rr.forceRenderingOff = true;
+                            CorpsesFound++;
                             break;
                         }
                     }
@@ -2730,6 +2908,7 @@ namespace DoW4Factions
 
         static void Apply(Instance inst, float dt)
         {
+            Fence(inst);
             int nj = inst.M.JointCount;
             var pose = inst.Pose;
             float bw = 1f;
