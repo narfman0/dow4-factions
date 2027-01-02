@@ -291,7 +291,7 @@ namespace DoW4Factions
                 var text = o[i]?.text;
                 if (string.IsNullOrEmpty(text)) continue;
                 foreach (var p in Packs.All)
-                    if (text == p.Name || text == Online.WithCode(p)) return true;
+                    if (text == p.Name || text == p.Shown || text == Online.WithCode(p)) return true;
             }
 
             return false;

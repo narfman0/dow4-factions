@@ -125,14 +125,18 @@ namespace DoW4Factions
             Plugin.Note($"altar {Id} from {Donor}: keeps [{string.Join(", ", kept)}], without [{string.Join(", ", gone)}]");
         }
 
+        /// <summary>The text of an altar's mark on the map.</summary>
+        internal static string MarkKey(Pack p, string id) => "condition" + p.Infix + "mark_" + id;
+
         /// <summary>Greyed out in the build menu, with the reason, while one of these fails. The order itself is not checked by the game: Altars.Found.</summary>
         void Conditions(Pack p, ConstructionOptionData c, StructureData own, UnitData unit, Func<string, UnityEngine.Object> find)
         {
             var l = c.Conditions ??= new ConditionDataList();
-            string Key(string what, string text)
+            string Key(string what, string text, string of = null, string otherwise = null)
             {
                 var key = "condition" + p.Infix + what + "_" + Id;
-                p.Names.TryAdd(key, text);
+                if (of == null) p.Names.TryAdd(key, text);
+                else Names.Compose(p, key, text, of, otherwise);
                 return key;
             }
 
@@ -142,19 +146,20 @@ namespace DoW4Factions
                 SimulationData = new HasStructureConditionSimulationData { StructureIdentifier = s._identifier, Amount = 1, Inverse = not, IncludesAllStructuresPhases = not }
             });
 
-            if (Needs != null && find(Needs) is StructureData needed) Has(needed, false, Key("needs", $"Requires an upgraded {Names.Of(p, needed._identifier) ?? "production building"}"));
+            if (Needs != null && find(Needs) is StructureData needed) Has(needed, false, Key("needs", "Requires an upgraded {0}", needed._identifier, "production building"));
             else if (Needs != null) Plugin.Note($"altar {Id} needs {Needs}, which is no building of the pack: built without it");
             Has(own, true, Key("one", "Only one at a time"));
             l.Add(new HasUnitAmountConditionData
             {
                 Id = Guid.NewGuid().ToString(), DisplayInToolTip = true, OnlyDisplayTooltipWhenConditionFail = true, UnitData = unit, AdditionalTooltipLocaKey = "",
-                LocaOverride = Key("lives", $"Not while {Names.Of(p, unit._identifier) ?? "its creature"} lives"),
+                LocaOverride = Key("lives", "Not while {0} lives", unit._identifier, "its creature"),
                 SimulationData = new HasUnitAmountConditionSimulationData
                 {
                     UnitIdentifier = unit._identifier, Amount = 0, Comparison = HasUnitAmountConditionSimulationData.CompareType.LessThanEquals,
                     Source = HasUnitAmountConditionSimulationData.UnitSource.All
                 }
             });
+            Names.Compose(p, MarkKey(p, Id), "Squads are given to it. When it is full, {0} comes.", unit._identifier, "something");
             c.DisplayOrder += 1;
             for (int i = 0; i < l._list.Count; i++) Plugin.Note($"altar {Id}: condition {i} of {Option}: {Graph.Runtime(l._list[i].Cast<Il2CppSystem.Object>()).GetType().Name} \"{l._list[i].LocaOverride}\"");
         }
@@ -365,10 +370,10 @@ namespace DoW4Factions
             if (now < full || t.Tolling) return;
             t.Tolling = true;
             Note($"{SimRead.Name(t.Entity)} is FULL, progress {now} of {m.ProductionTime}: the bell tolls for {t.Rule.Bell:0} s");
-            Views.Enqueue(new View { Text = $"{Title(t)}: the bell tolls! {Names.Of(t.Pack, t.Rule.Unit) ?? "Something"} comes in {t.Rule.Bell:0} seconds", Bell = t.Rule.Bell - (now - full) / 16f });
+            Views.Enqueue(new View { Text = Say.T("{0}: the bell tolls! {1} comes in {2} seconds", Title(t), Names.Of(t.Pack, t.Rule.Unit) ?? Say.Word("Something"), t.Rule.Bell.ToString("0")), Bell = t.Rule.Bell - (now - full) / 16f });
         }
 
-        static string Title(Tower t) => $"{Names.Of(t.Pack, t.Rule.Id)} ({t.Pack.Name})";
+        static string Title(Tower t) => $"{Names.Of(t.Pack, t.Rule.Id)} ({t.Pack.Shown})";
 
         static void Look()
         {
@@ -405,7 +410,7 @@ namespace DoW4Factions
                 if (finished && lives && Progress(t.Entity, t.Rule.Unit) == null)
                 {
                     Note($"{t.Rule.Unit} is here: {SimRead.Name(t.Entity)} is used up");
-                    Views.Enqueue(new View { Text = $"{Names.Of(t.Pack, t.Rule.Unit)} has come!" });
+                    Views.Enqueue(new View { Text = Say.T("{0} has come!", Names.Of(t.Pack, t.Rule.Unit)) });
                     new RemoveStructureAction(t.Entity, EntityRemovalType.Remove, null, KingArt.BattleLib.Control.OriginType.Default, true).Execute();
                     Dark(t);
                     Towers.Remove(t.Entity);
@@ -489,15 +494,15 @@ namespace DoW4Factions
                 t.Lights.Add(new BeaconSpot { Id = Battle.BeaconSystem.SpawnBeacon(Battle.EntitySystem.NextEntityId(), (BattleSlotId)s, t.At, radius + 6f, true, true), Slot = s });
             }
 
-            new ShowOnMiniMapAction(MarkIds + e, t.At, Picture, 0f, new Il2CppSystem.Numerics.Vector2 { X = 60f, Y = 60f }, 0f, false, Names.Of(p, rule.Id), "Squads are given to it. When it is full, " + (Names.Of(p, rule.Unit) ?? "something") + " comes.").Execute();
+            new ShowOnMiniMapAction(MarkIds + e, t.At, Picture, 0f, new Il2CppSystem.Numerics.Vector2 { X = 60f, Y = 60f }, 0f, false, rule.Id + "_name", Altar.MarkKey(p, rule.Id), true).Execute();   // keys, not texts: the same for every player, whatever his language
             Note($"seen by slots [{string.Join(", ", t.Lights.ConvertAll(x => x.Slot))}], mark {MarkIds + e} on the map");
-            Views.Enqueue(new View { Text = $"{Title(t)} is being built! Destroy it before {Names.Of(p, rule.Unit) ?? "its creature"} comes" });
+            Views.Enqueue(new View { Text = Say.T("{0} is being built! Destroy it before {1} comes", Title(t), Names.Of(p, rule.Unit) ?? Say.Word("its creature")) });
         }
 
         static void Gone(Tower t)
         {
             Note($"altar #{t.Entity} is DESTROYED: {t.Given} of {t.Rule.Full} lost{(t.Tolling ? ", while the bell tolled" : "")}; {t.Rule.Unit} in production {Battle.ProductionSystem.GetUnitInProductionCountForBattleSlotWithIdentifier((BattleSlotId)t.Slot, t.Rule.Unit)}");
-            Views.Enqueue(new View { Text = $"{Title(t)} has fallen", Bell = -1f });
+            Views.Enqueue(new View { Text = Say.T("{0} has fallen", Title(t)), Bell = -1f });
             Dark(t);
             Towers.Remove(t.Entity);
         }
@@ -801,7 +806,7 @@ namespace DoW4Factions
             while (Views.TryDequeue(out var v))
             {
                 if (v.Log != null) Plugin.Note(v.Log);
-                if (v.Text != null) Say(v.Text);
+                if (v.Text != null) Show(v.Text);
                 if (v.Bell != 0f)
                 {
                     _bellUntil = v.Bell < 0f ? 0f : Math.Max(_bellUntil, UnityEngine.Time.time + v.Bell);
@@ -826,7 +831,7 @@ namespace DoW4Factions
         }
 
         /// <summary>The line in the middle of the screen the game uses in its missions, for every player.</summary>
-        static void Say(string text)
+        static void Show(string text)
         {
             try
             {
@@ -894,7 +899,7 @@ namespace DoW4Factions
         static void Panel()
         {
             if (_panel == null || !_now.Known.TryGetValue(_panel._mainSelectionEntityId, out var k) || !k.finished) return;
-            var text = $"{k.name}: {k.given} of {k.full}";
+            var text = Say.T("{0}: {1} of {2}", k.name, k.given, k.full);
             if (_panel._entityName == text) return;
             _panel.EntityName = text;
             if (_shown != text) Plugin.Note($"altar: the panel says \"{text}\"");

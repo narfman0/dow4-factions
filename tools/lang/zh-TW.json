@@ -1,0 +1,363 @@
+{
+ "_comment": "Words every pack uses alike in zh-TW. A list = other spellings that count too. tools/lang_check.py --glossary adds to it, never changes it.",
+ "terms": {
+  "Allarus": "阿拉魯斯",
+  "Allarus Custodians": "阿拉魯斯禁軍",
+  "Arena": "競技場",
+  "Armoured Sentinels": "裝甲哨兵",
+  "Aspect Portal": "支派傳送門",
+  "Autarch": "司戰",
+  "Autocannon": "自動砲",
+  "Baneblade": [
+   "毒刃超重型戰車",
+   "毒刃"
+  ],
+  "Banshee": [
+   "嚎哭女妖",
+   "女妖"
+  ],
+  "Barbed Strangler": "荊棘絞殺者",
+  "Barracks": "兵營",
+  "Battlesuit": "戰鬥服",
+  "Beacon": "信標",
+  "Berzerker": "狂戰士",
+  "Beserk": "狂戰士",
+  "Biker": "機車手",
+  "Bile Mortar": "膽汁迫擊砲",
+  "Bio-plasma": "生物電漿",
+  "Biomass": "生物質",
+  "Blaster": "爆槍",
+  "Blasters": "爆槍",
+  "Blastmaster": "爆音砲",
+  "Blight Drone": "疫病無人機",
+  "Blight Launcher": "疫病發射器",
+  "Blightlord Terminators": "疫病領主終結者",
+  "Blood Pit": "鮮血坑",
+  "Brimstone": [
+   "硫磺懼妖",
+   "硫磺"
+  ],
+  "Brimstone Horrors": "硫磺懼妖",
+  "Broadside": [
+   "舷側戰鬥服",
+   "舷側"
+  ],
+  "Brood Nest": "族群巢穴",
+  "Brôkhyr Forge": "布羅基爾鍛造廠",
+  "Builder": "建造無人機",
+  "Builder Drone": "建造無人機",
+  "Burst Cannon": "速射砲",
+  "Carnifex": "卡尼菲克斯",
+  "Castellan Axe": "堡主斧",
+  "Champion": "冠軍",
+  "Chaos Temple": "混沌神殿",
+  "Chaos Terminators": "混沌終結者",
+  "Circle": "法陣",
+  "Command": [
+   "指揮",
+   "號令"
+  ],
+  "Contagion": "疫染",
+  "Convent": "修道院",
+  "Crisis Battlesuits": "危機戰鬥服",
+  "Crisis Suit": "危機戰鬥服",
+  "Culling Stroke": "收割一擊",
+  "Cultist": [
+   "邪教徒",
+   "死亡教派"
+  ],
+  "Cultists": "邪教徒",
+  "Daemon Gate": "惡魔之門",
+  "Daemon Hammer": "惡魔戰錘",
+  "Daemon Pit": "惡魔坑",
+  "Dark Eldar": "黑暗靈族",
+  "Dark Lance": "黑暗光矛",
+  "Dark Reaper": "黑暗死神",
+  "Death Guard": "死亡守衛",
+  "Dominion": "統禦修女",
+  "Doom": [
+   "厄運",
+   "末日"
+  ],
+  "Doombolt": "末日魔彈",
+  "Dreadnought": "無畏機兵",
+  "Drone": "無人機",
+  "Drone Beacon": "無人機信標",
+  "Drone Network": "無人機網路",
+  "Drone Turret": "無人機砲塔",
+  "Einhyr Hearthguard": "艾因赫爾爐衛",
+  "Eldar": "靈族",
+  "Emperor's Children": "帝皇之子",
+  "Enginseer": "工程神甫",
+  "Excess": "放縱",
+  "Executioner": [
+   "處決者",
+   "處決射擊"
+  ],
+  "Expanded Crisis Team": "擴編危機小組",
+  "Expanded Sentinel Squadron": "擴編哨兵中隊",
+  "Faith": "信仰",
+  "Falcon": "獵鷹戰車",
+  "Fiend": "邪獸",
+  "Fiends": "邪獸",
+  "Fire Warrior": "火戰士",
+  "Fire Warrior Strike Team": "火戰士打擊小組",
+  "Flamer": [
+   "噴火器",
+   "噴火"
+  ],
+  "Flamers": "噴火器",
+  "Flawless Blade": "無瑕之刃",
+  "Flesh Hound": "血肉獵犬",
+  "Flesh Hounds": "血肉獵犬",
+  "Force Sword": "力場劍",
+  "Fury": [
+   "怒妖",
+   "之怒",
+   "怒火",
+   "狂怒"
+  ],
+  "Fusion Blaster": "聚變爆槍",
+  "Gate": [
+   "大門",
+   "之門"
+  ],
+  "General": [
+   "將軍",
+   "統領",
+   "[General]"
+  ],
+  "Generator": "發電機",
+  "Genestealer": "基因竊取者",
+  "Genestealers": "基因竊取者",
+  "Grenade Launcher": "榴彈發射器",
+  "Grey Knight": "灰騎士",
+  "Grey Knight Barracks": "灰騎士兵營",
+  "Grey Knight Terminators": "灰騎士終結者",
+  "Guardian": [
+   "守護者",
+   "守護生物"
+  ],
+  "Hall": "大廳",
+  "Hall of Guardians": "守護者大廳",
+  "Hardened": [
+   "強化",
+   "歷戰",
+   "硬化"
+  ],
+  "Havoc": [
+   "浩劫戰士",
+   "浩劫飛彈發射器"
+  ],
+  "Havocs": "浩劫戰士",
+  "Headquarters": "總部",
+  "Hearthguard": "爐衛",
+  "Hearthkyn": [
+   "爐親戰士",
+   "爐親"
+  ],
+  "Hearthkyn Muster Hall": "爐親集結大廳",
+  "Heat Lance": "熱能光矛",
+  "Heavy Flamer": "重型噴火器",
+  "Heavy Weapons Team": "重型武器小組",
+  "Hekaton": "赫卡頓",
+  "Hellblade": [
+   "地獄之刃",
+   "地獄巨刃"
+  ],
+  "Herald": "使者",
+  "Horror": "懼妖",
+  "Icon": "聖像",
+  "Incinerator": "焚化器",
+  "Inquisitor": "審判官",
+  "Interceptor": "攔截者",
+  "Ion Cannon": "離子砲",
+  "Jetbike": "噴射機車",
+  "Juggernaut": "鮮血巨獸",
+  "Jump Packs": "跳躍背包",
+  "Justicar": "裁決官",
+  "Kakophonist": [
+   "噪樂師",
+   "噪樂領主"
+  ],
+  "Kasrkin": "卡斯爾金",
+  "Kroot": "克魯特",
+  "Kroot Carnivores": "克魯特掠食兵",
+  "Kroot Shaping Centre": "克魯特塑造中心",
+  "Krootox": "克魯特巨獸",
+  "Krootox Riders": "克魯特巨獸騎手",
+  "Land Raider": "蘭德掠襲者",
+  "Land Speeder": "蘭德速攻艇",
+  "Lascannon": "雷射砲",
+  "Leader:": [
+   "隊長：",
+   "首領："
+  ],
+  "Legatine": "特使修女",
+  "Legatines": "特使修女",
+  "Leman Russ": [
+   "黎曼魯斯戰車",
+   "黎曼魯斯"
+  ],
+  "Lightning": "閃電",
+  "Listening Post": "監聽站",
+  "Listening Posts": "監聽站",
+  "Lord": [
+   "領主",
+   "魔君",
+   "之主",
+   "大將軍"
+  ],
+  "Machine Pit": "機械坑",
+  "Machine Shrine": "機械神龕",
+  "Marksman": [
+   "神射手",
+   "射擊大師"
+  ],
+  "Mechanised Bay": "機械化機庫",
+  "Node": "節點",
+  "Noise Marine": "噪音戰士",
+  "Noise Marines": "噪音戰士",
+  "Nurgling": "納垢靈",
+  "Ogryn": "歐格林",
+  "Pallas": "帕拉斯",
+  "Pathfinder": "探路者",
+  "Penitent Engine": "悔罪引擎",
+  "Pioneer": "開拓者",
+  "Piranha": "食人魚",
+  "Plague Cleaver": "瘟疫劈砍者",
+  "Plasma Axe": "電漿斧",
+  "Plasma Gun": "電漿槍",
+  "Plasma Pistol": "電漿手槍",
+  "Platform": "平台",
+  "Poxwalker": "痘疫行屍",
+  "Poxwalkers": "痘疫行屍",
+  "Praetor": "禁衛",
+  "Predator": "掠食者戰車",
+  "Prince": [
+   "惡魔王子",
+   "黑暗王子"
+  ],
+  "Prosecutor": "控訴修女",
+  "Prospect Marker": "探勘標記",
+  "Psycannon": "靈能砲",
+  "Pyrithite Spear": "焦熱長矛",
+  "Raider": [
+   "掠襲者",
+   "劫掠者"
+  ],
+  "Raptor": "猛禽",
+  "Ravener": "掠襲蟲",
+  "Raveners": "掠襲蟲",
+  "Reaver": "掠奪者",
+  "Reaver Jetbikes": "掠奪者噴射機車",
+  "Red Butchers": "紅色屠夫",
+  "Reliquary": "聖物堂",
+  "Repair Drone": "維修無人機",
+  "Repair Drones": "維修無人機",
+  "Repairs": "維修",
+  "Retributor": "懲戒修女",
+  "Riptide": "激流戰鬥服",
+  "Rough Rider": "莽騎兵",
+  "Rough Riders": "莽騎兵",
+  "Sagitaur": "薩吉塔爾",
+  "Sagittarum": [
+   "薩吉塔倫衛士",
+   "薩吉塔倫"
+  ],
+  "Salvager": "打撈者",
+  "Scarab Occult Terminators": "聖甲蟲祕教終結者",
+  "Scorpion": [
+   "突擊天蠍",
+   "巨蠍"
+  ],
+  "Scourge": [
+   "天罰者",
+   "天災"
+  ],
+  "Screamer": "尖嘯者",
+  "Sentinel Blade": "哨兵之刃",
+  "Seraphim": "熾天使",
+  "Shield": [
+   "護盾",
+   "盾衛",
+   "盾"
+  ],
+  "Shield Generator": "護盾產生器",
+  "Shredder": [
+   "撕裂槍",
+   "撕裂無人機"
+  ],
+  "Shredder Drones": "撕裂無人機",
+  "Shrine": "神龕",
+  "Shuriken Cannon": "星鏢砲",
+  "Slaughterer": [
+   "鮮血屠殺者",
+   "屠殺者"
+  ],
+  "Slave": "奴隸",
+  "Sorcerer": "巫師",
+  "Sororitas Convent": "修女會修道院",
+  "Soul Cage": "靈魂牢籠",
+  "Soul Essence": "靈魂精華",
+  "Spawning Pool": "孵化池",
+  "Spine Launcher": "棘刺發射器",
+  "Spitter": "噴吐槍",
+  "Splinter Cannon": "裂片砲",
+  "Spore Mines": "孢子雷",
+  "Steeljack": "鋼甲兵",
+  "Storm Bolter": "風暴爆彈槍",
+  "Strangler Cannon": "絞殺砲",
+  "Superior": "修女長",
+  "Support Portal": "支援傳送門",
+  "Sweep": "橫掃",
+  "Swooping Hawk": "俯衝之鷹",
+  "Synapse Spire": "突觸尖塔",
+  "Tactica": "戰術管制站",
+  "Tactica Control": "戰術管制站",
+  "Techpriest Enginseer": "工程技術神甫",
+  "Telemon": "泰勒蒙",
+  "Teleport Crest": "傳送頂冠",
+  "Teleport Crest Array": "傳送頂冠陣列",
+  "Teleportarium": "傳送室",
+  "Temple": "神殿",
+  "Terminator": "終結者",
+  "Theyn": "塞恩",
+  "Thousand Sons": "千子",
+  "Titan": "泰坦",
+  "Tower": [
+   "塔樓",
+   "毛細塔"
+  ],
+  "Trueborn": "真裔",
+  "Turret": "砲塔",
+  "Twin Lascannon": "雙聯雷射砲",
+  "Tyranid Warrior": "泰倫武士",
+  "Tyranids": "泰倫蟲族",
+  "Vaul Portal": "瓦爾傳送門",
+  "Vehicle": "載具",
+  "Venatari": "維納塔里",
+  "Vespid": "維斯皮德刺翼",
+  "Vigilator": "警戒修女",
+  "Void Shield": "虛空護盾",
+  "Vox Network": "通訊網路",
+  "Vox Relay": "通訊中繼站",
+  "Warp Favour": "亞空間恩寵",
+  "Warp Gate": "亞空間之門",
+  "Warpflame": "亞空間烈焰",
+  "Warpflame Spitter": "亞空間烈焰噴射器",
+  "Warrior": [
+   "戰士",
+   "武士"
+  ],
+  "Webway Gate": "網道之門",
+  "World Eaters": "吞世者",
+  "Wraithguard": "冥靈衛士",
+  "Wych": "巫靈",
+  "Wych Cult Arena": "巫靈教派競技場",
+  "Yield": [
+   "收益",
+   "高當量"
+  ]
+ }
+}

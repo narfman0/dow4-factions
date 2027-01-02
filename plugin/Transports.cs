@@ -793,7 +793,7 @@ namespace DoW4Factions
             while (Notes.TryDequeue(out var n)) Plugin.Note(n);
             bool full = false;
             while (Full.TryDequeue(out int slot)) full |= slot == Lobby.LocalSlot;
-            if (full) Say(NoRoom);
+            if (full) Show(Say.T(NoRoom));
             Seats.Tick(_now.Seats);
             MouseSteps();
         }
@@ -804,7 +804,7 @@ namespace DoW4Factions
         static KingArt.UI.ViewModels.InGameHudViewModel _hud;
 
         /// <summary>The line in the middle of the screen in which the game says that the army has reached its limit.</summary>
-        static void Say(string text)
+        static void Show(string text)
         {
             try
             {
@@ -863,7 +863,7 @@ namespace DoW4Factions
                 if (what != Answer.Board)
                 {
                     Plugin.Note($"transport: right click on own carrier #{carrier} is no order to board: {(what == Answer.IsFull ? "it is full" : "nobody selected can board")}; selected: {Chosen()}");
-                    if (what == Answer.IsFull) Say(NoRoom);
+                    if (what == Answer.IsFull) Show(Say.T(NoRoom));
                     return true;
                 }
 

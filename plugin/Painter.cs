@@ -113,10 +113,11 @@ namespace DoW4Factions
                 if (have.TryGetValue(id, out var was))
                 {
                     was.Faction = p.Enum;   // the value may have moved since
+                    was.Title = Lang.Own(p, s.Name);
                     continue;
                 }
 
-                var d = new ArmyPainterSchemeData(root) { Identifier = id, Title = s.Name, BasedOnScheme = root.Identifier, Faction = p.Enum };
+                var d = new ArmyPainterSchemeData(root) { Identifier = id, Title = Lang.Own(p, s.Name), BasedOnScheme = root.Identifier, Faction = p.Enum };
                 Put(d.BaseValues.PrimaryColor, s.C, 0);
                 Put(d.BaseValues.SecondaryColor, s.C, 3);
                 Put(d.BaseValues.TertiaryColor, s.C, 6);
@@ -312,6 +313,15 @@ namespace DoW4Factions
             if (e < 9 || !int.TryParse(key.Substring(8, e - 8), out var n) || n < 7) return key;
             var p = Packs.ForFaction((Faction)n);
             return p == null ? key : "painter_" + (int)p.Donor + key.Substring(e);
+        }
+
+        /// <summary>A model's name in the list; key = fac_painter_(pack)_(model).</summary>
+        internal static string Shown(string key, string label)
+        {
+            if (!Lang.Foreign) return label;
+            int e = key.IndexOf('_', 12);
+            var p = e < 0 ? null : Packs.ById(key.Substring(12, e - 12));
+            return p == null ? label : Lang.Own(p, label);
         }
 
         static string Title(string model)

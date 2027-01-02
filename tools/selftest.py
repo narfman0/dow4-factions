@@ -1993,6 +1993,37 @@ def test_words(tmp):
     check("package_pack stops at the donor's words", said.startswith("2 texts") and "bdg_spm_c_description" in said, said)
 
 
+def test_languages(tmp):
+    """tools/lang_check.py: texts taken apart and put together, what makes a translation unusable, files written and read, stale ones noticed."""
+    import lang_check as lc
+    repo = os.path.join(tmp, "langs", "dow4-x")
+    os.makedirs(os.path.join(repo, "pack"))
+
+    def write(name, d):
+        with open(os.path.join(repo, "pack", name), "w") as f:
+            json.dump(d, f)
+
+    texts = {"unit_spm_a_description": "Unlocks:\n• <indent=3%>Assault Intercessor 20</indent>", "unit_spm_b_description": "Nothing of ours in it"}
+    write("pack.json", {"id": "tst", "name": "Test", "donor": "SpaceMarine", "heroes": [{"id": "unit_tst_h", "name": "Boss", "blurb": "Strong\nand old"}]})
+    write("names.json", {"names": {"unit_tst_a_name": "Banshees", "upg_tst_x_name": "Exarch: Power Blade"}, "words": [["Assault Intercessor", "Banshee"]]})
+    write("mapping.json", {"models": {"war_walker": {}}})
+    s = lc.Source(repo, texts)
+    check("lang_check: the texts of a pack", set(s.own) == {"Test", "Boss", "Strong\nand old", "Banshees", "Exarch: Power Blade", "War Walker"} and list(s.borrowed) == ["unit_spm_a_description"], (s.own, s.borrowed))
+    for t in list(s.own) + list(s.borrowed.values()) + ["• <indent=3%>A <b>b</b> c</indent>\n\nEnd", "Hardened Armour III"]:
+        p = lc.pieces(t)
+        check(f"lang_check: pieces of {t[:20]!r}", "".join(x if isinstance(x, str) else x[0] for x in p) == t, p)
+    german = {"Unlocks:": "Schaltet frei:", "Banshee 20": "20 Banshee", "Exarch:": "Exarch:", "Power Blade": "Energieklinge", "Banshees": "Banshees", "Boss": "Chef"}
+    refused = lc.put([s], "de-DE", {lc.code(k): v for k, v in german.items()})
+    have = s.read("de-DE")
+    check("lang_check: put", not refused and have["own"].get("Exarch: Power Blade") == "Exarch: Energieklinge" and
+          have["borrowed"]["unit_spm_a_description"][1] == "Schaltet frei:\n• <indent=3%>20 Banshee</indent>", (refused, have))
+    for english, text, good in (("Deals 5 <b>fire</b>", "5 <b>Feuer</b>", True), ("Deals 5", "Macht 6", False), ("{0} has come", "Er kam", False), ("a\nb", "a b", False), ("<b>a</b>", "</b>a<b>", False), ("5", "５", True)):
+        check(f"lang_check: {text!r} for {english!r}", (lc.wrong(english, text) is None) == good, lc.wrong(english, text))
+    write("names.json", {"names": {"unit_tst_a_name": "Banshees"}, "words": [["Assault Intercessor", "Howling Banshee"]]})
+    got = {(f[0], f[2]) for f in lc.check([lc.Source(repo, texts)], "de-DE")}
+    check("lang_check: a changed source", (False, "stale") in got and (False, "missing") in got and not any(f[0] for f in got), got)
+
+
 def test_zips(tmp):
     """package_pack.py: each faction in a folder of its own with the plugin in it, the Nexus set and the plugin alone in DoW4Factions/."""
     import zipfile
@@ -2149,6 +2180,7 @@ def main():
         test_surface(tmp)
         test_icons(tmp)
         test_words(tmp)
+        test_languages(tmp)
         test_zips(tmp)
         test_swaps(tmp)
         test_graft(tmp)

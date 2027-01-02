@@ -154,9 +154,9 @@ namespace DoW4Factions
         static readonly Dictionary<string, string> Codes = new Dictionary<string, string>(StringComparer.Ordinal);
         static string _base;
 
-        internal static string Label(Pack p) => Now == Place.Private ? WithCode(p) : p.Name;
+        internal static string Label(Pack p) => Now == Place.Private ? WithCode(p) : p.Shown;
 
-        internal static string WithCode(Pack p) => $"{p.Name} [{Code(p)}]";
+        internal static string WithCode(Pack p) => $"{p.Shown} [{Code(p)}]";
 
         static string Code(Pack p)
         {
@@ -296,7 +296,7 @@ namespace DoW4Factions
         }
 
         /// <summary>A popup. <paramref name="after"/>: when the lobby or the battle has been left, else in the lobby.</summary>
-        internal static void Say(string title, string text, bool after = false)
+        internal static void Tell(string title, string text, bool after = false)
         {
             if (after)
             {
@@ -322,14 +322,14 @@ namespace DoW4Factions
             if (was == Place.Offline)
             {
                 _since = now;
-                var loaded = Loaded();
+                var loaded = Loaded(true);
                 if (loaded.Length > 0)
-                    Popups.Enqueue(("Restart the game first", $"Already played in this session: {loaded}.\n\nThat data stays loaded until the game is closed. If another player has not played the same factions since he started his game, an online match will go out of sync, " +
-                                                              "even if everyone plays a stock faction. When in doubt, everybody restarts the game first."));
+                    Popups.Enqueue((Say.T("Restart the game first"), Say.T("Already played in this session: {0}.\n\nThat data stays loaded until the game is closed. If another player has not played the same factions since he started his game, an online match will go out of sync, " +
+                                                              "even if everyone plays a stock faction. When in doubt, everybody restarts the game first.", loaded)));
                 if (!_told && Now != Place.Closed)
                 {
                     _told = true;
-                    Popups.Enqueue(("Faction packs online: experimental", Warning));
+                    Popups.Enqueue((Say.T("Faction packs online: experimental"), Warning));
                 }
             }
 
@@ -349,19 +349,19 @@ namespace DoW4Factions
             }
         }
 
-        const string Warning =
+        static string Warning => Say.T(
             "Nobody has tested faction packs in an online match yet. A match can go out of sync and end at any time.\n\n" +
             "- Private lobbies only: the packs appear when the host sets the lobby to Private.\n" +
             "- Every player needs this plugin, and the same version of each pack being played.\n" +
             "- The players' plugins compare their versions through the lobby and tell you what differs. The code behind each faction's name, like Eldar [4F2A], is there to compare by eye.\n" +
             "- Every player should restart the game first: a pack played earlier in the session breaks the match.\n" +
-            "- This is an unofficial mod in an online game. Use it only with people who agreed to it, at your own risk.";
+            "- This is an unofficial mod in an online game. Use it only with people who agreed to it, at your own risk.");
 
-        static string Loaded()
+        static string Loaded(bool shown = false)
         {
             var names = new List<string>();
             foreach (var p in Packs.All)
-                if (p.Prepared) names.Add(p.Name);
+                if (p.Prepared) names.Add(shown ? p.Shown : p.Name);
             return string.Join(", ", names);
         }
 
@@ -420,7 +420,7 @@ namespace DoW4Factions
             var payload = new PopUpPayload(title, text, null);
             ui.Show<BasePopUpViewModel>(new KingArt.Ui.Public.States.IStatePayload(payload.Pointer), false, null);
             _shownAt = now;
-            Plugin.Note($"online: popup \"{title}\"");
+            Plugin.Note($"online: popup \"{Say.English(title)}\"");
         }
 
         // ------------------------------------------------------------------------------------------ the battle

@@ -120,7 +120,22 @@ namespace DoW4Factions
         }
 
         /// <summary>The name the pack gives one of its ids; null = none.</summary>
-        internal static string Of(Pack p, string id) => p.Names.TryGetValue(id + "_name", out var n) || ByPrefix(p, id, out n) ? n : null;
+        internal static string Of(Pack p, string id) => English(p, id) is { } n ? Lang.Own(p, n) : null;
+
+        static string English(Pack p, string id) => p.Names.TryGetValue(id + "_name", out var n) || ByPrefix(p, id, out n) ? n : null;
+
+        /// <summary>A text of the plugin's with the name of one of the pack's things in it, under a key of its own. <paramref name="otherwise"/>: when that has no name.</summary>
+        internal static void Compose(Pack p, string key, string english, string id, string otherwise)
+        {
+            if (p.Names.TryAdd(key, string.Format(english, English(p, id) ?? otherwise))) p.Composed[key] = (english, id, otherwise);
+        }
+
+        /// <summary>A text from names.json, or one the plugin has added to it, in the player's language.</summary>
+        static string Shown(Pack p, string key, string english)
+        {
+            if (!Lang.Foreign) return english;
+            return p.Composed.TryGetValue(key, out var c) ? Say.T(c.english, Of(p, c.id) ?? Say.Word(c.otherwise)) : Lang.Own(p, english);
+        }
 
         static bool ByPrefix(Pack p, string key, out string name)
         {
@@ -222,7 +237,7 @@ namespace DoW4Factions
             if (key == null || Packs.All.Count == 0) return;
             if (Painter.Labels.TryGetValue(key, out var label))
             {
-                __result = label;
+                __result = Painter.Shown(key, label);
                 return;
             }
 
@@ -230,7 +245,7 @@ namespace DoW4Factions
             {
                 if (StockTransports.Text(key, out var stock))
                 {
-                    __result = stock;
+                    __result = Say.Word(stock);
                     return;
                 }
 
@@ -246,14 +261,14 @@ namespace DoW4Factions
                     string src;
                     if (own.Names.TryGetValue(key, out var v))
                     {
-                        __result = v;
+                        __result = Shown(own, key, v);
                         Replaced++;
                         src = "pack";
                     }
                     else if (NamedId(key, out var idKey) && ByPrefix(own, idKey, out var pv))
                     {
                         own.Names[key] = pv;
-                        __result = pv;
+                        __result = Lang.Own(own, pv);
                         Replaced++;
                         src = "prefix";
                     }
@@ -266,7 +281,7 @@ namespace DoW4Factions
                             src = string.IsNullOrEmpty(__result) || __result.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0 ||
                                   __result.IndexOf(key.Replace(own.Infix, own.DonorInfix), StringComparison.OrdinalIgnoreCase) >= 0 ? "none" : "donor";
                         // a twin's text borrowed from the donor: reword it
-                        if (__result != null && own.Words.Count > 0) __result = Reword(own, __result);
+                        if (__result != null && own.Words.Count > 0) __result = Lang.Borrowed(own, Fallback.TryGetValue(key, out var asked) && asked != null ? asked : key.Replace(own.Infix, own.DonorInfix), __result);
                     }
 
                     // census: every key of a pack that was asked, the text it got and where that came from
@@ -282,7 +297,7 @@ namespace DoW4Factions
                 if (OfStockSlot(local, key)) how = "stock";
                 else if (local.Names.TryGetValue(key, out var lv))
                 {
-                    __result = lv;
+                    __result = Shown(local, key, lv);
                     Replaced++;
                     how = "pack";
                 }
@@ -294,7 +309,7 @@ namespace DoW4Factions
                 }
                 else if (__result != null && local.Words.Count > 0 && FactionText(local, key))
                 {
-                    __result = Reword(local, __result);
+                    __result = Lang.Borrowed(local, key, __result);
                     Replaced++;
                     how = "words";
                 }
@@ -309,8 +324,9 @@ namespace DoW4Factions
         }
 
         /// <summary>Prefix wrapper that remembers the asked key for the postfix.</summary>
-        public static void LocalizePre(ref string key, out string __state)
+        public static void LocalizePre(KingArt.Localization.Internal.Text.LocalizationTextManager __instance, ref string key, out string __state)
         {
+            Lang.Look(__instance);
             if (key != null) key = Painter.TextKey(key);
             Hints.TextKey(ref key);
             __state = key;

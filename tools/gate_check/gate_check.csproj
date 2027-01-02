@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../plugin/GateRules.cs" />
+    <Compile Include="../../plugin/Say.cs" />
   </ItemGroup>
 </Project>

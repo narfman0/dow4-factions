@@ -916,13 +916,13 @@ namespace DoW4Factions
             {
                 if (key.EndsWith("_title", StringComparison.OrdinalIgnoreCase))
                 {
-                    result = r.Name;
+                    result = Lang.Own(p, r.Name);
                     return true;
                 }
 
                 if (key.EndsWith("_content", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(r.Blurb))
                 {
-                    result = r.Blurb;
+                    result = Lang.Own(p, r.Blurb);
                     return true;
                 }
             }
@@ -932,7 +932,7 @@ namespace DoW4Factions
                 ? key.IndexOf("waaagh", StringComparison.OrdinalIgnoreCase) >= 0
                 : key.IndexOf("command_point", StringComparison.OrdinalIgnoreCase) >= 0 || key.IndexOf("commandpoint", StringComparison.OrdinalIgnoreCase) >= 0;
             if (!about && !key.StartsWith("rec_" + p.DonorWord + "_", StringComparison.OrdinalIgnoreCase)) return false;
-            var t = Names.Reword(p, result);
+            var t = Lang.Borrowed(p, key, result);
             if (ReferenceEquals(t, result)) return false;
             result = t;
             return true;

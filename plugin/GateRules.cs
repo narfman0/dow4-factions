@@ -120,9 +120,9 @@ namespace DoW4Factions
             if (mine == null || mine.Play.Count == 0) return State.Idle;
             foreach (var e in mine.Play)
                 if (e.Id == null)
-                    problems.Add(ownerOf(e.Number) is { } who ? $"You do not have the faction that {who} picked, or not under the same number." : "You do not have one of the factions picked in this lobby, or not under the same number.");
+                    problems.Add(ownerOf(e.Number) is { } who ? Say.T("You do not have the faction that {0} picked, or not under the same number.", who) : Say.T("You do not have one of the factions picked in this lobby, or not under the same number."));
 
-            if (mine.Data == NoData) problems.Add("This PC could not read the game's unit data, so nobody knows whether another mod changed it here.");
+            if (mine.Data == NoData) problems.Add(Say.T("This PC could not read the game's unit data, so nobody knows whether another mod changed it here."));
             var waiting = new List<string>();
             var read = new List<(string name, Line line)>();
             foreach (var o in others)
@@ -130,52 +130,54 @@ namespace DoW4Factions
                 var l = Read(o.Text);
                 if (l == null)
                 {
-                    if (!o.Late) waiting.Add($"Waiting for the answer of {o.Name}'s plugin.");
-                    else problems.Add($"{o.Name} does not have the DoW4 Factions plugin, has an old version of it, or has switched it off for online games." +
-                                      (passes ? "" : " (If that is not so, the game's server does not pass the check on.)"));
+                    if (!o.Late) waiting.Add(Say.T("Waiting for the answer of {0}'s plugin.", o.Name));
+                    else if (passes) problems.Add(Say.T("{0} does not have the DoW4 Factions plugin, has an old version of it, or has switched it off for online games.", o.Name));
+                    else problems.Add(Say.T("{0} does not have the DoW4 Factions plugin, has an old version of it, or has switched it off for online games. (If that is not so, the game's server does not pass the check on.)", o.Name));
                     continue;
                 }
 
                 if (l.Proto != mine.Proto || l.Build != mine.Build)
                 {
-                    problems.Add(l.Version != null && l.Version != mine.Version ? $"{o.Name} has another version of the DoW4 Factions plugin: {l.Version}, you have {mine.Version}."
-                        : l.Version != null ? $"{o.Name} has another build of the DoW4 Factions plugin (both are called {mine.Version})."
-                        : $"{o.Name} has another version of the DoW4 Factions plugin than you.");
+                    problems.Add(l.Version != null && l.Version != mine.Version ? Say.T("{0} has another version of the DoW4 Factions plugin: {1}, you have {2}.", o.Name, l.Version, mine.Version)
+                        : l.Version != null ? Say.T("{0} has another build of the DoW4 Factions plugin (both are called {1}).", o.Name, mine.Version)
+                        : Say.T("{0} has another version of the DoW4 Factions plugin than you.", o.Name));
                     continue;
                 }
 
-                if (l.Settings != mine.Settings) problems.Add($"{o.Name} has other settings ([General] StockTransports or [Test]) for the DoW4 Factions plugin, or a part of it could not start there or here.");
-                if (l.Data == NoData) problems.Add($"{o.Name}'s plugin could not read the game's unit data, so nobody knows whether another mod changed it there.");
+                if (l.Settings != mine.Settings) problems.Add(Say.T("{0} has other settings ([General] StockTransports or [Test]) for the DoW4 Factions plugin, or a part of it could not start there or here.", o.Name));
+                if (l.Data == NoData) problems.Add(Say.T("{0}'s plugin could not read the game's unit data, so nobody knows whether another mod changed it there.", o.Name));
                 else if (mine.Data != NoData && l.Data != mine.Data)
-                    problems.Add($"{o.Name}'s game has other unit data than yours: one of you has another mod that changes units, another version of it, or other settings for it (a balance mod, for example).");
+                    problems.Add(Say.T("{0}'s game has other unit data than yours: one of you has another mod that changes units, another version of it, or other settings for it (a balance mod, for example).", o.Name));
                 bool stale = false;
                 foreach (var e in mine.Play)
                 {
                     var t = l.For(e.Number);
                     if (t == null) stale = true;
                     else if (e.Id == null) continue;   // said above
-                    else if (t.Id != e.Id) problems.Add($"{o.Name} does not have {nameOf(e.Number, e.Id) ?? e.Id}{(t.Id == null ? "" : ", but another faction under its number")}.");
-                    else if (t.Code != e.Code) problems.Add($"{o.Name} has another version of {nameOf(e.Number, e.Id) ?? e.Id}.");
+                    else if (t.Id != e.Id) problems.Add(t.Id == null ? Say.T("{0} does not have {1}.", o.Name, nameOf(e.Number, e.Id) ?? e.Id) : Say.T("{0} does not have {1}, but another faction under its number.", o.Name, nameOf(e.Number, e.Id) ?? e.Id));
+                    else if (t.Code != e.Code) problems.Add(Say.T("{0} has another version of {1}.", o.Name, nameOf(e.Number, e.Id) ?? e.Id));
                 }
 
-                if (stale && !o.Late) waiting.Add($"Waiting for the answer of {o.Name}'s plugin.");
-                else if (stale) problems.Add($"{o.Name}'s plugin has not answered for every faction picked here.");
+                if (stale && !o.Late) waiting.Add(Say.T("Waiting for the answer of {0}'s plugin.", o.Name));
+                else if (stale) problems.Add(Say.T("{0}'s plugin has not answered for every faction picked here.", o.Name));
                 read.Add((o.Name, l));
             }
 
             // Packs left from an earlier battle change the checksums, but not when everybody has the same ones left.
             var common = new HashSet<string>(Names(mine));
             foreach (var (_, l) in read) common.IntersectWith(Names(l));
-            Restart("You have", "in this session", mine);
+            Restart(null, mine);
             if (waiting.Count == 0 || problems.Count > 0)
-                foreach (var (name, l) in read) Restart(name + " has", "there", l);
+                foreach (var (name, l) in read) Restart(name, l);
 
-            void Restart(string who, string where, Line l)
+            void Restart(string who, Line l)
             {
                 var names = new List<string>();
                 foreach (var e in l.Left)
-                    if (!common.Contains(e.ToString())) names.Add(nameOf(e.Number, e.Id) ?? e.Id ?? "another faction");
-                if (names.Count > 0) problems.Add($"{who} to restart the game first: {string.Join(", ", names)} was already played {where}.");
+                    if (!common.Contains(e.ToString())) names.Add(nameOf(e.Number, e.Id) ?? e.Id ?? Say.Word("another faction"));
+                if (names.Count == 0) return;
+                var played = string.Join(", ", names);
+                problems.Add(who == null ? Say.T("You have to restart the game first: {0} was already played in this session.", played) : Say.T("{0} has to restart the game first: {1} was already played there.", who, played));
             }
 
             if (problems.Count > 0) return State.Differs;

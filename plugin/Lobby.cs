@@ -438,8 +438,8 @@ namespace DoW4Factions
                         var e = new DropDownImageEntry(hero.Id, ic);
                         try
                         {
-                            e.TooltipTitle = hero.Name ?? hero.Id;
-                            e.TooltipContent = hero.Blurb ?? "";
+                            e.TooltipTitle = Lang.Own(pack, hero.Name) ?? hero.Id;
+                            e.TooltipContent = Lang.Own(pack, hero.Blurb) ?? "";
                         }
                         catch
                         {

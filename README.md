@@ -25,6 +25,10 @@ On Linux/Proton, set `WINEDLLOVERRIDES="winhttp=n,b" %command%` in Steam’s lau
 | [Leagues of Votann](https://github.com/narfman0/dow4-votann) | [Sisters of Battle](https://github.com/narfman0/dow4-sisters) | [Tau Empire](https://github.com/narfman0/dow4-tau) |
 | [Thousand Sons](https://github.com/narfman0/dow4-thousand-sons) | [Tyranids](https://github.com/narfman0/dow4-tyranids) | [World Eaters](https://github.com/narfman0/dow4-world-eaters) |
 
+## Languages
+
+After version 0.9.1 the factions follow the language of the game’s texts, all thirteen of them; voices are English. The translations are machine-made. Corrections are welcome, as an issue or a pull request: [how to change one](https://github.com/narfman0/dow4-factions/blob/main/docs/pack-authoring.md#other-languages).
+
 ## Multiplayer: experimental, read this first
 
 Private lobbies only; players report that it works; we have not measured it ourselves. Use matching plugin and pack versions and restart the game before playing. See [multiplayer setup and known limits](https://github.com/narfman0/dow4-factions/blob/main/docs/multiplayer.md#player-setup).

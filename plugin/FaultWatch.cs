@@ -137,8 +137,8 @@ namespace DoW4Factions
             if (now - _since < 1f) return;
             _told = true;
             Plugin.Note("faults: LEAVES THE MATCH");
-            Online.Say("The match was ended", $"A part of the DoW4 Factions plugin failed on this PC: {_fault}.\n\nFrom then on the match would have gone wrong here without anybody noticing. " +
-                                              "Please send the file BepInEx/plugins/DoW4Factions/debug/factions.log to the author.", true);
+            Online.Tell(Say.T("The match was ended"), Say.T("A part of the DoW4 Factions plugin failed on this PC: {0}.\n\nFrom then on the match would have gone wrong here without anybody noticing. " +
+                                              "Please send the file BepInEx/plugins/DoW4Factions/debug/factions.log to the author.", _fault), true);
             loading.BackToMainMenu("MainMenu", new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<KingArt.Ui.Public.States.IStatePayload>(0));
         }
     }

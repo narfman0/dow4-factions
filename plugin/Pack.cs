@@ -88,6 +88,10 @@ namespace DoW4Factions
         /// <summary>A unit of the pack is a transport (Transports.cs).</summary>
         public bool Carries;
         public float BuildingHp = 1f, BuildingCost = 1f, BuildingTime = 1f;
+        /// <summary>The lobby name in the language the game runs in; Name is English and for logs and settings.</summary>
+        public string Shown => Lang.Own(this, Name);
+        /// <summary>Entries of Names that the plugin has put together from a sentence of its own and the name of one of the pack's things (Names.Compose).</summary>
+        public readonly Dictionary<string, (string english, string id, string otherwise)> Composed = new Dictionary<string, (string, string, string)>(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>names.json "prefixes": identifier prefix (unit_&lt;id&gt;_intercessor, bdg_&lt;id&gt;_hq) -> display name for
         /// every twin whose id starts with it and has no text of its own; the longest prefix wins.</summary>

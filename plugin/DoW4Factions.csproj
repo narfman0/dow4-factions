@@ -26,6 +26,10 @@
     <!-- managed Ogg Vorbis decoder for pack voices (MIT); NVorbis.dll ships next to the plugin -->
     <PackageReference Include="NVorbis" Version="0.10.5" GeneratePathProperty="true" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- the plugin's own messages in other languages (Lang.cs) -->
+    <EmbeddedResource Include="lang/*.json" LogicalName="lang/%(Filename)%(Extension)" />
+  </ItemGroup>
   <Target Name="CopyNVorbis" AfterTargets="Build">
     <Copy SourceFiles="$(PkgNVorbis)/lib/netstandard2.0/NVorbis.dll" DestinationFolder="$(OutDir)" />
   </Target>

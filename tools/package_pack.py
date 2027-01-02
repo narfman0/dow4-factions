@@ -22,7 +22,7 @@ that it is too old, and an update goes over the files that are there. A short RE
 Every pack folder carries needs-plugin.txt, the plugin version it was packed with (plugin/NeedsPlugin.cs warns when the plugin is older).
 
 First tools/text_check.py runs over every pack: a text that still names the donor's things stops the packing (needs the text dump of a dow4-mods
-checkout beside this one; without it that is said and not checked).
+checkout beside this one; without it that is said and not checked). Then tools/lang_check.py: a broken translation stops it too, a missing one is said.
 
 Nothing is rebuilt: the DLL is the one in build/ (or --dll), so what was tested is what is packed.
 """
@@ -36,6 +36,7 @@ import re
 import sys
 import zipfile
 
+import lang_check
 import retribution
 import text_check
 
@@ -74,6 +75,8 @@ def pack_files(repo, tables, own=False):
             files[inside + os.path.basename(p)] = p
     for p in glob.glob(os.path.join(repo, "pack", "icons", "*.png")):  # our own drawings, in the repository like the tables
         files[inside + "icons/" + os.path.basename(p)] = p
+    for p in glob.glob(os.path.join(repo, "pack", "lang", "*.json")):  # its texts in the game's other languages (plugin/Lang.cs)
+        files[inside + "lang/" + os.path.basename(p)] = p
     if pack["id"] in retribution.PACKS:
         files.update({inside + n: b for n, b in retribution.texts(repo).items()})
     if tables:
@@ -130,6 +133,23 @@ def check_texts(repos, dump):
     print(f"texts of {len(repos)} packs: none with the donor's words")
 
 
+def check_languages(repos, dump):
+    """stops at a translation that must not be shown (numbers, {0}, tags); what is missing or stale is only said: the player reads English there"""
+    texts = text_check.read_texts(dump) if dump else None
+    sources = [lang_check.Source(os.path.realpath(r), texts) for r in repos]
+    bad, short = [], []
+    for lang in lang_check.LANGS:
+        found = lang_check.check(sources, lang)
+        bad += [f"  {lang} {who} {what}: {where} | {text[:120]!r}" for err, who, what, where, text in found if err]
+        for kind in ("missing", "stale"):
+            n = sum(f[2] == kind for f in found)
+            if n:
+                short.append(f"{lang} {n} {kind}")
+    if bad:
+        sys.exit("\n".join([f"{len(bad)} translations are broken (tools/lang_check.py --list):"] + bad))
+    print(f"translations of {len(repos)} packs, {len(lang_check.LANGS)} languages: " + ("; WARNING, shown in English: ".join(["none broken"] + ([", ".join(short)] if short else []))))
+
+
 def split_files(repo, files):
     """a pack's files for a zip without the plugin: its own README text and always a CREDITS.md"""
     inside = next(n for n in files if n.endswith("/pack.json"))[:-len("pack.json")]
@@ -169,6 +189,7 @@ def main():
     repos = a.repos or sorted(os.path.dirname(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "..", "dow4-*", "pack", "pack.json"))
                               if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(p)), ".git")))  # not a git worktree
     check_texts(repos, text_check.default_texts())
+    check_languages(repos, text_check.default_texts())
     dist = os.path.abspath(a.out) if a.out else os.path.join(ROOT, "dist", *(["tables"] if a.tables else ["nexus"] if a.split else []))
     alone = dict(shared_files(TOP, a.dll), **{TOP + "README.md": os.path.join(ROOT, "README.md")})
     every = dict(alone)

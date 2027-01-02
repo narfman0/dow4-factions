@@ -79,6 +79,7 @@ namespace DoW4Factions
             Felled.Pieces = Config.Bind("Test", "HidePieces", true, "Test: false = as up to 0.8.0, the donor's armour and weapons that fly off a killed soldier are still drawn.").Value;
             Felled.KeepColour = Config.Bind("Test", "BodiesKeepColour", true, "Test: false = as up to 0.9.0, bullet holes and scorch marks on the ground are painted over the fallen too: they turn grey.").Value;
             DonorWatch.On = Config.Bind("Test", "DonorWatch", false, "Test: log every time the donor's own look is drawn where a pack model belongs, with its length.").Value;
+            LangTest.Tour = Split(Config.Bind("Test", "LangTour", "", "Test: language codes (de-DE,ru-RU). The lobby is shown in each of them, one after the other, with a picture (debug/lobby_<code>.png).").Value);
             FactionList.TestLists = Config.Bind("Test", "FactionLists", false, "Test: open every lobby row's faction list in turn and take a picture of each (debug/list_N.png).").Value;
             FactionList.Above = Config.Bind("Test", "FactionListAbove", true, "Test: false = a faction list never opens above its row, as in 0.4.5 to 0.5.0.").Value;
             ListTest.Spec = Config.Bind("Test", "FactionListWalk", "", "Test: row:pack,row:pack... Opens every lobby row's faction list with the lobby scrolled up and down, checks that it is on screen and its last entry can be clicked, then picks these packs with clicks (debug/walk_*.png).").Value.Trim();
@@ -522,6 +523,7 @@ namespace DoW4Factions
             Escort.Tell();
             Online.Tick();
             NeedsPlugin.Tick();
+            LangTest.Tick();
             FactionList.Tick();
             ListTest.Tick();
             Lobby.Tick();

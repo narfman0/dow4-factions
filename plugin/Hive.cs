@@ -626,7 +626,7 @@ namespace DoW4Factions
             }
 
             string key = "condition" + pack.Infix + "needs_" + needed.Twin;
-            pack.Names.TryAdd(key, $"Requires an upgraded {Names.Of(pack, needed.Twin) ?? "production building"}");
+            Names.Compose(pack, key, "Requires an upgraded {0}", needed.Twin, "production building");
             option.HideIfConditionsFail = false;
             var conditions = option.Conditions ??= new ConditionDataList();
             foreach (var item in conditions._list)

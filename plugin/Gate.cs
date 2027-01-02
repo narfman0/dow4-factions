@@ -190,7 +190,7 @@ namespace DoW4Factions
 
             _state = GateRules.State.Differs;
             _problems.Clear();
-            _problems.Add($"This PC could not compare the players' versions ({e.GetType().Name}). Restart the game and try again.");
+            _problems.Add(Say.T("This PC could not compare the players' versions ({0}). Restart the game and try again.", e.GetType().Name));
             return Block && !_refused;
         }
 
@@ -275,9 +275,9 @@ namespace DoW4Factions
                 return null;
             }
 
-            _state = GateRules.Compare(mine, peers, (n, id) => Online.ForFaction((KingArt.BattleLib.Config.Faction)n) is { } p && p.Id == id ? p.Name : null, Owner, _echo || _heard, _problems);
+            _state = GateRules.Compare(mine, peers, (n, id) => Online.ForFaction((KingArt.BattleLib.Config.Faction)n) is { } p && p.Id == id ? p.Shown : null, Owner, _echo || _heard, _problems);
             // the log goes to somebody else after a test evening: no names in it
-            var log = $"{_state}{(_refused ? " (the server refuses our line: nothing is blocked)" : "")}: {peers.Count} other players; {string.Join(" / ", _problems)}";
+            var log = $"{_state}{(_refused ? " (the server refuses our line: nothing is blocked)" : "")}: {peers.Count} other players; {string.Join(" / ", _problems.ConvertAll(Say.English))}";
             foreach (var kv in names) log = log.Replace(kv.Value, "player " + (People[kv.Key].Number + 1));
             if (log == _logged) return;
             _logged = log;
@@ -305,7 +305,7 @@ namespace DoW4Factions
 
             // popups read <...> as formatting
             n = n?.Replace("<", "").Replace(">", "").Trim();
-            return string.IsNullOrEmpty(n) ? "Another player" : n.Length > 40 ? n.Substring(0, 40) : n;
+            return string.IsNullOrEmpty(n) ? Say.Word("Another player") : n.Length > 40 ? n.Substring(0, 40) : n;
         }
 
         // ------------------------------------------------------------------------------------------ sending
@@ -374,9 +374,9 @@ namespace DoW4Factions
 
             if (_refused) return;
             _refused = true;
-            Online.Say("Compare the codes yourselves", "The game's server does not pass on what the DoW4 Factions plugin needs to compare the players' versions.\n\n" +
+            Online.Tell(Say.T("Compare the codes yourselves"), Say.T("The game's server does not pass on what the DoW4 Factions plugin needs to compare the players' versions.\n\n" +
                                                        "Compare the code behind each faction's name, like Eldar [4F2A], before you start: it must be the same on every screen. " +
-                                                       $"The code of the game's unit data, which other mods change, has to be the same too; here it is {Data}. The match is not blocked.");
+                                                       "The code of the game's unit data, which other mods change, has to be the same too; here it is {0}. The match is not blocked.", Data));
         }
 
         // ------------------------------------------------------------------------------------------ telling
@@ -401,9 +401,9 @@ namespace DoW4Factions
 
             if (text == _shown || now - _candidateSince < Settle) return;
             _shown = text;
-            Online.Say("Not the same for every player", text + "\n\n" + (Block
-                ? "The match cannot start like this: it would go out of sync. Everybody needs the same version of the plugin and of each faction that is played."
-                : "Do not start the match like this: it would go out of sync. Everybody needs the same version of the plugin and of each faction that is played."));
+            Online.Tell(Say.T("Not the same for every player"), text + "\n\n" + (Block
+                ? Say.T("The match cannot start like this: it would go out of sync. Everybody needs the same version of the plugin and of each faction that is played.")
+                : Say.T("Do not start the match like this: it would go out of sync. Everybody needs the same version of the plugin and of each faction that is played.")));
         }
 
         /// <summary>GameSetupService.IsReadyToStartGame postfix: the lobby's start button, on the host's PC. The text shows beside it.</summary>
@@ -414,7 +414,7 @@ namespace DoW4Factions
             if (off != _off) Plugin.Note((_off = off) ? "gate: start button off" : "gate: start button on again");
             if (!off) return;
             __result = false;
-            __0 = _problems.Count > 0 ? _problems[0] : "Waiting for the other players' plugins.";
+            __0 = _problems.Count > 0 ? _problems[0] : Say.T("Waiting for the other players' plugins.");
         }
 
         /// <summary>GameSetupService.RequestGameStart prefix: whatever way the host's start came.</summary>
@@ -433,7 +433,7 @@ namespace DoW4Factions
                 }
 
                 Plugin.Note("gate: START BLOCKED");
-                if (_state == GateRules.State.Waiting) Online.Say("One moment", string.Join("\n", _problems));
+                if (_state == GateRules.State.Waiting) Online.Tell(Say.T("One moment"), string.Join("\n", _problems));
                 else _shown = null;   // say it again
                 return false;
             }
@@ -472,7 +472,7 @@ namespace DoW4Factions
 
             var why = string.Join("\n", _problems);
             Plugin.Note("gate: LEAVES THE LOBBY, nothing was loaded");
-            Online.Say("You left the lobby", "The match was started, but it would have gone out of sync:\n\n" + why, true);
+            Online.Tell(Say.T("You left the lobby"), Say.T("The match was started, but it would have gone out of sync:\n\n{0}", why), true);
             try
             {
                 Leave();

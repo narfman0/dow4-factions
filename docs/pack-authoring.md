@@ -39,6 +39,47 @@ per slot. Nothing of the donor faction changes, so stock and pack players of the
 - `tools/make_hud.py <pack repo>...` (Ork donor) draws the pack's own seven-letter word for the meter (`"word"` in `pack.json` `hud`) and puts
   its badge over the Ork skulls, from the game's own pictures: the result in `out/hud/<id>/` is not for a repository.
 
+### Other languages
+
+The game speaks twelve languages besides English: de-DE, es-ES, fr-FR, it-IT, ja-JP, ko-KR, pl-PL, pt-BR, ru-RU, tr-TR, zh-CN and zh-TW. A player
+reads a pack in the language his game's texts are in, when the pack has `pack/lang/<code>.json`; voices stay English. What has no translation is shown
+in English. Nothing has to be restarted after a change in the settings. `plugin/Lang.cs` does it, the plugin's own messages are in `plugin/lang/`.
+
+```json
+{
+ "own":      { "Howling Banshees": "Kreischende Todesfeen" },
+ "borrowed": { "unit_spm_asintercessor_chainswd_default_description": ["1a2b3c4d", "the whole text, translated"] }
+}
+```
+
+- `own`: every English text of the pack (`names` and `prefixes` in `names.json`; name, commanders and resource in `pack.json`; `schemes.json`; the model
+  names of the Army Painter) and its translation. The English text is the key, so the same text is the same everywhere.
+- `borrowed`: texts of the donor in which `words` exchanges something. Exchanging words breaks cases and genders, so here the whole text is
+  translated, under the donor's key. The code in front is made from the English that comes out of the exchange.
+- Numbers, `{0}`, `$...$`, `<b>` and the other tags, and line breaks have to be those of the English.
+- **To correct a translation** change it in the file, everywhere it occurs, and run the check. To try it in the game put the file into the pack's folder
+  there, `lang/<code>.json`; for the plugin's messages into a folder `lang` beside the plugin's DLL.
+- **When the English changes**, the old translation is not used any more, or is reported as stale. So after every change to a pack's texts:
+
+```
+tools/lang_check.py <pack repo>... [plugin] [--lang de-DE] [--list]      what is broken, missing, stale, unused, too long, or calls a thing by another name
+tools/lang_check.py <pack repo>... --lang de-DE --todo todo.tsv          what has no translation, line by line, each phrase once
+tools/lang_check.py <pack repo>... --lang de-DE --put done.tsv --of todo.tsv     lines "number<tab>translation" into the files
+tools/lang_check.py --terms de-DE terms.tsv                              the game's own words in that language (game data: not for a repository)
+```
+
+- Name all packs in one call when you hand out or put in translations: what one pack has already is used for the next.
+- `tools/lang/<code>.json` is the word list of that language, for all packs. Use the game's own words for its own things, and the established
+  Warhammer 40,000 names.
+- The check needs the game's texts in all languages (dow4-mods `tools/textdump.sh`). `tools/package_pack.py` runs it: a broken translation stops the
+  packing, a missing one is said. `tools/lang_test.sh` shows the packs in the game in each language, `tools/lang_left.py` reads what was still English.
+- A message in the plugin's code goes through `Say.T("English text {0}", ...)`; the check finds it there. Write a text that holds a unit's name with
+  `Names.Compose`, and hand the game keys instead of finished texts where every player of a match gets the same thing.
+- The files lie in a folder of their own because the online code of a pack is made from the `*.json` beside `pack.json`: two players with different
+  languages, or different translations, have the same code.
+
+The translations of 2027-01 were made by machine and read a second time by machine, not by native speakers. Corrections are welcome.
+
 `tools/new_pack.py` starts a pack; `tools/testrun.sh` installs the plugin and packs on the game host, plays a
 scenario unattended and fetches the logs. `tools/showcase.sh <pack id> <out dir>` is the one-run check of a pack's
 art: its commanders, one unit per model and its buildings are spawned at slot 1's base and photographed one by one

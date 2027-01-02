@@ -1,0 +1,392 @@
+{
+ "_comment": "Words every pack uses alike in zh-CN. A list = other spellings that count too. tools/lang_check.py --glossary adds to it, never changes it.",
+ "terms": {
+  "Allarus": [
+   "阿拉鲁斯禁军",
+   "阿拉鲁斯"
+  ],
+  "Allarus Custodians": "阿拉鲁斯禁军",
+  "Arena": [
+   "竞技场",
+   "竞技飞跃"
+  ],
+  "Armoured Sentinels": "装甲哨兵",
+  "Aspect Portal": "支派传送门",
+  "Autarch": "司战",
+  "Autocannon": "自动炮",
+  "Baneblade": "毒刃超重型坦克",
+  "Banshee": [
+   "嚎哭女妖",
+   "女妖"
+  ],
+  "Barbed Strangler": "倒刺绞杀炮",
+  "Barracks": "兵营",
+  "Battlesuit": "战斗服",
+  "Beacon": "信标",
+  "Berzerker": "狂战士",
+  "Beserk": "狂战士",
+  "Biker": [
+   "摩托兵",
+   "摩托链刃"
+  ],
+  "Bile Mortar": "胆汁迫击炮",
+  "Bio-plasma": "生物等离子",
+  "Biomass": "生物质",
+  "Blaster": [
+   "爆破枪",
+   "爆破炮",
+   "音波爆枪"
+  ],
+  "Blasters": [
+   "爆破枪",
+   "爆破炮"
+  ],
+  "Blastmaster": "音爆炮",
+  "Blight Drone": "枯萎无人机",
+  "Blight Launcher": "枯萎发射器",
+  "Blightlord Terminators": "枯萎领主终结者",
+  "Blood Pit": "鲜血坑",
+  "Brimstone": [
+   "硫磺惧妖",
+   "硫磺"
+  ],
+  "Brimstone Horrors": "硫磺惧妖",
+  "Broadside": [
+   "舷炮战斗服",
+   "舷炮"
+  ],
+  "Brood Nest": "族群巢穴",
+  "Brôkhyr Forge": "布洛基尔锻炉",
+  "Builder": "建造无人机",
+  "Builder Drone": "建造无人机",
+  "Burst Cannon": "爆发炮",
+  "Carnifex": "刽子手兽",
+  "Castellan Axe": "堡主斧",
+  "Champion": [
+   "冠军",
+   "勇者"
+  ],
+  "Chaos Temple": "混沌神殿",
+  "Chaos Terminators": "混沌终结者",
+  "Circle": "法阵",
+  "Command": [
+   "指挥力",
+   "指挥",
+   "号令"
+  ],
+  "Contagion": "疫病",
+  "Convent": "女修院",
+  "Crisis Battlesuits": "危机战斗服",
+  "Crisis Suit": "危机战斗服",
+  "Culling Stroke": "斩杀一击",
+  "Cultist": [
+   "邪教徒",
+   "死亡教派刺客"
+  ],
+  "Cultists": "邪教徒",
+  "Daemon Gate": "恶魔之门",
+  "Daemon Hammer": "恶魔锤",
+  "Daemon Pit": "恶魔坑",
+  "Dark Eldar": "黑暗灵族",
+  "Dark Lance": "暗矛",
+  "Dark Reaper": "黑暗死神",
+  "Death Guard": "死亡守卫",
+  "Dominion": "主宰修女",
+  "Doom": [
+   "厄运",
+   "末日"
+  ],
+  "Doombolt": "末日箭",
+  "Dreadnought": "无畏机甲",
+  "Drone": "无人机",
+  "Drone Beacon": "无人机信标",
+  "Drone Network": "无人机网络",
+  "Drone Turret": "无人机炮台",
+  "Einhyr Hearthguard": "艾因希尔炉卫",
+  "Eldar": "灵族",
+  "Emperor's Children": "帝皇之子",
+  "Enginseer": "工程先知",
+  "Excess": "放纵",
+  "Executioner": [
+   "猎颅者",
+   "处决"
+  ],
+  "Expanded Crisis Team": "扩编危机小组",
+  "Expanded Sentinel Squadron": "扩编哨兵中队",
+  "Faith": "信仰",
+  "Falcon": "猎鹰坦克",
+  "Fiend": "妖兽",
+  "Fiends": "妖兽",
+  "Fire Warrior": "火战士",
+  "Fire Warrior Strike Team": "火战士打击小队",
+  "Flamer": [
+   "火焰喷射器",
+   "火焰手枪",
+   "喷火"
+  ],
+  "Flamers": [
+   "火焰喷射器",
+   "喷射器"
+  ],
+  "Flawless Blade": "无瑕之刃",
+  "Flesh Hound": "血肉猎犬",
+  "Flesh Hounds": "血肉猎犬",
+  "Force Sword": "力场剑",
+  "Fury": [
+   "狂怒魔",
+   "狂怒",
+   "之怒"
+  ],
+  "Fusion Blaster": "聚变爆破枪",
+  "Gate": [
+   "大门",
+   "之门"
+  ],
+  "General": [
+   "领主将军",
+   "禁军统领",
+   "[General]"
+  ],
+  "Generator": "发电机",
+  "Genestealer": "基因窃取者",
+  "Genestealers": "基因窃取者",
+  "Grenade Launcher": "榴弹发射器",
+  "Grey Knight": "灰骑士",
+  "Grey Knight Barracks": "灰骑士兵营",
+  "Grey Knight Terminators": "灰骑士终结者",
+  "Guardian": [
+   "守护者",
+   "守护之矛",
+   "守护生物",
+   "神圣护卫"
+  ],
+  "Hall": "大厅",
+  "Hall of Guardians": "守护者大厅",
+  "Hardened": [
+   "坚韧",
+   "硬化",
+   "加固",
+   "坚固",
+   "历战"
+  ],
+  "Havoc": [
+   "浩劫战士",
+   "浩劫发射器"
+  ],
+  "Havocs": "浩劫战士",
+  "Headquarters": "总部",
+  "Hearthguard": "炉卫",
+  "Hearthkyn": [
+   "炉族战士",
+   "炉族"
+  ],
+  "Hearthkyn Muster Hall": "炉族集结大厅",
+  "Heat Lance": "热矛",
+  "Heavy Flamer": "重型火焰喷射器",
+  "Heavy Weapons Team": "重武器小组",
+  "Hekaton": "赫卡顿陆行要塞",
+  "Hellblade": "地狱之刃",
+  "Herald": "先驱",
+  "Horror": "惧妖",
+  "Icon": "圣像",
+  "Incinerator": "焚化枪",
+  "Inquisitor": "审判官",
+  "Interceptor": "拦截者",
+  "Ion Cannon": "离子炮",
+  "Jetbike": "喷气摩托",
+  "Juggernaut": "铁甲魔兽",
+  "Jump Packs": "跳跃背包",
+  "Justicar": "正义官",
+  "Kakophonist": "噪乐领主",
+  "Kasrkin": "卡斯尔金",
+  "Kroot": [
+   "克鲁特人",
+   "克鲁特"
+  ],
+  "Kroot Carnivores": "克鲁特食肉者",
+  "Kroot Shaping Centre": "克鲁特塑形中心",
+  "Krootox": "克鲁托克斯",
+  "Krootox Riders": "克鲁托克斯骑手",
+  "Land Raider": "兰德掠袭者",
+  "Land Speeder": "兰德速攻艇",
+  "Lascannon": "激光炮",
+  "Leader:": [
+   "领队：",
+   "领袖：",
+   "首领："
+  ],
+  "Legatine": "使节修女",
+  "Legatines": "使节修女",
+  "Leman Russ": "黎曼鲁斯坦克",
+  "Lightning": "闪电",
+  "Listening Post": "监听哨",
+  "Listening Posts": "监听哨",
+  "Lord": [
+   "领主",
+   "万变魔君",
+   "死亡之主"
+  ],
+  "Machine Pit": "机械坑",
+  "Machine Shrine": "机械神龛",
+  "Marksman": [
+   "射手",
+   "神射"
+  ],
+  "Mechanised Bay": "机械化车间",
+  "Node": "节点",
+  "Noise Marine": "噪音战士",
+  "Noise Marines": "噪音战士",
+  "Nurgling": "纳垢灵",
+  "Ogryn": "欧格林",
+  "Pallas": "帕拉斯反重力攻击艇",
+  "Pathfinder": "探路者",
+  "Penitent Engine": "忏悔机甲",
+  "Pioneer": "拓荒者",
+  "Piranha": "食人鱼快艇",
+  "Plague Cleaver": "瘟疫劈砍者",
+  "Plasma Axe": "等离子斧",
+  "Plasma Gun": "等离子枪",
+  "Plasma Pistol": "等离子手枪",
+  "Platform": [
+   "平台",
+   "炮台空投"
+  ],
+  "Poxwalker": "瘟疫行尸",
+  "Poxwalkers": "瘟疫行尸",
+  "Praetor": "维图斯禁卫",
+  "Predator": "掠食者坦克",
+  "Prince": [
+   "恶魔亲王",
+   "黑暗王子"
+  ],
+  "Prosecutor": "检诉修女",
+  "Prospect Marker": "勘探标记",
+  "Psycannon": "灵能炮",
+  "Pyrithite Spear": "炎晶长矛",
+  "Raider": [
+   "掠袭艇",
+   "劫掠",
+   "掠袭者"
+  ],
+  "Raptor": "猛禽",
+  "Ravener": "劫掠虫",
+  "Raveners": "劫掠虫",
+  "Reaver": "劫掠者",
+  "Reaver Jetbikes": "劫掠者喷气摩托",
+  "Red Butchers": "红屠夫",
+  "Reliquary": "遗物库",
+  "Repair Drone": "维修无人机",
+  "Repair Drones": "维修无人机",
+  "Repairs": "维修",
+  "Retributor": "惩戒修女",
+  "Riptide": "激流战斗服",
+  "Rough Rider": "莽骑兵",
+  "Rough Riders": "莽骑兵",
+  "Sagitaur": "萨吉陶尔战车",
+  "Sagittarum": "射手禁军",
+  "Salvager": "打捞者",
+  "Scarab Occult Terminators": "圣甲虫秘教终结者",
+  "Scorpion": [
+   "突击天蝎",
+   "魔蝎"
+  ],
+  "Scourge": [
+   "天灾武士",
+   "天灾"
+  ],
+  "Screamer": "尖啸者",
+  "Sentinel Blade": "哨兵剑",
+  "Seraphim": "炽天使",
+  "Shield": [
+   "护盾发生器",
+   "护盾",
+   "盾卫",
+   "之盾",
+   "盾牌"
+  ],
+  "Shield Generator": "护盾发生器",
+  "Shredder": [
+   "撕裂枪",
+   "撕裂无人机"
+  ],
+  "Shredder Drones": "撕裂无人机",
+  "Shrine": [
+   "圣祠",
+   "神龛"
+  ],
+  "Shuriken Cannon": "手里剑炮",
+  "Slaughterer": [
+   "血腥屠戮者",
+   "屠戮者"
+  ],
+  "Slave": "奴隶",
+  "Sorcerer": "术士",
+  "Sororitas Convent": "修女会女修院",
+  "Soul Cage": "灵魂牢笼",
+  "Soul Essence": "灵魂精华",
+  "Spawning Pool": "孵化池",
+  "Spine Launcher": "脊刺发射器",
+  "Spitter": "喷吐枪",
+  "Splinter Cannon": "碎晶炮",
+  "Spore Mines": "孢子雷",
+  "Steeljack": "钢匠",
+  "Storm Bolter": "风暴爆矢枪",
+  "Strangler Cannon": "绞杀炮",
+  "Superior": [
+   "高阶修女",
+   "高阶警戒修女",
+   "高阶炽天使"
+  ],
+  "Support Portal": "支援传送门",
+  "Sweep": "横扫",
+  "Swooping Hawk": "俯冲鹰",
+  "Synapse Spire": "突触尖塔",
+  "Tactica": "战术控制中心",
+  "Tactica Control": "战术控制中心",
+  "Techpriest Enginseer": "技术神甫工程先知",
+  "Telemon": "泰勒蒙重型无畏机甲",
+  "Teleport Crest": "传送冠饰",
+  "Teleport Crest Array": "传送冠饰阵列",
+  "Teleportarium": "传送间",
+  "Temple": "神殿",
+  "Terminator": "终结者",
+  "Theyn": "塞恩",
+  "Thousand Sons": "千子",
+  "Titan": "泰坦",
+  "Tower": "塔",
+  "Trueborn": "真生者",
+  "Turret": "炮台",
+  "Twin Lascannon": "双联激光炮",
+  "Tyranid Warrior": "泰伦武士",
+  "Tyranids": "泰伦虫族",
+  "Vaul Portal": "瓦尔传送门",
+  "Vehicle": "载具",
+  "Venatari": [
+   "维纳塔里禁军",
+   "维纳塔里"
+  ],
+  "Vespid": "维斯皮德刺翼兵",
+  "Vigilator": "警戒修女",
+  "Void Shield": "虚空护盾",
+  "Vox Network": "音阵网络",
+  "Vox Relay": "音阵中继站",
+  "Warp Favour": "亚空间恩宠",
+  "Warp Gate": "亚空间门",
+  "Warpflame": "亚空间烈焰",
+  "Warpflame Spitter": "亚空间烈焰喷吐器",
+  "Warrior": [
+   "武士",
+   "钢铁勇士",
+   "炉族战士"
+  ],
+  "Webway Gate": "网道之门",
+  "World Eaters": "吞世者",
+  "Wraithguard": "幽冥守卫",
+  "Wych": "巫灵",
+  "Wych Cult Arena": "巫灵教派竞技场",
+  "Yield": [
+   "矿产",
+   "高当量"
+  ]
+ }
+}

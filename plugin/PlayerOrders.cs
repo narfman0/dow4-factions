@@ -710,6 +710,15 @@ namespace DoW4Factions
                     return () => Smoke.Try(w[2], on, Num(w[4]), w.Length > 5 ? Num(w[5]) : 0.5f, w.Length > 6 ? (int)Num(w[6]) : 1, w.Length > 7 ? Num(w[7]) : 0f, w.Length > 8 ? (int)Num(w[8]) : 0, w.Length > 9 ? Num(w[9]) : 0f);
                 }
 
+                case "lang":
+                    return () => LangTest.Set(w[2]);
+
+                case "langsetting":
+                    return () => LangTest.Setting(w[2]);
+
+                case "texts":
+                    return () => LangTest.Texts(w[2]);
+
                 case "shot":
                     return () =>
                     {
