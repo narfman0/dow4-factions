@@ -38,7 +38,7 @@ ROOT = os.path.dirname(HERE)
 LANGS = ["de-DE", "es-ES", "fr-FR", "it-IT", "ja-JP", "ko-KR", "pl-PL", "pt-BR", "ru-RU", "tr-TR", "zh-CN", "zh-TW"]
 ASIAN = {"ja-JP", "ko-KR", "zh-CN", "zh-TW"}
 # A name may be as wide as the widest the game itself has in that place and language (East Asian letters count double): unit or building, other names, role.
-WIDEST = {"thing": 42, "name": 52, "role": 33}
+WIDEST = {"pack": 22, "thing": 42, "name": 52, "role": 33}
 
 
 def code(english):
@@ -147,7 +147,9 @@ def wide(s):
 
 
 def kind(where):
-    if re.match("(unit|bdg)_.*_name$|pack name", where):
+    if where == "pack name":   # the closed faction box in the lobby cuts off what is longer
+        return "pack"
+    if re.match("(unit|bdg)_.*_name$", where):
         return "thing"
     return "name" if where.endswith(("_name", "_title", "resource name")) else "role" if where.endswith("_role") else "text"
 
@@ -170,7 +172,7 @@ def make_glossary(sources, lang):
     memory, rows = remember(sources, lang), everything(sources, lang)
     have, inside = glossary(lang), collections.Counter()
     texts = [r["en"] for r in rows]
-    for t in {r["en"] for r in rows if kind(r["where"]) in ("thing", "name") and len(r["en"]) > 3}:
+    for t in {r["en"] for r in rows if kind(r["where"]) in ("pack", "thing", "name") and len(r["en"]) > 3}:
         pat = re.compile(r"(?<!\w)" + re.escape(t) + r"s?(?!\w)")
         inside[t] = sum(1 for e in texts if t in e and e != t and pat.search(e))
     for t, n in inside.most_common():
@@ -210,9 +212,10 @@ def check(sources, lang, memory=None):
             if bad:
                 found.append((True, s.id, bad, where, text))
                 continue
-            memory.setdefault(english, {}).setdefault(text, []).append(s.id)
             k = kind(where)
-            if k != "text" and "\n" not in english and wide(text) > max(WIDEST[k], wide(english)):
+            if k != "pack":   # a faction's name in the lobby may be shorter than its soldiers' ("Marines del Caos")
+                memory.setdefault(english, {}).setdefault(text, []).append(s.id)
+            if k != "text" and "\n" not in english and wide(text) > max(WIDEST[k] + 2 * (k == "pack" and lang in ASIAN), wide(english)):
                 found.append((False, s.id, "long", where, text))
             plain = re.sub(r"\{[^}]*\}|\$\w+\$|<[^>]*>", " ", english)
             if k == "text" and text == english and len(re.findall("[a-z]{3,}", plain)) > 3:
